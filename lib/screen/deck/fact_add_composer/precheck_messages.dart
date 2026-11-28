@@ -13,11 +13,9 @@ class AddFactPrecheckMessages {
       case MediaPrecheck.ok:
         return '';
       case MediaPrecheck.fileTooLarge:
-        final mb = switch (slot) {
-          MediaSlotKind.image => 5,
-          MediaSlotKind.audio || MediaSlotKind.video => 200,
-        };
-        return loc.addFactFileTooLarge(mb);
+        return loc.addFactFileTooLarge(
+          MediaService.maxBytesFor(slot) ~/ (1024 * 1024),
+        );
       case MediaPrecheck.unknownType:
         return loc.addFactFileTypeNotSupported;
       case MediaPrecheck.wrongType:
