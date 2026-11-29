@@ -1791,7 +1791,9 @@ human sign-off by the caller on the import's QA facts (local facts excluded) tha
 matching the author's **current** content, and freezes that list on the contribution. One open request per
 importer and deck: calling again refreshes it (new list, `updated_at` bumped). The server also does this itself
 after every human sign-off the importer saves (`PUT …/facts/{factId}/quality` on the import), so the author's inbox
-stays current without this call; clients may still call it, e.g. to show the summary. Design:
+stays current without this call; clients may still call it, e.g. to show the summary. Fields the author dismissed in an earlier request from
+the same importer are left out (re-verifying changed content offers them again), so a call can return
+`nothing to review` after a dismissal. Design:
 [`qa-review-requests.md`](qa-review-requests.md).
 
 **Success (201):**
@@ -3631,6 +3633,7 @@ Success responses use `{ "data": …, "meta": … }` instead (see [Response exam
 | **409** | Conflict — duplicate resource or illegal state | e.g. username taken, published deck delete, duplicate template |
 | **413** | Payload too large — media upload over size limit | Compress or split file |
 | **415** | Unsupported media type | Use a supported image/audio/video/JSON format |
+| **429** | Too many requests — e.g. repeated password or account actions | Wait and retry |
 | **500** | Internal server error | Retry later; log `msg` for support |
 | **304** | Not modified — media download (`If-None-Match`) | Use cached bytes (no JSON body) |
 | **206** | Partial content — media range download | Use returned byte range (no JSON body) |
