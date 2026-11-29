@@ -1350,7 +1350,6 @@ Examples below use source `srcdeck12345`, import `impdeck12345`, and snapshot fa
 - Overlay writes (POST/PATCH/DELETE facts) never create or update a contribution.
 - Submission bodies never include `type` — the server derives internal `type` from the route.
 - Accepted contributions update the author’s **working copy** only; the author must still [publish](#publish-a-deck) before importers see them via updates/sync.
-- Daily quota: max **200 new** contribution rows per source deck per UTC day (refreshing an open dedupe target does not consume quota) → **429** `daily contribution limit exceeded`.
 
 | Internal `type` | Submit route (import id) |
 | --------------- | ------------------------ |
@@ -1811,7 +1810,6 @@ importer and deck: calling again refreshes it (new list, `updated_at` bumped, no
 | Status | `msg` |
 | ------ | ----- |
 | **400** | `nothing to review` (no transferable sign-offs), `cannot request review of your own deck`, `contributions are only available on imported decks`, `message must be between 1 and 2000 characters` |
-| **429** | `daily contribution limit exceeded` (new requests only) |
 
 **Preview (author):** `GET /api/decks/{sourceId}/contributions/{contributionId}/qa-review` evaluates each frozen
 sign-off now: `ready` (content matches, not yet signed by the author), `changed` (the author's content differs or
@@ -1841,7 +1839,6 @@ status. **400** for other contribution types.
 skips the rest; the response's `qa_review` adds `signed_aspects` and `skipped_aspects`. Accepting an already
 accepted `qa_review` → **400** `cannot modify accepted contribution`. Inbox rows carry the `qa_review` summary and
 no `fact_id`.
-| **429** | `daily contribution limit exceeded` |
 
 #### My contributions (contributor)
 
@@ -3590,7 +3587,7 @@ Deck-wide list/filter: [Quality catalog](#quality-catalog). Typical errors: [Qua
 
 ### Contributions (quality-related)
 
-Importer **submit** routes use the **import** deck id. Author **inbox** routes use the **source** deck id. Overlay `PATCH`/`POST` facts do **not** create a contribution. Daily quota: max **200** new rows per source / UTC day (`contributionDailyLimit` in `api/deck/contribution.go`); refresh of an open dedupe target does not consume quota → **429** `daily contribution limit exceeded`.
+Importer **submit** routes use the **import** deck id. Author **inbox** routes use the **source** deck id. Overlay `PATCH`/`POST` facts do **not** create a contribution.
 
 | Internal `type` | Submit route (import id) | Quality effect |
 |-----------------|--------------------------|-----------------------------|
@@ -3632,7 +3629,6 @@ Success responses use `{ "data": …, "meta": … }` instead (see [Response exam
 | **409** | Conflict — duplicate resource or illegal state | e.g. username taken, published deck delete, duplicate template |
 | **413** | Payload too large — media upload over size limit | Compress or split file |
 | **415** | Unsupported media type | Use a supported image/audio/video/JSON format |
-| **429** | Too many requests — contribution daily limit | Retry next UTC day |
 | **500** | Internal server error | Retry later; log `msg` for support |
 | **304** | Not modified — media download (`If-None-Match`) | Use cached bytes (no JSON body) |
 | **206** | Partial content — media range download | Use returned byte range (no JSON body) |
@@ -3781,7 +3777,6 @@ Also subject to [JWT middleware errors](#cross-cutting-errors).
 | `POST /api/decks/{id}/contributions/…` (submit) | **400** | `overlay required: fact has no private overlay`, `overlay must differ from snapshot`, `fact_id must be in local_facts`, `add_tags or remove_tags is required`, `proposed_fields length must match pinned fields`, `message is required`, … |
 | | **403** | `Not authorized`, `contributions are only available on imported decks` |
 | | **404** | `deck not found`, `fact not found`, `source deck not found` |
-| | **429** | `daily contribution limit exceeded` |
 | `GET /api/decks/{id}/contributions` | **400** | `invalid type filter`, `invalid status filter` |
 | | **403** | `Not authorized`, `contribution inbox is only available on source decks` |
 | | **404** | `Deck not found` |

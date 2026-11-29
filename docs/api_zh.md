@@ -1223,7 +1223,6 @@ Authorization: Bearer <token>
 - overlay 写入（POST/PATCH/DELETE 词条）从不创建或更新贡献。
 - 提交请求体不含 `type` — 服务端由路由推导内部 `type`。
 - 接受贡献仅更新作者**工作副本**；作者仍须 [发布](#发布卡组) 后，导入者才能通过 updates/sync 看到变更。
-- 每日配额：每个源卡组每个 UTC 日最多 **200 条新**贡献（刷新已有 open 去重目标不占配额）→ **429** `daily contribution limit exceeded`。
 
 | 内部 `type` | 提交路由（导入卡组 id） |
 | --------------- | ------------------------ |
@@ -1650,7 +1649,6 @@ Authorization: Bearer <token>
 | **400** | `overlay required: fact has no private overlay`、`overlay must differ from snapshot`、`fact_id must be in local_facts`、`add_tags or remove_tags is required`、`proposed_fields length must match pinned fields`、`message is required` 等 |
 | **403** | `Not authorized`、`contributions are only available on imported decks` |
 | **404** | `deck not found`、`fact not found`、`source deck not found` |
-| **429** | `daily contribution limit exceeded` |
 
 #### 我的贡献（贡献者）
 
@@ -3392,7 +3390,7 @@ MP4 与 WebM 文件在 ftyp 品牌为 `M4A`/`M4B` 或分段 `Content-Type` 为 `
 
 ### 贡献（与质量相关）
 
-导入者**提交**路由使用**导入**卡组 id。作者**收件箱**路由使用**源**卡组 id。对词条的 overlay `PATCH`/`POST` **不会**创建贡献。每日配额：每个源卡组 / UTC 日最多 **200** 条新行（`api/deck/contribution.go` 中的 `contributionDailyLimit`）；刷新已有 open 去重目标不占配额 → **429** `daily contribution limit exceeded`。
+导入者**提交**路由使用**导入**卡组 id。作者**收件箱**路由使用**源**卡组 id。对词条的 overlay `PATCH`/`POST` **不会**创建贡献。
 
 | 内部 `type` | 提交路由（导入 id） | 对质量的影响 |
 |-----------------|--------------------------|-----------------------------|
@@ -3575,7 +3573,6 @@ MP4 与 WebM 文件在 ftyp 品牌为 `M4A`/`M4B` 或分段 `Content-Type` 为 `
 | `POST /api/decks/{id}/contributions/…`（提交） | **400** | `overlay required: fact has no private overlay`、`overlay must differ from snapshot`、`fact_id must be in local_facts`、`add_tags or remove_tags is required`、`proposed_fields length must match pinned fields`、`message is required` 等 |
 | | **403** | `Not authorized`、`contributions are only available on imported decks` |
 | | **404** | `deck not found`、`fact not found`、`source deck not found` |
-| | **429** | `daily contribution limit exceeded` |
 | `GET /api/decks/{id}/contributions` | **400** | `invalid type filter`、`invalid status filter` |
 | | **403** | `Not authorized`、`contribution inbox is only available on source decks` |
 | | **404** | `Deck not found` |
