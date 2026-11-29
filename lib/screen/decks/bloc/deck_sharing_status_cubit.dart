@@ -6,30 +6,41 @@ import 'package:retentio/models/deck.dart';
 import 'package:retentio/services/apis/deck_catalog_service.dart';
 import 'package:retentio/services/apis/deck_publish_service.dart';
 
-/// Which list-card affordances should flash for unpublished / unsynced changes
-/// and which source decks have open importer contributions.
+/// Which list-card affordances should flash for unpublished / unsynced changes,
+/// which source decks have open importer contributions, and which import decks
+/// have author feedback the contributor has not seen.
 class DeckSharingStatusState {
   const DeckSharingStatusState({
     this.flashingDeckIds = const {},
     this.openContributionDeckIds = const {},
+    this.contributionFeedbackDeckIds = const {},
   });
 
   final Set<String> flashingDeckIds;
   final Set<String> openContributionDeckIds;
+
+  /// Import deck ids whose source author acted on the user's contributions.
+  final Set<String> contributionFeedbackDeckIds;
 
   bool shouldFlash(String deckId) => flashingDeckIds.contains(deckId);
 
   bool hasOpenContributions(String deckId) =>
       openContributionDeckIds.contains(deckId);
 
+  bool hasContributionFeedback(String deckId) =>
+      contributionFeedbackDeckIds.contains(deckId);
+
   DeckSharingStatusState copyWith({
     Set<String>? flashingDeckIds,
     Set<String>? openContributionDeckIds,
+    Set<String>? contributionFeedbackDeckIds,
   }) {
     return DeckSharingStatusState(
       flashingDeckIds: flashingDeckIds ?? this.flashingDeckIds,
       openContributionDeckIds:
           openContributionDeckIds ?? this.openContributionDeckIds,
+      contributionFeedbackDeckIds:
+          contributionFeedbackDeckIds ?? this.contributionFeedbackDeckIds,
     );
   }
 }
@@ -107,11 +118,13 @@ class DeckSharingStatusCubit extends Cubit<DeckSharingStatusState> {
             state.copyWith(
               flashingDeckIds: nextFlash,
               openContributionDeckIds: nextContrib,
+              contributionFeedbackDeckIds: const {},
             ),
           );
         }
         return;
       }
+      final feedback = await _contributionFeedbackDeckIds();
       await Future.wait(
         _decks.map((deck) async {
           if (deck.isImported) {
@@ -162,11 +175,35 @@ class DeckSharingStatusCubit extends Cubit<DeckSharingStatusState> {
         state.copyWith(
           flashingDeckIds: nextFlash,
           openContributionDeckIds: nextContrib,
+          contributionFeedbackDeckIds: feedback,
         ),
       );
     } finally {
       _refreshing = false;
     }
+  }
+
+  /// Import decks with unseen author feedback: one request covers every deck.
+  /// On failure the previous badges stay.
+  Future<Set<String>> _contributionFeedbackDeckIds() async {
+    final imports = _decks.where((d) => d.isImported).toList();
+    if (imports.isEmpty) return const {};
+    try {
+      final mine = await DeckCatalogService.of.getMyContributions();
+      return {
+        for (final deck in imports)
+          if ((mine.unseenByDeck[deck.sourceDeckId] ?? 0) > 0) deck.id,
+      };
+    } catch (_) {
+      return state.contributionFeedbackDeckIds;
+    }
+  }
+
+  /// Hides [deckId]'s feedback badge right away (its box was just opened).
+  void clearContributionFeedback(String deckId) {
+    if (_disposed || deckId.isEmpty) return;
+    final next = {...state.contributionFeedbackDeckIds}..remove(deckId);
+    emit(state.copyWith(contributionFeedbackDeckIds: next));
   }
 
   @override

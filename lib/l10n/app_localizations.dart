@@ -3298,18 +3298,6 @@ abstract class AppLocalizations {
   /// **'Recent feedback'**
   String get myContributionsRecent;
 
-  /// Title of the sheet that thanks the user when authors reviewed their contributions
-  ///
-  /// In en, this message translates to:
-  /// **'Thanks for contributing!'**
-  String get contributionThanksTitle;
-
-  /// Button that closes the contribution thanks sheet
-  ///
-  /// In en, this message translates to:
-  /// **'Got it'**
-  String get contributionThanksDone;
-
   /// An author accepted the user's contribution; target is the fact text or deck name
   ///
   /// In en, this message translates to:
@@ -3333,12 +3321,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{by} checked the problem you reported on “{target}” and found no change was needed.'**
   String contributionOutcomeReportDismissed(String by, String target);
-
-  /// Title of the contribution feedback sheet when nothing new was accepted or fixed
-  ///
-  /// In en, this message translates to:
-  /// **'Feedback on your contributions'**
-  String get contributionFeedbackTitle;
 
   /// Contribution count label: all accepted contributions
   ///

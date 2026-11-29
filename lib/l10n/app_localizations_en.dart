@@ -1809,12 +1809,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get myContributionsRecent => 'Recent feedback';
 
   @override
-  String get contributionThanksTitle => 'Thanks for contributing!';
-
-  @override
-  String get contributionThanksDone => 'Got it';
-
-  @override
   String contributionOutcomeAccepted(String by, String target) {
     return '$by accepted your contribution to “$target”. Thank you!';
   }
@@ -1833,9 +1827,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String contributionOutcomeReportDismissed(String by, String target) {
     return '$by checked the problem you reported on “$target” and found no change was needed.';
   }
-
-  @override
-  String get contributionFeedbackTitle => 'Feedback on your contributions';
 
   @override
   String get contributionKindTotal => 'Total';

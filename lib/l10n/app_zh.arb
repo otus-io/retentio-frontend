@@ -1295,14 +1295,6 @@
   "@myContributionsRecent": {
     "description": "Heading above the list of outcomes on My contributions"
   },
-  "contributionThanksTitle": "感谢你的贡献！",
-  "@contributionThanksTitle": {
-    "description": "Title of the sheet that thanks the user when authors reviewed their contributions"
-  },
-  "contributionThanksDone": "知道了",
-  "@contributionThanksDone": {
-    "description": "Button that closes the contribution thanks sheet"
-  },
   "contributionOutcomeAccepted": "{by} 接受了你对“{target}”的贡献，谢谢！",
   "@contributionOutcomeAccepted": {
     "description": "An author accepted the user's contribution; target is the fact text or deck name",
@@ -1350,10 +1342,6 @@
         "type": "String"
       }
     }
-  },
-  "contributionFeedbackTitle": "你的贡献有了反馈",
-  "@contributionFeedbackTitle": {
-    "description": "Title of the contribution feedback sheet when nothing new was accepted or fixed"
   },
   "contributionKindTotal": "总计",
   "@contributionKindTotal": {

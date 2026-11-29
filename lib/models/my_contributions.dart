@@ -54,6 +54,7 @@ class MyContributions {
     this.counts = const {},
     this.outcomes = const [],
     this.unseen = 0,
+    this.unseenByDeck = const {},
   });
 
   final Map<String, int> counts;
@@ -61,6 +62,9 @@ class MyContributions {
   /// Newest first.
   final List<ContributionOutcome> outcomes;
   final int unseen;
+
+  /// Unseen outcomes per source deck id (decks with none are absent).
+  final Map<String, int> unseenByDeck;
 
   List<ContributionOutcome> get unseenOutcomes =>
       outcomes.where((o) => !o.seen).toList();
@@ -79,10 +83,17 @@ class MyContributions {
             ContributionOutcome.fromJson(Map<String, dynamic>.from(o)),
     ];
     final unseen = json['unseen'];
+    final unseenByDeck = <String, int>{};
+    if (json['unseen_by_deck'] case final Map raw) {
+      raw.forEach((k, v) {
+        if (v is num && v > 0) unseenByDeck[k.toString()] = v.toInt();
+      });
+    }
     return MyContributions(
       counts: counts,
       outcomes: outcomes,
       unseen: unseen is num ? unseen.toInt() : 0,
+      unseenByDeck: unseenByDeck,
     );
   }
 }

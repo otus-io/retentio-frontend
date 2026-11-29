@@ -373,11 +373,15 @@ class DeckCatalogService {
     return MyContributions.fromJson(Map<String, dynamic>.from(res.data as Map));
   }
 
-  /// Marks outcomes up to [seenUntil] (an outcome's `at`) as seen.
-  Future<void> markContributionsSeen(String seenUntil) async {
+  /// Marks outcomes up to [seenUntil] (an outcome's `at`) as seen: only
+  /// [sourceDeckId]'s when given (a deck's contributions box), else all.
+  Future<void> markContributionsSeen(
+    String seenUntil, {
+    String? sourceDeckId,
+  }) async {
     final res = await ApiService.post(
       Api.myContributionsSeen,
-      body: {'seen_until': seenUntil},
+      body: {'seen_until': seenUntil, 'source_deck_id': ?sourceDeckId},
     );
     if (res == null || !res.isSuccess) {
       throw Exception(res?.msg ?? 'mark_contributions_seen_failed');

@@ -1690,12 +1690,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get myContributionsRecent => '最近的反馈';
 
   @override
-  String get contributionThanksTitle => '感谢你的贡献！';
-
-  @override
-  String get contributionThanksDone => '知道了';
-
-  @override
   String contributionOutcomeAccepted(String by, String target) {
     return '$by 接受了你对“$target”的贡献，谢谢！';
   }
@@ -1714,9 +1708,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String contributionOutcomeReportDismissed(String by, String target) {
     return '$by 检查了你在“$target”上报告的问题，认为无需修改。';
   }
-
-  @override
-  String get contributionFeedbackTitle => '你的贡献有了反馈';
 
   @override
   String get contributionKindTotal => '总计';

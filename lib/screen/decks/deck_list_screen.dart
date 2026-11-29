@@ -6,7 +6,6 @@ import 'package:retentio/screen/decks/bloc/deck_create_cubit.dart';
 import 'package:retentio/screen/decks/bloc/deck_list_cubit.dart';
 import 'package:retentio/screen/decks/bloc/deck_sharing_status_cubit.dart';
 import 'package:retentio/screen/decks/deck_text_styles.dart';
-import 'package:retentio/screen/decks/widgets/contribution_thanks.dart';
 import 'package:retentio/screen/decks/widgets/deck_create.dart';
 import 'package:retentio/screen/decks/widgets/deck_screen_body.dart';
 import 'package:retentio/widgets/draggable_fab.dart';
@@ -34,9 +33,6 @@ class _DeckListScreenState extends State<DeckListScreen>
     _deckListCubit = DeckListCubit();
     _sharingStatusCubit = DeckSharingStatusCubit();
     _sharingStatusCubit.startPolling();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) showContributionThanksIfAny(context);
-    });
   }
 
   @override

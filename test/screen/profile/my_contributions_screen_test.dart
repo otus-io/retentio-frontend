@@ -90,6 +90,7 @@ void main() {
     expect(adapter.seenUntil, [
       'T3',
     ], reason: 'up to the newest unseen outcome');
+    expect(adapter.seenDeckIds, [null], reason: 'the profile marks every deck');
   });
 
   testWidgets('does not mark anything when all outcomes were seen', (

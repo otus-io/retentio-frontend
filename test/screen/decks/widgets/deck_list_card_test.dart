@@ -14,10 +14,12 @@ import 'package:retentio/screen/deck/deck_widgets/contributions_inbox_sheet.dart
 import 'package:retentio/screen/decks/bloc/deck_list_cubit.dart';
 import 'package:retentio/screen/decks/bloc/deck_sharing_status_cubit.dart';
 import 'package:retentio/screen/decks/widgets/badged_app_icon_button.dart';
+import 'package:retentio/screen/decks/widgets/contribution_feedback_sheet.dart';
 import 'package:retentio/screen/decks/widgets/deck_list_card.dart';
 import 'package:retentio/services/apis/api_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../helpers/fake_my_contributions_adapter.dart';
 import '../../../helpers/test_wrapper.dart';
 
 class _EmptyContributionsAdapter implements HttpClientAdapter {
@@ -483,6 +485,63 @@ void main() {
 
       expect(cubit.state.hasOpenContributions(deck.id), isFalse);
       expect(find.byTooltip('Contributions'), findsNothing);
+    });
+
+    testWidgets('an imported deck shows its contributions box only for news', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({});
+      await ApiService.clearToken();
+      networkDioClient.configure(
+        baseUrl: 'http://localhost',
+        options: BaseOptions(),
+      );
+      final adapter = FakeMyContributionsAdapter(
+        mine: {
+          'outcomes': [outcomeJson(id: 'a', preview: '猫', at: 'T1')],
+          'unseen': 1,
+          'unseen_by_deck': {'src-1': 1},
+        },
+      );
+      networkDioClient.dio.httpClientAdapter = adapter;
+      final deck = Deck.fromJson({
+        'id': 'imp-1',
+        'name': 'Imported',
+        'source_deck_id': 'src-1',
+        'stats': <String, dynamic>{},
+        'rate': 10,
+        'fields': ['Front'],
+        'owner': {'username': 'u', 'email': 'u@t.com'},
+      });
+      final cubit = DeckSharingStatusCubit(isOnline: () async => true);
+      cubit.setDecks([deck]);
+      addTearDown(cubit.close);
+
+      await tester.pumpWidget(
+        buildTestableWidgetWithoutProvider(
+          BlocProvider.value(
+            value: cubit,
+            child: Scaffold(body: DeckListCard(deck: deck)),
+          ),
+        ),
+      );
+      expect(find.byTooltip('My contributions'), findsNothing);
+
+      await tester.runAsync(cubit.refresh);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('My contributions'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ContributionFeedbackSheet), findsOneWidget);
+      expect(find.textContaining('猫'), findsOneWidget);
+      expect(adapter.seenDeckIds, ['src-1']);
+
+      adapter.mine = {'outcomes': <Object>[], 'unseen': 0};
+      await tester.tapAt(const Offset(8, 8));
+      await tester.pumpAndSettle();
+
+      expect(cubit.state.hasContributionFeedback(deck.id), isFalse);
+      expect(find.byTooltip('My contributions'), findsNothing);
     });
   });
 }
