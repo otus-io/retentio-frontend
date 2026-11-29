@@ -118,6 +118,69 @@ void main() {
       expect(cubit.state.coveredFactIds, isEmpty);
     });
 
+    test('skip finishes the walk when the rest is covered', () async {
+      final cubit = threeFacts();
+      addTearDown(cubit.close);
+      await startWalk(cubit, columns: {0});
+      adapter.verifiedFactIds.addAll({'fact-2', 'fact-3'});
+
+      await cubit.skip();
+      expect(cubit.state.walkComplete, isTrue);
+      expect(cubit.state.factId, 'fact-1');
+    });
+
+    test('a covered fact signed off later counts once', () async {
+      final cubit = threeFacts();
+      addTearDown(cubit.close);
+      await startWalk(cubit, columns: {0});
+      final before = cubit.state.verifiedFactCount;
+      adapter.verifiedFactIds.add('fact-2');
+      await cubit.skip();
+      await cubit.prev();
+      await cubit.goTo(1);
+
+      cubit.toggleColumn(0);
+      await cubit.verify();
+      expect(cubit.state.verifiedFactCount, before + 1);
+    });
+
+    test('a dismissed cover makes the fact open again', () async {
+      final cubit = threeFacts();
+      addTearDown(cubit.close);
+      await startWalk(cubit, columns: {0});
+      adapter.verifiedFactIds.add('fact-2');
+      await cubit.skip();
+      expect(cubit.state.coveredFactIds, {'fact-2'});
+
+      adapter.verifiedFactIds.remove('fact-2');
+      await cubit.goTo(0);
+      await cubit.skip();
+      expect(cubit.state.factId, 'fact-2');
+      expect(cubit.state.coveredFactIds, isEmpty);
+    });
+
+    test('an unreadable fresh list skips nothing and frees the walk', () async {
+      final cubit = threeFacts();
+      addTearDown(cubit.close);
+      await startWalk(cubit, columns: {0});
+      adapter
+        ..verifiedFactIds.add('fact-2')
+        ..factIdsMalformed = true;
+
+      await cubit.skip();
+      expect(cubit.state.factId, 'fact-2');
+      expect(cubit.state.busy, isFalse);
+    });
+
+    test('closing during the fresh list read stops quietly', () async {
+      final cubit = threeFacts();
+      await startWalk(cubit, columns: {0});
+      final skipping = cubit.skip();
+      await cubit.close();
+      await skipping;
+      expect(cubit.isClosed, isTrue);
+    });
+
     test('skip on the last fact does nothing', () async {
       final cubit = threeFacts();
       addTearDown(cubit.close);

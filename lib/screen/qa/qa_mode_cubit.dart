@@ -76,8 +76,7 @@ class QaModeState {
   int get verifiedFactCount =>
       totalFactCount -
       factIds.length +
-      signedOffFactIds.length +
-      coveredFactIds.length;
+      {...signedOffFactIds, ...coveredFactIds}.length;
 
   String? get factId =>
       index >= 0 && index < factIds.length ? factIds[index] : null;
@@ -325,7 +324,13 @@ class QaModeCubit extends Cubit<QaModeState> {
   Future<void> skip() async {
     if (state.busy || !state.hasNext) return;
     final target = await _nextOpenIndex(state.index + 1);
-    if (!isClosed) await goTo(target);
+    if (isClosed) return;
+    if (target >= state.factIds.length) {
+      // Everything after this fact was covered meanwhile.
+      emit(state.copyWith(walkComplete: true));
+      return;
+    }
+    await goTo(target);
   }
 
   /// First index from [from] whose fact still needs verifying. Facts someone
@@ -333,29 +338,35 @@ class QaModeCubit extends Cubit<QaModeState> {
   /// (and counted as covered). Offline, nothing is skipped.
   Future<int> _nextOpenIndex(int from) async {
     if (from >= state.factIds.length) return from;
+    final generation = _walkGeneration;
     emit(state.copyWith(busy: true));
-    final fresh = await CardService.listFactIds(
-      deckId,
-      unverifiedColumns: state.activeColumnIndexes,
-    );
-    if (isClosed) return from;
-    var target = from;
-    final covered = <String>{};
-    if (fresh != null) {
-      final open = fresh.toSet();
-      while (target < state.factIds.length &&
-          !open.contains(state.factIds[target])) {
-        final id = state.factIds[target];
-        if (!state.signedOffFactIds.contains(id)) covered.add(id);
-        target++;
-      }
+    List<String>? fresh;
+    try {
+      fresh = await CardService.listFactIds(
+        deckId,
+        unverifiedColumns: state.activeColumnIndexes,
+      );
+    } catch (_) {
+      fresh = null;
     }
-    emit(
-      state.copyWith(
-        busy: false,
-        coveredFactIds: {...state.coveredFactIds, ...covered},
-      ),
-    );
+    if (_isStale(generation)) return from;
+    if (fresh == null) {
+      emit(state.copyWith(busy: false));
+      return from;
+    }
+    final open = fresh.toSet();
+    // Rebuilt each time: a fact whose cover was dismissed is open again.
+    final covered = {
+      for (final id in state.coveredFactIds)
+        if (!open.contains(id)) id,
+    };
+    var target = from;
+    while (target < state.factIds.length &&
+        !open.contains(state.factIds[target])) {
+      covered.add(state.factIds[target]);
+      target++;
+    }
+    emit(state.copyWith(busy: false, coveredFactIds: covered));
     return target;
   }
 
