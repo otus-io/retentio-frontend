@@ -308,7 +308,7 @@ class QaModeCubit extends Cubit<QaModeState> {
       if (error != null) return error;
     }
     final target = await _nextOpenIndex(state.index + 1);
-    if (isClosed) return null;
+    if (target == null) return null;
     if (target >= state.factIds.length) {
       if (!state.walkComplete) emit(state.copyWith(walkComplete: true));
       return null;
@@ -324,7 +324,7 @@ class QaModeCubit extends Cubit<QaModeState> {
   Future<void> skip() async {
     if (state.busy || !state.hasNext) return;
     final target = await _nextOpenIndex(state.index + 1);
-    if (isClosed) return;
+    if (target == null) return;
     if (target >= state.factIds.length) {
       // Everything after this fact was covered meanwhile.
       emit(state.copyWith(walkComplete: true));
@@ -335,8 +335,9 @@ class QaModeCubit extends Cubit<QaModeState> {
 
   /// First index from [from] whose fact still needs verifying. Facts someone
   /// else verified and sent to the author since the walk started are skipped
-  /// (and counted as covered). Offline, nothing is skipped.
-  Future<int> _nextOpenIndex(int from) async {
+  /// (and counted as covered). Offline, nothing is skipped. Returns null when
+  /// the cubit closed or another walk started meanwhile.
+  Future<int?> _nextOpenIndex(int from) async {
     if (from >= state.factIds.length) return from;
     final generation = _walkGeneration;
     emit(state.copyWith(busy: true));
@@ -349,7 +350,7 @@ class QaModeCubit extends Cubit<QaModeState> {
     } catch (_) {
       fresh = null;
     }
-    if (_isStale(generation)) return from;
+    if (_isStale(generation)) return null;
     if (fresh == null) {
       emit(state.copyWith(busy: false));
       return from;
