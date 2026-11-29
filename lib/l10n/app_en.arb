@@ -2226,6 +2226,22 @@
       }
     }
   },
+  "contributionOutcomeReportDismissed": "{by} checked the problem you reported on “{target}” and found no change was needed.",
+  "@contributionOutcomeReportDismissed": {
+    "description": "An author dismissed the user's report; target is the fact text or deck name",
+    "placeholders": {
+      "by": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "contributionFeedbackTitle": "Feedback on your contributions",
+  "@contributionFeedbackTitle": {
+    "description": "Title of the contribution feedback sheet when nothing new was accepted or fixed"
+  },
   "contributionKindTotal": "Total",
   "@contributionKindTotal": {
     "description": "Contribution count label: all accepted contributions"

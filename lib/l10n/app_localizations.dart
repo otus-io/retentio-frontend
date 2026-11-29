@@ -3310,6 +3310,18 @@ abstract class AppLocalizations {
   /// **'{by} reviewed your suggestion on “{target}” and kept it as is.'**
   String contributionOutcomeClosed(String by, String target);
 
+  /// An author dismissed the user's report; target is the fact text or deck name
+  ///
+  /// In en, this message translates to:
+  /// **'{by} checked the problem you reported on “{target}” and found no change was needed.'**
+  String contributionOutcomeReportDismissed(String by, String target);
+
+  /// Title of the contribution feedback sheet when nothing new was accepted or fixed
+  ///
+  /// In en, this message translates to:
+  /// **'Feedback on your contributions'**
+  String get contributionFeedbackTitle;
+
   /// Contribution count label: all accepted contributions
   ///
   /// In en, this message translates to:

@@ -21,6 +21,7 @@ void main() {
     );
     adapter = FakeMyContributionsAdapter();
     networkDioClient.dio.httpClientAdapter = adapter;
+    resetContributionThanksForTest();
   });
 
   Future<void> pumpAndShow(WidgetTester tester) async {
@@ -121,9 +122,35 @@ void main() {
     expect(adapter.seenUntil, isEmpty);
   });
 
-  testWidgets('a failed load shows nothing', (tester) async {
+  testWidgets('a failed load shows nothing and lets a later call retry', (
+    tester,
+  ) async {
     await pumpAndShow(tester);
     expect(adapter.gets, 1);
     expect(find.text('Thanks for contributing!'), findsNothing);
+
+    adapter.mine = {'outcomes': <Object>[], 'unseen': 0};
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(adapter.gets, 2);
+
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(adapter.gets, 2, reason: 'checked once per launch after a success');
+  });
+
+  testWidgets('only dismissals get a neutral title', (tester) async {
+    adapter.mine = {
+      'outcomes': [outcomeJson(id: 'r', type: 'report', status: 'dismissed')],
+      'unseen': 1,
+    };
+    await pumpAndShow(tester);
+    expect(find.text('Feedback on your contributions'), findsOneWidget);
+    expect(
+      find.text(
+        'admin checked the problem you reported on “りんご” and found no change was needed.',
+      ),
+      findsOneWidget,
+    );
   });
 }

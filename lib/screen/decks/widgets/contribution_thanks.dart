@@ -6,14 +6,18 @@ import 'package:retentio/utils/log.dart';
 import 'package:retentio/widgets/app_button.dart';
 import 'package:retentio/widgets/common_bottom_sheet.dart';
 
-bool _thanksInFlight = false;
+/// Set once this launch has checked; the deck list rebuilds offstage (e.g.
+/// after an import), and the sheet must not pop up over another tab.
+bool _thanksChecked = false;
 
-/// Shows authors' new feedback on the user's contributions once, then marks it
-/// seen. Failures are only logged: the thanks can wait for the next launch.
-/// A call while another is still showing does nothing.
+@visibleForTesting
+void resetContributionThanksForTest() => _thanksChecked = false;
+
+/// Shows authors' new feedback on the user's contributions once per launch,
+/// then marks it seen. Failures are only logged and allow a later retry.
 Future<void> showContributionThanksIfAny(BuildContext context) async {
-  if (_thanksInFlight) return;
-  _thanksInFlight = true;
+  if (_thanksChecked) return;
+  _thanksChecked = true;
   try {
     final data = await DeckCatalogService.of.getMyContributions();
     final unseen = data.unseenOutcomes;
@@ -21,7 +25,9 @@ Future<void> showContributionThanksIfAny(BuildContext context) async {
     final loc = AppLocalizations.of(context)!;
     await showCommonBottomSheet<void>(
       context: context,
-      title: loc.contributionThanksTitle,
+      title: unseen.any((o) => o.isThanked)
+          ? loc.contributionThanksTitle
+          : loc.contributionFeedbackTitle,
       liftWithKeyboard: true,
       child: Builder(
         builder: (sheetContext) => Padding(
@@ -52,7 +58,6 @@ Future<void> showContributionThanksIfAny(BuildContext context) async {
     await DeckCatalogService.of.markContributionsSeen(unseen.first.at);
   } catch (e) {
     logger.e(e);
-  } finally {
-    _thanksInFlight = false;
+    _thanksChecked = false;
   }
 }

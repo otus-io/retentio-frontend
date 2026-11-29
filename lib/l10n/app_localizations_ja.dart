@@ -1708,6 +1708,14 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String contributionOutcomeReportDismissed(String by, String target) {
+    return '$by さんが「$target」で報告された問題を確認し、修正は不要と判断しました。';
+  }
+
+  @override
+  String get contributionFeedbackTitle => 'あなたの貢献へのフィードバック';
+
+  @override
   String get contributionKindTotal => '合計';
 
   @override

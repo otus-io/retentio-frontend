@@ -535,6 +535,8 @@
   "contributionOutcomeAccepted": "{by} さんが「{target}」へのあなたの貢献を採用しました。ありがとうございます！",
   "contributionOutcomeFixed": "{by} さんが「{target}」で報告された問題を修正しました。見つけてくれてありがとうございます！",
   "contributionOutcomeClosed": "{by} さんが「{target}」へのあなたの提案を確認し、現状のままにしました。",
+  "contributionOutcomeReportDismissed": "{by} さんが「{target}」で報告された問題を確認し、修正は不要と判断しました。",
+  "contributionFeedbackTitle": "あなたの貢献へのフィードバック",
   "contributionKindTotal": "合計",
   "contributionKindNewClips": "新しい音声",
   "contributionKindReplacedClips": "差し替えた音声",

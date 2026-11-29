@@ -1821,6 +1821,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String contributionOutcomeReportDismissed(String by, String target) {
+    return '$by checked the problem you reported on “$target” and found no change was needed.';
+  }
+
+  @override
+  String get contributionFeedbackTitle => 'Feedback on your contributions';
+
+  @override
   String get contributionKindTotal => 'Total';
 
   @override

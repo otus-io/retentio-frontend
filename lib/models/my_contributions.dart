@@ -29,6 +29,9 @@ class ContributionOutcome {
   /// The author fixed what this contribution reported.
   bool get isFixedReport => type == 'report' && status == 'resolved';
 
+  /// The contribution made it into the deck (accepted, or resolved by hand).
+  bool get isThanked => status == 'accepted' || status == 'resolved';
+
   factory ContributionOutcome.fromJson(Map<String, dynamic> json) {
     String str(String key) => json[key]?.toString() ?? '';
     return ContributionOutcome(

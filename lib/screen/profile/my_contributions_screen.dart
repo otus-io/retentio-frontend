@@ -36,10 +36,11 @@ String _kindLabel(AppLocalizations loc, String kind) => switch (kind) {
 String contributionOutcomeMessage(AppLocalizations loc, ContributionOutcome o) {
   final preview = WikiRubyMarkup.parse(o.factPreview).composed.trim();
   final target = preview.isNotEmpty ? preview : o.deckName;
-  if (o.status == 'accepted') {
-    return loc.contributionOutcomeAccepted(o.by, target);
-  }
   if (o.isFixedReport) return loc.contributionOutcomeFixed(o.by, target);
+  if (o.isThanked) return loc.contributionOutcomeAccepted(o.by, target);
+  if (o.type == 'report') {
+    return loc.contributionOutcomeReportDismissed(o.by, target);
+  }
   return loc.contributionOutcomeClosed(o.by, target);
 }
 
@@ -53,7 +54,7 @@ class ContributionOutcomeTile extends StatelessWidget {
     final loc = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final thanked = outcome.status == 'accepted' || outcome.isFixedReport;
+    final thanked = outcome.isThanked;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

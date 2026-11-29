@@ -44,6 +44,7 @@ void main() {
       'outcomes': [
         outcomeJson(id: 'a', preview: '[[猫|ねこ]]', at: 'T3'),
         outcomeJson(id: 'f', type: 'report', status: 'resolved', at: 'T2'),
+        outcomeJson(id: 'h', status: 'resolved', preview: 'いぬ', at: 'T1'),
         outcomeJson(
           id: 'd',
           status: 'dismissed',
@@ -80,6 +81,11 @@ void main() {
     expect(
       find.text('admin reviewed your suggestion on “Kana” and kept it as is.'),
       findsOneWidget,
+    );
+    expect(
+      find.text('admin accepted your contribution to “いぬ”. Thank you!'),
+      findsOneWidget,
+      reason: 'an edit resolved by hand is thanked',
     );
     expect(adapter.seenUntil, [
       'T3',

@@ -1327,6 +1327,22 @@
       }
     }
   },
+  "contributionOutcomeReportDismissed": "{by} 检查了你在“{target}”上报告的问题，认为无需修改。",
+  "@contributionOutcomeReportDismissed": {
+    "description": "An author dismissed the user's report; target is the fact text or deck name",
+    "placeholders": {
+      "by": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "contributionFeedbackTitle": "你的贡献有了反馈",
+  "@contributionFeedbackTitle": {
+    "description": "Title of the contribution feedback sheet when nothing new was accepted or fixed"
+  },
   "contributionKindTotal": "总计",
   "@contributionKindTotal": {
     "description": "Contribution count label: all accepted contributions"
