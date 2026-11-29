@@ -19,6 +19,11 @@ class _FakePlayer extends Fake implements AudioPlayer {
   Completer<void>? playGate;
   Object? playError;
 
+  /// When set, `seek()` waits for it; [seekError] / [pauseError] make those throw.
+  Completer<void>? seekGate;
+  Object? seekError;
+  Object? pauseError;
+
   void emit({required bool playing, ProcessingState? processing}) {
     state = processing ?? state;
     _states.add(PlayerState(playing, state));
@@ -54,6 +59,7 @@ class _FakePlayer extends Fake implements AudioPlayer {
   @override
   Future<void> pause() async {
     calls.add('pause');
+    if (pauseError != null) throw pauseError!;
     emit(playing: false);
   }
 
@@ -61,8 +67,11 @@ class _FakePlayer extends Fake implements AudioPlayer {
   Future<void> stop() async => calls.add('stop');
 
   @override
-  Future<void> seek(Duration? position, {int? index}) async =>
-      calls.add('seek $position');
+  Future<void> seek(Duration? position, {int? index}) async {
+    calls.add('seek $position');
+    if (seekGate != null) await seekGate!.future;
+    if (seekError != null) throw seekError!;
+  }
 
   @override
   Future<void> dispose() async {
@@ -301,6 +310,75 @@ void main() {
       c.dispose();
     });
 
+    Future<ContributionAudioController> completedA() async {
+      final c = controller();
+      final load = c.toggle('/a');
+      fetch('/a').complete('/tmp/a.m4a');
+      await load;
+      player.emit(playing: true, processing: ProcessingState.completed);
+      return c;
+    }
+
+    test('a replay seek interrupted by another tap does not play A', () async {
+      final c = await completedA();
+      player.seekGate = Completer<void>();
+      final replay = c.toggle('/a');
+      final other = c.toggle('/b');
+      player.seekGate!.complete();
+      await replay;
+      expect(player.calls.where((e) => e == 'play'), hasLength(1));
+      fetch('/b').complete('/tmp/b.m4a');
+      await other;
+      expect(c.isPlaying('/b'), isTrue);
+      c.dispose();
+    });
+
+    test('a replay seek interrupted by stop does not play', () async {
+      final c = await completedA();
+      player.seekGate = Completer<void>();
+      final replay = c.toggle('/a');
+      await c.stop();
+      player.seekGate!.complete();
+      await replay;
+      expect(player.calls.where((e) => e == 'play'), hasLength(1));
+      c.dispose();
+    });
+
+    test('a failing replay seek marks the clip failed', () async {
+      final c = await completedA();
+      player.seekError = StateError('seek');
+      await c.toggle('/a');
+      expect(c.hasFailed('/a'), isTrue);
+      c.dispose();
+    });
+
+    test('a failing pause marks the clip failed', () async {
+      final c = controller();
+      final load = c.toggle('/a');
+      fetch('/a').complete('/tmp/a.m4a');
+      await load;
+      player.pauseError = StateError('pause');
+      await c.toggle('/a');
+      expect(c.hasFailed('/a'), isTrue);
+      c.dispose();
+    });
+
+    test('a replay failure after another tap is ignored', () async {
+      final c = await completedA();
+      player
+        ..seekGate = Completer<void>()
+        ..seekError = StateError('seek');
+      final replay = c.toggle('/a');
+      final other = c.toggle('/b');
+      player.seekGate!.complete();
+      await replay;
+      expect(c.hasFailed('/a'), isFalse);
+      player.seekError = null;
+      fetch('/b').complete('/tmp/b.m4a');
+      await other;
+      c.dispose();
+    });
+
     test('stop clears the active clip and cancels a pending load', () async {
       final c = controller();
       await c.stop();
@@ -359,6 +437,16 @@ void main() {
 
     test('returns null for a clip too small to play', () async {
       expect(await run([1, 2, 3]), isNull);
+    });
+
+    test('reuses a clip renamed to .m4a instead of downloading', () async {
+      File('${dir.path}/x.m4a').writeAsBytesSync(List.filled(512, 1));
+      expect(await run(null), '${dir.path}/x.m4a');
+    });
+
+    test('downloads again when the renamed clip is too small', () async {
+      File('${dir.path}/x.m4a').writeAsBytesSync([1, 2, 3]);
+      expect(await run(List.filled(512, 1)), '${dir.path}/x.mp3');
     });
   });
 

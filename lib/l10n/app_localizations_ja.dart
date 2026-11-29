@@ -1677,6 +1677,15 @@ class AppLocalizationsJa extends AppLocalizations {
   String get contributionsMarkFixed => '修正済みにする';
 
   @override
+  String get contributionsImageChanged => '画像を変更';
+
+  @override
+  String get contributionsVideoChanged => '動画を変更';
+
+  @override
+  String get contributionsDataChanged => 'データを変更';
+
+  @override
   String get myContributions => '自分の貢献';
 
   @override
@@ -1770,7 +1779,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get contributionsTags => 'タグ';
 
   @override
-  String get contributionsPlayBefore => '原文';
+  String get contributionsPlayBefore => '元の音声';
 
   @override
   String get contributionsPlayAfter => '提案';

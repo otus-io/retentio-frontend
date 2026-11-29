@@ -10,11 +10,19 @@ import 'package:retentio/utils/log.dart';
 import 'package:retentio/widgets/app_icon_button.dart';
 
 /// Downloads [url] into the audio cache; returns a playable path or null.
+/// A clip cached earlier and renamed to `.m4a` is reused, not re-downloaded.
 Future<String?> cacheContributionClip(
   String url, {
   AudioDownloadFn? download,
   Future<String> Function(String audioUrl)? cachePath,
 }) async {
+  final mp3Path = await (cachePath ?? localAudioCachePath)(url);
+  if (mp3Path.toLowerCase().endsWith('.mp3')) {
+    final m4a = File('${mp3Path.substring(0, mp3Path.length - 4)}.m4a');
+    if (m4a.existsSync() && m4a.lengthSync() >= kMinAudioFileBytesForPlayback) {
+      return m4a.path;
+    }
+  }
   final path = await ensureAudioCached(
     url,
     download: download,
@@ -97,14 +105,21 @@ class ContributionAudioController extends ChangeNotifier {
     final player = _ensurePlayer;
     if (_activeUrl == url) {
       if (_loading) return;
-      if (_playing) {
-        await player.pause();
-        return;
+      final generation = _generation;
+      try {
+        if (_playing) {
+          await player.pause();
+          return;
+        }
+        if (player.processingState == ProcessingState.completed) {
+          await player.seek(Duration.zero);
+          // Another tap or stop() during the seek owns the player now.
+          if (_isStale(generation)) return;
+        }
+        _play(player, url, generation);
+      } catch (e) {
+        if (!_isStale(generation)) _markFailed(url, e);
       }
-      if (player.processingState == ProcessingState.completed) {
-        await player.seek(Duration.zero);
-      }
-      _play(player, url, _generation);
       return;
     }
 

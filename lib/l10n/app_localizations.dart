@@ -3262,6 +3262,24 @@ abstract class AppLocalizations {
   /// **'Mark fixed'**
   String get contributionsMarkFixed;
 
+  /// Inbox: a proposed edit changes this entry's image
+  ///
+  /// In en, this message translates to:
+  /// **'Image changed'**
+  String get contributionsImageChanged;
+
+  /// Inbox: a proposed edit changes this entry's video
+  ///
+  /// In en, this message translates to:
+  /// **'Video changed'**
+  String get contributionsVideoChanged;
+
+  /// Inbox: a proposed edit changes this entry's attached data (json)
+  ///
+  /// In en, this message translates to:
+  /// **'Data changed'**
+  String get contributionsDataChanged;
+
   /// Profile entry and screen title for the user's own contribution feedback
   ///
   /// In en, this message translates to:

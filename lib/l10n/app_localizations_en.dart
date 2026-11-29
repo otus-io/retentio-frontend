@@ -1790,6 +1790,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get contributionsMarkFixed => 'Mark fixed';
 
   @override
+  String get contributionsImageChanged => 'Image changed';
+
+  @override
+  String get contributionsVideoChanged => 'Video changed';
+
+  @override
+  String get contributionsDataChanged => 'Data changed';
+
+  @override
   String get myContributions => 'My contributions';
 
   @override

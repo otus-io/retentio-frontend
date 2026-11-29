@@ -1672,6 +1672,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get contributionsMarkFixed => '标为已修复';
 
   @override
+  String get contributionsImageChanged => '图片已更改';
+
+  @override
+  String get contributionsVideoChanged => '视频已更改';
+
+  @override
+  String get contributionsDataChanged => '数据已更改';
+
+  @override
   String get myContributions => '我的贡献';
 
   @override
@@ -1764,7 +1773,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get contributionsTags => '标签';
 
   @override
-  String get contributionsPlayBefore => '原文';
+  String get contributionsPlayBefore => '原音频';
 
   @override
   String get contributionsPlayAfter => '提议';

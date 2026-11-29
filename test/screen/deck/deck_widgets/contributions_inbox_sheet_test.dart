@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart';
 import 'package:retentio/core/network/network.dart';
 import 'package:retentio/features/tags/tag_manager_cubit.dart';
 import 'package:retentio/models/deck_contribution.dart';
@@ -197,7 +198,10 @@ void main() {
 
     await pumpInbox(tester);
 
-    expect(find.textContaining('bob · Nov 29, 2026'), findsOneWidget);
+    final submitted = DateFormat.yMMMd(
+      'en',
+    ).add_Hm().format(DateTime.parse('2026-11-29T12:00:00Z').toLocal());
+    expect(find.textContaining('bob · $submitted'), findsOneWidget);
     expect(
       find.text('bob · fact-1'),
       findsOneWidget,
@@ -443,11 +447,11 @@ void main() {
             'c1',
             [
               {'text': 'cat'},
-              {'text': 'note', 'json': 'j1'},
+              {'text': 'note', 'json': 'j1', 'image': 'i1', 'video': 'v1'},
             ],
             [
               {'text': 'cat', 'audio': 'a-new'},
-              {'text': 'note', 'json': 'j2'},
+              {'text': 'note', 'json': 'j2', 'image': 'i2', 'video': 'v2'},
             ],
           ),
         ],
@@ -462,6 +466,9 @@ void main() {
         '/api/decks/src-1/contributions/c1/media/a-new',
       ]);
       expect(find.text('Notes'), findsOneWidget);
+      expect(find.text('Data changed'), findsOneWidget);
+      expect(find.text('Image changed'), findsOneWidget);
+      expect(find.text('Video changed'), findsOneWidget);
       expect(find.text('No changes to the current fact'), findsNothing);
     });
 

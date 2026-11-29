@@ -796,6 +796,20 @@ class _ChangedEntry extends StatelessWidget {
           ),
           textAlign: TextAlign.start,
         ),
+        for (final changed in [
+          if (before.image.trim() != after.image.trim())
+            loc.contributionsImageChanged,
+          if (before.video.trim() != after.video.trim())
+            loc.contributionsVideoChanged,
+          if (before.json.trim() != after.json.trim())
+            loc.contributionsDataChanged,
+        ])
+          Text(
+            changed,
+            style: theme.textTheme.bodySmall?.copyWith(
+              fontWeight: FontWeight.w600,
+            ),
+          ),
         if (beforeAudioUrl != null || afterAudioUrl != null) ...[
           const SizedBox(height: 4),
           Wrap(
