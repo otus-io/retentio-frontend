@@ -1708,6 +1708,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get contributionsPlayAfter => '播放提议';
 
   @override
+  String get contributionsNoChanges => '与当前内容相比没有改动';
+
+  @override
   String tagUsageCounts(int decks, int facts) {
     return '$decks 个卡组 · $facts 个词条';
   }

@@ -163,6 +163,7 @@ void main() {
     WidgetTester tester, {
     ContributionAudioController Function() createAudioController =
         ContributionAudioController.new,
+    List<String> fields = const ['Front'],
   }) async {
     await tester.pumpWidget(
       buildTestableWidgetWithoutProvider(
@@ -170,7 +171,7 @@ void main() {
           body: SingleChildScrollView(
             child: ContributionsInboxSheet(
               sourceDeckId: 'src-1',
-              fields: const ['Front'],
+              fields: fields,
               createAudioController: createAudioController,
             ),
           ),
@@ -267,8 +268,8 @@ void main() {
       },
     );
 
-    // 3 edits x (2 before + 2 after), 1 added fact, 1 report: one controller.
-    expect(find.byType(ContributionAudioButton), findsNWidgets(14));
+    // 3 edits x (changed sentence: before + after), 1 added fact, 1 report.
+    expect(find.byType(ContributionAudioButton), findsNWidgets(8));
     final buttons = tester.widgetList<ContributionAudioButton>(
       find.byType(ContributionAudioButton),
     );
@@ -278,6 +279,205 @@ void main() {
       contains('/api/decks/src-1/contributions/c2/media/new-c2'),
     );
     expect(players, 0);
+  });
+
+  group('fact edit diff', () {
+    Map<String, dynamic> edit(
+      String id,
+      List<Map<String, dynamic>> before,
+      List<Map<String, dynamic>> after, {
+      List<Map<String, dynamic>> attachments = const [],
+    }) => {
+      ..._row(id: id, type: 'fact_edit'),
+      'source_deck_id': 'src-1',
+      'reported_fact': {'id': 'fact-1', 'entries': before},
+      'proposed_entries': after,
+      'media_attachments': attachments,
+    };
+
+    List<String> audioUrls(WidgetTester tester) => tester
+        .widgetList<ContributionAudioButton>(
+          find.byType(ContributionAudioButton),
+        )
+        .map((b) => b.url)
+        .toList();
+
+    testWidgets('shows only changed entries, labelled by field', (
+      tester,
+    ) async {
+      adapter = _InboxAdapter(
+        contributions: [
+          edit(
+            'c1',
+            [
+              {'text': 'cat', 'audio': 'a-word'},
+              {'text': 'neko', 'audio': 'a-old'},
+              {'text': 'unchanged note'},
+              {'text': 'old example'},
+            ],
+            [
+              {'text': 'cat', 'audio': 'a-word'},
+              {'text': 'neko', 'audio': 'a-new'},
+              {'text': 'unchanged note'},
+              {'text': 'new example'},
+            ],
+          ),
+        ],
+      );
+      networkDioClient.dio.httpClientAdapter = adapter;
+
+      await pumpInbox(tester, fields: const ['Word', 'Reading']);
+
+      expect(find.text('Word'), findsNothing);
+      expect(find.text('cat'), findsNothing);
+      expect(find.text('unchanged note'), findsNothing);
+      expect(find.text('Reading'), findsOneWidget);
+      expect(find.text('neko'), findsOneWidget);
+      // Index 3 has no field name: falls back to its position.
+      expect(find.text('#4'), findsOneWidget);
+      expect(find.text('old example → new example'), findsOneWidget);
+      // Only the entry whose audio changed gets clips.
+      expect(audioUrls(tester), [
+        '/api/media/a-old',
+        '/api/decks/src-1/contributions/c1/media/a-new',
+      ]);
+    });
+
+    testWidgets('added and removed entries diff against a dash', (
+      tester,
+    ) async {
+      adapter = _InboxAdapter(
+        contributions: [
+          edit(
+            'c1',
+            [
+              {'text': 'keep'},
+            ],
+            [
+              {'text': 'keep'},
+              {'text': 'added'},
+            ],
+          ),
+          edit(
+            'c2',
+            [
+              {'text': 'keep'},
+              {'text': 'gone', 'audio': 'a-gone'},
+            ],
+            [
+              {'text': 'keep'},
+            ],
+          ),
+        ],
+      );
+      networkDioClient.dio.httpClientAdapter = adapter;
+
+      await pumpInbox(tester);
+
+      expect(find.text('— → added'), findsOneWidget);
+      expect(find.text('gone → —'), findsOneWidget);
+      expect(audioUrls(tester), ['/api/media/a-gone']);
+    });
+
+    testWidgets('an audio attachment marks its entry changed', (tester) async {
+      adapter = _InboxAdapter(
+        contributions: [
+          edit(
+            'c1',
+            [
+              {'text': 'word', 'audio': 'same-id'},
+            ],
+            [
+              {'text': 'word', 'audio': 'same-id'},
+            ],
+            attachments: [
+              {
+                'attachment_id': 'att1',
+                'source_media_id': 'same-id',
+                'references': [
+                  {'entry_index': 0, 'field': 'audio'},
+                ],
+                'mime': 'audio/mpeg',
+                'preview_path': '/preview/att1',
+              },
+            ],
+          ),
+        ],
+      );
+      networkDioClient.dio.httpClientAdapter = adapter;
+
+      await pumpInbox(tester);
+
+      expect(find.text('Front'), findsOneWidget);
+      expect(audioUrls(tester), ['/api/media/same-id', '/preview/att1']);
+    });
+
+    testWidgets('an edit matching the source says there are no changes', (
+      tester,
+    ) async {
+      adapter = _InboxAdapter(
+        contributions: [
+          edit(
+            'c1',
+            [
+              {'text': 'same', 'audio': 'a1'},
+            ],
+            [
+              {'text': ' same ', 'audio': 'a1'},
+            ],
+          ),
+        ],
+      );
+      networkDioClient.dio.httpClientAdapter = adapter;
+
+      await pumpInbox(tester);
+
+      expect(find.text('No changes to the current fact'), findsOneWidget);
+      expect(find.byType(ContributionAudioButton), findsNothing);
+    });
+
+    testWidgets('renders ruby markup instead of raw brackets', (tester) async {
+      adapter = _InboxAdapter(
+        contributions: [
+          edit(
+            'c1',
+            [
+              {'text': '[[猫|ねこ]]'},
+            ],
+            [
+              {'text': '[[猫|ネコ]]'},
+            ],
+          ),
+          {
+            ..._row(id: 'add1', type: 'fact_add'),
+            'proposed_entries': [
+              {'text': '[[犬|いぬ]]'},
+            ],
+          },
+          {
+            ..._row(id: 'rep1', type: 'report'),
+            'reported_fact': {
+              'id': 'fact-1',
+              'entries': [
+                {'text': '[[鳥|とり]]'},
+              ],
+            },
+          },
+        ],
+      );
+      networkDioClient.dio.httpClientAdapter = adapter;
+
+      await pumpInbox(tester);
+
+      expect(find.textContaining('[['), findsNothing);
+      expect(find.text('猫'), findsNWidgets(2));
+      expect(find.text('ねこ'), findsOneWidget);
+      expect(find.text('ネコ'), findsOneWidget);
+      expect(find.text('犬'), findsOneWidget);
+      expect(find.text('いぬ'), findsOneWidget);
+      expect(find.text('鳥'), findsOneWidget);
+      expect(find.text('とり'), findsOneWidget);
+    });
   });
 
   testWidgets('mic capture and list reloads stop inbox audio', (tester) async {

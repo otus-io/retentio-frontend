@@ -1292,6 +1292,10 @@
   "@contributionsPlayAfter": {
     "description": "Label next to audio player for proposed contribution audio"
   },
+  "contributionsNoChanges": "与当前内容相比没有改动",
+  "@contributionsNoChanges": {
+    "description": "Shown in a fact edit contribution when no entry differs from the source fact"
+  },
   "tagUsageCounts": "{decks} 个卡组 · {facts} 个词条",
   "@tagUsageCounts": {
     "placeholders": {

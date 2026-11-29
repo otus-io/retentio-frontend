@@ -1826,6 +1826,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get contributionsPlayAfter => 'Play proposed';
 
   @override
+  String get contributionsNoChanges => 'No changes to the current fact';
+
+  @override
   String tagUsageCounts(int decks, int facts) {
     return '$decks decks · $facts facts';
   }

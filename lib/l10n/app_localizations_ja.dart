@@ -1713,6 +1713,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get contributionsPlayAfter => '提案を再生';
 
   @override
+  String get contributionsNoChanges => '現在の項目からの変更はありません';
+
+  @override
   String tagUsageCounts(int decks, int facts) {
     return '$decks デッキ · $facts 項目';
   }

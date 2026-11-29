@@ -3334,6 +3334,12 @@ abstract class AppLocalizations {
   /// **'Play proposed'**
   String get contributionsPlayAfter;
 
+  /// Shown in a fact edit contribution when no entry differs from the source fact
+  ///
+  /// In en, this message translates to:
+  /// **'No changes to the current fact'**
+  String get contributionsNoChanges;
+
   /// No description provided for @tagUsageCounts.
   ///
   /// In en, this message translates to:

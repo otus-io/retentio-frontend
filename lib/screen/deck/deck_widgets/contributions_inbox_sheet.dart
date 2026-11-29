@@ -11,6 +11,7 @@ import 'package:retentio/l10n/app_localizations.dart';
 import 'package:retentio/models/deck.dart';
 import 'package:retentio/models/deck_contribution.dart';
 import 'package:retentio/models/fact.dart';
+import 'package:retentio/screen/deck/card_widgets/card_wiki_ruby_layout.dart';
 import 'package:retentio/screen/deck/deck_widgets/contribution_audio.dart';
 import 'package:retentio/screen/deck/deck_widgets/qa_review_preview_sheet.dart';
 import 'package:retentio/screen/deck/fact_widgets/fact_edit.dart';
@@ -34,7 +35,7 @@ class ContributionsInboxSheet extends StatefulWidget {
   /// Builds the sheet's single shared audio player; tests inject a fake.
   final ContributionAudioController Function() createAudioController;
 
-  /// Source deck column names, used to label `qa_review` fields.
+  /// Source deck column names, used to label changed entries and `qa_review` fields.
   final List<String> fields;
 
   @override
@@ -441,7 +442,11 @@ class _ContributionsInboxSheetState extends State<ContributionsInboxSheet> {
                       c.hasFieldRename ||
                       c.hasDescriptionEdit) ...[
                     const SizedBox(height: 10),
-                    _ContributionDiffBlock(contribution: c, audio: _audio),
+                    _ContributionDiffBlock(
+                      contribution: c,
+                      audio: _audio,
+                      fields: widget.fields,
+                    ),
                   ],
                   const SizedBox(height: 10),
                   Row(
@@ -503,10 +508,28 @@ class _ContributionDiffBlock extends StatelessWidget {
   const _ContributionDiffBlock({
     required this.contribution,
     required this.audio,
+    required this.fields,
   });
 
   final DeckContribution contribution;
   final ContributionAudioController audio;
+  final List<String> fields;
+
+  static const _emptyEntry = FactEntry(text: '');
+
+  static FactEntry _entryAt(List<FactEntry> entries, int i) =>
+      i < entries.length ? entries[i] : _emptyEntry;
+
+  static bool _sameEntry(FactEntry a, FactEntry b) =>
+      a.text.trim() == b.text.trim() &&
+      a.audio.trim() == b.audio.trim() &&
+      a.image.trim() == b.image.trim() &&
+      a.video.trim() == b.video.trim();
+
+  String _fieldLabel(int i) {
+    final name = i < fields.length ? fields[i].trim() : '';
+    return name.isNotEmpty ? name : '#${i + 1}';
+  }
 
   static String _entriesPreview(List<FactEntry> entries) {
     if (entries.isEmpty) return '—';
@@ -546,11 +569,29 @@ class _ContributionDiffBlock extends StatelessWidget {
         c.type == 'report' && beforeEntries.isNotEmpty && afterEntries.isEmpty;
 
     final beforeAudioIndexes = _audioIndexes(beforeEntries);
-    final afterAudioIndexes = <int>{
-      ..._audioIndexes(afterEntries),
+    final attachedAudioIndexes = {
       for (final a in c.mediaAttachments)
         if (a.isAudio) ...a.entryIndexes,
+    };
+    final afterAudioIndexes = <int>{
+      ..._audioIndexes(afterEntries),
+      ...attachedAudioIndexes,
     }.toList()..sort();
+
+    // An attachment on an entry means its proposed audio is new to the source.
+    bool audioChanged(int i) =>
+        attachedAudioIndexes.contains(i) ||
+        _entryAt(beforeEntries, i).audio.trim() !=
+            _entryAt(afterEntries, i).audio.trim();
+    final entryCount = beforeEntries.length > afterEntries.length
+        ? beforeEntries.length
+        : afterEntries.length;
+    final changedIndexes = [
+      for (var i = 0; i < entryCount; i++)
+        if (audioChanged(i) ||
+            !_sameEntry(_entryAt(beforeEntries, i), _entryAt(afterEntries, i)))
+          i,
+    ];
 
     return Container(
       width: double.infinity,
@@ -563,49 +604,22 @@ class _ContributionDiffBlock extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (showBeforeAfter) ...[
-            Text(
-              loc.contributionsBefore,
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: scheme.onSurfaceVariant,
-                fontWeight: FontWeight.w600,
+            if (changedIndexes.isEmpty)
+              Text(
+                loc.contributionsNoChanges,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
               ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              _entriesPreview(beforeEntries),
-              style: theme.textTheme.bodySmall,
-            ),
-            if (beforeAudioIndexes.isNotEmpty) ...[
-              const SizedBox(height: 4),
-              _ContributionAudioRow(
+            for (final (n, i) in changedIndexes.indexed) ...[
+              if (n > 0) const SizedBox(height: 8),
+              _ChangedEntry(
+                label: _fieldLabel(i),
+                before: _entryAt(beforeEntries, i),
+                after: _entryAt(afterEntries, i),
+                beforeAudioUrl: audioChanged(i) ? c.beforeAudioUrl(i) : null,
+                afterAudioUrl: audioChanged(i) ? c.afterAudioUrl(i) : null,
                 audio: audio,
-                label: loc.contributionsPlayBefore,
-                urls: [
-                  for (final i in beforeAudioIndexes) ?c.beforeAudioUrl(i),
-                ],
-              ),
-            ],
-            const SizedBox(height: 8),
-            Text(
-              loc.contributionsAfter,
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: scheme.primary,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              _entriesPreview(afterEntries),
-              style: theme.textTheme.bodySmall?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            if (afterAudioIndexes.isNotEmpty) ...[
-              const SizedBox(height: 4),
-              _ContributionAudioRow(
-                audio: audio,
-                label: loc.contributionsPlayAfter,
-                urls: [for (final i in afterAudioIndexes) ?c.afterAudioUrl(i)],
               ),
             ],
           ] else if (showProposedOnly) ...[
@@ -617,9 +631,10 @@ class _ContributionDiffBlock extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 2),
-            Text(
-              _entriesPreview(afterEntries),
-              style: theme.textTheme.bodySmall,
+            wikiRubyWrappedText(
+              text: _entriesPreview(afterEntries),
+              baseStyle: theme.textTheme.bodySmall!,
+              textAlign: TextAlign.start,
             ),
             if (afterAudioIndexes.isNotEmpty) ...[
               const SizedBox(height: 4),
@@ -638,9 +653,10 @@ class _ContributionDiffBlock extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 2),
-            Text(
-              _entriesPreview(beforeEntries),
-              style: theme.textTheme.bodySmall,
+            wikiRubyWrappedText(
+              text: _entriesPreview(beforeEntries),
+              baseStyle: theme.textTheme.bodySmall!,
+              textAlign: TextAlign.start,
             ),
             if (beforeAudioIndexes.isNotEmpty) ...[
               const SizedBox(height: 4),
@@ -723,6 +739,76 @@ class _ContributionDiffBlock extends StatelessWidget {
   }
 }
 
+/// One changed entry of a fact edit: its field, the text diff, and the
+/// original/proposed clips when the audio itself changed.
+class _ChangedEntry extends StatelessWidget {
+  const _ChangedEntry({
+    required this.label,
+    required this.before,
+    required this.after,
+    required this.beforeAudioUrl,
+    required this.afterAudioUrl,
+    required this.audio,
+  });
+
+  final String label;
+  final FactEntry before;
+  final FactEntry after;
+  final String? beforeAudioUrl;
+  final String? afterAudioUrl;
+  final ContributionAudioController audio;
+
+  static String _orDash(String s) => s.trim().isEmpty ? '—' : s.trim();
+
+  @override
+  Widget build(BuildContext context) {
+    final loc = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final textChanged = before.text.trim() != after.text.trim();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: scheme.onSurfaceVariant,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 2),
+        wikiRubyWrappedText(
+          text: textChanged
+              ? '${_orDash(before.text)} → ${_orDash(after.text)}'
+              : _orDash(after.text),
+          baseStyle: theme.textTheme.bodySmall!.copyWith(
+            fontWeight: textChanged ? FontWeight.w600 : null,
+          ),
+          textAlign: TextAlign.start,
+        ),
+        if (beforeAudioUrl != null || afterAudioUrl != null) ...[
+          const SizedBox(height: 4),
+          Wrap(
+            spacing: 12,
+            children: [
+              _ContributionAudioRow(
+                audio: audio,
+                label: loc.contributionsPlayBefore,
+                urls: [?beforeAudioUrl],
+              ),
+              _ContributionAudioRow(
+                audio: audio,
+                label: loc.contributionsPlayAfter,
+                urls: [?afterAudioUrl],
+              ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+}
+
 class _ContributionAudioRow extends StatelessWidget {
   const _ContributionAudioRow({
     required this.label,
@@ -740,6 +826,7 @@ class _ContributionAudioRow extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     return Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
         Text(
           label,
