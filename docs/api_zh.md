@@ -1707,7 +1707,8 @@ Authorization: Bearer <token>
 
 请作者采纳调用者的 QA 校验，使其计入目录徽章。服务端收集调用者在导入卡组 QA 词条（不含本地词条）上的人工校验：须带内容
 `fingerprint`，且与作者**当前**内容一致；该列表在提交时冻结。每个导入者每个卡组最多一个未处理请求，再次调用会刷新它（重新收集，
-更新 `updated_at`）。无可转交的校验 → **400** `nothing to review`；调用者是源卡组作者 → **400**
+更新 `updated_at`）。导入者每次保存人工校验（在导入卡组上 `PUT …/facts/{factId}/quality`）后，服务端也会自动执行此操作，
+因此无需调用本接口作者收件箱也会保持最新；客户端仍可调用，例如用于显示汇总。无可转交的校验 → **400** `nothing to review`；调用者是源卡组作者 → **400**
 `cannot request review of your own deck`。成功响应 **201**，`data.qa_review` 为 `{ "facts", "aspects" }`。设计说明：
 [`qa-review-requests.md`](qa-review-requests.md)。
 
