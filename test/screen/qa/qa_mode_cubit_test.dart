@@ -66,6 +66,71 @@ void main() {
     Set<int> columns = const {0, 1},
   }) => cubit.startWalk(columns);
 
+  group('facts covered by someone else meanwhile', () {
+    QaModeCubit threeFacts() {
+      buildAdapter(factIds: const ['fact-1', 'fact-2', 'fact-3']);
+      return QaModeCubit(
+        deckId: 'deck-1',
+        deckFieldCount: 2,
+        isOnline: () async => true,
+      );
+    }
+
+    test('skip jumps past them and counts them as verified', () async {
+      final cubit = threeFacts();
+      addTearDown(cubit.close);
+      await startWalk(cubit, columns: {0});
+      final before = cubit.state.verifiedFactCount;
+
+      adapter.verifiedFactIds.add('fact-2');
+      await cubit.skip();
+
+      expect(cubit.state.factId, 'fact-3');
+      expect(cubit.state.coveredFactIds, {'fact-2'});
+      expect(cubit.state.verifiedFactCount, before + 1);
+      expect(cubit.state.busy, isFalse);
+    });
+
+    test('next finishes the walk when the rest is covered', () async {
+      final cubit = threeFacts();
+      addTearDown(cubit.close);
+      await startWalk(cubit, columns: {0});
+      adapter.verifiedFactIds.addAll({'fact-2', 'fact-3'});
+
+      cubit.toggleColumn(0);
+      expect(await cubit.next(), isNull);
+
+      expect(cubit.state.walkComplete, isTrue);
+      expect(cubit.state.coveredFactIds, {'fact-2', 'fact-3'});
+      expect(cubit.state.signedOffFactIds, {'fact-1'});
+    });
+
+    test('nothing is skipped when the fresh list cannot load', () async {
+      final cubit = threeFacts();
+      addTearDown(cubit.close);
+      await startWalk(cubit, columns: {0});
+      adapter
+        ..verifiedFactIds.add('fact-2')
+        ..factIdsFails = true;
+
+      await cubit.skip();
+      expect(cubit.state.factId, 'fact-2');
+      expect(cubit.state.coveredFactIds, isEmpty);
+    });
+
+    test('skip on the last fact does nothing', () async {
+      final cubit = threeFacts();
+      addTearDown(cubit.close);
+      await startWalk(cubit, columns: {0});
+      await cubit.goTo(2);
+      final requests = adapter.factIdsRequestCount;
+
+      await cubit.skip();
+      expect(cubit.state.factId, 'fact-3');
+      expect(adapter.factIdsRequestCount, requests);
+    });
+  });
+
   group('startWalk', () {
     test('a fact signed off in one column stays queued for another', () async {
       final cubit = QaModeCubit(
