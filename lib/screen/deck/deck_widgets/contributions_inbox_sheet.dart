@@ -527,7 +527,8 @@ class _ContributionDiffBlock extends StatelessWidget {
       a.text.trim() == b.text.trim() &&
       a.audio.trim() == b.audio.trim() &&
       a.image.trim() == b.image.trim() &&
-      a.video.trim() == b.video.trim();
+      a.video.trim() == b.video.trim() &&
+      a.json.trim() == b.json.trim();
 
   String _fieldLabel(int i) {
     final name = i < fields.length ? fields[i].trim() : '';
@@ -794,16 +795,18 @@ class _ChangedEntry extends StatelessWidget {
           Wrap(
             spacing: 12,
             children: [
-              _ContributionAudioRow(
-                audio: audio,
-                label: loc.contributionsPlayBefore,
-                urls: [?beforeAudioUrl],
-              ),
-              _ContributionAudioRow(
-                audio: audio,
-                label: loc.contributionsPlayAfter,
-                urls: [?afterAudioUrl],
-              ),
+              if (beforeAudioUrl case final url?)
+                _ContributionAudioRow(
+                  audio: audio,
+                  label: loc.contributionsPlayBefore,
+                  urls: [url],
+                ),
+              if (afterAudioUrl case final url?)
+                _ContributionAudioRow(
+                  audio: audio,
+                  label: loc.contributionsPlayAfter,
+                  urls: [url],
+                ),
             ],
           ),
         ],

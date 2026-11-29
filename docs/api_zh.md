@@ -122,7 +122,7 @@
 | `/api/decks/{id}`                             | DELETE | 删除卡组。源卡组若 `published_version > 0` → **409**。导入卡组删除时撤销媒体授权。                                                                 |
 | `/api/decks/import`                           | POST   | **（共享）** 从已发布的公开源卡组创建导入学习副本。请求体：`source_deck_id`。**201**。                                                               |
 | `/api/decks/catalog`                          | GET    | **（共享）** 列出可导入的公开已发布源卡组。**无需登录。** 查询：`limit`、`offset`，可选 `query`（名称、描述、所有者、卡组标签名）。按最新发布时间排序。`POST /api/decks/import` 导入仍需 JWT。 |
-| `/api/decks/catalog/{id}`                     | GET    | **（共享）** 按源卡组 ID 获取一条公开已发布目录记录（字段与列表行相同，另含 `contributors`：作者已接受其贡献的导入者，最多 10 人，`contributor_count` 为总数）。**无需登录。** 不可导入时 **404**。 |
+| `/api/decks/catalog/{id}`                     | GET    | **（共享）** 按源卡组 ID 获取一条公开已发布目录记录（字段与列表行相同，另含 `contributors`：作者已接受其贡献的导入者，最多 10 人，按被接受次数从多到少、再按名字排序；`contributor_count` 为总人数；`contributor_counts` 为所列每人按类别统计的被接受贡献数：`total` 为总数（同一贡献重复接受只计一次），`new_clips`（为原本无音频的条目新增音频，或带音频的新词条）、`replaced_clips`（替换已有音频）、`text_edits`（修改文本）、`new_facts`（新词条）、`qa_reviews`（QA 审核）、`reports`（被作者标记为已解决即已修复的报告；被忽略的报告不计）、`other`（标签、字段名、简介、模板，以及只改图片/视频或删除音频的修改），一次修改可同时计入多个类别，为 0 的类别省略；计数功能上线前的接受不计入，无计数的名字不出现在其中。**无需登录。** 不可导入时 **404**。 |
 | `/api/decks/{id}/publish`                     | POST   | **（共享）** 作者：将工作副本快照为下一 `published_version`。首次发布须 `visibility: "public"`。**200**。                                            |
 | `/api/decks/{id}/publish-preview`             | GET    | **（共享）** 作者：工作副本相对上次发布的差异（计数；`?detail=1` 含 id/预览）。仅源卡组。**200**。 |
 | `/api/decks/{id}/updates`                     | GET    | **（共享）** 导入者：对比钉住的 `source_version` 与源卡组最新发布（含 overlay / `aligned` / `card_template_changes`）。仅导入卡组。 |
@@ -138,6 +138,8 @@
 | `/api/decks/{id}/contributions/qa-review`     | POST   | **（共享）** 导入者：请作者采纳自己的 QA 校验，类型 `qa_review`。**201**。见 [QA 校验审核请求](#qa-校验审核请求)。 |
 | `/api/decks/{id}/contributions`               | GET    | **（共享）** 作者在**源**卡组上的贡献收件箱。查询：`status`、`type`、`reporter`、`fact_id`、`media_type`、`limit`、`offset`。 |
 | `/api/decks/{id}/contributions/{contributionId}` | PATCH | **（共享）** 作者：将状态设为 `open` / `resolved` / `dismissed`。 |
+| `/api/contributions/mine` | GET | **（共享）** 贡献者：你在所有卡组中按类别的计数，以及作者对你贡献的处理结果（最新 50 条）。 |
+| `/api/contributions/mine/seen` | POST | **（共享）** 贡献者：将 `seen_until` 之前的结果标为已读。 |
 | `/api/decks/{id}/contributions/{contributionId}/accept` | POST | **（共享）** 作者：接受进工作副本（之后仍需发布）。**200**。 |
 | `/api/decks/{id}/contributions/{contributionId}/qa-review` | GET | **（共享）** 作者：查看 `qa_review` 中每项校验的实时状态。 |
 | `/api/decks/{id}/contributions/{contributionId}/media/{attachmentId}` | GET | **（共享）** 作者：下载不可变贡献附件字节。 |
@@ -1649,6 +1651,51 @@ Authorization: Bearer <token>
 | **403** | `Not authorized`、`contributions are only available on imported decks` |
 | **404** | `deck not found`、`fact not found`、`source deck not found` |
 | **429** | `daily contribution limit exceeded` |
+
+#### 我的贡献（贡献者）
+
+让贡献者看到自己贡献的处理结果，方便客户端向其致谢。
+
+##### 获取我的贡献
+
+**端点：** `GET /api/contributions/mine`
+
+**调用者：** 任意已登录用户（仅本人贡献）。
+
+**成功（200）：**
+
+```json
+{
+  "data": {
+    "counts": { "total": 3, "new_clips": 2, "reports": 1 },
+    "outcomes": [
+      {
+        "contribution_id": "cont0001",
+        "source_deck_id": "srcdeck12345",
+        "deck_name": "JLPT N5 Core",
+        "type": "report",
+        "status": "resolved",
+        "fact_preview": "りんご",
+        "by": "alice",
+        "at": "2026-11-29T20:00:00.123Z",
+        "seen": false
+      }
+    ],
+    "unseen": 1
+  },
+  "meta": { "msg": "ok" }
+}
+```
+
+**`counts`** 为用户在所有被署名卡组中按类别（同 `contributor_counts`）的计数之和。**`outcomes`** 按时间倒序列出作者处理过的最近 50 条贡献，每条只在首次处理时记录一次：`status` 为 `accepted`、`resolved` 或 `dismissed`（重新打开再处理不再记录）。`at` 精确到毫秒。**`fact_preview`** 为提议或被报告词条的第一段文本（最多 80 字符，无则省略）。**`seen`** / **`unseen`** 依据下方的已读标记。删除账号时一并删除结果与标记，已删除的账号不再获得署名、计数或结果。
+
+##### 标记为已读
+
+**端点：** `POST /api/contributions/mine/seen`
+
+**请求体：** `{ "seen_until": "2026-11-29T20:00:00.123Z" }` —— 客户端已展示的最新结果的 `at`，期间新到的结果仍为未读。早于当前标记的时间会被忽略。
+
+**成功（200）：** `{ "meta": { "msg": "ok" } }`。缺少时间或请求体无效时返回 **400** `seen_until required`。
 
 #### 作者贡献收件箱
 

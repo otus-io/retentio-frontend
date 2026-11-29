@@ -412,6 +412,37 @@ void main() {
       expect(audioUrls(tester), ['/api/media/same-id', '/preview/att1']);
     });
 
+    testWidgets('a new clip shows only Proposed; a json change is shown', (
+      tester,
+    ) async {
+      adapter = _InboxAdapter(
+        contributions: [
+          edit(
+            'c1',
+            [
+              {'text': 'cat'},
+              {'text': 'note', 'json': 'j1'},
+            ],
+            [
+              {'text': 'cat', 'audio': 'a-new'},
+              {'text': 'note', 'json': 'j2'},
+            ],
+          ),
+        ],
+      );
+      networkDioClient.dio.httpClientAdapter = adapter;
+
+      await pumpInbox(tester, fields: const ['Word', 'Notes']);
+
+      expect(find.text('Original'), findsNothing, reason: 'no clip to compare');
+      expect(find.text('Proposed'), findsOneWidget);
+      expect(audioUrls(tester), [
+        '/api/decks/src-1/contributions/c1/media/a-new',
+      ]);
+      expect(find.text('Notes'), findsOneWidget);
+      expect(find.text('No changes to the current fact'), findsNothing);
+    });
+
     testWidgets('an edit matching the source says there are no changes', (
       tester,
     ) async {

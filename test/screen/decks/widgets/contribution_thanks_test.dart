@@ -80,6 +80,37 @@ void main() {
     expect(adapter.seenUntil, ['T3'], reason: 'up to the newest one shown');
   });
 
+  testWidgets('a second call while the first is running does nothing', (
+    tester,
+  ) async {
+    adapter.mine = {
+      'outcomes': [outcomeJson(id: 'a')],
+      'unseen': 1,
+    };
+    late BuildContext context;
+    await tester.pumpWidget(
+      buildTestableWidgetWithoutProvider(
+        Scaffold(
+          body: Builder(
+            builder: (c) {
+              context = c;
+              return const SizedBox();
+            },
+          ),
+        ),
+      ),
+    );
+    showContributionThanksIfAny(context);
+    showContributionThanksIfAny(context);
+    await tester.pumpAndSettle();
+
+    expect(adapter.gets, 1);
+    expect(find.text('Thanks for contributing!'), findsOneWidget);
+    await tester.tap(find.text('Got it'));
+    await tester.pumpAndSettle();
+    expect(adapter.seenUntil, hasLength(1));
+  });
+
   testWidgets('shows nothing when every outcome was seen', (tester) async {
     adapter.mine = {
       'outcomes': [outcomeJson(id: 'a', seen: true)],

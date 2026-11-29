@@ -6,9 +6,14 @@ import 'package:retentio/utils/log.dart';
 import 'package:retentio/widgets/app_button.dart';
 import 'package:retentio/widgets/common_bottom_sheet.dart';
 
+bool _thanksInFlight = false;
+
 /// Shows authors' new feedback on the user's contributions once, then marks it
 /// seen. Failures are only logged: the thanks can wait for the next launch.
+/// A call while another is still showing does nothing.
 Future<void> showContributionThanksIfAny(BuildContext context) async {
+  if (_thanksInFlight) return;
+  _thanksInFlight = true;
   try {
     final data = await DeckCatalogService.of.getMyContributions();
     final unseen = data.unseenOutcomes;
@@ -47,5 +52,7 @@ Future<void> showContributionThanksIfAny(BuildContext context) async {
     await DeckCatalogService.of.markContributionsSeen(unseen.first.at);
   } catch (e) {
     logger.e(e);
+  } finally {
+    _thanksInFlight = false;
   }
 }

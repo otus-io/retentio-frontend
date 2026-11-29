@@ -114,10 +114,9 @@ class _MyContributionsScreenState extends State<MyContributionsScreen> {
       final data = await DeckCatalogService.of.getMyContributions();
       if (!mounted) return;
       setState(() => _data = data);
-      if (data.unseen > 0) {
-        await DeckCatalogService.of.markContributionsSeen(
-          data.unseenOutcomes.first.at,
-        );
+      final unseen = data.unseenOutcomes;
+      if (unseen.isNotEmpty) {
+        await DeckCatalogService.of.markContributionsSeen(unseen.first.at);
       }
     } catch (e) {
       logger.e(e);

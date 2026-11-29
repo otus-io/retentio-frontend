@@ -140,6 +140,8 @@ This guide is the Retentio REST API contract: endpoints, request bodies, and res
 | `/api/decks/{id}/contributions/qa-review`     | POST   | **(Sharing)** Importer: ask the author to adopt their QA sign-offs as `qa_review`. **201**. See [QA review request](#qa-review-request). |
 | `/api/decks/{id}/contributions`               | GET    | **(Sharing)** Author inbox on **source** deck. Query: `status`, `type`, `reporter`, `fact_id`, `media_type`, `limit`, `offset`. |
 | `/api/decks/{id}/contributions/{contributionId}` | PATCH | **(Sharing)** Author: set status `open` / `resolved` / `dismissed`. |
+| `/api/contributions/mine` | GET | **(Sharing)** Contributor: your counts by kind across decks and what authors did with your contributions (newest 50). |
+| `/api/contributions/mine/seen` | POST | **(Sharing)** Contributor: mark outcomes up to `seen_until` as seen. |
 | `/api/decks/{id}/contributions/{contributionId}/accept` | POST | **(Sharing)** Author: accept into working copy (then publish). **200**. |
 | `/api/decks/{id}/contributions/{contributionId}/qa-review` | GET | **(Sharing)** Author: live status of each sign-off in a `qa_review`. |
 | `/api/decks/{id}/contributions/{contributionId}/media/{attachmentId}` | GET | **(Sharing)** Author: download immutable contribution attachment bytes. |
@@ -939,8 +941,12 @@ Example: `GET /api/decks/catalog/a1b2c3d4e5f6`
     "qa_verified": true,
     "import_count": 42,
     "importer_count": 37,
-    "contributors": ["bob", "carol"],
-    "contributor_count": 2
+    "contributors": ["carol", "bob"],
+    "contributor_count": 2,
+    "contributor_counts": {
+      "carol": { "total": 3, "new_clips": 2, "text_edits": 1 },
+      "bob": { "total": 1, "qa_reviews": 1 }
+    }
   },
   "meta": {
     "msg": "ok"
@@ -948,7 +954,7 @@ Example: `GET /api/decks/catalog/a1b2c3d4e5f6`
 }
 ```
 
-**`contributors`** (detail only) lists, sorted, up to 10 importers whose contributions the author **accepted** (any type: edits, new facts, tags, QA reviews); **`contributor_count`** is the full number. The owner and deleted accounts are never listed, and deleting an account removes its credits. On the detail **`contributor_count`** is always present (`0` when nobody has been credited yet) and **`contributors`** is omitted when empty; both are omitted only if the credits could not be read. Credits are recorded on accept, and accepts made before this field existed are backfilled the first time the detail is read. Field meanings otherwise match the [list catalog](#deck-catalog) table. **`qa_verified`** is `true` when the **author** human-verified every text/audio aspect of the source deck's **current** facts; importers' sign-offs never count. The author's deck is the source of truth, so deleting a fact never turns the badge off and an unverified add turns it off before the next publish (cached up to 10 minutes; the author's writes refresh it immediately). **`description`** comes from the latest published snapshot; if the snapshot has none, the server falls back to the source deck’s stored description.
+**`contributors`** (detail only) lists up to 10 importers whose contributions the author **accepted** (any type: edits, new facts, tags, QA reviews) or whose reports the author **resolved**, most accepted contributions first, then by name; **`contributor_count`** is the full number of people. **`contributor_counts`** maps each listed name to its accepted contributions by kind: **`total`** counts every accepted contribution once (even if accepted again); **`new_clips`** (an edit that adds a clip to an entry that had none, or a new fact with audio), **`replaced_clips`** (an edit that swaps an existing clip), **`text_edits`** (an edit that changes text), **`new_facts`** (new facts), **`qa_reviews`** (QA reviews), **`reports`** (reports the author marked `resolved`, i.e. fixed; dismissed reports earn nothing) and **`other`** (tags, field names, description, templates, and edits that only change images/video or remove a clip) say what it changed, so one edit can count under several kinds. Kinds with no accepts are omitted. Accepts made before counts existed are not counted, so a name credited only by those has no entry, and the field is omitted when no listed name has a count. The owner and deleted accounts are never listed, and deleting an account removes its credits. On the detail **`contributor_count`** is always present (`0` when nobody has been credited yet) and **`contributors`** is omitted when empty; both are omitted only if the credits could not be read. Credits are recorded on accept, and accepts made before this field existed are backfilled the first time the detail is read (names only, not counts). Field meanings otherwise match the [list catalog](#deck-catalog) table. **`qa_verified`** is `true` when the **author** human-verified every text/audio aspect of the source deck's **current** facts; importers' sign-offs never count. The author's deck is the source of truth, so deleting a fact never turns the badge off and an unverified add turns it off before the next publish (cached up to 10 minutes; the author's writes refresh it immediately). **`description`** comes from the latest published snapshot; if the snapshot has none, the server falls back to the source deck’s stored description.
 
 **Inclusion rules:** Same as the list — public, published source deck only. Private, unpublished, or import rows → **404**.
 
@@ -1836,6 +1842,51 @@ skips the rest; the response's `qa_review` adds `signed_aspects` and `skipped_as
 accepted `qa_review` → **400** `cannot modify accepted contribution`. Inbox rows carry the `qa_review` summary and
 no `fact_id`.
 | **429** | `daily contribution limit exceeded` |
+
+#### My contributions (contributor)
+
+Lets contributors see what happened to their work, so the app can thank them.
+
+##### Get my contributions
+
+**Endpoint:** `GET /api/contributions/mine`
+
+**Who:** Any signed-in user (their own contributions).
+
+**Success (200):**
+
+```json
+{
+  "data": {
+    "counts": { "total": 3, "new_clips": 2, "reports": 1 },
+    "outcomes": [
+      {
+        "contribution_id": "cont0001",
+        "source_deck_id": "srcdeck12345",
+        "deck_name": "JLPT N5 Core",
+        "type": "report",
+        "status": "resolved",
+        "fact_preview": "りんご",
+        "by": "alice",
+        "at": "2026-11-29T20:00:00.123Z",
+        "seen": false
+      }
+    ],
+    "unseen": 1
+  },
+  "meta": { "msg": "ok" }
+}
+```
+
+**`counts`** sums the user's [`contributor_counts`](#get-one-catalog-deck) kinds over every deck they are credited on. **`outcomes`** lists, newest first, the last 50 of the user's contributions an author closed, each reported once, on its first close: `status` is `accepted`, `resolved` or `dismissed` (reopening and closing again records nothing). `at` has millisecond precision. **`fact_preview`** quotes the first entry text of the proposal or the reported fact (up to 80 characters; omitted when there is none). **`seen`** / **`unseen`** follow the mark set below. Outcomes and the mark are deleted with the account, and a deleted account gets no new credit, counts or outcomes.
+
+##### Mark contributions seen
+
+**Endpoint:** `POST /api/contributions/mine/seen`
+
+**Request body:** `{ "seen_until": "2026-11-29T20:00:00.123Z" }` — the `at` of the newest outcome the client showed, so outcomes that arrive meanwhile stay unseen. An earlier time than the current mark is ignored.
+
+**Success (200):** `{ "meta": { "msg": "ok" } }`. **400** `seen_until required` when the time is missing or the body is invalid.
 
 #### Author contribution inbox
 

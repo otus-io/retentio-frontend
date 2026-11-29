@@ -99,6 +99,19 @@ void main() {
     expect(adapter.seenUntil, isEmpty);
   });
 
+  testWidgets('a stale unseen count with no unseen outcome marks nothing', (
+    tester,
+  ) async {
+    adapter.mine = {
+      'counts': {'total': 1},
+      'outcomes': [outcomeJson(id: 'a', seen: true)],
+      'unseen': 1,
+    };
+    await pump(tester);
+    expect(find.text('Total · 1'), findsOneWidget);
+    expect(adapter.seenUntil, isEmpty);
+  });
+
   testWidgets('counts alone skip the feedback heading', (tester) async {
     adapter.mine = {
       'counts': {'total': 1},
