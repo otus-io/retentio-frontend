@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:retentio/core/error/api_error_messages.dart';
 import 'package:retentio/core/error/raw_api_error_message.dart';
@@ -11,9 +13,17 @@ import 'package:retentio/widgets/app_button.dart';
 /// An imported deck's contributions box: what its author did with the user's
 /// contributions to it. Opening it marks that deck's feedback seen.
 class ContributionFeedbackSheet extends StatefulWidget {
-  const ContributionFeedbackSheet({super.key, required this.sourceDeckId});
+  const ContributionFeedbackSheet({
+    super.key,
+    required this.sourceDeckId,
+    this.seen,
+  });
 
   final String sourceDeckId;
+
+  /// Completed once marking this deck seen is done (or was not needed), so the
+  /// opener can refresh badges without racing it.
+  final Completer<void>? seen;
 
   @override
   State<ContributionFeedbackSheet> createState() =>
@@ -28,6 +38,18 @@ class _ContributionFeedbackSheetState extends State<ContributionFeedbackSheet> {
   void initState() {
     super.initState();
     _load();
+  }
+
+  void _seenDone() {
+    final seen = widget.seen;
+    if (seen != null && !seen.isCompleted) seen.complete();
+  }
+
+  @override
+  void dispose() {
+    // Closed while loading: never block the opener.
+    if (_outcomes == null) _seenDone();
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -54,6 +76,8 @@ class _ContributionFeedbackSheetState extends State<ContributionFeedbackSheet> {
       if (mounted && _outcomes == null) {
         setState(() => _error = rawApiErrorMessage(e));
       }
+    } finally {
+      _seenDone();
     }
   }
 

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
@@ -542,6 +543,60 @@ void main() {
 
       expect(cubit.state.hasContributionFeedback(deck.id), isFalse);
       expect(find.byTooltip('My contributions'), findsNothing);
+    });
+
+    testWidgets('a stuck seen mark delays the badge refresh only briefly', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({});
+      await ApiService.clearToken();
+      networkDioClient.configure(
+        baseUrl: 'http://localhost',
+        options: BaseOptions(),
+      );
+      final hold = Completer<void>();
+      final adapter = FakeMyContributionsAdapter(
+        mine: {
+          'outcomes': [outcomeJson(id: 'a', at: 'T1')],
+          'unseen': 1,
+          'unseen_by_deck': {'src-1': 1},
+        },
+      )..seenHold = hold.future;
+      networkDioClient.dio.httpClientAdapter = adapter;
+      final deck = Deck.fromJson({
+        'id': 'imp-2',
+        'name': 'Imported',
+        'source_deck_id': 'src-1',
+        'stats': <String, dynamic>{},
+        'rate': 10,
+        'fields': ['Front'],
+        'owner': {'username': 'u', 'email': 'u@t.com'},
+      });
+      final cubit = DeckSharingStatusCubit(isOnline: () async => true);
+      cubit.setDecks([deck]);
+      addTearDown(cubit.close);
+      await tester.pumpWidget(
+        buildTestableWidgetWithoutProvider(
+          BlocProvider.value(
+            value: cubit,
+            child: Scaffold(body: DeckListCard(deck: deck)),
+          ),
+        ),
+      );
+      await tester.runAsync(cubit.refresh);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('My contributions'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      adapter.mine = {'outcomes': <Object>[], 'unseen': 0};
+      await tester.tapAt(const Offset(8, 8));
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pumpAndSettle();
+      expect(cubit.state.hasContributionFeedback(deck.id), isFalse);
+      hold.complete();
+      await tester.pumpAndSettle();
     });
   });
 }

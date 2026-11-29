@@ -19,6 +19,9 @@ class FakeMyContributionsAdapter implements HttpClientAdapter {
   /// `source_deck_id` of each POST (null when the mark covers every deck).
   final List<Object?> seenDeckIds = [];
 
+  /// When set, the seen POST waits for it before answering.
+  Future<void>? seenHold;
+
   @override
   Future<ResponseBody> fetch(
     RequestOptions options,
@@ -38,6 +41,7 @@ class FakeMyContributionsAdapter implements HttpClientAdapter {
           : options.data;
       seenUntil.add((body as Map)['seen_until']);
       seenDeckIds.add(body['source_deck_id']);
+      if (seenHold != null) await seenHold;
       return seenFails ? _json({'code': -1, 'msg': 'boom'}, 500) : _ok(null);
     }
     return _json({'code': -1, 'msg': 'not found'}, 404);

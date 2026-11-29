@@ -124,7 +124,7 @@ class DeckSharingStatusCubit extends Cubit<DeckSharingStatusState> {
         }
         return;
       }
-      final feedback = await _contributionFeedbackDeckIds();
+      final feedbackFuture = _contributionFeedbackDeckIds();
       await Future.wait(
         _decks.map((deck) async {
           if (deck.isImported) {
@@ -170,6 +170,7 @@ class DeckSharingStatusCubit extends Cubit<DeckSharingStatusState> {
           }
         }),
       );
+      final feedback = await feedbackFuture;
       if (_disposed) return;
       emit(
         state.copyWith(
@@ -199,10 +200,21 @@ class DeckSharingStatusCubit extends Cubit<DeckSharingStatusState> {
     }
   }
 
-  /// Hides [deckId]'s feedback badge right away (its box was just opened).
+  /// Hides [deckId]'s feedback badge right away (its box was just opened),
+  /// and those of other imports of the same source, which share its marks.
   void clearContributionFeedback(String deckId) {
     if (_disposed || deckId.isEmpty) return;
-    final next = {...state.contributionFeedbackDeckIds}..remove(deckId);
+    final source = _decks
+        .where((d) => d.id == deckId)
+        .map((d) => d.sourceDeckId)
+        .firstOrNull;
+    final next = {
+      for (final id in state.contributionFeedbackDeckIds)
+        if (id != deckId &&
+            (source == null ||
+                _decks.every((d) => d.id != id || d.sourceDeckId != source)))
+          id,
+    };
     emit(state.copyWith(contributionFeedbackDeckIds: next));
   }
 

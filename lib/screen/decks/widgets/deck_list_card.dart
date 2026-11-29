@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -163,6 +165,7 @@ class DeckListCard extends StatelessWidget {
                       tooltip: loc.myContributions,
                       showBadge: showFeedbackBadge,
                       onPressed: () async {
+                        final seen = Completer<void>();
                         await showCommonBottomSheet<void>(
                           context: context,
                           title: loc.myContributions,
@@ -171,7 +174,13 @@ class DeckListCard extends StatelessWidget {
                           maxChildSize: 0.95,
                           child: ContributionFeedbackSheet(
                             sourceDeckId: deck.sourceDeckId,
+                            seen: seen,
                           ),
+                        );
+                        // Let the box's seen mark land before re-reading.
+                        await seen.future.timeout(
+                          const Duration(seconds: 5),
+                          onTimeout: () {},
                         );
                         if (!context.mounted) return;
                         final status = context.read<DeckSharingStatusCubit>();

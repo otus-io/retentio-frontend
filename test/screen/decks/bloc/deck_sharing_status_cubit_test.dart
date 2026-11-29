@@ -297,6 +297,27 @@ void main() {
       cubit.clearContributionFeedback('');
     });
 
+    test('clearing one import clears others of the same source', () async {
+      networkDioClient.dio.httpClientAdapter = _SharingStatusAdapter(
+        unseenByDeck: {'src': 1, 'src-other': 1},
+      );
+      final cubit = DeckSharingStatusCubit();
+      addTearDown(cubit.close);
+      final other = Deck.fromJson({
+        ..._import(id: 'imp3').toJson(),
+        'source_deck_id': 'src-other',
+      });
+      cubit.setDecks([_import(id: 'imp1'), _import(id: 'imp2'), other]);
+      await cubit.refresh();
+      expect(cubit.state.contributionFeedbackDeckIds, {'imp1', 'imp2', 'imp3'});
+
+      cubit.clearContributionFeedback('imp1');
+      expect(cubit.state.contributionFeedbackDeckIds, {'imp3'});
+
+      cubit.clearContributionFeedback('unknown');
+      expect(cubit.state.contributionFeedbackDeckIds, {'imp3'});
+    });
+
     test('feedback keeps its badges when the request fails', () async {
       networkDioClient.dio.httpClientAdapter = _SharingStatusAdapter(
         unseenByDeck: {'src': 1},

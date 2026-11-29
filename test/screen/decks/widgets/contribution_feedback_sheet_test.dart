@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -24,12 +26,12 @@ void main() {
     networkDioClient.dio.httpClientAdapter = adapter;
   });
 
-  Future<void> pump(WidgetTester tester) async {
+  Future<void> pump(WidgetTester tester, {Completer<void>? seen}) async {
     await tester.pumpWidget(
       buildTestableWidgetWithoutProvider(
-        const Scaffold(
+        Scaffold(
           body: SingleChildScrollView(
-            child: ContributionFeedbackSheet(sourceDeckId: 'src-1'),
+            child: ContributionFeedbackSheet(sourceDeckId: 'src-1', seen: seen),
           ),
         ),
       ),
@@ -55,6 +57,40 @@ void main() {
     expect(find.textContaining('犬'), findsNothing);
     expect(adapter.seenUntil, ['T3']);
     expect(adapter.seenDeckIds, ['src-1']);
+  });
+
+  testWidgets('reports when marking is done, even after a failed load', (
+    tester,
+  ) async {
+    adapter.mine = {
+      'outcomes': [outcomeJson(id: 'a')],
+      'unseen': 1,
+    };
+    final marked = Completer<void>();
+    await pump(tester, seen: marked);
+    expect(marked.isCompleted, isTrue);
+    expect(adapter.seenUntil, hasLength(1));
+
+    await tester.pumpWidget(const SizedBox());
+    adapter.mine = null;
+    final failed = Completer<void>();
+    await pump(tester, seen: failed);
+    expect(failed.isCompleted, isTrue);
+  });
+
+  testWidgets('closing while it loads never blocks the opener', (tester) async {
+    adapter.mine = {'outcomes': <Object>[], 'unseen': 0};
+    final seen = Completer<void>();
+    await tester.pumpWidget(
+      buildTestableWidgetWithoutProvider(
+        Scaffold(
+          body: ContributionFeedbackSheet(sourceDeckId: 'src-1', seen: seen),
+        ),
+      ),
+    );
+    await tester.pumpWidget(const SizedBox());
+    expect(seen.isCompleted, isTrue);
+    await tester.pumpAndSettle();
   });
 
   testWidgets('nothing unseen, nothing marked', (tester) async {
