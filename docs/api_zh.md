@@ -3309,7 +3309,7 @@ MP4 与 WebM 文件在 ftyp 品牌为 `M4A`/`M4B` 或分段 `Content-Type` 为 `
 | `cursors` | 按列续读映射（`"0"` → fact id）；为空时省略 |
 | `last_fact_updated_at` | 游标上次写入时间（UTC RFC3339） |
 
-QA 走查使用 `GET /api/decks/{id}/facts/ids?unverified_columns=0,2`：按升序只列出这些列中仍需可信人员人工校验的词条。其他审核者已校验并已提交给作者的字段（来自调用者以外的人的**未处理** `qa_review`）也视为已覆盖，因此两位审核者不会走查相同词条；作者忽略该请求后，这些词条会回到所有人的走查中。
+QA 走查使用 `GET /api/decks/{id}/facts/ids?unverified_columns=0,2`：按升序只列出这些列中仍需可信人员人工校验的词条。其他审核者已校验并已提交给作者的字段（来自调用者以外的人的**未处理** `qa_review`，每次校验后即提交）也视为已覆盖，因此某位审核者校验后，该词条会从其他人的走查中移除；两位审核者同时停留在同一词条上时仍可能都看到它。作者忽略该请求后，这些词条会回到所有人的走查中。
 
 **`PUT …/facts/{factId}/quality`** 成功时将该词条写入 `last_fact_id`（无需单独写 stats）。可选请求体 `columns` 会前进对应列的续读游标（仅向前）。
 

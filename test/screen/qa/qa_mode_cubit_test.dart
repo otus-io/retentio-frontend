@@ -1224,6 +1224,30 @@ void main() {
       expect(cubit.state.verifiedFactCount, 0);
       await cubit.close();
     });
+
+    test(
+      'an edit that clears the sign-off uncounts a covered fact too',
+      () async {
+        final cubit = newCubit();
+        await startWalk(cubit);
+        final before = cubit.state.verifiedFactCount;
+        // Someone else covers fact-2; the walker revisits and signs it too.
+        adapter.verifiedFactIds.add('fact-2');
+        await cubit.skip();
+        await cubit.goTo(1);
+        await signOffCurrent(cubit);
+        expect(cubit.state.coveredFactIds, {'fact-2'});
+        expect(cubit.state.verifiedFactCount, before + 1);
+
+        adapter.qualityByFactId['fact-2'] = {};
+        expect(await cubit.submitEdit(), isNull);
+
+        expect(cubit.state.signedOffFactIds, isEmpty);
+        expect(cubit.state.coveredFactIds, isEmpty);
+        expect(cubit.state.verifiedFactCount, before);
+        await cubit.close();
+      },
+    );
   });
 
   group('submitEdit', () {

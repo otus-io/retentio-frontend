@@ -122,7 +122,7 @@ Body optional. **Do not send `type` or `entries`.** The server copies the curren
 }
 ```
 
-Requires: import owner; `{factId}` in the pinned snapshot; overlay **exists** and **differs** from the snapshot. Open row with dedupe `fact_edit:{factId}` for this reporter is **refreshed** (no extra quota). New row counts toward `contributionDailyLimit` (`contribution.go`; toast **429**).
+Requires: import owner; `{factId}` in the pinned snapshot; overlay **exists** and **differs** from the snapshot. Open row with dedupe `fact_edit:{factId}` for this reporter is **refreshed**; otherwise a new row is created (there is no daily contribution limit).
 
 **201:**
 
@@ -150,7 +150,6 @@ Author: `GET /api/decks/{sourceId}/contributions?type=fact_edit` (optional `repo
 |--------|----------------|
 | **400** | `overlay required: fact has no private overlay`, `overlay must differ from snapshot`, `fact not found` |
 | **403** | Not import owner / `contributions are only available on imported decks` |
-| **429** | `daily contribution limit exceeded` |
 
 Fail POST after a good PATCH: overlay is saved locally; toast; retry POST. Do not PUT quality `human`/10 on the edited column until the author accepts (or QA verifies the published snapshot later).
 

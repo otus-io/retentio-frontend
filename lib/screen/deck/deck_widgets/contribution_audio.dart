@@ -105,7 +105,9 @@ class ContributionAudioController extends ChangeNotifier {
     final player = _ensurePlayer;
     if (_activeUrl == url) {
       if (_loading) return;
-      final generation = _generation;
+      // Each command supersedes the last, so a pause that fails after a resume
+      // cannot mark the clip failed.
+      final generation = ++_generation;
       try {
         if (_playing) {
           await player.pause();

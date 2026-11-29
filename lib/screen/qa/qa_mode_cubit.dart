@@ -485,6 +485,7 @@ class QaModeCubit extends Cubit<QaModeState> {
     emit(
       state.copyWith(
         signedOffFactIds: {...state.signedOffFactIds}..remove(factId),
+        coveredFactIds: {...state.coveredFactIds}..remove(factId),
       ),
     );
   }

@@ -19,9 +19,11 @@ class _FakePlayer extends Fake implements AudioPlayer {
   Completer<void>? playGate;
   Object? playError;
 
-  /// When set, `seek()` waits for it; [seekError] / [pauseError] make those throw.
+  /// When set, `seek()` / `pause()` wait for their gate; [seekError] /
+  /// [pauseError] (read when the call starts) make them throw.
   Completer<void>? seekGate;
   Object? seekError;
+  Completer<void>? pauseGate;
   Object? pauseError;
 
   void emit({required bool playing, ProcessingState? processing}) {
@@ -59,7 +61,10 @@ class _FakePlayer extends Fake implements AudioPlayer {
   @override
   Future<void> pause() async {
     calls.add('pause');
-    if (pauseError != null) throw pauseError!;
+    final error = pauseError;
+    final gate = pauseGate;
+    if (gate != null) await gate.future;
+    if (error != null) throw error;
     emit(playing: false);
   }
 
@@ -360,6 +365,26 @@ void main() {
       player.pauseError = StateError('pause');
       await c.toggle('/a');
       expect(c.hasFailed('/a'), isTrue);
+      c.dispose();
+    });
+
+    test('a pause that fails after a newer tap is ignored', () async {
+      final c = controller();
+      final load = c.toggle('/a');
+      fetch('/a').complete('/tmp/a.m4a');
+      await load;
+      final gate = Completer<void>();
+      player
+        ..pauseGate = gate
+        ..pauseError = StateError('pause');
+      final firstPause = c.toggle('/a');
+      player
+        ..pauseGate = null
+        ..pauseError = null;
+      await c.toggle('/a');
+      gate.complete();
+      await firstPause;
+      expect(c.hasFailed('/a'), isFalse);
       c.dispose();
     });
 
