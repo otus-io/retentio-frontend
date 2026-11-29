@@ -290,17 +290,20 @@ class DeckMenu extends StatelessWidget {
                 MaterialPageRoute<void>(
                   builder: (_) => QaModeScreen(
                     deck: deck,
-                    onSignedOff: () => signed = true,
+                    onSignedOff: () {
+                      signed = true;
+                      if (deck.isImported) markQaSharePending(deck.id);
+                    },
                   ),
                 ),
               );
-              if (!context.mounted) return;
               // Importers' sign-offs go to the author automatically. Sent on
-              // every close so a failed send is retried; the toast only
-              // follows this session's sign-offs.
+              // every close, even if this menu was rebuilt meanwhile (then
+              // without a toast); a failed send stays pending and is retried
+              // later. The toast only follows this session's sign-offs.
               if (deck.isImported) {
                 await shareQaSignOffsWithAuthor(
-                  context,
+                  context.mounted ? context : null,
                   deck.id,
                   announce: signed,
                 );

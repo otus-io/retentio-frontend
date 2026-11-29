@@ -12,6 +12,7 @@ import 'package:retentio/screen/deck/fact_add_composer/fact_edit_logic.dart';
 import 'package:retentio/screen/deck/fact_widgets/fact_content.dart';
 import 'package:retentio/screen/deck/fact_widgets/fact_edit.dart';
 import 'package:retentio/screen/qa/qa_mode_cubit.dart';
+import 'package:retentio/screen/qa/qa_share_with_author.dart';
 import 'package:retentio/widgets/app_button.dart';
 import 'package:retentio/widgets/app_icon_button.dart';
 import 'package:retentio/widgets/app_toast.dart';
@@ -63,9 +64,51 @@ class QaModeScreen extends StatelessWidget {
         deckFieldCount: deck.fields.isNotEmpty ? deck.fields.length : 1,
         onSignedOff: onSignedOff,
       ),
-      child: _QaModeView(deck: deck),
+      child: deck.isImported
+          ? _QaShareOnBackground(
+              deckId: deck.id,
+              child: _QaModeView(deck: deck),
+            )
+          : _QaModeView(deck: deck),
     );
   }
+}
+
+/// Sends pending sign-offs when the app leaves the foreground mid-walk; the
+/// OS may kill it there, and QA mode would never close normally.
+class _QaShareOnBackground extends StatefulWidget {
+  const _QaShareOnBackground({required this.deckId, required this.child});
+
+  final String deckId;
+  final Widget child;
+
+  @override
+  State<_QaShareOnBackground> createState() => _QaShareOnBackgroundState();
+}
+
+class _QaShareOnBackgroundState extends State<_QaShareOnBackground>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused) {
+      sharePendingQaSignOffs(widget.deckId);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 class _QaModeView extends StatelessWidget {
