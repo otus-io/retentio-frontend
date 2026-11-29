@@ -1878,7 +1878,7 @@ Lets contributors see what happened to their work, so the app can thank them.
 }
 ```
 
-**`counts`** sums the user's [`contributor_counts`](#get-one-catalog-deck) kinds over every deck they are credited on. **`outcomes`** lists, newest first, the last 50 of the user's contributions an author closed, each reported once, on its first close: `status` is `accepted`, `resolved` or `dismissed` (reopening and closing again records nothing). `at` has millisecond precision. **`fact_preview`** quotes the first entry text of the proposal or the reported fact (up to 80 characters; omitted when there is none). **`seen`** / **`unseen`** follow the mark set below. Outcomes and the mark are deleted with the account, and a deleted account gets no new credit, counts or outcomes.
+**`counts`** sums the user's [`contributor_counts`](#get-one-catalog-deck) kinds over every deck they are credited on. **`outcomes`** lists, newest first, the last 50 times an author closed one of the user's contributions: `status` is `accepted`, `resolved` or `dismissed`, and each contribution is reported at most once per status (closing it the same way again records nothing, so a mistaken dismissal followed by a fix reports both). `at` has millisecond precision. **`fact_preview`** quotes the first entry text of the proposal or the reported fact (up to 80 characters; omitted when there is none). **`seen`** / **`unseen`** follow the mark set below. Outcomes and the mark are deleted with the account, and a deleted account gets no new credit, counts or outcomes.
 
 ##### Mark contributions seen
 
