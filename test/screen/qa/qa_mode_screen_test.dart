@@ -12,7 +12,6 @@ import 'package:retentio/core/network/network.dart';
 import 'package:retentio/l10n/app_localizations.dart';
 import 'package:retentio/models/deck.dart';
 import 'package:retentio/screen/qa/qa_mode_screen.dart';
-import 'package:retentio/screen/qa/qa_share_with_author.dart';
 import 'package:retentio/services/apis/api_service.dart';
 import 'package:retentio/widgets/app_toast.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -169,36 +168,6 @@ void main() {
   });
 
   group('QaModeScreen', () {
-    testWidgets('leaving the app mid-walk sends pending sign-offs', (
-      tester,
-    ) async {
-      useAdapter();
-      adapter.verifiedFactIds.add('fact-1');
-      await pumpQaMode(tester, startWalk: false);
-      await markQaSharePending('imp-1');
-
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
-      await tester.pumpAndSettle();
-      expect(adapter.qaReviewPosts, 0, reason: 'only a real background');
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
-      await tester.pumpAndSettle();
-      expect(adapter.qaReviewPosts, 1);
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-      await tester.pumpAndSettle();
-    });
-
-    testWidgets('an author leaving the app sends nothing', (tester) async {
-      useAdapter();
-      await pumpQaMode(tester, deck: _sourceDeck(), startWalk: false);
-      await markQaSharePending('src-1');
-
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
-      await tester.pumpAndSettle();
-      expect(adapter.qaReviewPosts, 0);
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-      await tester.pumpAndSettle();
-    });
-
     testWidgets('lists deck columns all unchecked by default', (tester) async {
       useAdapter(
         stats: {

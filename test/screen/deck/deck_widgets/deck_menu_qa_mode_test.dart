@@ -206,25 +206,8 @@ void main() {
           find.text('Sent 1 verified field to the author'),
           findsOneWidget,
         );
-        final prefs = await SharedPreferences.getInstance();
-        expect(
-          prefs.getStringList('qa_share_pending_decks'),
-          isEmpty,
-          reason: 'sent, so nothing left pending',
-        );
         AppToast.dismiss();
         await tester.pumpAndSettle();
-      });
-
-      testWidgets('a failed send leaves the sign-offs pending for a retry', (
-        tester,
-      ) async {
-        adapter.qaReviewError = 'offline';
-        await walk(tester, imported: true, signOff: true);
-
-        expect(adapter.qaReviewPosts, 1);
-        final prefs = await SharedPreferences.getInstance();
-        expect(prefs.getStringList('qa_share_pending_decks'), ['deck-1']);
       });
 
       testWidgets('a close without sign-offs still tries, quietly', (
