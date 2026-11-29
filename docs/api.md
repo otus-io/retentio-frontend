@@ -1789,7 +1789,7 @@ Reports appear in the author inbox but **cannot be accepted** (`report cannot be
 Asks the author to adopt the caller's QA sign-offs so they count toward the catalog badge. The server collects every
 human sign-off by the caller on the import's QA facts (local facts excluded) that carries a content `fingerprint`
 matching the author's **current** content, and freezes that list on the contribution. One open request per
-importer and deck: calling again refreshes it (new list, `updated_at` bumped, no quota). Design:
+importer and deck: calling again refreshes it (new list, `updated_at` bumped). Design:
 [`qa-review-requests.md`](qa-review-requests.md).
 
 **Success (201):**

@@ -1707,7 +1707,7 @@ Authorization: Bearer <token>
 
 请作者采纳调用者的 QA 校验，使其计入目录徽章。服务端收集调用者在导入卡组 QA 词条（不含本地词条）上的人工校验：须带内容
 `fingerprint`，且与作者**当前**内容一致；该列表在提交时冻结。每个导入者每个卡组最多一个未处理请求，再次调用会刷新它（重新收集，
-更新 `updated_at`，不占配额）。无可转交的校验 → **400** `nothing to review`；调用者是源卡组作者 → **400**
+更新 `updated_at`）。无可转交的校验 → **400** `nothing to review`；调用者是源卡组作者 → **400**
 `cannot request review of your own deck`。成功响应 **201**，`data.qa_review` 为 `{ "facts", "aspects" }`。设计说明：
 [`qa-review-requests.md`](qa-review-requests.md)。
 
@@ -3433,7 +3433,6 @@ MP4 与 WebM 文件在 ftyp 品牌为 `M4A`/`M4B` 或分段 `Content-Type` 为 `
 | **409** | 冲突 — 资源重复或状态不允许 | 如用户名已占用、已发布卡组不可删、模板重复 |
 | **413** | 请求体过大 — 媒体上传超限 | 压缩或拆分文件 |
 | **415** | 不支持的媒体类型 | 使用支持的图片/音频/视频/JSON 格式 |
-| **429** | 请求过多 — 贡献每日上限 | 下一 UTC 日再试 |
 | **500** | 服务器内部错误 | 稍后重试；记录 `msg` 便于排查 |
 | **304** | 未修改 — 媒体下载（`If-None-Match`） | 使用本地缓存（无 JSON body） |
 | **206** | 部分内容 — 媒体 Range 下载 | 使用返回的字节范围（无 JSON body） |
