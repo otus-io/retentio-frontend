@@ -3,6 +3,7 @@ import 'package:retentio/models/deck_contribution.dart';
 import 'package:retentio/models/qa_review_preview.dart';
 import 'package:retentio/models/deck_updates.dart';
 import 'package:retentio/models/import_deck_result.dart';
+import 'package:retentio/models/my_contributions.dart';
 import 'package:retentio/services/apis/api_service.dart';
 import 'package:retentio/services/index.dart';
 
@@ -362,6 +363,25 @@ class DeckCatalogService {
       total: page.length,
       hasMore: hasMore,
     );
+  }
+
+  Future<MyContributions> getMyContributions() async {
+    final res = await ApiService.get(Api.myContributions);
+    if (res == null || !res.isSuccess || res.data is! Map) {
+      throw Exception(res?.msg ?? 'my_contributions_failed');
+    }
+    return MyContributions.fromJson(Map<String, dynamic>.from(res.data as Map));
+  }
+
+  /// Marks outcomes up to [seenUntil] (an outcome's `at`) as seen.
+  Future<void> markContributionsSeen(String seenUntil) async {
+    final res = await ApiService.post(
+      Api.myContributionsSeen,
+      body: {'seen_until': seenUntil},
+    );
+    if (res == null || !res.isSuccess) {
+      throw Exception(res?.msg ?? 'mark_contributions_seen_failed');
+    }
   }
 
   Future<DeckContribution> acceptContribution({

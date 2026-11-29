@@ -30,6 +30,7 @@ class QaModeState {
     this.walkComplete = false,
     this.factIdsLoadFailed = false,
     this.signedOffFactIds = const {},
+    this.coveredFactIds = const {},
   });
 
   final bool loading;
@@ -64,13 +65,18 @@ class QaModeState {
   /// Facts of this walk whose active columns were all signed off here.
   final Set<String> signedOffFactIds;
 
+  /// Facts of this walk skipped because someone else covered them meanwhile.
+  final Set<String> coveredFactIds;
+
   /// Facts with anything to verify; the walk's own list when stats lack it.
   int get totalFactCount => max(stats?.totalFacts ?? 0, factIds.length);
 
   /// Facts with nothing left to verify in the active columns. [factIds] is
   /// what was unverified when the walk started.
   int get verifiedFactCount =>
-      totalFactCount - factIds.length + signedOffFactIds.length;
+      totalFactCount -
+      factIds.length +
+      {...signedOffFactIds, ...coveredFactIds}.length;
 
   String? get factId =>
       index >= 0 && index < factIds.length ? factIds[index] : null;
@@ -129,6 +135,7 @@ class QaModeState {
     bool? walkComplete,
     bool? factIdsLoadFailed,
     Set<String>? signedOffFactIds,
+    Set<String>? coveredFactIds,
   }) => QaModeState(
     loading: loading ?? this.loading,
     pickingColumns: pickingColumns ?? this.pickingColumns,
@@ -145,6 +152,7 @@ class QaModeState {
     walkComplete: walkComplete ?? this.walkComplete,
     factIdsLoadFailed: factIdsLoadFailed ?? this.factIdsLoadFailed,
     signedOffFactIds: signedOffFactIds ?? this.signedOffFactIds,
+    coveredFactIds: coveredFactIds ?? this.coveredFactIds,
   );
 }
 
@@ -226,6 +234,7 @@ class QaModeCubit extends Cubit<QaModeState> {
         stats: state.stats,
         editedCount: state.editedCount,
         signedOffFactIds: state.signedOffFactIds,
+        coveredFactIds: state.coveredFactIds,
       ),
     );
   }
@@ -294,15 +303,17 @@ class QaModeCubit extends Cubit<QaModeState> {
 
   Future<String?> next() async {
     if (!state.canAdvance) return null;
-    final finishing = !state.hasNext;
     if (state.canVerify) {
       final error = await verify();
       if (error != null) return error;
     }
-    await goTo(state.index + 1);
-    if (finishing && !state.walkComplete && !isClosed) {
-      emit(state.copyWith(walkComplete: true));
+    final target = await _nextOpenIndex(state.index + 1);
+    if (target == null) return null;
+    if (target >= state.factIds.length) {
+      if (!state.walkComplete) emit(state.copyWith(walkComplete: true));
+      return null;
     }
+    await goTo(target);
     return null;
   }
 
@@ -310,7 +321,55 @@ class QaModeCubit extends Cubit<QaModeState> {
 
   /// Moves on without signing off: the fact stays unverified and is listed
   /// again by the next walk. Does nothing on the last fact.
-  Future<void> skip() => goTo(state.index + 1);
+  Future<void> skip() async {
+    if (state.busy || !state.hasNext) return;
+    final target = await _nextOpenIndex(state.index + 1);
+    if (target == null) return;
+    if (target >= state.factIds.length) {
+      // Everything after this fact was covered meanwhile.
+      emit(state.copyWith(walkComplete: true));
+      return;
+    }
+    await goTo(target);
+  }
+
+  /// First index from [from] whose fact still needs verifying. Facts someone
+  /// else verified and sent to the author since the walk started are skipped
+  /// (and counted as covered). Offline, nothing is skipped. Returns null when
+  /// the cubit closed or another walk started meanwhile.
+  Future<int?> _nextOpenIndex(int from) async {
+    if (from >= state.factIds.length) return from;
+    final generation = _walkGeneration;
+    emit(state.copyWith(busy: true));
+    List<String>? fresh;
+    try {
+      fresh = await CardService.listFactIds(
+        deckId,
+        unverifiedColumns: state.activeColumnIndexes,
+      );
+    } catch (_) {
+      fresh = null;
+    }
+    if (_isStale(generation)) return null;
+    if (fresh == null) {
+      emit(state.copyWith(busy: false));
+      return from;
+    }
+    final open = fresh.toSet();
+    // Rebuilt each time: a fact whose cover was dismissed is open again.
+    final covered = {
+      for (final id in state.coveredFactIds)
+        if (!open.contains(id)) id,
+    };
+    var target = from;
+    while (target < state.factIds.length &&
+        !open.contains(state.factIds[target])) {
+      covered.add(state.factIds[target]);
+      target++;
+    }
+    emit(state.copyWith(busy: false, coveredFactIds: covered));
+    return target;
+  }
 
   void toggleColumn(int entryIndex) {
     if (state.busy || !state.activeColumnIndexes.contains(entryIndex)) return;
@@ -426,6 +485,7 @@ class QaModeCubit extends Cubit<QaModeState> {
     emit(
       state.copyWith(
         signedOffFactIds: {...state.signedOffFactIds}..remove(factId),
+        coveredFactIds: {...state.coveredFactIds}..remove(factId),
       ),
     );
   }

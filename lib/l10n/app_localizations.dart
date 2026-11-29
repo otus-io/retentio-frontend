@@ -3256,11 +3256,137 @@ abstract class AppLocalizations {
   /// **'Dismiss'**
   String get contributionsDismiss;
 
-  /// No description provided for @contributionsResolve.
+  /// Inbox button on a report: the author already fixed the fact, so close the report as resolved
   ///
   /// In en, this message translates to:
-  /// **'Resolve'**
-  String get contributionsResolve;
+  /// **'Mark fixed'**
+  String get contributionsMarkFixed;
+
+  /// Inbox: a proposed edit changes this entry's image
+  ///
+  /// In en, this message translates to:
+  /// **'Image changed'**
+  String get contributionsImageChanged;
+
+  /// Inbox: a proposed edit changes this entry's video
+  ///
+  /// In en, this message translates to:
+  /// **'Video changed'**
+  String get contributionsVideoChanged;
+
+  /// Inbox: a proposed edit changes this entry's attached data (json)
+  ///
+  /// In en, this message translates to:
+  /// **'Data changed'**
+  String get contributionsDataChanged;
+
+  /// Profile entry and screen title for the user's own contribution feedback
+  ///
+  /// In en, this message translates to:
+  /// **'My contributions'**
+  String get myContributions;
+
+  /// Shown on My contributions when no author has reviewed anything yet
+  ///
+  /// In en, this message translates to:
+  /// **'No feedback yet. When a deck author reviews your suggestions or reports, you\'ll see it here.'**
+  String get myContributionsEmpty;
+
+  /// Heading above the list of outcomes on My contributions
+  ///
+  /// In en, this message translates to:
+  /// **'Recent feedback'**
+  String get myContributionsRecent;
+
+  /// Title of the sheet that thanks the user when authors reviewed their contributions
+  ///
+  /// In en, this message translates to:
+  /// **'Thanks for contributing!'**
+  String get contributionThanksTitle;
+
+  /// Button that closes the contribution thanks sheet
+  ///
+  /// In en, this message translates to:
+  /// **'Got it'**
+  String get contributionThanksDone;
+
+  /// An author accepted the user's contribution; target is the fact text or deck name
+  ///
+  /// In en, this message translates to:
+  /// **'{by} accepted your contribution to “{target}”. Thank you!'**
+  String contributionOutcomeAccepted(String by, String target);
+
+  /// An author fixed what the user reported; target is the fact text or deck name
+  ///
+  /// In en, this message translates to:
+  /// **'{by} fixed the problem you reported on “{target}”. Thanks for catching it!'**
+  String contributionOutcomeFixed(String by, String target);
+
+  /// An author closed the user's contribution without changes; target is the fact text or deck name
+  ///
+  /// In en, this message translates to:
+  /// **'{by} reviewed your suggestion on “{target}” and kept it as is.'**
+  String contributionOutcomeClosed(String by, String target);
+
+  /// An author dismissed the user's report; target is the fact text or deck name
+  ///
+  /// In en, this message translates to:
+  /// **'{by} checked the problem you reported on “{target}” and found no change was needed.'**
+  String contributionOutcomeReportDismissed(String by, String target);
+
+  /// Title of the contribution feedback sheet when nothing new was accepted or fixed
+  ///
+  /// In en, this message translates to:
+  /// **'Feedback on your contributions'**
+  String get contributionFeedbackTitle;
+
+  /// Contribution count label: all accepted contributions
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get contributionKindTotal;
+
+  /// Contribution count label: audio clips added where there was none
+  ///
+  /// In en, this message translates to:
+  /// **'New clips'**
+  String get contributionKindNewClips;
+
+  /// Contribution count label: existing audio clips replaced
+  ///
+  /// In en, this message translates to:
+  /// **'Replaced clips'**
+  String get contributionKindReplacedClips;
+
+  /// Contribution count label: edits that changed text
+  ///
+  /// In en, this message translates to:
+  /// **'Text edits'**
+  String get contributionKindTextEdits;
+
+  /// Contribution count label: facts added
+  ///
+  /// In en, this message translates to:
+  /// **'New facts'**
+  String get contributionKindNewFacts;
+
+  /// Contribution count label: QA reviews accepted
+  ///
+  /// In en, this message translates to:
+  /// **'QA reviews'**
+  String get contributionKindQaReviews;
+
+  /// Contribution count label: reports the author fixed
+  ///
+  /// In en, this message translates to:
+  /// **'Fixed reports'**
+  String get contributionKindReports;
+
+  /// Contribution count label: tags, fields, description and other changes
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get contributionKindOther;
 
   /// No description provided for @contributionsAccepted.
   ///
@@ -3325,14 +3451,20 @@ abstract class AppLocalizations {
   /// Label next to audio player for baseline contribution audio
   ///
   /// In en, this message translates to:
-  /// **'Play original'**
+  /// **'Original'**
   String get contributionsPlayBefore;
 
   /// Label next to audio player for proposed contribution audio
   ///
   /// In en, this message translates to:
-  /// **'Play proposed'**
+  /// **'Proposed'**
   String get contributionsPlayAfter;
+
+  /// Shown in a fact edit contribution when no entry differs from the source fact
+  ///
+  /// In en, this message translates to:
+  /// **'No changes to the current fact'**
+  String get contributionsNoChanges;
 
   /// No description provided for @tagUsageCounts.
   ///

@@ -46,6 +46,9 @@ class FakeQaApiAdapter implements HttpClientAdapter {
   /// When true, `GET …/facts/ids` answers 500.
   bool factIdsFails;
 
+  /// When true, `GET …/facts/ids` answers a body the client cannot parse.
+  bool factIdsMalformed = false;
+
   /// When set, `POST …/contributions/qa-review` answers 400 with this `msg`.
   String? qaReviewError;
 
@@ -187,6 +190,15 @@ class FakeQaApiAdapter implements HttpClientAdapter {
       final columns = options.queryParameters['unverified_columns']?.toString();
       unverifiedColumnsQueries.add(columns);
       if (factIdsFails) return _error('Error listing facts', 500);
+      if (factIdsMalformed) {
+        return ResponseBody.fromString(
+          'not json',
+          200,
+          headers: {
+            Headers.contentTypeHeader: ['text/plain'],
+          },
+        );
+      }
       return _ok({
         'fact_ids': [
           for (final id in factIds)

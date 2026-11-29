@@ -140,6 +140,8 @@ This guide is the Retentio REST API contract: endpoints, request bodies, and res
 | `/api/decks/{id}/contributions/qa-review`     | POST   | **(Sharing)** Importer: ask the author to adopt their QA sign-offs as `qa_review`. **201**. See [QA review request](#qa-review-request). |
 | `/api/decks/{id}/contributions`               | GET    | **(Sharing)** Author inbox on **source** deck. Query: `status`, `type`, `reporter`, `fact_id`, `media_type`, `limit`, `offset`. |
 | `/api/decks/{id}/contributions/{contributionId}` | PATCH | **(Sharing)** Author: set status `open` / `resolved` / `dismissed`. |
+| `/api/contributions/mine` | GET | **(Sharing)** Contributor: your counts by kind across decks and what authors did with your contributions (newest 50). |
+| `/api/contributions/mine/seen` | POST | **(Sharing)** Contributor: mark outcomes up to `seen_until` as seen. |
 | `/api/decks/{id}/contributions/{contributionId}/accept` | POST | **(Sharing)** Author: accept into working copy (then publish). **200**. |
 | `/api/decks/{id}/contributions/{contributionId}/qa-review` | GET | **(Sharing)** Author: live status of each sign-off in a `qa_review`. |
 | `/api/decks/{id}/contributions/{contributionId}/media/{attachmentId}` | GET | **(Sharing)** Author: download immutable contribution attachment bytes. |
@@ -939,8 +941,12 @@ Example: `GET /api/decks/catalog/a1b2c3d4e5f6`
     "qa_verified": true,
     "import_count": 42,
     "importer_count": 37,
-    "contributors": ["bob", "carol"],
-    "contributor_count": 2
+    "contributors": ["carol", "bob"],
+    "contributor_count": 2,
+    "contributor_counts": {
+      "carol": { "total": 3, "new_clips": 2, "text_edits": 1 },
+      "bob": { "total": 1, "qa_reviews": 1 }
+    }
   },
   "meta": {
     "msg": "ok"
@@ -948,7 +954,7 @@ Example: `GET /api/decks/catalog/a1b2c3d4e5f6`
 }
 ```
 
-**`contributors`** (detail only) lists, sorted, up to 10 importers whose contributions the author **accepted** (any type: edits, new facts, tags, QA reviews); **`contributor_count`** is the full number. The owner and deleted accounts are never listed, and deleting an account removes its credits. On the detail **`contributor_count`** is always present (`0` when nobody has been credited yet) and **`contributors`** is omitted when empty; both are omitted only if the credits could not be read. Credits are recorded on accept, and accepts made before this field existed are backfilled the first time the detail is read. Field meanings otherwise match the [list catalog](#deck-catalog) table. **`qa_verified`** is `true` when the **author** human-verified every text/audio aspect of the source deck's **current** facts; importers' sign-offs never count. The author's deck is the source of truth, so deleting a fact never turns the badge off and an unverified add turns it off before the next publish (cached up to 10 minutes; the author's writes refresh it immediately). **`description`** comes from the latest published snapshot; if the snapshot has none, the server falls back to the source deck’s stored description.
+**`contributors`** (detail only) lists up to 10 importers whose contributions the author **accepted** (any type: edits, new facts, tags, QA reviews) or whose reports the author **resolved**, most accepted contributions first, then by name; **`contributor_count`** is the full number of people. **`contributor_counts`** maps each listed name to its accepted contributions by kind: **`total`** counts every accepted contribution once (even if accepted again); **`new_clips`** (an edit that adds a clip to an entry that had none, or a new fact with audio), **`replaced_clips`** (an edit that swaps an existing clip), **`text_edits`** (an edit that changes text), **`new_facts`** (new facts), **`qa_reviews`** (QA reviews), **`reports`** (reports the author marked `resolved`, i.e. fixed; dismissed reports earn nothing) and **`other`** (tags, field names, description, templates, and edits that only change images/video or remove a clip) say what it changed, so one edit can count under several kinds. Kinds with no accepts are omitted. Accepts made before counts existed are not counted, so a name credited only by those has no entry, and the field is omitted when no listed name has a count. The owner and deleted accounts are never listed, and deleting an account removes its credits. On the detail **`contributor_count`** is always present (`0` when nobody has been credited yet) and **`contributors`** is omitted when empty; both are omitted only if the credits could not be read. Credits are recorded on accept, and accepts made before this field existed are backfilled the first time the detail is read (names only, not counts). Field meanings otherwise match the [list catalog](#deck-catalog) table. **`qa_verified`** is `true` when the **author** human-verified every text/audio aspect of the source deck's **current** facts; importers' sign-offs never count. The author's deck is the source of truth, so deleting a fact never turns the badge off and an unverified add turns it off before the next publish (cached up to 10 minutes; the author's writes refresh it immediately). **`description`** comes from the latest published snapshot; if the snapshot has none, the server falls back to the source deck’s stored description.
 
 **Inclusion rules:** Same as the list — public, published source deck only. Private, unpublished, or import rows → **404**.
 
@@ -1344,7 +1350,6 @@ Examples below use source `srcdeck12345`, import `impdeck12345`, and snapshot fa
 - Overlay writes (POST/PATCH/DELETE facts) never create or update a contribution.
 - Submission bodies never include `type` — the server derives internal `type` from the route.
 - Accepted contributions update the author’s **working copy** only; the author must still [publish](#publish-a-deck) before importers see them via updates/sync.
-- Daily quota: max **200 new** contribution rows per source deck per UTC day (refreshing an open dedupe target does not consume quota) → **429** `daily contribution limit exceeded`.
 
 | Internal `type` | Submit route (import id) |
 | --------------- | ------------------------ |
@@ -1784,7 +1789,11 @@ Reports appear in the author inbox but **cannot be accepted** (`report cannot be
 Asks the author to adopt the caller's QA sign-offs so they count toward the catalog badge. The server collects every
 human sign-off by the caller on the import's QA facts (local facts excluded) that carries a content `fingerprint`
 matching the author's **current** content, and freezes that list on the contribution. One open request per
-importer and deck: calling again refreshes it (new list, `updated_at` bumped, no quota). Design:
+importer and deck: calling again refreshes it (new list, `updated_at` bumped). The server also does this itself
+after every human sign-off the importer saves (`PUT …/facts/{factId}/quality` on the import), so the author's inbox
+stays current without this call; clients may still call it, e.g. to show the summary. Fields the author dismissed in an earlier request from
+the same importer are left out (re-verifying changed content offers them again), so a call can return
+`nothing to review` after a dismissal. Design:
 [`qa-review-requests.md`](qa-review-requests.md).
 
 **Success (201):**
@@ -1805,7 +1814,6 @@ importer and deck: calling again refreshes it (new list, `updated_at` bumped, no
 | Status | `msg` |
 | ------ | ----- |
 | **400** | `nothing to review` (no transferable sign-offs), `cannot request review of your own deck`, `contributions are only available on imported decks`, `message must be between 1 and 2000 characters` |
-| **429** | `daily contribution limit exceeded` (new requests only) |
 
 **Preview (author):** `GET /api/decks/{sourceId}/contributions/{contributionId}/qa-review` evaluates each frozen
 sign-off now: `ready` (content matches, not yet signed by the author), `changed` (the author's content differs or
@@ -1835,7 +1843,51 @@ status. **400** for other contribution types.
 skips the rest; the response's `qa_review` adds `signed_aspects` and `skipped_aspects`. Accepting an already
 accepted `qa_review` → **400** `cannot modify accepted contribution`. Inbox rows carry the `qa_review` summary and
 no `fact_id`.
-| **429** | `daily contribution limit exceeded` |
+
+#### My contributions (contributor)
+
+Lets contributors see what happened to their work, so the app can thank them.
+
+##### Get my contributions
+
+**Endpoint:** `GET /api/contributions/mine`
+
+**Who:** Any signed-in user (their own contributions).
+
+**Success (200):**
+
+```json
+{
+  "data": {
+    "counts": { "total": 3, "new_clips": 2, "reports": 1 },
+    "outcomes": [
+      {
+        "contribution_id": "cont0001",
+        "source_deck_id": "srcdeck12345",
+        "deck_name": "JLPT N5 Core",
+        "type": "report",
+        "status": "resolved",
+        "fact_preview": "りんご",
+        "by": "alice",
+        "at": "2026-11-29T20:00:00.123Z",
+        "seen": false
+      }
+    ],
+    "unseen": 1
+  },
+  "meta": { "msg": "ok" }
+}
+```
+
+**`counts`** sums the user's [`contributor_counts`](#get-one-catalog-deck) kinds over every deck they are credited on. **`outcomes`** lists, newest first, the last 50 times an author closed one of the user's contributions: `status` is `accepted`, `resolved` or `dismissed`, and each contribution is reported at most once per status (closing it the same way again records nothing, so a mistaken dismissal followed by a fix reports both). `at` has millisecond precision. **`fact_preview`** quotes the first entry text of the proposal or the reported fact (up to 80 characters; omitted when there is none). **`seen`** / **`unseen`** follow the mark set below. Outcomes and the mark are deleted with the account, and a deleted account gets no new credit, counts or outcomes.
+
+##### Mark contributions seen
+
+**Endpoint:** `POST /api/contributions/mine/seen`
+
+**Request body:** `{ "seen_until": "2026-11-29T20:00:00.123Z" }` — the `at` of the newest outcome the client showed, so outcomes that arrive meanwhile stay unseen. An earlier time than the current mark is ignored.
+
+**Success (200):** `{ "meta": { "msg": "ok" } }`. **400** `seen_until required` when the time is missing or the body is invalid.
 
 #### Author contribution inbox
 
@@ -3454,7 +3506,7 @@ This list does **not** include `count` / `total` — use `total_entries` for the
 | `cursors` | Per-column resume map (`"0"` → fact id); omitted when empty |
 | `last_fact_updated_at` | UTC RFC3339 when cursor was last written |
 
-**`PUT …/facts/{factId}/quality`** sets `last_fact_id` to that fact on success (no separate stats write needed). Optional body `columns` advances those per-column cursors (forward-only). Cursors are kept for older clients; new QA walks use `GET /api/decks/{id}/facts/ids?unverified_columns=0,2` instead, which lists (ascending) only facts with a text/audio aspect in those columns that no trusted signer has verified. Column indexes outside the deck's `fields` → **400** `unverified_columns must be deck field indexes`.
+**`PUT …/facts/{factId}/quality`** sets `last_fact_id` to that fact on success (no separate stats write needed). Optional body `columns` advances those per-column cursors (forward-only). Cursors are kept for older clients; new QA walks use `GET /api/decks/{id}/facts/ids?unverified_columns=0,2` instead, which lists (ascending) only facts with a text/audio aspect in those columns that no trusted signer has verified. Fields another reviewer has already verified and sent to the author (an **open** `qa_review` from someone other than the caller, sent on each sign-off) count as covered too, so a fact drops out of other walks once one reviewer has signed it off; two reviewers on the same fact at the same moment can still both see it. If the author dismisses that request, its facts return to everyone's walk. Column indexes outside the deck's `fields` → **400** `unverified_columns must be deck field indexes`.
 
 **Sign-offs (`by`):** every `model: human` aspect stores its signer in `by`. On PUT, echoing the stored `by` of an unchanged sign-off keeps it; any other human aspect is stamped with the caller. On imported decks the source author's sign-offs survive an importer's PUT. Each fresh human sign-off also stores a server-assigned `fingerprint` of the content the signer saw (client values are ignored); an echoed sign-off keeps its stored one. Accepting a `fact_add` / `fact_edit` contribution signs off (text and audio) what it changed in the author's name; editing a source fact clears the sign-offs of the text/audio it changed.
 
@@ -3539,7 +3591,7 @@ Deck-wide list/filter: [Quality catalog](#quality-catalog). Typical errors: [Qua
 
 ### Contributions (quality-related)
 
-Importer **submit** routes use the **import** deck id. Author **inbox** routes use the **source** deck id. Overlay `PATCH`/`POST` facts do **not** create a contribution. Daily quota: max **200** new rows per source / UTC day (`contributionDailyLimit` in `api/deck/contribution.go`); refresh of an open dedupe target does not consume quota → **429** `daily contribution limit exceeded`.
+Importer **submit** routes use the **import** deck id. Author **inbox** routes use the **source** deck id. Overlay `PATCH`/`POST` facts do **not** create a contribution.
 
 | Internal `type` | Submit route (import id) | Quality effect |
 |-----------------|--------------------------|-----------------------------|
@@ -3581,7 +3633,7 @@ Success responses use `{ "data": …, "meta": … }` instead (see [Response exam
 | **409** | Conflict — duplicate resource or illegal state | e.g. username taken, published deck delete, duplicate template |
 | **413** | Payload too large — media upload over size limit | Compress or split file |
 | **415** | Unsupported media type | Use a supported image/audio/video/JSON format |
-| **429** | Too many requests — contribution daily limit | Retry next UTC day |
+| **429** | Too many requests — e.g. repeated password or account actions | Wait and retry |
 | **500** | Internal server error | Retry later; log `msg` for support |
 | **304** | Not modified — media download (`If-None-Match`) | Use cached bytes (no JSON body) |
 | **206** | Partial content — media range download | Use returned byte range (no JSON body) |
@@ -3730,7 +3782,6 @@ Also subject to [JWT middleware errors](#cross-cutting-errors).
 | `POST /api/decks/{id}/contributions/…` (submit) | **400** | `overlay required: fact has no private overlay`, `overlay must differ from snapshot`, `fact_id must be in local_facts`, `add_tags or remove_tags is required`, `proposed_fields length must match pinned fields`, `message is required`, … |
 | | **403** | `Not authorized`, `contributions are only available on imported decks` |
 | | **404** | `deck not found`, `fact not found`, `source deck not found` |
-| | **429** | `daily contribution limit exceeded` |
 | `GET /api/decks/{id}/contributions` | **400** | `invalid type filter`, `invalid status filter` |
 | | **403** | `Not authorized`, `contribution inbox is only available on source decks` |
 | | **404** | `Deck not found` |

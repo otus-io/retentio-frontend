@@ -1,5 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:retentio/core/error/api_error_messages.dart';
 import 'package:retentio/core/error/raw_api_error_message.dart';
@@ -8,9 +12,11 @@ import 'package:retentio/l10n/app_localizations.dart';
 import 'package:retentio/models/deck.dart';
 import 'package:retentio/models/deck_contribution.dart';
 import 'package:retentio/models/fact.dart';
-import 'package:retentio/screen/deck/card_widgets/card_audio.dart';
+import 'package:retentio/screen/deck/card_widgets/card_wiki_ruby_layout.dart';
+import 'package:retentio/screen/deck/deck_widgets/contribution_audio.dart';
 import 'package:retentio/screen/deck/deck_widgets/qa_review_preview_sheet.dart';
 import 'package:retentio/screen/deck/fact_widgets/fact_edit.dart';
+import 'package:retentio/screen/deck/providers/card_audio_mic_handoff.dart';
 import 'package:retentio/services/apis/deck_catalog_service.dart';
 import 'package:retentio/widgets/app_button.dart';
 import 'package:retentio/widgets/app_toast.dart';
@@ -22,11 +28,15 @@ class ContributionsInboxSheet extends StatefulWidget {
     super.key,
     required this.sourceDeckId,
     this.fields = const [],
+    this.createAudioController = ContributionAudioController.new,
   });
 
   final String sourceDeckId;
 
-  /// Source deck column names, used to label `qa_review` fields.
+  /// Builds the sheet's single shared audio player; tests inject a fake.
+  final ContributionAudioController Function() createAudioController;
+
+  /// Source deck column names, used to label changed entries and `qa_review` fields.
   final List<String> fields;
 
   @override
@@ -53,13 +63,31 @@ class _ContributionsInboxSheetState extends State<ContributionsInboxSheet> {
 
   static const _pageSize = 50;
 
+  late final ContributionAudioController _audio = widget
+      .createAudioController();
+  late final CardAudioMicHandoffNotifier _micHandoff;
+  late final int _micHandoffId;
+
   List<DeckContribution> get _acceptable =>
       (_items ?? const []).where(contributionCanAccept).toList();
 
   @override
   void initState() {
     super.initState();
+    // FactEdit (opened from a report row) pauses card audio before recording.
+    _micHandoff = ProviderScope.containerOf(
+      context,
+      listen: false,
+    ).read(cardAudioMicHandoffProvider.notifier);
+    _micHandoffId = _micHandoff.register(_audio.stop);
     _load();
+  }
+
+  @override
+  void dispose() {
+    _micHandoff.unregister(_micHandoffId);
+    _audio.dispose();
+    super.dispose();
   }
 
   Future<void> _load({bool append = false}) async {
@@ -67,6 +95,8 @@ class _ContributionsInboxSheetState extends State<ContributionsInboxSheet> {
       if (_loadingMore || !_hasMore) return;
       setState(() => _loadingMore = true);
     } else {
+      // A reload (e.g. after accept) may drop the row whose clip is playing.
+      unawaited(_audio.stop());
       setState(() {
         _loading = true;
         _error = null;
@@ -313,6 +343,9 @@ class _ContributionsInboxSheetState extends State<ContributionsInboxSheet> {
 
     final acceptable = _acceptable;
     final rowBusy = _busyId != null || _acceptingAll;
+    final submittedAt = DateFormat.yMMMd(
+      Localizations.localeOf(context).toString(),
+    ).add_Hm();
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -381,6 +414,8 @@ class _ContributionsInboxSheetState extends State<ContributionsInboxSheet> {
                   Text(
                     [
                       if (c.reporter.isNotEmpty) c.reporter,
+                      if (c.createdAt case final at?)
+                        submittedAt.format(at.toLocal()),
                       if (c.factId.isNotEmpty) c.factId,
                       if (c.sourceVersion > 0) 'v${c.sourceVersion}',
                     ].join(' · '),
@@ -413,7 +448,11 @@ class _ContributionsInboxSheetState extends State<ContributionsInboxSheet> {
                       c.hasFieldRename ||
                       c.hasDescriptionEdit) ...[
                     const SizedBox(height: 10),
-                    _ContributionDiffBlock(contribution: c),
+                    _ContributionDiffBlock(
+                      contribution: c,
+                      audio: _audio,
+                      fields: widget.fields,
+                    ),
                   ],
                   const SizedBox(height: 10),
                   Row(
@@ -438,6 +477,20 @@ class _ContributionsInboxSheetState extends State<ContributionsInboxSheet> {
                         ),
                         const SizedBox(width: 8),
                       ],
+                      // A report fixed elsewhere: resolving credits the reporter.
+                      if (c.type == 'report') ...[
+                        Expanded(
+                          child: AppButton(
+                            label: loc.contributionsMarkFixed,
+                            size: AppButtonSize.sm,
+                            variant: AppButtonVariant.secondary,
+                            onPressed: rowBusy
+                                ? null
+                                : () => _setStatus(c, 'resolved'),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                      ],
                       Expanded(
                         child: AppButton(
                           label: loc.contributionsDismiss,
@@ -446,17 +499,6 @@ class _ContributionsInboxSheetState extends State<ContributionsInboxSheet> {
                           onPressed: rowBusy
                               ? null
                               : () => _setStatus(c, 'dismissed'),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: AppButton(
-                          label: loc.contributionsResolve,
-                          size: AppButtonSize.sm,
-                          variant: AppButtonVariant.ghost,
-                          onPressed: rowBusy
-                              ? null
-                              : () => _setStatus(c, 'resolved'),
                         ),
                       ),
                     ],
@@ -472,9 +514,32 @@ class _ContributionsInboxSheetState extends State<ContributionsInboxSheet> {
 }
 
 class _ContributionDiffBlock extends StatelessWidget {
-  const _ContributionDiffBlock({required this.contribution});
+  const _ContributionDiffBlock({
+    required this.contribution,
+    required this.audio,
+    required this.fields,
+  });
 
   final DeckContribution contribution;
+  final ContributionAudioController audio;
+  final List<String> fields;
+
+  static const _emptyEntry = FactEntry(text: '');
+
+  static FactEntry _entryAt(List<FactEntry> entries, int i) =>
+      i < entries.length ? entries[i] : _emptyEntry;
+
+  static bool _sameEntry(FactEntry a, FactEntry b) =>
+      a.text.trim() == b.text.trim() &&
+      a.audio.trim() == b.audio.trim() &&
+      a.image.trim() == b.image.trim() &&
+      a.video.trim() == b.video.trim() &&
+      a.json.trim() == b.json.trim();
+
+  String _fieldLabel(int i) {
+    final name = i < fields.length ? fields[i].trim() : '';
+    return name.isNotEmpty ? name : '#${i + 1}';
+  }
 
   static String _entriesPreview(List<FactEntry> entries) {
     if (entries.isEmpty) return '—';
@@ -514,11 +579,29 @@ class _ContributionDiffBlock extends StatelessWidget {
         c.type == 'report' && beforeEntries.isNotEmpty && afterEntries.isEmpty;
 
     final beforeAudioIndexes = _audioIndexes(beforeEntries);
-    final afterAudioIndexes = <int>{
-      ..._audioIndexes(afterEntries),
+    final attachedAudioIndexes = {
       for (final a in c.mediaAttachments)
         if (a.isAudio) ...a.entryIndexes,
+    };
+    final afterAudioIndexes = <int>{
+      ..._audioIndexes(afterEntries),
+      ...attachedAudioIndexes,
     }.toList()..sort();
+
+    // An attachment on an entry means its proposed audio is new to the source.
+    bool audioChanged(int i) =>
+        attachedAudioIndexes.contains(i) ||
+        _entryAt(beforeEntries, i).audio.trim() !=
+            _entryAt(afterEntries, i).audio.trim();
+    final entryCount = beforeEntries.length > afterEntries.length
+        ? beforeEntries.length
+        : afterEntries.length;
+    final changedIndexes = [
+      for (var i = 0; i < entryCount; i++)
+        if (audioChanged(i) ||
+            !_sameEntry(_entryAt(beforeEntries, i), _entryAt(afterEntries, i)))
+          i,
+    ];
 
     return Container(
       width: double.infinity,
@@ -531,47 +614,22 @@ class _ContributionDiffBlock extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (showBeforeAfter) ...[
-            Text(
-              loc.contributionsBefore,
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: scheme.onSurfaceVariant,
-                fontWeight: FontWeight.w600,
+            if (changedIndexes.isEmpty)
+              Text(
+                loc.contributionsNoChanges,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
               ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              _entriesPreview(beforeEntries),
-              style: theme.textTheme.bodySmall,
-            ),
-            if (beforeAudioIndexes.isNotEmpty) ...[
-              const SizedBox(height: 4),
-              _ContributionAudioRow(
-                label: loc.contributionsPlayBefore,
-                urls: [
-                  for (final i in beforeAudioIndexes) ?c.beforeAudioUrl(i),
-                ],
-              ),
-            ],
-            const SizedBox(height: 8),
-            Text(
-              loc.contributionsAfter,
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: scheme.primary,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              _entriesPreview(afterEntries),
-              style: theme.textTheme.bodySmall?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            if (afterAudioIndexes.isNotEmpty) ...[
-              const SizedBox(height: 4),
-              _ContributionAudioRow(
-                label: loc.contributionsPlayAfter,
-                urls: [for (final i in afterAudioIndexes) ?c.afterAudioUrl(i)],
+            for (final (n, i) in changedIndexes.indexed) ...[
+              if (n > 0) const SizedBox(height: 8),
+              _ChangedEntry(
+                label: _fieldLabel(i),
+                before: _entryAt(beforeEntries, i),
+                after: _entryAt(afterEntries, i),
+                beforeAudioUrl: audioChanged(i) ? c.beforeAudioUrl(i) : null,
+                afterAudioUrl: audioChanged(i) ? c.afterAudioUrl(i) : null,
+                audio: audio,
               ),
             ],
           ] else if (showProposedOnly) ...[
@@ -583,13 +641,15 @@ class _ContributionDiffBlock extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 2),
-            Text(
-              _entriesPreview(afterEntries),
-              style: theme.textTheme.bodySmall,
+            wikiRubyWrappedText(
+              text: _entriesPreview(afterEntries),
+              baseStyle: theme.textTheme.bodySmall!,
+              textAlign: TextAlign.start,
             ),
             if (afterAudioIndexes.isNotEmpty) ...[
               const SizedBox(height: 4),
               _ContributionAudioRow(
+                audio: audio,
                 label: loc.contributionsPlayAfter,
                 urls: [for (final i in afterAudioIndexes) ?c.afterAudioUrl(i)],
               ),
@@ -603,13 +663,15 @@ class _ContributionDiffBlock extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 2),
-            Text(
-              _entriesPreview(beforeEntries),
-              style: theme.textTheme.bodySmall,
+            wikiRubyWrappedText(
+              text: _entriesPreview(beforeEntries),
+              baseStyle: theme.textTheme.bodySmall!,
+              textAlign: TextAlign.start,
             ),
             if (beforeAudioIndexes.isNotEmpty) ...[
               const SizedBox(height: 4),
               _ContributionAudioRow(
+                audio: audio,
                 label: loc.contributionsPlayBefore,
                 urls: [
                   for (final i in beforeAudioIndexes) ?c.beforeAudioUrl(i),
@@ -687,11 +749,102 @@ class _ContributionDiffBlock extends StatelessWidget {
   }
 }
 
+/// One changed entry of a fact edit: its field, the text diff, and the
+/// original/proposed clips when the audio itself changed.
+class _ChangedEntry extends StatelessWidget {
+  const _ChangedEntry({
+    required this.label,
+    required this.before,
+    required this.after,
+    required this.beforeAudioUrl,
+    required this.afterAudioUrl,
+    required this.audio,
+  });
+
+  final String label;
+  final FactEntry before;
+  final FactEntry after;
+  final String? beforeAudioUrl;
+  final String? afterAudioUrl;
+  final ContributionAudioController audio;
+
+  static String _orDash(String s) => s.trim().isEmpty ? '—' : s.trim();
+
+  @override
+  Widget build(BuildContext context) {
+    final loc = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final textChanged = before.text.trim() != after.text.trim();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: scheme.onSurfaceVariant,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 2),
+        wikiRubyWrappedText(
+          text: textChanged
+              ? '${_orDash(before.text)} → ${_orDash(after.text)}'
+              : _orDash(after.text),
+          baseStyle: theme.textTheme.bodySmall!.copyWith(
+            fontWeight: textChanged ? FontWeight.w600 : null,
+          ),
+          textAlign: TextAlign.start,
+        ),
+        for (final changed in [
+          if (before.image.trim() != after.image.trim())
+            loc.contributionsImageChanged,
+          if (before.video.trim() != after.video.trim())
+            loc.contributionsVideoChanged,
+          if (before.json.trim() != after.json.trim())
+            loc.contributionsDataChanged,
+        ])
+          Text(
+            changed,
+            style: theme.textTheme.bodySmall?.copyWith(
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        if (beforeAudioUrl != null || afterAudioUrl != null) ...[
+          const SizedBox(height: 4),
+          Wrap(
+            spacing: 12,
+            children: [
+              if (beforeAudioUrl case final url?)
+                _ContributionAudioRow(
+                  audio: audio,
+                  label: loc.contributionsPlayBefore,
+                  urls: [url],
+                ),
+              if (afterAudioUrl case final url?)
+                _ContributionAudioRow(
+                  audio: audio,
+                  label: loc.contributionsPlayAfter,
+                  urls: [url],
+                ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+}
+
 class _ContributionAudioRow extends StatelessWidget {
-  const _ContributionAudioRow({required this.label, required this.urls});
+  const _ContributionAudioRow({
+    required this.label,
+    required this.urls,
+    required this.audio,
+  });
 
   final String label;
   final List<String> urls;
+  final ContributionAudioController audio;
 
   @override
   Widget build(BuildContext context) {
@@ -699,6 +852,7 @@ class _ContributionAudioRow extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     return Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
         Text(
           label,
@@ -710,11 +864,7 @@ class _ContributionAudioRow extends StatelessWidget {
         for (final url in urls)
           Padding(
             padding: const EdgeInsets.only(right: 4),
-            child: CardAudio(
-              audioUrl: url,
-              color: scheme.primary,
-              compact: true,
-            ),
+            child: ContributionAudioButton(url: url, controller: audio),
           ),
       ],
     );

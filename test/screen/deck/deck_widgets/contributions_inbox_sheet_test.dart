@@ -5,12 +5,16 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart';
 import 'package:retentio/core/network/network.dart';
 import 'package:retentio/features/tags/tag_manager_cubit.dart';
 import 'package:retentio/models/deck_contribution.dart';
+import 'package:retentio/screen/deck/deck_widgets/contribution_audio.dart';
 import 'package:retentio/screen/deck/deck_widgets/contributions_inbox_sheet.dart';
 import 'package:retentio/screen/deck/fact_widgets/fact_edit.dart';
+import 'package:retentio/screen/deck/providers/card_audio_mic_handoff.dart';
 import 'package:retentio/services/apis/api_service.dart';
 import 'package:retentio/widgets/app_toast.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -116,6 +120,16 @@ class _InboxAdapter implements HttpClientAdapter {
   void close({bool force = false}) {}
 }
 
+class _StopCountingAudio extends ContributionAudioController {
+  int stops = 0;
+
+  @override
+  Future<void> stop() async {
+    stops++;
+    await super.stop();
+  }
+}
+
 Map<String, dynamic> _row({
   required String id,
   required String type,
@@ -146,14 +160,20 @@ void main() {
     AppToast.dismiss();
   });
 
-  Future<void> pumpInbox(WidgetTester tester) async {
+  Future<void> pumpInbox(
+    WidgetTester tester, {
+    ContributionAudioController Function() createAudioController =
+        ContributionAudioController.new,
+    List<String> fields = const ['Front'],
+  }) async {
     await tester.pumpWidget(
       buildTestableWidgetWithoutProvider(
-        const Scaffold(
+        Scaffold(
           body: SingleChildScrollView(
             child: ContributionsInboxSheet(
               sourceDeckId: 'src-1',
-              fields: ['Front'],
+              fields: fields,
+              createAudioController: createAudioController,
             ),
           ),
         ),
@@ -163,6 +183,31 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     await tester.pumpAndSettle();
   }
+
+  testWidgets('cards show when the contribution was submitted', (tester) async {
+    adapter = _InboxAdapter(
+      contributions: [
+        {
+          ..._row(id: 'c1', type: 'report'),
+          'created_at': '2026-11-29T12:00:00Z',
+        },
+        {..._row(id: 'c2', type: 'report'), 'created_at': 'not a date'},
+      ],
+    );
+    networkDioClient.dio.httpClientAdapter = adapter;
+
+    await pumpInbox(tester);
+
+    final submitted = DateFormat.yMMMd(
+      'en',
+    ).add_Hm().format(DateTime.parse('2026-11-29T12:00:00Z').toLocal());
+    expect(find.textContaining('bob · $submitted'), findsOneWidget);
+    expect(
+      find.text('bob · fact-1'),
+      findsOneWidget,
+      reason: 'no date when unparsable',
+    );
+  });
 
   testWidgets('description_edit rows show the before and after text', (
     tester,
@@ -192,6 +237,335 @@ void main() {
     expect(find.text('After: New summary'), findsOneWidget);
     expect(find.text('Before: —'), findsOneWidget);
     expect(find.text('After: First summary'), findsOneWidget);
+  });
+
+  testWidgets('audio rows share one player that is only created on tap', (
+    tester,
+  ) async {
+    Map<String, dynamic> audioEdit(String id) => {
+      ..._row(id: id, type: 'fact_edit'),
+      'source_deck_id': 'src-1',
+      'reported_fact': {
+        'id': 'fact-1',
+        'entries': [
+          {'text': 'word', 'audio': 'old-word'},
+          {'text': 'sentence', 'audio': 'old-sentence'},
+        ],
+      },
+      'proposed_entries': [
+        {'text': 'word', 'audio': 'old-word'},
+        {'text': 'sentence', 'audio': 'new-$id'},
+      ],
+    };
+    adapter = _InboxAdapter(
+      contributions: [
+        audioEdit('c1'),
+        audioEdit('c2'),
+        audioEdit('c3'),
+        {
+          ..._row(id: 'add1', type: 'fact_add'),
+          'proposed_entries': [
+            {'text': 'new word', 'audio': 'new-add1'},
+          ],
+        },
+        {
+          ..._row(id: 'rep1', type: 'report'),
+          'reported_fact': {
+            'id': 'fact-1',
+            'entries': [
+              {'text': 'bad word', 'audio': 'old-rep1'},
+            ],
+          },
+        },
+      ],
+    );
+    networkDioClient.dio.httpClientAdapter = adapter;
+    final controllers = <ContributionAudioController>[];
+    var players = 0;
+
+    await pumpInbox(
+      tester,
+      createAudioController: () {
+        final c = ContributionAudioController(
+          createPlayer: () => throw StateError('player ${++players}'),
+        );
+        controllers.add(c);
+        return c;
+      },
+    );
+
+    // 3 edits x (changed sentence: before + after), 1 added fact, 1 report.
+    expect(find.byType(ContributionAudioButton), findsNWidgets(8));
+    final buttons = tester.widgetList<ContributionAudioButton>(
+      find.byType(ContributionAudioButton),
+    );
+    expect(buttons.map((b) => b.controller).toSet(), {controllers.single});
+    expect(
+      buttons.map((b) => b.url),
+      contains('/api/decks/src-1/contributions/c2/media/new-c2'),
+    );
+    expect(players, 0);
+  });
+
+  group('fact edit diff', () {
+    Map<String, dynamic> edit(
+      String id,
+      List<Map<String, dynamic>> before,
+      List<Map<String, dynamic>> after, {
+      List<Map<String, dynamic>> attachments = const [],
+    }) => {
+      ..._row(id: id, type: 'fact_edit'),
+      'source_deck_id': 'src-1',
+      'reported_fact': {'id': 'fact-1', 'entries': before},
+      'proposed_entries': after,
+      'media_attachments': attachments,
+    };
+
+    List<String> audioUrls(WidgetTester tester) => tester
+        .widgetList<ContributionAudioButton>(
+          find.byType(ContributionAudioButton),
+        )
+        .map((b) => b.url)
+        .toList();
+
+    testWidgets('shows only changed entries, labelled by field', (
+      tester,
+    ) async {
+      adapter = _InboxAdapter(
+        contributions: [
+          edit(
+            'c1',
+            [
+              {'text': 'cat', 'audio': 'a-word'},
+              {'text': 'neko', 'audio': 'a-old'},
+              {'text': 'unchanged note'},
+              {'text': 'old example'},
+            ],
+            [
+              {'text': 'cat', 'audio': 'a-word'},
+              {'text': 'neko', 'audio': 'a-new'},
+              {'text': 'unchanged note'},
+              {'text': 'new example'},
+            ],
+          ),
+        ],
+      );
+      networkDioClient.dio.httpClientAdapter = adapter;
+
+      await pumpInbox(tester, fields: const ['Word', 'Reading']);
+
+      expect(find.text('Word'), findsNothing);
+      expect(find.text('cat'), findsNothing);
+      expect(find.text('unchanged note'), findsNothing);
+      expect(find.text('Reading'), findsOneWidget);
+      expect(find.text('neko'), findsOneWidget);
+      // Index 3 has no field name: falls back to its position.
+      expect(find.text('#4'), findsOneWidget);
+      expect(find.text('old example → new example'), findsOneWidget);
+      // Only the entry whose audio changed gets clips.
+      expect(audioUrls(tester), [
+        '/api/media/a-old',
+        '/api/decks/src-1/contributions/c1/media/a-new',
+      ]);
+    });
+
+    testWidgets('added and removed entries diff against a dash', (
+      tester,
+    ) async {
+      adapter = _InboxAdapter(
+        contributions: [
+          edit(
+            'c1',
+            [
+              {'text': 'keep'},
+            ],
+            [
+              {'text': 'keep'},
+              {'text': 'added'},
+            ],
+          ),
+          edit(
+            'c2',
+            [
+              {'text': 'keep'},
+              {'text': 'gone', 'audio': 'a-gone'},
+            ],
+            [
+              {'text': 'keep'},
+            ],
+          ),
+        ],
+      );
+      networkDioClient.dio.httpClientAdapter = adapter;
+
+      await pumpInbox(tester);
+
+      expect(find.text('— → added'), findsOneWidget);
+      expect(find.text('gone → —'), findsOneWidget);
+      expect(audioUrls(tester), ['/api/media/a-gone']);
+    });
+
+    testWidgets('an audio attachment marks its entry changed', (tester) async {
+      adapter = _InboxAdapter(
+        contributions: [
+          edit(
+            'c1',
+            [
+              {'text': 'word', 'audio': 'same-id'},
+            ],
+            [
+              {'text': 'word', 'audio': 'same-id'},
+            ],
+            attachments: [
+              {
+                'attachment_id': 'att1',
+                'source_media_id': 'same-id',
+                'references': [
+                  {'entry_index': 0, 'field': 'audio'},
+                ],
+                'mime': 'audio/mpeg',
+                'preview_path': '/preview/att1',
+              },
+            ],
+          ),
+        ],
+      );
+      networkDioClient.dio.httpClientAdapter = adapter;
+
+      await pumpInbox(tester);
+
+      expect(find.text('Front'), findsOneWidget);
+      expect(audioUrls(tester), ['/api/media/same-id', '/preview/att1']);
+    });
+
+    testWidgets('a new clip shows only Proposed; a json change is shown', (
+      tester,
+    ) async {
+      adapter = _InboxAdapter(
+        contributions: [
+          edit(
+            'c1',
+            [
+              {'text': 'cat'},
+              {'text': 'note', 'json': 'j1', 'image': 'i1', 'video': 'v1'},
+            ],
+            [
+              {'text': 'cat', 'audio': 'a-new'},
+              {'text': 'note', 'json': 'j2', 'image': 'i2', 'video': 'v2'},
+            ],
+          ),
+        ],
+      );
+      networkDioClient.dio.httpClientAdapter = adapter;
+
+      await pumpInbox(tester, fields: const ['Word', 'Notes']);
+
+      expect(find.text('Original'), findsNothing, reason: 'no clip to compare');
+      expect(find.text('Proposed'), findsOneWidget);
+      expect(audioUrls(tester), [
+        '/api/decks/src-1/contributions/c1/media/a-new',
+      ]);
+      expect(find.text('Notes'), findsOneWidget);
+      expect(find.text('Data changed'), findsOneWidget);
+      expect(find.text('Image changed'), findsOneWidget);
+      expect(find.text('Video changed'), findsOneWidget);
+      expect(find.text('No changes to the current fact'), findsNothing);
+    });
+
+    testWidgets('an edit matching the source says there are no changes', (
+      tester,
+    ) async {
+      adapter = _InboxAdapter(
+        contributions: [
+          edit(
+            'c1',
+            [
+              {'text': 'same', 'audio': 'a1'},
+            ],
+            [
+              {'text': ' same ', 'audio': 'a1'},
+            ],
+          ),
+        ],
+      );
+      networkDioClient.dio.httpClientAdapter = adapter;
+
+      await pumpInbox(tester);
+
+      expect(find.text('No changes to the current fact'), findsOneWidget);
+      expect(find.byType(ContributionAudioButton), findsNothing);
+    });
+
+    testWidgets('renders ruby markup instead of raw brackets', (tester) async {
+      adapter = _InboxAdapter(
+        contributions: [
+          edit(
+            'c1',
+            [
+              {'text': '[[猫|ねこ]]'},
+            ],
+            [
+              {'text': '[[猫|ネコ]]'},
+            ],
+          ),
+          {
+            ..._row(id: 'add1', type: 'fact_add'),
+            'proposed_entries': [
+              {'text': '[[犬|いぬ]]'},
+            ],
+          },
+          {
+            ..._row(id: 'rep1', type: 'report'),
+            'reported_fact': {
+              'id': 'fact-1',
+              'entries': [
+                {'text': '[[鳥|とり]]'},
+              ],
+            },
+          },
+        ],
+      );
+      networkDioClient.dio.httpClientAdapter = adapter;
+
+      await pumpInbox(tester);
+
+      expect(find.textContaining('[['), findsNothing);
+      expect(find.text('猫'), findsNWidgets(2));
+      expect(find.text('ねこ'), findsOneWidget);
+      expect(find.text('ネコ'), findsOneWidget);
+      expect(find.text('犬'), findsOneWidget);
+      expect(find.text('いぬ'), findsOneWidget);
+      expect(find.text('鳥'), findsOneWidget);
+      expect(find.text('とり'), findsOneWidget);
+    });
+  });
+
+  testWidgets('mic capture and list reloads stop inbox audio', (tester) async {
+    adapter = _InboxAdapter(
+      contributions: [_row(id: 'c1', type: 'fact_edit')],
+    );
+    networkDioClient.dio.httpClientAdapter = adapter;
+    final audio = _StopCountingAudio();
+
+    await pumpInbox(tester, createAudioController: () => audio);
+    final afterFirstLoad = audio.stops;
+    expect(afterFirstLoad, 1);
+
+    final handoff = ProviderScope.containerOf(
+      tester.element(find.byType(ContributionsInboxSheet)),
+    ).read(cardAudioMicHandoffProvider.notifier);
+    await handoff.pauseAllForMic();
+    expect(audio.stops, afterFirstLoad + 1);
+
+    await tester.tap(find.text('Accept').first);
+    await tester.pumpAndSettle();
+    expect(audio.stops, afterFirstLoad + 2);
+    AppToast.dismiss();
+
+    // Unmounting unregisters the sheet from the mic handoff.
+    await tester.pumpWidget(const SizedBox());
+    await handoff.pauseAllForMic();
+    expect(audio.stops, afterFirstLoad + 2);
   });
 
   group('contributionCanAccept', () {
@@ -254,6 +628,45 @@ void main() {
       expect(find.textContaining('Accept all'), findsNothing);
       expect(find.text('Accept'), findsNothing);
       expect(find.text('Dismiss'), findsOneWidget);
+    });
+
+    testWidgets('Mark fixed resolves a report; edits do not offer it', (
+      tester,
+    ) async {
+      adapter = _InboxAdapter(
+        contributions: [
+          _row(id: 'c1', type: 'fact_edit'),
+          _row(id: 'c2', type: 'report'),
+        ],
+      );
+      networkDioClient.dio.httpClientAdapter = adapter;
+
+      await pumpInbox(tester);
+      expect(find.text('Mark fixed'), findsOneWidget);
+
+      await tester.tap(find.text('Mark fixed'));
+      await tester.pumpAndSettle();
+
+      expect(adapter.patchBodies, hasLength(1));
+      expect(jsonEncode(adapter.patchBodies.single), contains('resolved'));
+      AppToast.dismiss();
+    });
+
+    testWidgets('Dismiss closes the row; there is no Resolve', (tester) async {
+      adapter = _InboxAdapter(
+        contributions: [_row(id: 'c1', type: 'fact_edit')],
+      );
+      networkDioClient.dio.httpClientAdapter = adapter;
+
+      await pumpInbox(tester);
+      expect(find.text('Resolve'), findsNothing);
+
+      await tester.tap(find.text('Dismiss'));
+      await tester.pumpAndSettle();
+
+      expect(adapter.patchBodies, hasLength(1));
+      expect(jsonEncode(adapter.patchBodies.single), contains('dismissed'));
+      AppToast.dismiss();
     });
 
     testWidgets('report rows offer Edit Fact; other rows do not', (

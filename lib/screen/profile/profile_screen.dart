@@ -10,6 +10,7 @@ import 'package:retentio/l10n/app_localizations.dart';
 import 'package:retentio/providers/locale_provider.dart';
 import 'package:retentio/providers/theme_provider.dart';
 import 'package:retentio/screen/profile/bloc/profile_cubit.dart';
+import 'package:retentio/screen/profile/my_contributions_screen.dart';
 import 'package:retentio/screen/profile/profile_settings_dialogs.dart';
 import 'package:retentio/screen/profile/widgets/profile_user_header.dart';
 import 'package:retentio/screen/tags/tags_screen.dart';
@@ -155,6 +156,20 @@ class ProfileScreen extends HookConsumerWidget {
                               onTap: () => Navigator.of(context).push(
                                 MaterialPageRoute<void>(
                                   builder: (_) => const TagsScreen(),
+                                ),
+                              ),
+                            ),
+                            Divider(
+                              height: dividerTheme.space ?? 1,
+                              indent: _kDividerHorizontalInset,
+                              endIndent: _kDividerHorizontalInset,
+                            ),
+                            _ProfileTileWidget(
+                              icon: LucideIcons.heartHandshake,
+                              title: loc.myContributions,
+                              onTap: () => Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => const MyContributionsScreen(),
                                 ),
                               ),
                             ),

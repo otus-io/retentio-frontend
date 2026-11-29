@@ -122,7 +122,7 @@
 | `/api/decks/{id}`                             | DELETE | 删除卡组。源卡组若 `published_version > 0` → **409**。导入卡组删除时撤销媒体授权。                                                                 |
 | `/api/decks/import`                           | POST   | **（共享）** 从已发布的公开源卡组创建导入学习副本。请求体：`source_deck_id`。**201**。                                                               |
 | `/api/decks/catalog`                          | GET    | **（共享）** 列出可导入的公开已发布源卡组。**无需登录。** 查询：`limit`、`offset`，可选 `query`（名称、描述、所有者、卡组标签名）。按最新发布时间排序。`POST /api/decks/import` 导入仍需 JWT。 |
-| `/api/decks/catalog/{id}`                     | GET    | **（共享）** 按源卡组 ID 获取一条公开已发布目录记录（字段与列表行相同，另含 `contributors`：作者已接受其贡献的导入者，最多 10 人，`contributor_count` 为总数）。**无需登录。** 不可导入时 **404**。 |
+| `/api/decks/catalog/{id}`                     | GET    | **（共享）** 按源卡组 ID 获取一条公开已发布目录记录（字段与列表行相同，另含 `contributors`：作者已接受其贡献的导入者，最多 10 人，按被接受次数从多到少、再按名字排序；`contributor_count` 为总人数；`contributor_counts` 为所列每人按类别统计的被接受贡献数：`total` 为总数（同一贡献重复接受只计一次），`new_clips`（为原本无音频的条目新增音频，或带音频的新词条）、`replaced_clips`（替换已有音频）、`text_edits`（修改文本）、`new_facts`（新词条）、`qa_reviews`（QA 审核）、`reports`（被作者标记为已解决即已修复的报告；被忽略的报告不计）、`other`（标签、字段名、简介、模板，以及只改图片/视频或删除音频的修改），一次修改可同时计入多个类别，为 0 的类别省略；计数功能上线前的接受不计入，无计数的名字不出现在其中。**无需登录。** 不可导入时 **404**。 |
 | `/api/decks/{id}/publish`                     | POST   | **（共享）** 作者：将工作副本快照为下一 `published_version`。首次发布须 `visibility: "public"`。**200**。                                            |
 | `/api/decks/{id}/publish-preview`             | GET    | **（共享）** 作者：工作副本相对上次发布的差异（计数；`?detail=1` 含 id/预览）。仅源卡组。**200**。 |
 | `/api/decks/{id}/updates`                     | GET    | **（共享）** 导入者：对比钉住的 `source_version` 与源卡组最新发布（含 overlay / `aligned` / `card_template_changes`）。仅导入卡组。 |
@@ -138,6 +138,8 @@
 | `/api/decks/{id}/contributions/qa-review`     | POST   | **（共享）** 导入者：请作者采纳自己的 QA 校验，类型 `qa_review`。**201**。见 [QA 校验审核请求](#qa-校验审核请求)。 |
 | `/api/decks/{id}/contributions`               | GET    | **（共享）** 作者在**源**卡组上的贡献收件箱。查询：`status`、`type`、`reporter`、`fact_id`、`media_type`、`limit`、`offset`。 |
 | `/api/decks/{id}/contributions/{contributionId}` | PATCH | **（共享）** 作者：将状态设为 `open` / `resolved` / `dismissed`。 |
+| `/api/contributions/mine` | GET | **（共享）** 贡献者：你在所有卡组中按类别的计数，以及作者对你贡献的处理结果（最新 50 条）。 |
+| `/api/contributions/mine/seen` | POST | **（共享）** 贡献者：将 `seen_until` 之前的结果标为已读。 |
 | `/api/decks/{id}/contributions/{contributionId}/accept` | POST | **（共享）** 作者：接受进工作副本（之后仍需发布）。**200**。 |
 | `/api/decks/{id}/contributions/{contributionId}/qa-review` | GET | **（共享）** 作者：查看 `qa_review` 中每项校验的实时状态。 |
 | `/api/decks/{id}/contributions/{contributionId}/media/{attachmentId}` | GET | **（共享）** 作者：下载不可变贡献附件字节。 |
@@ -1221,7 +1223,6 @@ Authorization: Bearer <token>
 - overlay 写入（POST/PATCH/DELETE 词条）从不创建或更新贡献。
 - 提交请求体不含 `type` — 服务端由路由推导内部 `type`。
 - 接受贡献仅更新作者**工作副本**；作者仍须 [发布](#发布卡组) 后，导入者才能通过 updates/sync 看到变更。
-- 每日配额：每个源卡组每个 UTC 日最多 **200 条新**贡献（刷新已有 open 去重目标不占配额）→ **429** `daily contribution limit exceeded`。
 
 | 内部 `type` | 提交路由（导入卡组 id） |
 | --------------- | ------------------------ |
@@ -1648,7 +1649,51 @@ Authorization: Bearer <token>
 | **400** | `overlay required: fact has no private overlay`、`overlay must differ from snapshot`、`fact_id must be in local_facts`、`add_tags or remove_tags is required`、`proposed_fields length must match pinned fields`、`message is required` 等 |
 | **403** | `Not authorized`、`contributions are only available on imported decks` |
 | **404** | `deck not found`、`fact not found`、`source deck not found` |
-| **429** | `daily contribution limit exceeded` |
+
+#### 我的贡献（贡献者）
+
+让贡献者看到自己贡献的处理结果，方便客户端向其致谢。
+
+##### 获取我的贡献
+
+**端点：** `GET /api/contributions/mine`
+
+**调用者：** 任意已登录用户（仅本人贡献）。
+
+**成功（200）：**
+
+```json
+{
+  "data": {
+    "counts": { "total": 3, "new_clips": 2, "reports": 1 },
+    "outcomes": [
+      {
+        "contribution_id": "cont0001",
+        "source_deck_id": "srcdeck12345",
+        "deck_name": "JLPT N5 Core",
+        "type": "report",
+        "status": "resolved",
+        "fact_preview": "りんご",
+        "by": "alice",
+        "at": "2026-11-29T20:00:00.123Z",
+        "seen": false
+      }
+    ],
+    "unseen": 1
+  },
+  "meta": { "msg": "ok" }
+}
+```
+
+**`counts`** 为用户在所有被署名卡组中按类别（同 `contributor_counts`）的计数之和。**`outcomes`** 按时间倒序列出作者最近 50 次处理其贡献的结果：`status` 为 `accepted`、`resolved` 或 `dismissed`，同一贡献的同一状态最多记录一次（以相同方式再次处理不再记录；误忽略后又修复则两条都会记录）。`at` 精确到毫秒。**`fact_preview`** 为提议或被报告词条的第一段文本（最多 80 字符，无则省略）。**`seen`** / **`unseen`** 依据下方的已读标记。删除账号时一并删除结果与标记，已删除的账号不再获得署名、计数或结果。
+
+##### 标记为已读
+
+**端点：** `POST /api/contributions/mine/seen`
+
+**请求体：** `{ "seen_until": "2026-11-29T20:00:00.123Z" }` —— 客户端已展示的最新结果的 `at`，期间新到的结果仍为未读。早于当前标记的时间会被忽略。
+
+**成功（200）：** `{ "meta": { "msg": "ok" } }`。缺少时间或请求体无效时返回 **400** `seen_until required`。
 
 #### 作者贡献收件箱
 
@@ -1662,7 +1707,8 @@ Authorization: Bearer <token>
 
 请作者采纳调用者的 QA 校验，使其计入目录徽章。服务端收集调用者在导入卡组 QA 词条（不含本地词条）上的人工校验：须带内容
 `fingerprint`，且与作者**当前**内容一致；该列表在提交时冻结。每个导入者每个卡组最多一个未处理请求，再次调用会刷新它（重新收集，
-更新 `updated_at`，不占配额）。无可转交的校验 → **400** `nothing to review`；调用者是源卡组作者 → **400**
+更新 `updated_at`）。导入者每次保存人工校验（在导入卡组上 `PUT …/facts/{factId}/quality`）后，服务端也会自动执行此操作，
+因此无需调用本接口作者收件箱也会保持最新；客户端仍可调用，例如用于显示汇总。同一导入者此前被作者忽略的字段不会再次提交（内容变更后重新校验则会再次提交），因此忽略后调用可能返回 `nothing to review`。无可转交的校验 → **400** `nothing to review`；调用者是源卡组作者 → **400**
 `cannot request review of your own deck`。成功响应 **201**，`data.qa_review` 为 `{ "facts", "aspects" }`。设计说明：
 [`qa-review-requests.md`](qa-review-requests.md)。
 
@@ -3263,6 +3309,8 @@ MP4 与 WebM 文件在 ftyp 品牌为 `M4A`/`M4B` 或分段 `Content-Type` 为 `
 | `cursors` | 按列续读映射（`"0"` → fact id）；为空时省略 |
 | `last_fact_updated_at` | 游标上次写入时间（UTC RFC3339） |
 
+QA 走查使用 `GET /api/decks/{id}/facts/ids?unverified_columns=0,2`：按升序只列出这些列中仍需可信人员人工校验的词条。其他审核者已校验并已提交给作者的字段（来自调用者以外的人的**未处理** `qa_review`，每次校验后即提交）也视为已覆盖，因此某位审核者校验后，该词条会从其他人的走查中移除；两位审核者同时停留在同一词条上时仍可能都看到它。作者忽略该请求后，这些词条会回到所有人的走查中。
+
 **`PUT …/facts/{factId}/quality`** 成功时将该词条写入 `last_fact_id`（无需单独写 stats）。可选请求体 `columns` 会前进对应列的续读游标（仅向前）。
 
 | 状态码 | 典型 `msg` |
@@ -3345,7 +3393,7 @@ MP4 与 WebM 文件在 ftyp 品牌为 `M4A`/`M4B` 或分段 `Content-Type` 为 `
 
 ### 贡献（与质量相关）
 
-导入者**提交**路由使用**导入**卡组 id。作者**收件箱**路由使用**源**卡组 id。对词条的 overlay `PATCH`/`POST` **不会**创建贡献。每日配额：每个源卡组 / UTC 日最多 **200** 条新行（`api/deck/contribution.go` 中的 `contributionDailyLimit`）；刷新已有 open 去重目标不占配额 → **429** `daily contribution limit exceeded`。
+导入者**提交**路由使用**导入**卡组 id。作者**收件箱**路由使用**源**卡组 id。对词条的 overlay `PATCH`/`POST` **不会**创建贡献。
 
 | 内部 `type` | 提交路由（导入 id） | 对质量的影响 |
 |-----------------|--------------------------|-----------------------------|
@@ -3388,7 +3436,7 @@ MP4 与 WebM 文件在 ftyp 品牌为 `M4A`/`M4B` 或分段 `Content-Type` 为 `
 | **409** | 冲突 — 资源重复或状态不允许 | 如用户名已占用、已发布卡组不可删、模板重复 |
 | **413** | 请求体过大 — 媒体上传超限 | 压缩或拆分文件 |
 | **415** | 不支持的媒体类型 | 使用支持的图片/音频/视频/JSON 格式 |
-| **429** | 请求过多 — 贡献每日上限 | 下一 UTC 日再试 |
+| **429** | 请求过多 — 例如频繁的密码或账号操作 | 稍后重试 |
 | **500** | 服务器内部错误 | 稍后重试；记录 `msg` 便于排查 |
 | **304** | 未修改 — 媒体下载（`If-None-Match`） | 使用本地缓存（无 JSON body） |
 | **206** | 部分内容 — 媒体 Range 下载 | 使用返回的字节范围（无 JSON body） |
@@ -3528,7 +3576,6 @@ MP4 与 WebM 文件在 ftyp 品牌为 `M4A`/`M4B` 或分段 `Content-Type` 为 `
 | `POST /api/decks/{id}/contributions/…`（提交） | **400** | `overlay required: fact has no private overlay`、`overlay must differ from snapshot`、`fact_id must be in local_facts`、`add_tags or remove_tags is required`、`proposed_fields length must match pinned fields`、`message is required` 等 |
 | | **403** | `Not authorized`、`contributions are only available on imported decks` |
 | | **404** | `deck not found`、`fact not found`、`source deck not found` |
-| | **429** | `daily contribution limit exceeded` |
 | `GET /api/decks/{id}/contributions` | **400** | `invalid type filter`、`invalid status filter` |
 | | **403** | `Not authorized`、`contribution inbox is only available on source decks` |
 | | **404** | `Deck not found` |
