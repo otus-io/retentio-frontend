@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:retentio/core/error/api_error_messages.dart';
 import 'package:retentio/core/error/raw_api_error_message.dart';
@@ -342,6 +343,9 @@ class _ContributionsInboxSheetState extends State<ContributionsInboxSheet> {
 
     final acceptable = _acceptable;
     final rowBusy = _busyId != null || _acceptingAll;
+    final submittedAt = DateFormat.yMMMd(
+      Localizations.localeOf(context).toString(),
+    ).add_Hm();
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -410,6 +414,8 @@ class _ContributionsInboxSheetState extends State<ContributionsInboxSheet> {
                   Text(
                     [
                       if (c.reporter.isNotEmpty) c.reporter,
+                      if (c.createdAt case final at?)
+                        submittedAt.format(at.toLocal()),
                       if (c.factId.isNotEmpty) c.factId,
                       if (c.sourceVersion > 0) 'v${c.sourceVersion}',
                     ].join(' · '),

@@ -104,6 +104,7 @@ class DeckContribution {
     this.reporter = '',
     this.sourceDeckId = '',
     this.sourceVersion = 0,
+    this.createdAt,
     this.addTags = const [],
     this.removeTags = const [],
     this.reportedTags = const [],
@@ -129,6 +130,9 @@ class DeckContribution {
   final String reporter;
   final String sourceDeckId;
   final int sourceVersion;
+
+  /// When the contributor submitted it (UTC); null when absent or unparsable.
+  final DateTime? createdAt;
   final List<String> addTags;
   final List<String> removeTags;
   final List<String> reportedTags;
@@ -267,6 +271,7 @@ class DeckContribution {
       reporter: json['reporter']?.toString() ?? '',
       sourceDeckId: json['source_deck_id']?.toString() ?? '',
       sourceVersion: _contributionInt(json['source_version']) ?? 0,
+      createdAt: DateTime.tryParse(json['created_at']?.toString() ?? ''),
       addTags: stringList(json['add_tags']),
       removeTags: stringList(json['remove_tags']),
       reportedTags: stringList(json['reported_tags']),

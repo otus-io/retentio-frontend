@@ -183,6 +183,28 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('cards show when the contribution was submitted', (tester) async {
+    adapter = _InboxAdapter(
+      contributions: [
+        {
+          ..._row(id: 'c1', type: 'report'),
+          'created_at': '2026-11-29T12:00:00Z',
+        },
+        {..._row(id: 'c2', type: 'report'), 'created_at': 'not a date'},
+      ],
+    );
+    networkDioClient.dio.httpClientAdapter = adapter;
+
+    await pumpInbox(tester);
+
+    expect(find.textContaining('bob · Nov 29, 2026'), findsOneWidget);
+    expect(
+      find.text('bob · fact-1'),
+      findsOneWidget,
+      reason: 'no date when unparsable',
+    );
+  });
+
   testWidgets('description_edit rows show the before and after text', (
     tester,
   ) async {
