@@ -2170,6 +2170,18 @@
   "@contributionsMarkFixed": {
     "description": "Inbox button on a report: the author already fixed the fact, so close the report as resolved"
   },
+  "contributionsImageChanged": "Image changed",
+  "@contributionsImageChanged": {
+    "description": "Inbox: a proposed edit changes this entry's image"
+  },
+  "contributionsVideoChanged": "Video changed",
+  "@contributionsVideoChanged": {
+    "description": "Inbox: a proposed edit changes this entry's video"
+  },
+  "contributionsDataChanged": "Data changed",
+  "@contributionsDataChanged": {
+    "description": "Inbox: a proposed edit changes this entry's attached data (json)"
+  },
   "myContributions": "My contributions",
   "@myContributions": {
     "description": "Profile entry and screen title for the user's own contribution feedback"

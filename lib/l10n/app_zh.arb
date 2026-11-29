@@ -1271,6 +1271,18 @@
   "@contributionsMarkFixed": {
     "description": "Inbox button on a report: the author already fixed the fact, so close the report as resolved"
   },
+  "contributionsImageChanged": "图片已更改",
+  "@contributionsImageChanged": {
+    "description": "Inbox: a proposed edit changes this entry's image"
+  },
+  "contributionsVideoChanged": "视频已更改",
+  "@contributionsVideoChanged": {
+    "description": "Inbox: a proposed edit changes this entry's video"
+  },
+  "contributionsDataChanged": "数据已更改",
+  "@contributionsDataChanged": {
+    "description": "Inbox: a proposed edit changes this entry's attached data (json)"
+  },
   "myContributions": "我的贡献",
   "@myContributions": {
     "description": "Profile entry and screen title for the user's own contribution feedback"
@@ -1391,7 +1403,7 @@
   "contributionsFields": "列名",
   "contributionsDescription": "描述",
   "contributionsTags": "标签",
-  "contributionsPlayBefore": "原文",
+  "contributionsPlayBefore": "原音频",
   "@contributionsPlayBefore": {
     "description": "Label next to audio player for baseline contribution audio"
   },
