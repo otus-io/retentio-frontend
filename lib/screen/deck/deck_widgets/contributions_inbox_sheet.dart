@@ -471,6 +471,20 @@ class _ContributionsInboxSheetState extends State<ContributionsInboxSheet> {
                         ),
                         const SizedBox(width: 8),
                       ],
+                      // A report fixed elsewhere: resolving credits the reporter.
+                      if (c.type == 'report') ...[
+                        Expanded(
+                          child: AppButton(
+                            label: loc.contributionsMarkFixed,
+                            size: AppButtonSize.sm,
+                            variant: AppButtonVariant.secondary,
+                            onPressed: rowBusy
+                                ? null
+                                : () => _setStatus(c, 'resolved'),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                      ],
                       Expanded(
                         child: AppButton(
                           label: loc.contributionsDismiss,

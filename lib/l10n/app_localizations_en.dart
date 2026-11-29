@@ -1787,6 +1787,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get contributionsDismiss => 'Dismiss';
 
   @override
+  String get contributionsMarkFixed => 'Mark fixed';
+
+  @override
   String get contributionsAccepted => 'Contribution accepted';
 
   @override

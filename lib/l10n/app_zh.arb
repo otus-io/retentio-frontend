@@ -1267,6 +1267,10 @@
   "contributionsAcceptAllPartial": "已接受 {sent} 条；{failed} 条失败",
   "contributionsAcceptAllProgress": "正在接受 {done}/{total}…",
   "contributionsDismiss": "忽略",
+  "contributionsMarkFixed": "标为已修复",
+  "@contributionsMarkFixed": {
+    "description": "Inbox button on a report: the author already fixed the fact, so close the report as resolved"
+  },
   "contributionsAccepted": "已接受贡献",
   "contributionsUpdated": "贡献状态已更新",
   "contributionsLoadMore": "加载更多",

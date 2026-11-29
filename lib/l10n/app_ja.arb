@@ -526,6 +526,7 @@
   "contributionsAcceptAllPartial": "{sent}件を承認、{failed}件が失敗",
   "contributionsAcceptAllProgress": "承認中 {done}/{total}…",
   "contributionsDismiss": "却下",
+  "contributionsMarkFixed": "修正済みにする",
   "contributionsAccepted": "貢献を承認しました",
   "contributionsUpdated": "貢献の状態を更新しました",
   "contributionsLoadMore": "さらに読み込む",

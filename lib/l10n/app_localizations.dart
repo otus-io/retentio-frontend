@@ -3256,6 +3256,12 @@ abstract class AppLocalizations {
   /// **'Dismiss'**
   String get contributionsDismiss;
 
+  /// Inbox button on a report: the author already fixed the fact, so close the report as resolved
+  ///
+  /// In en, this message translates to:
+  /// **'Mark fixed'**
+  String get contributionsMarkFixed;
+
   /// No description provided for @contributionsAccepted.
   ///
   /// In en, this message translates to:

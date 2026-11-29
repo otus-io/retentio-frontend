@@ -2166,6 +2166,10 @@
     }
   },
   "contributionsDismiss": "Dismiss",
+  "contributionsMarkFixed": "Mark fixed",
+  "@contributionsMarkFixed": {
+    "description": "Inbox button on a report: the author already fixed the fact, so close the report as resolved"
+  },
   "contributionsAccepted": "Contribution accepted",
   "contributionsUpdated": "Contribution updated",
   "contributionsLoadMore": "Load more",

@@ -1669,6 +1669,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get contributionsDismiss => '忽略';
 
   @override
+  String get contributionsMarkFixed => '标为已修复';
+
+  @override
   String get contributionsAccepted => '已接受贡献';
 
   @override
