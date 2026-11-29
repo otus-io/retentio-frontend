@@ -1267,7 +1267,6 @@
   "contributionsAcceptAllPartial": "已接受 {sent} 条；{failed} 条失败",
   "contributionsAcceptAllProgress": "正在接受 {done}/{total}…",
   "contributionsDismiss": "忽略",
-  "contributionsResolve": "标为已解决",
   "contributionsAccepted": "已接受贡献",
   "contributionsUpdated": "贡献状态已更新",
   "contributionsLoadMore": "加载更多",

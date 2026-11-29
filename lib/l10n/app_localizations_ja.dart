@@ -1674,9 +1674,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get contributionsDismiss => '却下';
 
   @override
-  String get contributionsResolve => '解決済みにする';
-
-  @override
   String get contributionsAccepted => '貢献を承認しました';
 
   @override

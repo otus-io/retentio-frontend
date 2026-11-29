@@ -570,6 +570,23 @@ void main() {
       expect(find.text('Dismiss'), findsOneWidget);
     });
 
+    testWidgets('Dismiss closes the row; there is no Resolve', (tester) async {
+      adapter = _InboxAdapter(
+        contributions: [_row(id: 'c1', type: 'fact_edit')],
+      );
+      networkDioClient.dio.httpClientAdapter = adapter;
+
+      await pumpInbox(tester);
+      expect(find.text('Resolve'), findsNothing);
+
+      await tester.tap(find.text('Dismiss'));
+      await tester.pumpAndSettle();
+
+      expect(adapter.patchBodies, hasLength(1));
+      expect(jsonEncode(adapter.patchBodies.single), contains('dismissed'));
+      AppToast.dismiss();
+    });
+
     testWidgets('report rows offer Edit Fact; other rows do not', (
       tester,
     ) async {

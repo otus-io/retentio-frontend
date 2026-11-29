@@ -3256,12 +3256,6 @@ abstract class AppLocalizations {
   /// **'Dismiss'**
   String get contributionsDismiss;
 
-  /// No description provided for @contributionsResolve.
-  ///
-  /// In en, this message translates to:
-  /// **'Resolve'**
-  String get contributionsResolve;
-
   /// No description provided for @contributionsAccepted.
   ///
   /// In en, this message translates to:

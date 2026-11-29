@@ -481,17 +481,6 @@ class _ContributionsInboxSheetState extends State<ContributionsInboxSheet> {
                               : () => _setStatus(c, 'dismissed'),
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: AppButton(
-                          label: loc.contributionsResolve,
-                          size: AppButtonSize.sm,
-                          variant: AppButtonVariant.ghost,
-                          onPressed: rowBusy
-                              ? null
-                              : () => _setStatus(c, 'resolved'),
-                        ),
-                      ),
                     ],
                   ),
                 ],
