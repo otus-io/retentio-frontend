@@ -66,6 +66,17 @@ print(texts[-1] if texts else "")
 ')"
     echo "${out:-No review output.}"
     [ -z "$out" ] && FINDINGS=1 && return
+    # /code-review has a fixed format: `(none)` or `file:line — important|pre_existing|nit — …` lines.
+    # Classify it directly; the model only handles free-form output (e.g. /security-review).
+    if [[ "$1" == /code-review* ]]; then
+        # Severity is the field right after `path:line` (optionally bulleted or in backticks), not finding text.
+        local sev='^[[:space:]*-]*`?[^[:space:]`]+:[0-9]+`?[[:space:]]+(—|-)[[:space:]]+'
+        printf '%s\n' "$out" | grep -qE "${sev}important[[:space:]]+(—|-)" && FINDINGS=1 && return
+        # Pass without the model only when the format proves it clean: exactly `(none)`, or every
+        # non-blank line a nit/pre_existing finding. Anything else (prose, odd formats) goes to the model.
+        [ "$out" = "(none)" ] && return
+        printf '%s\n' "$out" | grep -v '^[[:space:]]*$' | grep -qvE "${sev}(pre_existing|nit)[[:space:]]+(—|-)" || return
+    fi
     # Review wording varies, so a cheap model decides whether anything important was reported.
     verdict="$(printf '%s' "$out" | claude -p --model haiku \
         "This is a code review report. Reply with exactly FINDINGS if it reports at least one important, \
