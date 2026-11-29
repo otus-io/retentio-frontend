@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:retentio/core/network/network.dart';
 import 'package:retentio/features/tags/tag_manager_cubit.dart';
@@ -12,6 +13,7 @@ import 'package:retentio/models/deck_contribution.dart';
 import 'package:retentio/screen/deck/deck_widgets/contribution_audio.dart';
 import 'package:retentio/screen/deck/deck_widgets/contributions_inbox_sheet.dart';
 import 'package:retentio/screen/deck/fact_widgets/fact_edit.dart';
+import 'package:retentio/screen/deck/providers/card_audio_mic_handoff.dart';
 import 'package:retentio/services/apis/api_service.dart';
 import 'package:retentio/widgets/app_toast.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -115,6 +117,16 @@ class _InboxAdapter implements HttpClientAdapter {
 
   @override
   void close({bool force = false}) {}
+}
+
+class _StopCountingAudio extends ContributionAudioController {
+  int stops = 0;
+
+  @override
+  Future<void> stop() async {
+    stops++;
+    await super.stop();
+  }
 }
 
 Map<String, dynamic> _row({
@@ -266,6 +278,34 @@ void main() {
       contains('/api/decks/src-1/contributions/c2/media/new-c2'),
     );
     expect(players, 0);
+  });
+
+  testWidgets('mic capture and list reloads stop inbox audio', (tester) async {
+    adapter = _InboxAdapter(
+      contributions: [_row(id: 'c1', type: 'fact_edit')],
+    );
+    networkDioClient.dio.httpClientAdapter = adapter;
+    final audio = _StopCountingAudio();
+
+    await pumpInbox(tester, createAudioController: () => audio);
+    final afterFirstLoad = audio.stops;
+    expect(afterFirstLoad, 1);
+
+    final handoff = ProviderScope.containerOf(
+      tester.element(find.byType(ContributionsInboxSheet)),
+    ).read(cardAudioMicHandoffProvider.notifier);
+    await handoff.pauseAllForMic();
+    expect(audio.stops, afterFirstLoad + 1);
+
+    await tester.tap(find.text('Accept').first);
+    await tester.pumpAndSettle();
+    expect(audio.stops, afterFirstLoad + 2);
+    AppToast.dismiss();
+
+    // Unmounting unregisters the sheet from the mic handoff.
+    await tester.pumpWidget(const SizedBox());
+    await handoff.pauseAllForMic();
+    expect(audio.stops, afterFirstLoad + 2);
   });
 
   group('contributionCanAccept', () {

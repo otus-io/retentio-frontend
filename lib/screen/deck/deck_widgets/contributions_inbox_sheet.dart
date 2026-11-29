@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:retentio/core/error/api_error_messages.dart';
 import 'package:retentio/core/error/raw_api_error_message.dart';
@@ -11,6 +14,7 @@ import 'package:retentio/models/fact.dart';
 import 'package:retentio/screen/deck/deck_widgets/contribution_audio.dart';
 import 'package:retentio/screen/deck/deck_widgets/qa_review_preview_sheet.dart';
 import 'package:retentio/screen/deck/fact_widgets/fact_edit.dart';
+import 'package:retentio/screen/deck/providers/card_audio_mic_handoff.dart';
 import 'package:retentio/services/apis/deck_catalog_service.dart';
 import 'package:retentio/widgets/app_button.dart';
 import 'package:retentio/widgets/app_toast.dart';
@@ -59,6 +63,8 @@ class _ContributionsInboxSheetState extends State<ContributionsInboxSheet> {
 
   late final ContributionAudioController _audio = widget
       .createAudioController();
+  late final CardAudioMicHandoffNotifier _micHandoff;
+  late final int _micHandoffId;
 
   List<DeckContribution> get _acceptable =>
       (_items ?? const []).where(contributionCanAccept).toList();
@@ -66,11 +72,18 @@ class _ContributionsInboxSheetState extends State<ContributionsInboxSheet> {
   @override
   void initState() {
     super.initState();
+    // FactEdit (opened from a report row) pauses card audio before recording.
+    _micHandoff = ProviderScope.containerOf(
+      context,
+      listen: false,
+    ).read(cardAudioMicHandoffProvider.notifier);
+    _micHandoffId = _micHandoff.register(_audio.stop);
     _load();
   }
 
   @override
   void dispose() {
+    _micHandoff.unregister(_micHandoffId);
     _audio.dispose();
     super.dispose();
   }
@@ -80,6 +93,8 @@ class _ContributionsInboxSheetState extends State<ContributionsInboxSheet> {
       if (_loadingMore || !_hasMore) return;
       setState(() => _loadingMore = true);
     } else {
+      // A reload (e.g. after accept) may drop the row whose clip is playing.
+      unawaited(_audio.stop());
       setState(() {
         _loading = true;
         _error = null;

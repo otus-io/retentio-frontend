@@ -47,6 +47,10 @@ class ContributionAudioController extends ChangeNotifier {
   bool _loading = false;
   bool _playing = false;
   bool _disposed = false;
+
+  /// Bumped on every tap and [stop]; an async step whose generation is no
+  /// longer current must not touch state (tapping A, B, A reuses the URL).
+  int _generation = 0;
   final Set<String> _failed = {};
 
   bool isLoading(String url) => _loading && _activeUrl == url;
@@ -69,6 +73,25 @@ class ContributionAudioController extends ChangeNotifier {
     return _player = player;
   }
 
+  bool _isStale(int generation) => _disposed || generation != _generation;
+
+  void _markFailed(String url, Object error) {
+    logger.e(error);
+    _failed.add(url);
+    _activeUrl = null;
+    _loading = false;
+    _playing = false;
+    _notify();
+  }
+
+  void _play(AudioPlayer player, String url, int generation) {
+    unawaited(
+      player.play().catchError((Object e) {
+        if (!_isStale(generation)) _markFailed(url, e);
+      }),
+    );
+  }
+
   /// Plays [url], pauses it when it is playing, or switches from another clip.
   Future<void> toggle(String url) async {
     final player = _ensurePlayer;
@@ -81,10 +104,11 @@ class ContributionAudioController extends ChangeNotifier {
       if (player.processingState == ProcessingState.completed) {
         await player.seek(Duration.zero);
       }
-      unawaited(player.play());
+      _play(player, url, _generation);
       return;
     }
 
+    final generation = ++_generation;
     _activeUrl = url;
     _loading = true;
     _playing = false;
@@ -93,21 +117,26 @@ class ContributionAudioController extends ChangeNotifier {
     try {
       await player.stop();
       final path = await _fetchClip(url);
-      if (_disposed || _activeUrl != url) return;
+      if (_isStale(generation)) return;
       if (path == null) throw StateError('clip unavailable: $url');
       await player.setFilePath(path);
-      if (_disposed || _activeUrl != url) return;
+      if (_isStale(generation)) return;
       _loading = false;
       _notify();
-      unawaited(player.play());
+      _play(player, url, generation);
     } catch (e) {
-      logger.e(e);
-      if (_disposed || _activeUrl != url) return;
-      _failed.add(url);
-      _activeUrl = null;
-      _loading = false;
-      _notify();
+      if (!_isStale(generation)) _markFailed(url, e);
     }
+  }
+
+  /// Stops playback and forgets the active clip (list reload, mic capture).
+  Future<void> stop() async {
+    _generation++;
+    _activeUrl = null;
+    _loading = false;
+    _playing = false;
+    _notify();
+    await _player?.stop();
   }
 
   void _notify() {

@@ -15,6 +15,10 @@ class _FakePlayer extends Fake implements AudioPlayer {
   ProcessingState state = ProcessingState.idle;
   Object? loadError;
 
+  /// When set, `play()` waits for it and then throws [playError].
+  Completer<void>? playGate;
+  Object? playError;
+
   void emit({required bool playing, ProcessingState? processing}) {
     state = processing ?? state;
     _states.add(PlayerState(playing, state));
@@ -42,6 +46,8 @@ class _FakePlayer extends Fake implements AudioPlayer {
   @override
   Future<void> play() async {
     calls.add('play');
+    if (playGate != null) await playGate!.future;
+    if (playError != null) throw playError!;
     emit(playing: true);
   }
 
@@ -245,6 +251,70 @@ void main() {
       fetch('/a').completeError(StateError('offline'));
       await load;
       expect(c.hasFailed('/a'), isFalse);
+    });
+  });
+
+  group('ContributionAudioController generations', () {
+    test('tapping A, B, then A again plays A', () async {
+      final c = controller();
+      final a1 = c.toggle('/a');
+      final b = c.toggle('/b');
+      final a2 = c.toggle('/a');
+      fetch('/b').complete('/tmp/b.m4a');
+      fetch('/a').complete('/tmp/a.m4a');
+      await Future.wait([a1, b, a2]);
+      expect(c.hasFailed('/a'), isFalse);
+      expect(c.isPlaying('/a'), isTrue);
+      expect(player.calls.where((e) => e.startsWith('load')), [
+        'load /tmp/a.m4a',
+      ]);
+      c.dispose();
+    });
+
+    test('marks a clip failed when play throws', () async {
+      player.playError = StateError('interrupted');
+      final c = controller();
+      final load = c.toggle('/a');
+      fetch('/a').complete('/tmp/a.m4a');
+      await load;
+      await Future<void>.delayed(Duration.zero);
+      expect(c.hasFailed('/a'), isTrue);
+      expect(c.isPlaying('/a'), isFalse);
+      c.dispose();
+    });
+
+    test('ignores a play failure after another tap', () async {
+      player
+        ..playGate = Completer<void>()
+        ..playError = StateError('interrupted');
+      final c = controller();
+      final load = c.toggle('/a');
+      fetch('/a').complete('/tmp/a.m4a');
+      await load;
+      final next = c.toggle('/b');
+      player.playGate!.complete();
+      await Future<void>.delayed(Duration.zero);
+      expect(c.hasFailed('/a'), isFalse);
+      expect(c.isLoading('/b'), isTrue);
+      fetch('/b').complete('/tmp/b.m4a');
+      await next;
+      c.dispose();
+    });
+
+    test('stop clears the active clip and cancels a pending load', () async {
+      final c = controller();
+      await c.stop();
+      expect(created, 0);
+
+      final load = c.toggle('/a');
+      await c.stop();
+      expect(c.isLoading('/a'), isFalse);
+      fetch('/a').complete('/tmp/a.m4a');
+      await load;
+      expect(c.isPlaying('/a'), isFalse);
+      expect(player.calls.where((e) => e.startsWith('load')), isEmpty);
+      expect(player.calls.last, 'stop');
+      c.dispose();
     });
   });
 
