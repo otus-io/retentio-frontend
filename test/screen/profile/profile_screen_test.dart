@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:retentio/l10n/app_localizations.dart';
+import 'package:retentio/screen/profile/my_contributions_screen.dart';
 import 'package:retentio/screen/profile/profile_screen.dart';
 
 import '../../helpers/fake_profile_api_interceptor.dart';
@@ -161,12 +162,21 @@ void main() {
       expect(find.text('Rete v2.3.4'), findsOneWidget);
     });
 
+    testWidgets('My contributions opens its screen', (tester) async {
+      await tester.pumpWidget(buildTestableWidget(const ProfileScreen()));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('My contributions'));
+      await tester.pumpAndSettle();
+      expect(find.byType(MyContributionsScreen), findsOneWidget);
+    });
+
     testWidgets('has forward arrow icons on settings items', (tester) async {
       await tester.pumpWidget(buildTestableWidget(const ProfileScreen()));
       await tester.pumpAndSettle();
 
       final tiles = tester.widgetList<ListTile>(find.byType(ListTile)).toList();
-      expect(tiles, hasLength(7));
+      expect(tiles, hasLength(8));
       for (final tile in tiles) {
         expect(
           tile.trailing,

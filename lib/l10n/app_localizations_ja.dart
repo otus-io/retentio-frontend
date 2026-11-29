@@ -1677,6 +1677,61 @@ class AppLocalizationsJa extends AppLocalizations {
   String get contributionsMarkFixed => '修正済みにする';
 
   @override
+  String get myContributions => '自分の貢献';
+
+  @override
+  String get myContributionsEmpty =>
+      'まだフィードバックはありません。デッキの作者があなたの提案や報告を確認すると、ここに表示されます。';
+
+  @override
+  String get myContributionsRecent => '最近のフィードバック';
+
+  @override
+  String get contributionThanksTitle => '貢献ありがとうございます！';
+
+  @override
+  String get contributionThanksDone => 'OK';
+
+  @override
+  String contributionOutcomeAccepted(String by, String target) {
+    return '$by さんが「$target」へのあなたの貢献を採用しました。ありがとうございます！';
+  }
+
+  @override
+  String contributionOutcomeFixed(String by, String target) {
+    return '$by さんが「$target」で報告された問題を修正しました。見つけてくれてありがとうございます！';
+  }
+
+  @override
+  String contributionOutcomeClosed(String by, String target) {
+    return '$by さんが「$target」へのあなたの提案を確認し、現状のままにしました。';
+  }
+
+  @override
+  String get contributionKindTotal => '合計';
+
+  @override
+  String get contributionKindNewClips => '新しい音声';
+
+  @override
+  String get contributionKindReplacedClips => '差し替えた音声';
+
+  @override
+  String get contributionKindTextEdits => 'テキスト修正';
+
+  @override
+  String get contributionKindNewFacts => '新しい項目';
+
+  @override
+  String get contributionKindQaReviews => 'QA レビュー';
+
+  @override
+  String get contributionKindReports => '修正された報告';
+
+  @override
+  String get contributionKindOther => 'その他';
+
+  @override
   String get contributionsAccepted => '貢献を承認しました';
 
   @override

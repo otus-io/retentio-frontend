@@ -2170,6 +2170,94 @@
   "@contributionsMarkFixed": {
     "description": "Inbox button on a report: the author already fixed the fact, so close the report as resolved"
   },
+  "myContributions": "My contributions",
+  "@myContributions": {
+    "description": "Profile entry and screen title for the user's own contribution feedback"
+  },
+  "myContributionsEmpty": "No feedback yet. When a deck author reviews your suggestions or reports, you'll see it here.",
+  "@myContributionsEmpty": {
+    "description": "Shown on My contributions when no author has reviewed anything yet"
+  },
+  "myContributionsRecent": "Recent feedback",
+  "@myContributionsRecent": {
+    "description": "Heading above the list of outcomes on My contributions"
+  },
+  "contributionThanksTitle": "Thanks for contributing!",
+  "@contributionThanksTitle": {
+    "description": "Title of the sheet that thanks the user when authors reviewed their contributions"
+  },
+  "contributionThanksDone": "Got it",
+  "@contributionThanksDone": {
+    "description": "Button that closes the contribution thanks sheet"
+  },
+  "contributionOutcomeAccepted": "{by} accepted your contribution to “{target}”. Thank you!",
+  "@contributionOutcomeAccepted": {
+    "description": "An author accepted the user's contribution; target is the fact text or deck name",
+    "placeholders": {
+      "by": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "contributionOutcomeFixed": "{by} fixed the problem you reported on “{target}”. Thanks for catching it!",
+  "@contributionOutcomeFixed": {
+    "description": "An author fixed what the user reported; target is the fact text or deck name",
+    "placeholders": {
+      "by": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "contributionOutcomeClosed": "{by} reviewed your suggestion on “{target}” and kept it as is.",
+  "@contributionOutcomeClosed": {
+    "description": "An author closed the user's contribution without changes; target is the fact text or deck name",
+    "placeholders": {
+      "by": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "contributionKindTotal": "Total",
+  "@contributionKindTotal": {
+    "description": "Contribution count label: all accepted contributions"
+  },
+  "contributionKindNewClips": "New clips",
+  "@contributionKindNewClips": {
+    "description": "Contribution count label: audio clips added where there was none"
+  },
+  "contributionKindReplacedClips": "Replaced clips",
+  "@contributionKindReplacedClips": {
+    "description": "Contribution count label: existing audio clips replaced"
+  },
+  "contributionKindTextEdits": "Text edits",
+  "@contributionKindTextEdits": {
+    "description": "Contribution count label: edits that changed text"
+  },
+  "contributionKindNewFacts": "New facts",
+  "@contributionKindNewFacts": {
+    "description": "Contribution count label: facts added"
+  },
+  "contributionKindQaReviews": "QA reviews",
+  "@contributionKindQaReviews": {
+    "description": "Contribution count label: QA reviews accepted"
+  },
+  "contributionKindReports": "Fixed reports",
+  "@contributionKindReports": {
+    "description": "Contribution count label: reports the author fixed"
+  },
+  "contributionKindOther": "Other",
+  "@contributionKindOther": {
+    "description": "Contribution count label: tags, fields, description and other changes"
+  },
   "contributionsAccepted": "Contribution accepted",
   "contributionsUpdated": "Contribution updated",
   "contributionsLoadMore": "Load more",

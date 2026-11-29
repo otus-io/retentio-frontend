@@ -1672,6 +1672,60 @@ class AppLocalizationsZh extends AppLocalizations {
   String get contributionsMarkFixed => '标为已修复';
 
   @override
+  String get myContributions => '我的贡献';
+
+  @override
+  String get myContributionsEmpty => '暂无反馈。卡组作者处理你的建议或报告后，会显示在这里。';
+
+  @override
+  String get myContributionsRecent => '最近的反馈';
+
+  @override
+  String get contributionThanksTitle => '感谢你的贡献！';
+
+  @override
+  String get contributionThanksDone => '知道了';
+
+  @override
+  String contributionOutcomeAccepted(String by, String target) {
+    return '$by 接受了你对“$target”的贡献，谢谢！';
+  }
+
+  @override
+  String contributionOutcomeFixed(String by, String target) {
+    return '$by 修复了你在“$target”上报告的问题，感谢你的发现！';
+  }
+
+  @override
+  String contributionOutcomeClosed(String by, String target) {
+    return '$by 查看了你对“$target”的建议，决定保持原样。';
+  }
+
+  @override
+  String get contributionKindTotal => '总计';
+
+  @override
+  String get contributionKindNewClips => '新增音频';
+
+  @override
+  String get contributionKindReplacedClips => '替换音频';
+
+  @override
+  String get contributionKindTextEdits => '文本修改';
+
+  @override
+  String get contributionKindNewFacts => '新增词条';
+
+  @override
+  String get contributionKindQaReviews => 'QA 审核';
+
+  @override
+  String get contributionKindReports => '已修复的报告';
+
+  @override
+  String get contributionKindOther => '其他';
+
+  @override
   String get contributionsAccepted => '已接受贡献';
 
   @override

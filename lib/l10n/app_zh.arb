@@ -1271,6 +1271,94 @@
   "@contributionsMarkFixed": {
     "description": "Inbox button on a report: the author already fixed the fact, so close the report as resolved"
   },
+  "myContributions": "我的贡献",
+  "@myContributions": {
+    "description": "Profile entry and screen title for the user's own contribution feedback"
+  },
+  "myContributionsEmpty": "暂无反馈。卡组作者处理你的建议或报告后，会显示在这里。",
+  "@myContributionsEmpty": {
+    "description": "Shown on My contributions when no author has reviewed anything yet"
+  },
+  "myContributionsRecent": "最近的反馈",
+  "@myContributionsRecent": {
+    "description": "Heading above the list of outcomes on My contributions"
+  },
+  "contributionThanksTitle": "感谢你的贡献！",
+  "@contributionThanksTitle": {
+    "description": "Title of the sheet that thanks the user when authors reviewed their contributions"
+  },
+  "contributionThanksDone": "知道了",
+  "@contributionThanksDone": {
+    "description": "Button that closes the contribution thanks sheet"
+  },
+  "contributionOutcomeAccepted": "{by} 接受了你对“{target}”的贡献，谢谢！",
+  "@contributionOutcomeAccepted": {
+    "description": "An author accepted the user's contribution; target is the fact text or deck name",
+    "placeholders": {
+      "by": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "contributionOutcomeFixed": "{by} 修复了你在“{target}”上报告的问题，感谢你的发现！",
+  "@contributionOutcomeFixed": {
+    "description": "An author fixed what the user reported; target is the fact text or deck name",
+    "placeholders": {
+      "by": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "contributionOutcomeClosed": "{by} 查看了你对“{target}”的建议，决定保持原样。",
+  "@contributionOutcomeClosed": {
+    "description": "An author closed the user's contribution without changes; target is the fact text or deck name",
+    "placeholders": {
+      "by": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "contributionKindTotal": "总计",
+  "@contributionKindTotal": {
+    "description": "Contribution count label: all accepted contributions"
+  },
+  "contributionKindNewClips": "新增音频",
+  "@contributionKindNewClips": {
+    "description": "Contribution count label: audio clips added where there was none"
+  },
+  "contributionKindReplacedClips": "替换音频",
+  "@contributionKindReplacedClips": {
+    "description": "Contribution count label: existing audio clips replaced"
+  },
+  "contributionKindTextEdits": "文本修改",
+  "@contributionKindTextEdits": {
+    "description": "Contribution count label: edits that changed text"
+  },
+  "contributionKindNewFacts": "新增词条",
+  "@contributionKindNewFacts": {
+    "description": "Contribution count label: facts added"
+  },
+  "contributionKindQaReviews": "QA 审核",
+  "@contributionKindQaReviews": {
+    "description": "Contribution count label: QA reviews accepted"
+  },
+  "contributionKindReports": "已修复的报告",
+  "@contributionKindReports": {
+    "description": "Contribution count label: reports the author fixed"
+  },
+  "contributionKindOther": "其他",
+  "@contributionKindOther": {
+    "description": "Contribution count label: tags, fields, description and other changes"
+  },
   "contributionsAccepted": "已接受贡献",
   "contributionsUpdated": "贡献状态已更新",
   "contributionsLoadMore": "加载更多",

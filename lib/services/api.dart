@@ -78,6 +78,10 @@ class Api {
   static const String deckQAReviewContribution =
       '/api/decks/{id}/contributions/qa-review';
 
+  // The signed-in user's own contributions
+  static const String myContributions = '/api/contributions/mine';
+  static const String myContributionsSeen = '/api/contributions/mine/seen';
+
   // Author contribution inbox (source deck id)
   static const String deckContributions = '/api/decks/{id}/contributions';
   static const String deckContribution =

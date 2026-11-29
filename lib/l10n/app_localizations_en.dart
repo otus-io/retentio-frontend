@@ -1790,6 +1790,61 @@ class AppLocalizationsEn extends AppLocalizations {
   String get contributionsMarkFixed => 'Mark fixed';
 
   @override
+  String get myContributions => 'My contributions';
+
+  @override
+  String get myContributionsEmpty =>
+      'No feedback yet. When a deck author reviews your suggestions or reports, you\'ll see it here.';
+
+  @override
+  String get myContributionsRecent => 'Recent feedback';
+
+  @override
+  String get contributionThanksTitle => 'Thanks for contributing!';
+
+  @override
+  String get contributionThanksDone => 'Got it';
+
+  @override
+  String contributionOutcomeAccepted(String by, String target) {
+    return '$by accepted your contribution to “$target”. Thank you!';
+  }
+
+  @override
+  String contributionOutcomeFixed(String by, String target) {
+    return '$by fixed the problem you reported on “$target”. Thanks for catching it!';
+  }
+
+  @override
+  String contributionOutcomeClosed(String by, String target) {
+    return '$by reviewed your suggestion on “$target” and kept it as is.';
+  }
+
+  @override
+  String get contributionKindTotal => 'Total';
+
+  @override
+  String get contributionKindNewClips => 'New clips';
+
+  @override
+  String get contributionKindReplacedClips => 'Replaced clips';
+
+  @override
+  String get contributionKindTextEdits => 'Text edits';
+
+  @override
+  String get contributionKindNewFacts => 'New facts';
+
+  @override
+  String get contributionKindQaReviews => 'QA reviews';
+
+  @override
+  String get contributionKindReports => 'Fixed reports';
+
+  @override
+  String get contributionKindOther => 'Other';
+
+  @override
   String get contributionsAccepted => 'Contribution accepted';
 
   @override
