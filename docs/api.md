@@ -1873,7 +1873,8 @@ Lets contributors see what happened to their work, so the app can thank them.
         "seen": false
       }
     ],
-    "unseen": 1
+    "unseen": 1,
+    "unseen_by_deck": { "srcdeck12345": 1 }
   },
   "meta": { "msg": "ok" }
 }
@@ -1885,7 +1886,7 @@ Lets contributors see what happened to their work, so the app can thank them.
 
 **Endpoint:** `POST /api/contributions/mine/seen`
 
-**Request body:** `{ "seen_until": "2026-11-29T20:00:00.123Z" }` — the `at` of the newest outcome the client showed, so outcomes that arrive meanwhile stay unseen. An earlier time than the current mark is ignored.
+**Request body:** `{ "seen_until": "2026-11-29T20:00:00.123Z", "source_deck_id": "srcdeck12345" }` — `seen_until` is the `at` of the newest outcome the client showed, so outcomes that arrive meanwhile stay unseen. With `source_deck_id` (a deck's own contributions box) only that deck's outcomes are marked; without it, every deck's are. An earlier time than the current mark is ignored. An outcome is seen when either mark covers it, and **`unseen_by_deck`** counts the unseen ones per source deck (decks with none omitted).
 
 **Success (200):** `{ "meta": { "msg": "ok" } }`. **400** `seen_until required` when the time is missing or the body is invalid.
 
