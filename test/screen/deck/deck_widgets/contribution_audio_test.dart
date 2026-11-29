@@ -1,0 +1,358 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:just_audio/just_audio.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:retentio/screen/deck/deck_widgets/contribution_audio.dart';
+
+import '../../../helpers/test_wrapper.dart';
+
+class _FakePlayer extends Fake implements AudioPlayer {
+  final _states = StreamController<PlayerState>.broadcast(sync: true);
+  final List<String> calls = [];
+  ProcessingState state = ProcessingState.idle;
+  Object? loadError;
+
+  void emit({required bool playing, ProcessingState? processing}) {
+    state = processing ?? state;
+    _states.add(PlayerState(playing, state));
+  }
+
+  @override
+  Stream<PlayerState> get playerStateStream => _states.stream;
+
+  @override
+  ProcessingState get processingState => state;
+
+  @override
+  Future<Duration?> setFilePath(
+    String filePath, {
+    Duration? initialPosition,
+    bool preload = true,
+    dynamic tag,
+  }) async {
+    calls.add('load $filePath');
+    if (loadError != null) throw loadError!;
+    state = ProcessingState.ready;
+    return const Duration(seconds: 1);
+  }
+
+  @override
+  Future<void> play() async {
+    calls.add('play');
+    emit(playing: true);
+  }
+
+  @override
+  Future<void> pause() async {
+    calls.add('pause');
+    emit(playing: false);
+  }
+
+  @override
+  Future<void> stop() async => calls.add('stop');
+
+  @override
+  Future<void> seek(Duration? position, {int? index}) async =>
+      calls.add('seek $position');
+
+  @override
+  Future<void> dispose() async {
+    calls.add('dispose');
+    await _states.close();
+  }
+}
+
+void main() {
+  late _FakePlayer player;
+  late int created;
+  late Map<String, Completer<String?>> fetches;
+
+  /// The pending fetch for [url]; created on first use by the test or the controller.
+  Completer<String?> fetch(String url) =>
+      fetches.putIfAbsent(url, Completer<String?>.new);
+
+  ContributionAudioController controller() => ContributionAudioController(
+    createPlayer: () {
+      created++;
+      return player;
+    },
+    fetchClip: (url) =>
+        fetch(url).future.whenComplete(() => fetches.remove(url)),
+  );
+
+  setUp(() {
+    player = _FakePlayer();
+    created = 0;
+    fetches = {};
+  });
+
+  group('ContributionAudioController', () {
+    test('creates no player until the first tap, then reuses one', () async {
+      final c = controller();
+      expect(created, 0);
+
+      final first = c.toggle('/a');
+      expect(c.isLoading('/a'), isTrue);
+      expect(c.isLoading('/b'), isFalse);
+      fetch('/a').complete('/tmp/a.m4a');
+      await first;
+      expect(c.isPlaying('/a'), isTrue);
+      expect(c.isPlaying('/b'), isFalse);
+
+      final second = c.toggle('/b');
+      expect(c.isPlaying('/a'), isFalse);
+      fetch('/b').complete('/tmp/b.m4a');
+      await second;
+
+      expect(created, 1);
+      expect(player.calls, [
+        'stop',
+        'load /tmp/a.m4a',
+        'play',
+        'stop',
+        'load /tmp/b.m4a',
+        'play',
+      ]);
+      c.dispose();
+      expect(player.calls.last, 'dispose');
+    });
+
+    test('tapping the active clip pauses, resumes, and replays', () async {
+      final c = controller();
+      final load = c.toggle('/a');
+      fetch('/a').complete('/tmp/a.m4a');
+      await load;
+
+      await c.toggle('/a');
+      expect(c.isPlaying('/a'), isFalse);
+      await c.toggle('/a');
+      expect(c.isPlaying('/a'), isTrue);
+
+      player.emit(playing: true, processing: ProcessingState.completed);
+      expect(c.isPlaying('/a'), isFalse);
+      await c.toggle('/a');
+
+      expect(player.calls.sublist(3), [
+        'pause',
+        'play',
+        'seek 0:00:00.000000',
+        'play',
+      ]);
+      c.dispose();
+    });
+
+    test('ignores a tap on the clip that is still loading', () async {
+      final c = controller();
+      final load = c.toggle('/a');
+      await c.toggle('/a');
+      fetch('/a').complete('/tmp/a.m4a');
+      await load;
+      expect(player.calls.where((e) => e == 'stop'), hasLength(1));
+      c.dispose();
+    });
+
+    test(
+      'marks a clip failed when it cannot be fetched, then retries',
+      () async {
+        final c = controller();
+        final load = c.toggle('/a');
+        fetch('/a').complete(null);
+        await load;
+        expect(c.hasFailed('/a'), isTrue);
+        expect(c.isLoading('/a'), isFalse);
+
+        final retry = c.toggle('/a');
+        expect(c.hasFailed('/a'), isFalse);
+        fetch('/a').complete('/tmp/a.m4a');
+        await retry;
+        expect(c.isPlaying('/a'), isTrue);
+        c.dispose();
+      },
+    );
+
+    test('marks a clip failed when the player cannot load it', () async {
+      player.loadError = StateError('bad file');
+      final c = controller();
+      final load = c.toggle('/a');
+      fetch('/a').complete('/tmp/a.m4a');
+      await load;
+      expect(c.hasFailed('/a'), isTrue);
+      c.dispose();
+    });
+
+    test('drops a stale fetch once another clip was tapped', () async {
+      final c = controller();
+      final first = c.toggle('/a');
+      final second = c.toggle('/b');
+      fetch('/b').complete('/tmp/b.m4a');
+      await second;
+      fetch('/a').complete('/tmp/a.m4a');
+      await first;
+      expect(player.calls.where((e) => e.startsWith('load')), [
+        'load /tmp/b.m4a',
+      ]);
+      expect(c.isPlaying('/b'), isTrue);
+      c.dispose();
+    });
+
+    test('drops a stale failure once another clip was tapped', () async {
+      final c = controller();
+      final first = c.toggle('/a');
+      final second = c.toggle('/b');
+      fetch('/a').completeError(StateError('offline'));
+      await first;
+      expect(c.hasFailed('/a'), isFalse);
+      expect(c.isLoading('/b'), isTrue);
+      fetch('/b').complete('/tmp/b.m4a');
+      await second;
+      c.dispose();
+    });
+
+    test('drops a load that finishes after another tap', () async {
+      final loaded = Completer<void>();
+      final slow = _SlowLoadPlayer(loaded);
+      final c = ContributionAudioController(
+        createPlayer: () => slow,
+        fetchClip: (url) async => '/tmp$url.m4a',
+      );
+      final first = c.toggle('/a');
+      await Future<void>.delayed(Duration.zero);
+      final second = c.toggle('/b');
+      loaded.complete();
+      await first;
+      await second;
+      expect(slow.plays, 1);
+      expect(c.isPlaying('/b'), isTrue);
+      c.dispose();
+    });
+
+    test('does nothing after dispose while a fetch is pending', () async {
+      final c = controller();
+      final load = c.toggle('/a');
+      c.dispose();
+      fetch('/a').complete('/tmp/a.m4a');
+      await load;
+      expect(player.calls.where((e) => e.startsWith('load')), isEmpty);
+    });
+
+    test('does nothing after dispose when a fetch fails', () async {
+      final c = controller();
+      final load = c.toggle('/a');
+      c.dispose();
+      fetch('/a').completeError(StateError('offline'));
+      await load;
+      expect(c.hasFailed('/a'), isFalse);
+    });
+  });
+
+  group('cacheContributionClip', () {
+    late Directory dir;
+
+    setUp(() => dir = Directory.systemTemp.createTempSync('contrib_clip_'));
+    tearDown(() => dir.deleteSync(recursive: true));
+
+    Future<String?> run(List<int>? bytes) => cacheContributionClip(
+      '/api/media/x',
+      cachePath: (_) async => '${dir.path}/x.mp3',
+      download: (url, path) async {
+        if (bytes == null) return null;
+        File(path).writeAsBytesSync(bytes);
+        return path;
+      },
+    );
+
+    test('returns the cached path for a real clip', () async {
+      expect(await run(List.filled(512, 1)), '${dir.path}/x.mp3');
+    });
+
+    test('renames an ISO-BMFF clip to .m4a', () async {
+      final bytes = [
+        0,
+        0,
+        0,
+        0,
+        0x66,
+        0x74,
+        0x79,
+        0x70,
+        ...List.filled(512, 1),
+      ];
+      expect(await run(bytes), '${dir.path}/x.m4a');
+    });
+
+    test('returns null when the download fails', () async {
+      expect(await run(null), isNull);
+    });
+
+    test('returns null for a clip too small to play', () async {
+      expect(await run([1, 2, 3]), isNull);
+    });
+  });
+
+  group('ContributionAudioButton', () {
+    Future<ContributionAudioController> pump(WidgetTester tester) async {
+      final c = controller();
+      addTearDown(c.dispose);
+      await tester.pumpWidget(
+        buildTestableWidgetWithoutProvider(
+          Scaffold(
+            body: ContributionAudioButton(url: '/a', controller: c),
+          ),
+        ),
+      );
+      return c;
+    }
+
+    testWidgets('shows play, loading, then pause', (tester) async {
+      await pump(tester);
+      expect(find.byIcon(LucideIcons.volume2), findsOneWidget);
+
+      await tester.tap(find.byIcon(LucideIcons.volume2));
+      await tester.pump();
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+      fetch('/a').complete('/tmp/a.m4a');
+      await tester.pump();
+      await tester.pump();
+      expect(find.byIcon(LucideIcons.pause), findsOneWidget);
+    });
+
+    testWidgets('shows unavailable after a failed load', (tester) async {
+      await pump(tester);
+      await tester.tap(find.byIcon(LucideIcons.volume2));
+      await tester.pump();
+      fetch('/a').complete(null);
+      await tester.pump();
+      await tester.pump();
+      expect(find.byIcon(LucideIcons.volumeX), findsOneWidget);
+      expect(find.byTooltip('Audio unavailable'), findsOneWidget);
+    });
+  });
+}
+
+class _SlowLoadPlayer extends _FakePlayer {
+  _SlowLoadPlayer(this.loaded);
+
+  final Completer<void> loaded;
+  int plays = 0;
+
+  @override
+  Future<Duration?> setFilePath(
+    String filePath, {
+    Duration? initialPosition,
+    bool preload = true,
+    dynamic tag,
+  }) async {
+    if (filePath.endsWith('/a.m4a')) await loaded.future;
+    return super.setFilePath(filePath);
+  }
+
+  @override
+  Future<void> play() async {
+    plays++;
+    await super.play();
+  }
+}

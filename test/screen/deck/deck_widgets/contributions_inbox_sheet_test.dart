@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:retentio/core/network/network.dart';
 import 'package:retentio/features/tags/tag_manager_cubit.dart';
 import 'package:retentio/models/deck_contribution.dart';
+import 'package:retentio/screen/deck/deck_widgets/contribution_audio.dart';
 import 'package:retentio/screen/deck/deck_widgets/contributions_inbox_sheet.dart';
 import 'package:retentio/screen/deck/fact_widgets/fact_edit.dart';
 import 'package:retentio/services/apis/api_service.dart';
@@ -146,14 +147,19 @@ void main() {
     AppToast.dismiss();
   });
 
-  Future<void> pumpInbox(WidgetTester tester) async {
+  Future<void> pumpInbox(
+    WidgetTester tester, {
+    ContributionAudioController Function() createAudioController =
+        ContributionAudioController.new,
+  }) async {
     await tester.pumpWidget(
       buildTestableWidgetWithoutProvider(
-        const Scaffold(
+        Scaffold(
           body: SingleChildScrollView(
             child: ContributionsInboxSheet(
               sourceDeckId: 'src-1',
-              fields: ['Front'],
+              fields: const ['Front'],
+              createAudioController: createAudioController,
             ),
           ),
         ),
@@ -192,6 +198,74 @@ void main() {
     expect(find.text('After: New summary'), findsOneWidget);
     expect(find.text('Before: —'), findsOneWidget);
     expect(find.text('After: First summary'), findsOneWidget);
+  });
+
+  testWidgets('audio rows share one player that is only created on tap', (
+    tester,
+  ) async {
+    Map<String, dynamic> audioEdit(String id) => {
+      ..._row(id: id, type: 'fact_edit'),
+      'source_deck_id': 'src-1',
+      'reported_fact': {
+        'id': 'fact-1',
+        'entries': [
+          {'text': 'word', 'audio': 'old-word'},
+          {'text': 'sentence', 'audio': 'old-sentence'},
+        ],
+      },
+      'proposed_entries': [
+        {'text': 'word', 'audio': 'old-word'},
+        {'text': 'sentence', 'audio': 'new-$id'},
+      ],
+    };
+    adapter = _InboxAdapter(
+      contributions: [
+        audioEdit('c1'),
+        audioEdit('c2'),
+        audioEdit('c3'),
+        {
+          ..._row(id: 'add1', type: 'fact_add'),
+          'proposed_entries': [
+            {'text': 'new word', 'audio': 'new-add1'},
+          ],
+        },
+        {
+          ..._row(id: 'rep1', type: 'report'),
+          'reported_fact': {
+            'id': 'fact-1',
+            'entries': [
+              {'text': 'bad word', 'audio': 'old-rep1'},
+            ],
+          },
+        },
+      ],
+    );
+    networkDioClient.dio.httpClientAdapter = adapter;
+    final controllers = <ContributionAudioController>[];
+    var players = 0;
+
+    await pumpInbox(
+      tester,
+      createAudioController: () {
+        final c = ContributionAudioController(
+          createPlayer: () => throw StateError('player ${++players}'),
+        );
+        controllers.add(c);
+        return c;
+      },
+    );
+
+    // 3 edits x (2 before + 2 after), 1 added fact, 1 report: one controller.
+    expect(find.byType(ContributionAudioButton), findsNWidgets(14));
+    final buttons = tester.widgetList<ContributionAudioButton>(
+      find.byType(ContributionAudioButton),
+    );
+    expect(buttons.map((b) => b.controller).toSet(), {controllers.single});
+    expect(
+      buttons.map((b) => b.url),
+      contains('/api/decks/src-1/contributions/c2/media/new-c2'),
+    );
+    expect(players, 0);
   });
 
   group('contributionCanAccept', () {

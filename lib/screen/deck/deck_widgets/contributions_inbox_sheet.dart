@@ -8,7 +8,7 @@ import 'package:retentio/l10n/app_localizations.dart';
 import 'package:retentio/models/deck.dart';
 import 'package:retentio/models/deck_contribution.dart';
 import 'package:retentio/models/fact.dart';
-import 'package:retentio/screen/deck/card_widgets/card_audio.dart';
+import 'package:retentio/screen/deck/deck_widgets/contribution_audio.dart';
 import 'package:retentio/screen/deck/deck_widgets/qa_review_preview_sheet.dart';
 import 'package:retentio/screen/deck/fact_widgets/fact_edit.dart';
 import 'package:retentio/services/apis/deck_catalog_service.dart';
@@ -22,9 +22,13 @@ class ContributionsInboxSheet extends StatefulWidget {
     super.key,
     required this.sourceDeckId,
     this.fields = const [],
+    this.createAudioController = ContributionAudioController.new,
   });
 
   final String sourceDeckId;
+
+  /// Builds the sheet's single shared audio player; tests inject a fake.
+  final ContributionAudioController Function() createAudioController;
 
   /// Source deck column names, used to label `qa_review` fields.
   final List<String> fields;
@@ -53,6 +57,9 @@ class _ContributionsInboxSheetState extends State<ContributionsInboxSheet> {
 
   static const _pageSize = 50;
 
+  late final ContributionAudioController _audio = widget
+      .createAudioController();
+
   List<DeckContribution> get _acceptable =>
       (_items ?? const []).where(contributionCanAccept).toList();
 
@@ -60,6 +67,12 @@ class _ContributionsInboxSheetState extends State<ContributionsInboxSheet> {
   void initState() {
     super.initState();
     _load();
+  }
+
+  @override
+  void dispose() {
+    _audio.dispose();
+    super.dispose();
   }
 
   Future<void> _load({bool append = false}) async {
@@ -413,7 +426,7 @@ class _ContributionsInboxSheetState extends State<ContributionsInboxSheet> {
                       c.hasFieldRename ||
                       c.hasDescriptionEdit) ...[
                     const SizedBox(height: 10),
-                    _ContributionDiffBlock(contribution: c),
+                    _ContributionDiffBlock(contribution: c, audio: _audio),
                   ],
                   const SizedBox(height: 10),
                   Row(
@@ -472,9 +485,13 @@ class _ContributionsInboxSheetState extends State<ContributionsInboxSheet> {
 }
 
 class _ContributionDiffBlock extends StatelessWidget {
-  const _ContributionDiffBlock({required this.contribution});
+  const _ContributionDiffBlock({
+    required this.contribution,
+    required this.audio,
+  });
 
   final DeckContribution contribution;
+  final ContributionAudioController audio;
 
   static String _entriesPreview(List<FactEntry> entries) {
     if (entries.isEmpty) return '—';
@@ -546,6 +563,7 @@ class _ContributionDiffBlock extends StatelessWidget {
             if (beforeAudioIndexes.isNotEmpty) ...[
               const SizedBox(height: 4),
               _ContributionAudioRow(
+                audio: audio,
                 label: loc.contributionsPlayBefore,
                 urls: [
                   for (final i in beforeAudioIndexes) ?c.beforeAudioUrl(i),
@@ -570,6 +588,7 @@ class _ContributionDiffBlock extends StatelessWidget {
             if (afterAudioIndexes.isNotEmpty) ...[
               const SizedBox(height: 4),
               _ContributionAudioRow(
+                audio: audio,
                 label: loc.contributionsPlayAfter,
                 urls: [for (final i in afterAudioIndexes) ?c.afterAudioUrl(i)],
               ),
@@ -590,6 +609,7 @@ class _ContributionDiffBlock extends StatelessWidget {
             if (afterAudioIndexes.isNotEmpty) ...[
               const SizedBox(height: 4),
               _ContributionAudioRow(
+                audio: audio,
                 label: loc.contributionsPlayAfter,
                 urls: [for (final i in afterAudioIndexes) ?c.afterAudioUrl(i)],
               ),
@@ -610,6 +630,7 @@ class _ContributionDiffBlock extends StatelessWidget {
             if (beforeAudioIndexes.isNotEmpty) ...[
               const SizedBox(height: 4),
               _ContributionAudioRow(
+                audio: audio,
                 label: loc.contributionsPlayBefore,
                 urls: [
                   for (final i in beforeAudioIndexes) ?c.beforeAudioUrl(i),
@@ -688,10 +709,15 @@ class _ContributionDiffBlock extends StatelessWidget {
 }
 
 class _ContributionAudioRow extends StatelessWidget {
-  const _ContributionAudioRow({required this.label, required this.urls});
+  const _ContributionAudioRow({
+    required this.label,
+    required this.urls,
+    required this.audio,
+  });
 
   final String label;
   final List<String> urls;
+  final ContributionAudioController audio;
 
   @override
   Widget build(BuildContext context) {
@@ -710,11 +736,7 @@ class _ContributionAudioRow extends StatelessWidget {
         for (final url in urls)
           Padding(
             padding: const EdgeInsets.only(right: 4),
-            child: CardAudio(
-              audioUrl: url,
-              color: scheme.primary,
-              compact: true,
-            ),
+            child: ContributionAudioButton(url: url, controller: audio),
           ),
       ],
     );
