@@ -3325,13 +3325,13 @@ abstract class AppLocalizations {
   /// Label next to audio player for baseline contribution audio
   ///
   /// In en, this message translates to:
-  /// **'Play original'**
+  /// **'Original'**
   String get contributionsPlayBefore;
 
   /// Label next to audio player for proposed contribution audio
   ///
   /// In en, this message translates to:
-  /// **'Play proposed'**
+  /// **'Proposed'**
   String get contributionsPlayAfter;
 
   /// Shown in a fact edit contribution when no entry differs from the source fact

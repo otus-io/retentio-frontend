@@ -1707,10 +1707,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get contributionsTags => 'タグ';
 
   @override
-  String get contributionsPlayBefore => '原文を再生';
+  String get contributionsPlayBefore => '原文';
 
   @override
-  String get contributionsPlayAfter => '提案を再生';
+  String get contributionsPlayAfter => '提案';
 
   @override
   String get contributionsNoChanges => '現在の項目からの変更はありません';

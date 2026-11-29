@@ -1702,10 +1702,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get contributionsTags => '标签';
 
   @override
-  String get contributionsPlayBefore => '播放原文';
+  String get contributionsPlayBefore => '原文';
 
   @override
-  String get contributionsPlayAfter => '播放提议';
+  String get contributionsPlayAfter => '提议';
 
   @override
   String get contributionsNoChanges => '与当前内容相比没有改动';

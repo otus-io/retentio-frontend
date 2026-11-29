@@ -1820,10 +1820,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get contributionsTags => 'Tags';
 
   @override
-  String get contributionsPlayBefore => 'Play original';
+  String get contributionsPlayBefore => 'Original';
 
   @override
-  String get contributionsPlayAfter => 'Play proposed';
+  String get contributionsPlayAfter => 'Proposed';
 
   @override
   String get contributionsNoChanges => 'No changes to the current fact';

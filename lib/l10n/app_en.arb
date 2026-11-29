@@ -2183,11 +2183,11 @@
   "contributionsFields": "Fields",
   "contributionsDescription": "Description",
   "contributionsTags": "Tags",
-  "contributionsPlayBefore": "Play original",
+  "contributionsPlayBefore": "Original",
   "@contributionsPlayBefore": {
     "description": "Label next to audio player for baseline contribution audio"
   },
-  "contributionsPlayAfter": "Play proposed",
+  "contributionsPlayAfter": "Proposed",
   "@contributionsPlayAfter": {
     "description": "Label next to audio player for proposed contribution audio"
   },

@@ -1284,11 +1284,11 @@
   "contributionsFields": "列名",
   "contributionsDescription": "描述",
   "contributionsTags": "标签",
-  "contributionsPlayBefore": "播放原文",
+  "contributionsPlayBefore": "原文",
   "@contributionsPlayBefore": {
     "description": "Label next to audio player for baseline contribution audio"
   },
-  "contributionsPlayAfter": "播放提议",
+  "contributionsPlayAfter": "提议",
   "@contributionsPlayAfter": {
     "description": "Label next to audio player for proposed contribution audio"
   },
