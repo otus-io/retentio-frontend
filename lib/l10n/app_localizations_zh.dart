@@ -1898,6 +1898,31 @@ class AppLocalizationsZh extends AppLocalizations {
   String get qaModeWalkComplete => '这些栏目已核验完成，谢谢。';
 
   @override
+  String get qaModeDeleteFact => '删除词条';
+
+  @override
+  String get qaModeDeleteFactTitle => '删除这个词条？';
+
+  @override
+  String get qaModeDeleteFactConfirm => '该词条及其所有卡片（包括复习记录）将被永久删除。';
+
+  @override
+  String get qaModeHideFact => '隐藏词条';
+
+  @override
+  String get qaModeHideFactTitle => '隐藏这个词条？';
+
+  @override
+  String get qaModeHideFactConfirm =>
+      '它将从你的副本中隐藏，相关卡片也会被移除。作者的卡组不受影响。如需为所有人修正，请编辑后把修改发给作者。';
+
+  @override
+  String get qaModeFactDeleted => '词条已删除';
+
+  @override
+  String get qaModeFactHidden => '词条已隐藏';
+
+  @override
   String get qaReviewType => 'QA 校验审核';
 
   @override

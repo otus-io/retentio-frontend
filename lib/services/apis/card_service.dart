@@ -219,6 +219,15 @@ class CardService {
     }
   }
 
+  /// Deletes a fact and its cards; on an import, hides a snapshot fact from
+  /// this copy only (API contract).
+  static Future<ApiResponse?> deleteFact(String deckId, String factId) {
+    return ApiService.delete(
+      Api.fact,
+      pathParams: {'id': deckId, 'factId': factId},
+    );
+  }
+
   /// Updates a fact (`entries`, optional `fields` per API contract).
   static Future<ApiResponse?> updateFact(
     String deckId,

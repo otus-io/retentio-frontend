@@ -1905,6 +1905,31 @@ class AppLocalizationsJa extends AppLocalizations {
   String get qaModeWalkComplete => 'この列の確認は完了です。ありがとうございます。';
 
   @override
+  String get qaModeDeleteFact => '項目を削除';
+
+  @override
+  String get qaModeDeleteFactTitle => 'この項目を削除しますか？';
+
+  @override
+  String get qaModeDeleteFactConfirm => 'この項目とすべてのカード（復習履歴を含む）が完全に削除されます。';
+
+  @override
+  String get qaModeHideFact => '項目を非表示';
+
+  @override
+  String get qaModeHideFactTitle => 'この項目を非表示にしますか？';
+
+  @override
+  String get qaModeHideFactConfirm =>
+      'あなたのコピーから非表示になり、カードも削除されます。作者のデッキは変更されません。全員のために直すには、編集して作者に変更を送ってください。';
+
+  @override
+  String get qaModeFactDeleted => '項目を削除しました';
+
+  @override
+  String get qaModeFactHidden => '項目を非表示にしました';
+
+  @override
   String get qaReviewType => 'QAレビュー';
 
   @override

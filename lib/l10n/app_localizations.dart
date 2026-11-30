@@ -3646,6 +3646,54 @@ abstract class AppLocalizations {
   /// **'You\'re done with these columns. Thank you.'**
   String get qaModeWalkComplete;
 
+  /// No description provided for @qaModeDeleteFact.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete fact'**
+  String get qaModeDeleteFact;
+
+  /// No description provided for @qaModeDeleteFactTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this fact?'**
+  String get qaModeDeleteFactTitle;
+
+  /// No description provided for @qaModeDeleteFactConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'This fact and all its cards, including their review history, will be permanently deleted.'**
+  String get qaModeDeleteFactConfirm;
+
+  /// No description provided for @qaModeHideFact.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide fact'**
+  String get qaModeHideFact;
+
+  /// No description provided for @qaModeHideFactTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide this fact?'**
+  String get qaModeHideFactTitle;
+
+  /// No description provided for @qaModeHideFactConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'It will be hidden from your copy and its cards removed. The author\'s deck isn\'t changed. To fix it for everyone, edit it and send the change to the author instead.'**
+  String get qaModeHideFactConfirm;
+
+  /// No description provided for @qaModeFactDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Fact deleted'**
+  String get qaModeFactDeleted;
+
+  /// No description provided for @qaModeFactHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Fact hidden'**
+  String get qaModeFactHidden;
+
   /// Inbox label for a contribution asking the author to adopt an importer's QA sign-offs
   ///
   /// In en, this message translates to:

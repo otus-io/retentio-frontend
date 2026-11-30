@@ -2023,6 +2023,32 @@ class AppLocalizationsEn extends AppLocalizations {
       'You\'re done with these columns. Thank you.';
 
   @override
+  String get qaModeDeleteFact => 'Delete fact';
+
+  @override
+  String get qaModeDeleteFactTitle => 'Delete this fact?';
+
+  @override
+  String get qaModeDeleteFactConfirm =>
+      'This fact and all its cards, including their review history, will be permanently deleted.';
+
+  @override
+  String get qaModeHideFact => 'Hide fact';
+
+  @override
+  String get qaModeHideFactTitle => 'Hide this fact?';
+
+  @override
+  String get qaModeHideFactConfirm =>
+      'It will be hidden from your copy and its cards removed. The author\'s deck isn\'t changed. To fix it for everyone, edit it and send the change to the author instead.';
+
+  @override
+  String get qaModeFactDeleted => 'Fact deleted';
+
+  @override
+  String get qaModeFactHidden => 'Fact hidden';
+
+  @override
   String get qaReviewType => 'QA review';
 
   @override

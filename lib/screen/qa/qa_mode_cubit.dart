@@ -446,6 +446,51 @@ class QaModeCubit extends Cubit<QaModeState> {
     return null;
   }
 
+  /// Deletes the current fact (hides it on an import), drops it from the walk
+  /// and opens the next fact still to verify. Returns an error message on
+  /// failure, leaving the fact in place.
+  Future<String?> deleteCurrent() async {
+    final factId = state.factId;
+    if (factId == null || state.busy) return null;
+    final generation = _walkGeneration;
+    emit(state.copyWith(busy: true));
+    try {
+      final res = await CardService.deleteFact(deckId, factId);
+      if (res == null || !res.isSuccess) {
+        throw Exception(res?.msg ?? 'fact_delete_failed');
+      }
+    } catch (e) {
+      if (!isClosed) emit(state.copyWith(busy: false));
+      return rawApiErrorMessage(e);
+    }
+    if (_isStale(generation)) return null;
+    emit(
+      state.copyWith(
+        busy: false,
+        loading: true,
+        factIds: [...state.factIds]..remove(factId),
+        clearFact: true,
+        clearQuality: true,
+        checkedIndexes: const {},
+        signedOffFactIds: {...state.signedOffFactIds}..remove(factId),
+        coveredFactIds: {...state.coveredFactIds}..remove(factId),
+      ),
+    );
+    final target = await _nextOpenIndex(state.index);
+    if (target == null) return null;
+    if (target >= state.factIds.length) {
+      emit(state.copyWith(loading: false, walkComplete: true));
+    } else {
+      await goTo(target);
+    }
+    try {
+      await _refreshHeader();
+    } catch (_) {
+      // The fact is gone; stale counters must not report a failed delete.
+    }
+    return null;
+  }
+
   /// Reloads the current fact after [FactEdit] auto-submits the contribution.
   ///
   /// Does not use [goTo] — that method no-ops while [QaModeState.busy] is true.
