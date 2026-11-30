@@ -59,6 +59,23 @@ void main() {
     expect(adapter.seenDeckIds, ['src-1']);
   });
 
+  testWidgets('marks up to the newest time, whatever the list order', (
+    tester,
+  ) async {
+    adapter.mine = {
+      'outcomes': [
+        outcomeJson(id: 'a', at: 'not a time'),
+        outcomeJson(id: 'b', at: '2026-11-29T20:00:00.12Z'),
+        outcomeJson(id: 'c', at: '2026-11-29T20:00:00.123Z'),
+        outcomeJson(id: 'd', at: '2026-11-29T19:59:59Z'),
+      ],
+      'unseen': 4,
+    };
+    await pump(tester);
+
+    expect(adapter.seenUntil, ['2026-11-29T20:00:00.123Z']);
+  });
+
   testWidgets('reports when marking is done, even after a failed load', (
     tester,
   ) async {

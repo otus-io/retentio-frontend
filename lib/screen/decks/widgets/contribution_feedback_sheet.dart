@@ -66,8 +66,17 @@ class _ContributionFeedbackSheetState extends State<ContributionFeedbackSheet> {
       setState(() => _outcomes = outcomes);
       final unseen = outcomes.where((o) => !o.seen);
       if (unseen.isNotEmpty) {
+        // Newest by time, not list position; the original `at` is sent so the
+        // server's mark matches it exactly. Unparseable times count as oldest.
+        final newest = unseen.reduce((a, b) {
+          final timeA = DateTime.tryParse(a.at);
+          final timeB = DateTime.tryParse(b.at);
+          return timeB != null && (timeA == null || timeB.isAfter(timeA))
+              ? b
+              : a;
+        });
         await DeckCatalogService.of.markContributionsSeen(
-          unseen.first.at,
+          newest.at,
           sourceDeckId: widget.sourceDeckId,
         );
       }
