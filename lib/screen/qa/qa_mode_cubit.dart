@@ -457,7 +457,7 @@ class QaModeCubit extends Cubit<QaModeState> {
     try {
       final res = await CardService.deleteFact(deckId, factId);
       if (res == null || !res.isSuccess) {
-        throw Exception(res?.msg ?? 'fact_delete_failed');
+        throw Exception(res?.msg ?? 'Error deleting fact');
       }
     } catch (e) {
       if (!isClosed) emit(state.copyWith(busy: false));

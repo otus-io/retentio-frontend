@@ -1606,6 +1606,16 @@ void main() {
       expect(cubit.state.busy, isFalse);
     });
 
+    test('an empty response reads as a failed delete', () async {
+      final cubit = newCubit();
+      addTearDown(cubit.close);
+      await startWalk(cubit);
+      adapter.deleteFactNullBody = true;
+
+      expect(await cubit.deleteCurrent(), 'Error deleting fact');
+      expect(cubit.state.fact?.id, 'fact-1');
+    });
+
     test('does nothing without a current fact', () async {
       final cubit = newCubit();
       addTearDown(cubit.close);

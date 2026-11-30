@@ -72,6 +72,9 @@ class FakeQaApiAdapter implements HttpClientAdapter {
   /// When set, `DELETE …/facts/{id}` answers 500 with this `msg`.
   String? deleteFactError;
 
+  /// When true, `DELETE …/facts/{id}` answers 200 with a `null` body.
+  bool deleteFactNullBody = false;
+
   /// Facts the importer added; their GET carries `"local": true`.
   final Set<String> localFactIds = {};
 
@@ -241,6 +244,15 @@ class FakeQaApiAdapter implements HttpClientAdapter {
     if (method == 'DELETE' && path.contains('/facts/')) {
       final error = deleteFactError;
       if (error != null) return _error(error, 500);
+      if (deleteFactNullBody) {
+        return ResponseBody.fromString(
+          'null',
+          200,
+          headers: {
+            Headers.contentTypeHeader: [Headers.jsonContentType],
+          },
+        );
+      }
       final factId = path.split('/facts/').last;
       deletedFactIds.add(factId);
       return _ok({'fact_id': factId});

@@ -684,7 +684,7 @@ class _ContributorsSectionState extends State<_ContributorsSection> {
               ),
             ),
           ),
-        if (_expanded && unlisted > 0)
+        if (shown.length == names.length && unlisted > 0)
           Text(loc.discoveryContributorsOthers(unlisted), style: muted),
         if (!_expanded && names.length > _collapsedCount)
           AppButton(

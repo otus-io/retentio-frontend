@@ -176,6 +176,16 @@ void main() {
       expect(find.text('Show all'), findsNothing);
     });
 
+    testWidgets('count people beyond a short list', (tester) async {
+      api
+        ..contributors = ['bob', 'carol']
+        ..contributorCount = 5;
+      await reload(tester);
+
+      expect(find.text('+3 more'), findsOneWidget);
+      expect(find.text('Show all'), findsNothing);
+    });
+
     testWidgets('a name without counts is shown alone', (tester) async {
       api
         ..contributors = ['dave']
