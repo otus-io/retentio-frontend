@@ -5,32 +5,10 @@ import 'package:retentio/core/error/raw_api_error_message.dart';
 import 'package:retentio/l10n/app_localizations.dart';
 import 'package:retentio/models/my_contributions.dart';
 import 'package:retentio/services/apis/deck_catalog_service.dart';
+import 'package:retentio/utils/contribution_kinds.dart';
 import 'package:retentio/utils/log.dart';
 import 'package:retentio/utils/wiki_ruby_markup.dart';
 import 'package:retentio/widgets/app_button.dart';
-
-/// Count kinds in display order, as `GET /api/contributions/mine` names them.
-const _kindOrder = [
-  'total',
-  'new_clips',
-  'replaced_clips',
-  'text_edits',
-  'new_facts',
-  'qa_reviews',
-  'reports',
-  'other',
-];
-
-String _kindLabel(AppLocalizations loc, String kind) => switch (kind) {
-  'total' => loc.contributionKindTotal,
-  'new_clips' => loc.contributionKindNewClips,
-  'replaced_clips' => loc.contributionKindReplacedClips,
-  'text_edits' => loc.contributionKindTextEdits,
-  'new_facts' => loc.contributionKindNewFacts,
-  'qa_reviews' => loc.contributionKindQaReviews,
-  'reports' => loc.contributionKindReports,
-  _ => loc.contributionKindOther,
-};
 
 /// One-line feedback for [o]: thanks for accepted work and fixed reports.
 String contributionOutcomeMessage(AppLocalizations loc, ContributionOutcome o) {
@@ -174,9 +152,9 @@ class _MyContributionsScreenState extends State<MyContributionsScreen> {
           spacing: 8,
           runSpacing: 8,
           children: [
-            for (final kind in _kindOrder)
+            for (final kind in contributionKindOrder)
               if (data.counts[kind] case final n?)
-                Chip(label: Text('${_kindLabel(loc, kind)} · $n')),
+                Chip(label: Text('${contributionKindLabel(loc, kind)} · $n')),
           ],
         ),
         if (data.outcomes.isNotEmpty) ...[

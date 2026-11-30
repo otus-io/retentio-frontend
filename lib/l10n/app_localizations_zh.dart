@@ -1690,12 +1690,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get myContributionsRecent => '最近的反馈';
 
   @override
-  String get contributionThanksTitle => '感谢你的贡献！';
-
-  @override
-  String get contributionThanksDone => '知道了';
-
-  @override
   String contributionOutcomeAccepted(String by, String target) {
     return '$by 接受了你对“$target”的贡献，谢谢！';
   }
@@ -1714,9 +1708,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String contributionOutcomeReportDismissed(String by, String target) {
     return '$by 检查了你在“$target”上报告的问题，认为无需修改。';
   }
-
-  @override
-  String get contributionFeedbackTitle => '你的贡献有了反馈';
 
   @override
   String get contributionKindTotal => '总计';
@@ -1853,13 +1844,19 @@ class AppLocalizationsZh extends AppLocalizations {
   String get qaVerifiedBadge => '已完成人工校验';
 
   @override
-  String discoveryContributors(String names) {
-    return '贡献者：$names';
+  String get discoveryContributorsTitle => '贡献者';
+
+  @override
+  String get discoveryContributorsShowAll => '显示全部';
+
+  @override
+  String discoveryContributorsOthers(int count) {
+    return '另外 $count 人';
   }
 
   @override
-  String discoveryContributorsMore(String names, int more) {
-    return '贡献者：$names 等另外 $more 人';
+  String discoveryDetailContributorCount(int count) {
+    return '$count 位贡献者';
   }
 
   @override
@@ -1905,6 +1902,31 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get qaModeWalkComplete => '这些栏目已核验完成，谢谢。';
+
+  @override
+  String get qaModeDeleteFact => '删除词条';
+
+  @override
+  String get qaModeDeleteFactTitle => '删除这个词条？';
+
+  @override
+  String get qaModeDeleteFactConfirm => '该词条及其所有卡片（包括复习记录）将被永久删除。';
+
+  @override
+  String get qaModeHideFact => '隐藏词条';
+
+  @override
+  String get qaModeHideFactTitle => '隐藏这个词条？';
+
+  @override
+  String get qaModeHideFactConfirm =>
+      '它将从你的副本中隐藏，相关卡片也会被移除。作者的卡组不受影响。如需为所有人修正，请编辑后把修改发给作者。';
+
+  @override
+  String get qaModeFactDeleted => '词条已删除';
+
+  @override
+  String get qaModeFactHidden => '词条已隐藏';
 
   @override
   String get qaReviewType => 'QA 校验审核';

@@ -63,6 +63,21 @@ class FakeQaApiAdapter implements HttpClientAdapter {
   /// `unverified_columns` of each `GET …/facts/ids` (`null` when absent).
   final List<String?> unverifiedColumnsQueries = [];
 
+  /// Facts removed by `DELETE …/facts/{id}`; left out of later id lists.
+  final Set<String> deletedFactIds = {};
+
+  /// Optional gate awaited before answering `GET …/facts/ids`.
+  Future<void>? factIdsHold;
+
+  /// When set, `DELETE …/facts/{id}` answers 500 with this `msg`.
+  String? deleteFactError;
+
+  /// When true, `DELETE …/facts/{id}` answers 200 with a `null` body.
+  bool deleteFactNullBody = false;
+
+  /// Facts the importer added; their GET carries `"local": true`.
+  final Set<String> localFactIds = {};
+
   final List<Map<String, dynamic>> qualityPuts = [];
   final List<Map<String, dynamic>> contributionPosts = [];
   final List<String> factPatches = [];
@@ -187,6 +202,8 @@ class FakeQaApiAdapter implements HttpClientAdapter {
 
     if (method == 'GET' && path.endsWith('/facts/ids')) {
       factIdsRequestCount++;
+      final idsHold = factIdsHold;
+      if (idsHold != null) await idsHold;
       final columns = options.queryParameters['unverified_columns']?.toString();
       unverifiedColumnsQueries.add(columns);
       if (factIdsFails) return _error('Error listing facts', 500);
@@ -202,7 +219,9 @@ class FakeQaApiAdapter implements HttpClientAdapter {
       return _ok({
         'fact_ids': [
           for (final id in factIds)
-            if (columns == null || !_verifiedIn(id, columns)) id,
+            if (!deletedFactIds.contains(id) &&
+                (columns == null || !_verifiedIn(id, columns)))
+              id,
         ],
       });
     }
@@ -212,10 +231,31 @@ class FakeQaApiAdapter implements HttpClientAdapter {
       final entries = entriesByFactId[factId];
       if (entries == null) return _error('Fact not found', 404);
       return _ok({
-        'fact': {'id': factId, 'entries': entries},
+        'fact': {
+          'id': factId,
+          'entries': entries,
+          if (localFactIds.contains(factId)) 'local': true,
+        },
         if (mediaVersionsByFactId[factId] != null)
           'media_versions': mediaVersionsByFactId[factId],
       });
+    }
+
+    if (method == 'DELETE' && path.contains('/facts/')) {
+      final error = deleteFactError;
+      if (error != null) return _error(error, 500);
+      if (deleteFactNullBody) {
+        return ResponseBody.fromString(
+          'null',
+          200,
+          headers: {
+            Headers.contentTypeHeader: [Headers.jsonContentType],
+          },
+        );
+      }
+      final factId = path.split('/facts/').last;
+      deletedFactIds.add(factId);
+      return _ok({'fact_id': factId});
     }
 
     if (method == 'PATCH' && path.contains('/facts/')) {

@@ -1533,4 +1533,152 @@ void main() {
       },
     );
   });
+
+  group('deleteCurrent', () {
+    QaModeCubit newCubit() => QaModeCubit(
+      deckId: 'deck-1',
+      deckFieldCount: 2,
+      isOnline: () async => true,
+    );
+
+    test('deletes the fact and opens the next one', () async {
+      buildAdapter(
+        factIds: const ['fact-1', 'fact-2', 'fact-3'],
+        stats: {'verified_aspects': 0, 'total_aspects': 4, 'total_facts': 3},
+      );
+      final cubit = newCubit();
+      addTearDown(cubit.close);
+      await startWalk(cubit);
+      cubit.toggleColumn(0);
+      final statsBefore = adapter.statsRequestCount;
+
+      expect(await cubit.deleteCurrent(), isNull);
+
+      expect(adapter.deletedFactIds, {'fact-1'});
+      expect(cubit.state.factIds, ['fact-2', 'fact-3']);
+      expect(cubit.state.factId, 'fact-2');
+      expect(cubit.state.fact?.id, 'fact-2');
+      expect(cubit.state.checkedIndexes, isEmpty);
+      expect(cubit.state.busy, isFalse);
+      expect(cubit.state.loading, isFalse);
+      expect(adapter.statsRequestCount, greaterThan(statsBefore));
+    });
+
+    test('deleting the last fact completes the walk', () async {
+      final cubit = newCubit();
+      addTearDown(cubit.close);
+      await startWalk(cubit);
+      await cubit.goTo(1);
+
+      expect(await cubit.deleteCurrent(), isNull);
+
+      expect(cubit.state.factIds, ['fact-1']);
+      expect(cubit.state.walkComplete, isTrue);
+      expect(cubit.state.loading, isFalse);
+    });
+
+    test('a fact signed off earlier no longer counts as verified', () async {
+      buildAdapter(factIds: const ['fact-1', 'fact-2', 'fact-3']);
+      final cubit = newCubit();
+      addTearDown(cubit.close);
+      await startWalk(cubit, columns: {0});
+      cubit.toggleColumn(0);
+      expect(await cubit.next(), isNull);
+      expect(cubit.state.signedOffFactIds, {'fact-1'});
+      await cubit.prev();
+
+      await cubit.deleteCurrent();
+
+      expect(cubit.state.signedOffFactIds, isEmpty);
+      expect(cubit.state.factId, 'fact-2');
+    });
+
+    test('keeps the fact and returns the API message on failure', () async {
+      final cubit = newCubit();
+      addTearDown(cubit.close);
+      await startWalk(cubit);
+      adapter.deleteFactError = 'Error deleting fact';
+
+      expect(await cubit.deleteCurrent(), 'Error deleting fact');
+
+      expect(cubit.state.factIds, ['fact-1', 'fact-2']);
+      expect(cubit.state.fact?.id, 'fact-1');
+      expect(cubit.state.busy, isFalse);
+    });
+
+    test('an empty response reads as a failed delete', () async {
+      final cubit = newCubit();
+      addTearDown(cubit.close);
+      await startWalk(cubit);
+      adapter.deleteFactNullBody = true;
+
+      expect(await cubit.deleteCurrent(), 'Error deleting fact');
+      expect(cubit.state.fact?.id, 'fact-1');
+    });
+
+    test('does nothing without a current fact', () async {
+      final cubit = newCubit();
+      addTearDown(cubit.close);
+
+      expect(await cubit.deleteCurrent(), isNull);
+      expect(adapter.deletedFactIds, isEmpty);
+    });
+
+    test('does nothing while busy', () async {
+      final cubit = newCubit();
+      addTearDown(cubit.close);
+      await startWalk(cubit);
+      final first = cubit.deleteCurrent();
+
+      expect(await cubit.deleteCurrent(), isNull);
+      await first;
+      expect(adapter.deletedFactIds, {'fact-1'});
+    });
+
+    test('a failed header refresh still reports success', () async {
+      final cubit = newCubit();
+      addTearDown(cubit.close);
+      await startWalk(cubit);
+      cubit.debugFailNextRefreshHeader = true;
+
+      expect(await cubit.deleteCurrent(), isNull);
+      expect(cubit.state.factId, 'fact-2');
+    });
+
+    test('stops when closed while the delete is in flight', () async {
+      final cubit = newCubit();
+      await startWalk(cubit);
+      final pending = cubit.deleteCurrent();
+      await cubit.close();
+
+      expect(await pending, isNull);
+    });
+
+    test('a failure after close returns the message quietly', () async {
+      final cubit = newCubit();
+      await startWalk(cubit);
+      adapter.deleteFactError = 'Error deleting fact';
+      final pending = cubit.deleteCurrent();
+      await cubit.close();
+
+      expect(await pending, 'Error deleting fact');
+    });
+
+    test('stops when closed while finding the next fact', () async {
+      final cubit = newCubit();
+      await startWalk(cubit);
+      final hold = Completer<void>();
+      adapter.factIdsHold = hold.future;
+      final pending = cubit.deleteCurrent();
+      while (!adapter.deletedFactIds.contains('fact-1')) {
+        await Future<void>.delayed(Duration.zero);
+      }
+      await pumpEventQueue();
+      await cubit.close();
+      hold.complete();
+
+      expect(await pending, isNull);
+      expect(cubit.state.walkComplete, isFalse);
+    });
+  });
 }

@@ -2194,14 +2194,6 @@
   "@myContributionsRecent": {
     "description": "Heading above the list of outcomes on My contributions"
   },
-  "contributionThanksTitle": "Thanks for contributing!",
-  "@contributionThanksTitle": {
-    "description": "Title of the sheet that thanks the user when authors reviewed their contributions"
-  },
-  "contributionThanksDone": "Got it",
-  "@contributionThanksDone": {
-    "description": "Button that closes the contribution thanks sheet"
-  },
   "contributionOutcomeAccepted": "{by} accepted your contribution to “{target}”. Thank you!",
   "@contributionOutcomeAccepted": {
     "description": "An author accepted the user's contribution; target is the fact text or deck name",
@@ -2249,10 +2241,6 @@
         "type": "String"
       }
     }
-  },
-  "contributionFeedbackTitle": "Feedback on your contributions",
-  "@contributionFeedbackTitle": {
-    "description": "Title of the contribution feedback sheet when nothing new was accepted or fixed"
   },
   "contributionKindTotal": "Total",
   "@contributionKindTotal": {
@@ -2360,14 +2348,20 @@
   "qaModeFactsLoadFailed": "Could not load facts. Check your connection and try again.",
   "qaModeProgress": "{verified} / {total} verified",
   "qaVerifiedBadge": "Fully QA-verified",
-  "discoveryContributors": "Contributors: {names}",
-  "@discoveryContributors": {
-    "description": "Discovery detail: importers whose contributions the author accepted",
-    "placeholders": { "names": { "type": "String" } }
+  "discoveryContributorsTitle": "Contributors",
+  "@discoveryContributorsTitle": {
+    "description": "Discovery detail: section crediting importers whose contributions the author accepted"
   },
-  "discoveryContributorsMore": "Contributors: {names} +{more} more",
-  "@discoveryContributorsMore": {
-    "placeholders": { "names": { "type": "String" }, "more": { "type": "int" } }
+  "discoveryContributorsShowAll": "Show all",
+  "discoveryContributorsOthers": "+{count} more",
+  "@discoveryContributorsOthers": {
+    "description": "Discovery detail: contributors credited beyond the listed ones",
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "discoveryDetailContributorCount": "{count, plural, =1{1 contributor} other{{count} contributors}}",
+  "@discoveryDetailContributorCount": {
+    "description": "Discovery detail stat chip: people credited for accepted contributions",
+    "placeholders": { "count": { "type": "int" } }
   },
   "@qaVerifiedBadge": { "description": "Tooltip on the badge of a deck whose every text/audio field is human-verified" },
   "@qaModeProgress": {
@@ -2402,6 +2396,14 @@
   "@qaModeSkip": { "description": "QA walk: move to the next fact without signing this one off" },
   "qaModeVerify": "Verified",
   "qaModeWalkComplete": "You're done with these columns. Thank you.",
+  "qaModeDeleteFact": "Delete fact",
+  "qaModeDeleteFactTitle": "Delete this fact?",
+  "qaModeDeleteFactConfirm": "This fact and all its cards, including their review history, will be permanently deleted.",
+  "qaModeHideFact": "Hide fact",
+  "qaModeHideFactTitle": "Hide this fact?",
+  "qaModeHideFactConfirm": "It will be hidden from your copy and its cards removed. The author's deck isn't changed. To fix it for everyone, edit it and send the change to the author instead.",
+  "qaModeFactDeleted": "Fact deleted",
+  "qaModeFactHidden": "Fact hidden",
   "qaReviewType": "QA review",
   "@qaReviewType": { "description": "Inbox label for a contribution asking the author to adopt an importer's QA sign-offs" },
   "qaReviewSummary": "{facts, plural, =1{Verified 1 fact} other{Verified {facts} facts}} ({aspects, plural, =1{1 field} other{{aspects} fields}})",

@@ -1809,12 +1809,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get myContributionsRecent => 'Recent feedback';
 
   @override
-  String get contributionThanksTitle => 'Thanks for contributing!';
-
-  @override
-  String get contributionThanksDone => 'Got it';
-
-  @override
   String contributionOutcomeAccepted(String by, String target) {
     return '$by accepted your contribution to “$target”. Thank you!';
   }
@@ -1833,9 +1827,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String contributionOutcomeReportDismissed(String by, String target) {
     return '$by checked the problem you reported on “$target” and found no change was needed.';
   }
-
-  @override
-  String get contributionFeedbackTitle => 'Feedback on your contributions';
 
   @override
   String get contributionKindTotal => 'Total';
@@ -1976,13 +1967,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get qaVerifiedBadge => 'Fully QA-verified';
 
   @override
-  String discoveryContributors(String names) {
-    return 'Contributors: $names';
+  String get discoveryContributorsTitle => 'Contributors';
+
+  @override
+  String get discoveryContributorsShowAll => 'Show all';
+
+  @override
+  String discoveryContributorsOthers(int count) {
+    return '+$count more';
   }
 
   @override
-  String discoveryContributorsMore(String names, int more) {
-    return 'Contributors: $names +$more more';
+  String discoveryDetailContributorCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count contributors',
+      one: '1 contributor',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -2030,6 +2033,32 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get qaModeWalkComplete =>
       'You\'re done with these columns. Thank you.';
+
+  @override
+  String get qaModeDeleteFact => 'Delete fact';
+
+  @override
+  String get qaModeDeleteFactTitle => 'Delete this fact?';
+
+  @override
+  String get qaModeDeleteFactConfirm =>
+      'This fact and all its cards, including their review history, will be permanently deleted.';
+
+  @override
+  String get qaModeHideFact => 'Hide fact';
+
+  @override
+  String get qaModeHideFactTitle => 'Hide this fact?';
+
+  @override
+  String get qaModeHideFactConfirm =>
+      'It will be hidden from your copy and its cards removed. The author\'s deck isn\'t changed. To fix it for everyone, edit it and send the change to the author instead.';
+
+  @override
+  String get qaModeFactDeleted => 'Fact deleted';
+
+  @override
+  String get qaModeFactHidden => 'Fact hidden';
 
   @override
   String get qaReviewType => 'QA review';

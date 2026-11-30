@@ -13,6 +13,7 @@ import 'package:retentio/l10n/app_localizations.dart';
 import 'package:retentio/models/deck.dart';
 import 'package:retentio/screen/qa/qa_mode_screen.dart';
 import 'package:retentio/services/apis/api_service.dart';
+import 'package:retentio/widgets/app_button.dart';
 import 'package:retentio/widgets/app_toast.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -690,6 +691,107 @@ void main() {
         );
         expect(find.textContaining('author'), findsNothing);
       });
+    });
+  });
+
+  group('deleting a fact', () {
+    Future<void> confirm(WidgetTester tester, String action) async {
+      await tester.tap(find.byTooltip(action));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(AppButton, action));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('is not offered on the column picker', (tester) async {
+      useAdapter();
+      await pumpQaMode(tester, deck: _sourceDeck(), startWalk: false);
+      expect(find.byTooltip('Delete fact'), findsNothing);
+    });
+
+    testWidgets('authors delete the fact and move to the next one', (
+      tester,
+    ) async {
+      useAdapter();
+      await pumpQaMode(tester, deck: _sourceDeck());
+
+      await tester.tap(find.byTooltip('Delete fact'));
+      await tester.pumpAndSettle();
+      expect(find.text('Delete this fact?'), findsOneWidget);
+      expect(
+        find.textContaining('will be permanently deleted'),
+        findsOneWidget,
+      );
+      await tester.tap(find.widgetWithText(AppButton, 'Delete fact'));
+      await tester.pumpAndSettle();
+
+      expect(adapter.deletedFactIds, {'fact-1'});
+      expect(find.text('Fact deleted'), findsOneWidget);
+      expect(find.text('second'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 3));
+    });
+
+    testWidgets('cancel keeps the fact', (tester) async {
+      useAdapter();
+      await pumpQaMode(tester, deck: _sourceDeck());
+
+      await tester.tap(find.byTooltip('Delete fact'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(AppButton, 'Cancel'));
+      await tester.pumpAndSettle();
+
+      expect(adapter.deletedFactIds, isEmpty);
+      expect(find.text('headword'), findsOneWidget);
+    });
+
+    testWidgets('importers hide a snapshot fact from their copy', (
+      tester,
+    ) async {
+      useAdapter();
+      await pumpQaMode(tester);
+
+      await tester.tap(find.byTooltip('Hide fact'));
+      await tester.pumpAndSettle();
+      expect(find.text('Hide this fact?'), findsOneWidget);
+      expect(
+        find.textContaining("The author's deck isn't changed"),
+        findsOneWidget,
+      );
+      await tester.tap(find.widgetWithText(AppButton, 'Hide fact'));
+      await tester.pumpAndSettle();
+
+      expect(adapter.deletedFactIds, {'fact-1'});
+      expect(find.text('Fact hidden'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 3));
+    });
+
+    testWidgets('importers delete a fact they added themselves', (
+      tester,
+    ) async {
+      useAdapter();
+      adapter.localFactIds.add('fact-1');
+      await pumpQaMode(tester);
+
+      await confirm(tester, 'Delete fact');
+
+      expect(adapter.deletedFactIds, {'fact-1'});
+      expect(find.text('Fact deleted'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 3));
+    });
+
+    testWidgets('shows an error when the delete fails', (tester) async {
+      useAdapter();
+      adapter.deleteFactError = 'Error deleting fact';
+      await pumpQaMode(tester, deck: _sourceDeck());
+
+      await confirm(tester, 'Delete fact');
+
+      expect(
+        find.text('Could not delete fact. Please try again.'),
+        findsOneWidget,
+      );
+      expect(adapter.deletedFactIds, isEmpty);
+      expect(find.text('headword'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 3));
     });
   });
 }

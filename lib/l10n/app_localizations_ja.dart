@@ -1696,12 +1696,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get myContributionsRecent => '最近のフィードバック';
 
   @override
-  String get contributionThanksTitle => '貢献ありがとうございます！';
-
-  @override
-  String get contributionThanksDone => 'OK';
-
-  @override
   String contributionOutcomeAccepted(String by, String target) {
     return '$by さんが「$target」へのあなたの貢献を採用しました。ありがとうございます！';
   }
@@ -1720,9 +1714,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String contributionOutcomeReportDismissed(String by, String target) {
     return '$by さんが「$target」で報告された問題を確認し、修正は不要と判断しました。';
   }
-
-  @override
-  String get contributionFeedbackTitle => 'あなたの貢献へのフィードバック';
 
   @override
   String get contributionKindTotal => '合計';
@@ -1859,13 +1850,19 @@ class AppLocalizationsJa extends AppLocalizations {
   String get qaVerifiedBadge => 'QA確認済み';
 
   @override
-  String discoveryContributors(String names) {
-    return '貢献者：$names';
+  String get discoveryContributorsTitle => '貢献者';
+
+  @override
+  String get discoveryContributorsShowAll => 'すべて表示';
+
+  @override
+  String discoveryContributorsOthers(int count) {
+    return 'ほか$count人';
   }
 
   @override
-  String discoveryContributorsMore(String names, int more) {
-    return '貢献者：$names ほか$more人';
+  String discoveryDetailContributorCount(int count) {
+    return '貢献者 $count人';
   }
 
   @override
@@ -1912,6 +1909,31 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get qaModeWalkComplete => 'この列の確認は完了です。ありがとうございます。';
+
+  @override
+  String get qaModeDeleteFact => '項目を削除';
+
+  @override
+  String get qaModeDeleteFactTitle => 'この項目を削除しますか？';
+
+  @override
+  String get qaModeDeleteFactConfirm => 'この項目とすべてのカード（復習履歴を含む）が完全に削除されます。';
+
+  @override
+  String get qaModeHideFact => '項目を非表示';
+
+  @override
+  String get qaModeHideFactTitle => 'この項目を非表示にしますか？';
+
+  @override
+  String get qaModeHideFactConfirm =>
+      'あなたのコピーから非表示になり、カードも削除されます。作者のデッキは変更されません。全員のために直すには、編集して作者に変更を送ってください。';
+
+  @override
+  String get qaModeFactDeleted => '項目を削除しました';
+
+  @override
+  String get qaModeFactHidden => '項目を非表示にしました';
 
   @override
   String get qaReviewType => 'QAレビュー';

@@ -27,6 +27,28 @@ void main() {
     expect(none.contributorCount, 0);
   });
 
+  test('reads contributor_counts, keeping only positive numbers', () {
+    final deck = CatalogDeck.fromJson({
+      ...row(),
+      'contributor_counts': {
+        'carol': {'total': 3, 'new_clips': 2.0, 'text_edits': 0, 'other': 'x'},
+        'bob': 'not a map',
+      },
+    });
+    expect(deck.contributorCounts, {
+      'carol': {'total': 3, 'new_clips': 2},
+    });
+
+    expect(CatalogDeck.fromJson(row()).contributorCounts, isEmpty);
+    expect(
+      CatalogDeck.fromJson({
+        ...row(),
+        'contributor_counts': [],
+      }).contributorCounts,
+      isEmpty,
+    );
+  });
+
   test('reads import_count and defaults it to zero', () {
     final imported = CatalogDeck.fromJson({...row(), 'import_count': 42});
     expect(imported.importCount, 42);

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -12,6 +14,7 @@ import 'package:retentio/screen/decks/bloc/deck_list_cubit.dart';
 import 'package:retentio/screen/decks/bloc/deck_sharing_status_cubit.dart';
 import 'package:retentio/screen/decks/deck_text_styles.dart';
 import 'package:retentio/screen/decks/widgets/badged_app_icon_button.dart';
+import 'package:retentio/screen/decks/widgets/contribution_feedback_sheet.dart';
 import 'package:retentio/screen/decks/widgets/publish_deck_sheet.dart';
 import 'package:retentio/theme/theme_tokens.dart';
 import 'package:retentio/utils/format_compact_count.dart';
@@ -49,6 +52,9 @@ class DeckListCard extends StatelessWidget {
     );
     final showContributionBadge = context.select<DeckSharingStatusCubit, bool>(
       (c) => c.state.hasOpenContributions(deck.id),
+    );
+    final showFeedbackBadge = context.select<DeckSharingStatusCubit, bool>(
+      (c) => c.state.hasContributionFeedback(deck.id),
     );
 
     return InkWell(
@@ -150,35 +156,68 @@ class DeckListCard extends StatelessWidget {
                         );
                       },
                     ),
-                ] else if (showBadge)
-                  BadgedAppIconButton(
-                    icon: LucideIcons.refreshCw,
-                    tooltip: loc.deckCheckUpdates,
-                    showBadge: showBadge,
-                    onPressed: () {
-                      showCommonBottomSheet<void>(
-                        context: context,
-                        title: loc.deckCheckUpdates,
-                        initialChildSize: 0.75,
-                        minChildSize: 0.45,
-                        maxChildSize: 0.95,
-                        child: ImportUpdatesSheet(
-                          deckId: deck.id,
-                          onSynced: () async {
-                            context.read<DeckSharingStatusCubit>().clear(
-                              deck.id,
-                            );
-                            await context.read<DeckListCubit>().onRefresh();
-                            if (context.mounted) {
-                              await context
-                                  .read<DeckSharingStatusCubit>()
-                                  .refresh();
-                            }
-                          },
-                        ),
-                      );
-                    },
-                  ),
+                ] else ...[
+                  // The importer's own box: like the author's inbox, it only
+                  // appears while the author has acted on something new.
+                  if (showFeedbackBadge)
+                    BadgedAppIconButton(
+                      icon: LucideIcons.inbox,
+                      tooltip: loc.myContributions,
+                      showBadge: showFeedbackBadge,
+                      onPressed: () async {
+                        final seen = Completer<void>();
+                        await showCommonBottomSheet<void>(
+                          context: context,
+                          title: loc.myContributions,
+                          initialChildSize: 0.6,
+                          minChildSize: 0.4,
+                          maxChildSize: 0.95,
+                          child: ContributionFeedbackSheet(
+                            sourceDeckId: deck.sourceDeckId,
+                            seen: seen,
+                          ),
+                        );
+                        // Let the box's seen mark land before re-reading.
+                        await seen.future.timeout(
+                          const Duration(seconds: 5),
+                          onTimeout: () {},
+                        );
+                        if (!context.mounted) return;
+                        final status = context.read<DeckSharingStatusCubit>();
+                        status.clearContributionFeedback(deck.id);
+                        await status.refresh();
+                      },
+                    ),
+                  if (showBadge)
+                    BadgedAppIconButton(
+                      icon: LucideIcons.refreshCw,
+                      tooltip: loc.deckCheckUpdates,
+                      showBadge: showBadge,
+                      onPressed: () {
+                        showCommonBottomSheet<void>(
+                          context: context,
+                          title: loc.deckCheckUpdates,
+                          initialChildSize: 0.75,
+                          minChildSize: 0.45,
+                          maxChildSize: 0.95,
+                          child: ImportUpdatesSheet(
+                            deckId: deck.id,
+                            onSynced: () async {
+                              context.read<DeckSharingStatusCubit>().clear(
+                                deck.id,
+                              );
+                              await context.read<DeckListCubit>().onRefresh();
+                              if (context.mounted) {
+                                await context
+                                    .read<DeckSharingStatusCubit>()
+                                    .refresh();
+                              }
+                            },
+                          ),
+                        );
+                      },
+                    ),
+                ],
               ],
             ),
             const SizedBox(height: 10),

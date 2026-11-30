@@ -1679,7 +1679,8 @@ Authorization: Bearer <token>
         "seen": false
       }
     ],
-    "unseen": 1
+    "unseen": 1,
+    "unseen_by_deck": { "srcdeck12345": 1 }
   },
   "meta": { "msg": "ok" }
 }
@@ -1691,7 +1692,7 @@ Authorization: Bearer <token>
 
 **端点：** `POST /api/contributions/mine/seen`
 
-**请求体：** `{ "seen_until": "2026-11-29T20:00:00.123Z" }` —— 客户端已展示的最新结果的 `at`，期间新到的结果仍为未读。早于当前标记的时间会被忽略。
+**请求体：** `{ "seen_until": "2026-11-29T20:00:00.123Z", "source_deck_id": "srcdeck12345" }` —— `seen_until` 为客户端已展示的最新结果的 `at`，期间新到的结果仍为未读。带 `source_deck_id`（某个卡组自己的贡献箱）时只标记该卡组的结果；不带时标记所有卡组。早于当前标记的时间会被忽略，晚于当前时间的按当前时间处理；用户没有任何结果属于该 `source_deck_id` 时请求会被忽略。任一标记覆盖的结果即为已读；**`unseen_by_deck`** 按源卡组统计未读数（为 0 的卡组省略）。
 
 **成功（200）：** `{ "meta": { "msg": "ok" } }`。缺少时间或请求体无效时返回 **400** `seen_until required`。
 

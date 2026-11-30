@@ -16,6 +16,7 @@ class _CatalogApi extends Interceptor {
   bool qaVerified = false;
   List<String> contributors = const [];
   int contributorCount = 0;
+  Map<String, dynamic>? contributorCounts;
   int? importCount;
   bool offline = false;
 
@@ -48,6 +49,7 @@ class _CatalogApi extends Interceptor {
             'qa_verified': qaVerified,
             if (contributors.isNotEmpty) 'contributors': contributors,
             if (contributorCount > 0) 'contributor_count': contributorCount,
+            'contributor_counts': ?contributorCounts,
             'import_count': ?importCount,
           },
         },
@@ -141,21 +143,77 @@ void main() {
     expect(find.text('42 imports'), findsOneWidget);
   });
 
-  testWidgets('credits contributors under the author', (tester) async {
-    await pumpRouter(tester);
-    expect(find.textContaining('Contributors'), findsNothing);
+  group('contributors', () {
+    Future<void> reload(WidgetTester tester) async {
+      await tester.pumpWidget(const SizedBox());
+      await pumpRouter(tester);
+    }
 
-    api
-      ..contributors = ['bob', 'carol']
-      ..contributorCount = 2;
-    await tester.pumpWidget(const SizedBox());
-    await pumpRouter(tester);
-    expect(find.text('Contributors: @bob, @carol'), findsOneWidget);
+    testWidgets('are not shown when nobody is credited', (tester) async {
+      await pumpRouter(tester);
+      expect(find.text('Contributors'), findsNothing);
+      expect(find.textContaining('contributor'), findsNothing);
+    });
 
-    api.contributorCount = 5;
-    await tester.pumpWidget(const SizedBox());
-    await pumpRouter(tester);
-    expect(find.text('Contributors: @bob, @carol +3 more'), findsOneWidget);
+    testWidgets('list each name with what they contributed', (tester) async {
+      api
+        ..contributors = ['carol', 'bob']
+        ..contributorCount = 2
+        ..contributorCounts = {
+          'carol': {'total': 3, 'new_clips': 2, 'text_edits': 1},
+          'bob': {'total': 1},
+        };
+      await reload(tester);
+
+      expect(find.text('2 contributors'), findsOneWidget);
+      expect(find.text('Contributors'), findsOneWidget);
+      expect(
+        find.text('@carol  New clips 2 · Text edits 1', findRichText: true),
+        findsOneWidget,
+      );
+      // Only a total: the name alone.
+      expect(find.text('@bob', findRichText: true), findsOneWidget);
+      expect(find.text('Show all'), findsNothing);
+    });
+
+    testWidgets('count people beyond a short list', (tester) async {
+      api
+        ..contributors = ['bob', 'carol']
+        ..contributorCount = 5;
+      await reload(tester);
+
+      expect(find.text('+3 more'), findsOneWidget);
+      expect(find.text('Show all'), findsNothing);
+    });
+
+    testWidgets('a name without counts is shown alone', (tester) async {
+      api
+        ..contributors = ['dave']
+        ..contributorCount = 1;
+      await reload(tester);
+
+      expect(find.text('1 contributor'), findsOneWidget);
+      expect(find.text('@dave', findRichText: true), findsOneWidget);
+    });
+
+    testWidgets('show the top three until expanded', (tester) async {
+      api
+        ..contributors = ['a1', 'a2', 'a3', 'a4', 'a5']
+        ..contributorCount = 12;
+      await reload(tester);
+
+      expect(find.text('@a3', findRichText: true), findsOneWidget);
+      expect(find.text('@a4', findRichText: true), findsNothing);
+      expect(find.text('+7 more'), findsNothing);
+
+      await tester.ensureVisible(find.text('Show all'));
+      await tester.tap(find.text('Show all'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('@a5', findRichText: true), findsOneWidget);
+      expect(find.text('+7 more'), findsOneWidget);
+      expect(find.text('Show all'), findsNothing);
+    });
   });
 
   testWidgets('offline load says downloaded decks still work', (tester) async {

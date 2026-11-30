@@ -1295,14 +1295,6 @@
   "@myContributionsRecent": {
     "description": "Heading above the list of outcomes on My contributions"
   },
-  "contributionThanksTitle": "感谢你的贡献！",
-  "@contributionThanksTitle": {
-    "description": "Title of the sheet that thanks the user when authors reviewed their contributions"
-  },
-  "contributionThanksDone": "知道了",
-  "@contributionThanksDone": {
-    "description": "Button that closes the contribution thanks sheet"
-  },
   "contributionOutcomeAccepted": "{by} 接受了你对“{target}”的贡献，谢谢！",
   "@contributionOutcomeAccepted": {
     "description": "An author accepted the user's contribution; target is the fact text or deck name",
@@ -1350,10 +1342,6 @@
         "type": "String"
       }
     }
-  },
-  "contributionFeedbackTitle": "你的贡献有了反馈",
-  "@contributionFeedbackTitle": {
-    "description": "Title of the contribution feedback sheet when nothing new was accepted or fixed"
   },
   "contributionKindTotal": "总计",
   "@contributionKindTotal": {
@@ -1461,8 +1449,10 @@
   "qaModeFactsLoadFailed": "无法加载词条，请检查网络后重试。",
   "qaModeProgress": "已校验 {verified} / {total}",
   "qaVerifiedBadge": "已完成人工校验",
-  "discoveryContributors": "贡献者：{names}",
-  "discoveryContributorsMore": "贡献者：{names} 等另外 {more} 人",
+  "discoveryContributorsTitle": "贡献者",
+  "discoveryContributorsShowAll": "显示全部",
+  "discoveryContributorsOthers": "另外 {count} 人",
+  "discoveryDetailContributorCount": "{count} 位贡献者",
   "@qaModeProgress": {
     "placeholders": { "verified": { "type": "int" }, "total": { "type": "int" } }
   },
@@ -1493,6 +1483,14 @@
   "qaModeSkip": "跳过",
   "qaModeVerify": "已核验",
   "qaModeWalkComplete": "这些栏目已核验完成，谢谢。",
+  "qaModeDeleteFact": "删除词条",
+  "qaModeDeleteFactTitle": "删除这个词条？",
+  "qaModeDeleteFactConfirm": "该词条及其所有卡片（包括复习记录）将被永久删除。",
+  "qaModeHideFact": "隐藏词条",
+  "qaModeHideFactTitle": "隐藏这个词条？",
+  "qaModeHideFactConfirm": "它将从你的副本中隐藏，相关卡片也会被移除。作者的卡组不受影响。如需为所有人修正，请编辑后把修改发给作者。",
+  "qaModeFactDeleted": "词条已删除",
+  "qaModeFactHidden": "词条已隐藏",
   "qaReviewType": "QA 校验审核",
   "qaReviewSummary": "已校验 {facts} 个词条（{aspects} 个字段）",
   "qaReviewSharedNotice": "离开 QA 模式时，你的校验会分享给卡组作者。",

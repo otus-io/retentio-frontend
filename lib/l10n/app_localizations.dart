@@ -3298,18 +3298,6 @@ abstract class AppLocalizations {
   /// **'Recent feedback'**
   String get myContributionsRecent;
 
-  /// Title of the sheet that thanks the user when authors reviewed their contributions
-  ///
-  /// In en, this message translates to:
-  /// **'Thanks for contributing!'**
-  String get contributionThanksTitle;
-
-  /// Button that closes the contribution thanks sheet
-  ///
-  /// In en, this message translates to:
-  /// **'Got it'**
-  String get contributionThanksDone;
-
   /// An author accepted the user's contribution; target is the fact text or deck name
   ///
   /// In en, this message translates to:
@@ -3333,12 +3321,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{by} checked the problem you reported on “{target}” and found no change was needed.'**
   String contributionOutcomeReportDismissed(String by, String target);
-
-  /// Title of the contribution feedback sheet when nothing new was accepted or fixed
-  ///
-  /// In en, this message translates to:
-  /// **'Feedback on your contributions'**
-  String get contributionFeedbackTitle;
 
   /// Contribution count label: all accepted contributions
   ///
@@ -3580,17 +3562,29 @@ abstract class AppLocalizations {
   /// **'Fully QA-verified'**
   String get qaVerifiedBadge;
 
-  /// Discovery detail: importers whose contributions the author accepted
+  /// Discovery detail: section crediting importers whose contributions the author accepted
   ///
   /// In en, this message translates to:
-  /// **'Contributors: {names}'**
-  String discoveryContributors(String names);
+  /// **'Contributors'**
+  String get discoveryContributorsTitle;
 
-  /// No description provided for @discoveryContributorsMore.
+  /// No description provided for @discoveryContributorsShowAll.
   ///
   /// In en, this message translates to:
-  /// **'Contributors: {names} +{more} more'**
-  String discoveryContributorsMore(String names, int more);
+  /// **'Show all'**
+  String get discoveryContributorsShowAll;
+
+  /// Discovery detail: contributors credited beyond the listed ones
+  ///
+  /// In en, this message translates to:
+  /// **'+{count} more'**
+  String discoveryContributorsOthers(int count);
+
+  /// Discovery detail stat chip: people credited for accepted contributions
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 contributor} other{{count} contributors}}'**
+  String discoveryDetailContributorCount(int count);
 
   /// No description provided for @qaModeVerifiedAspects.
   ///
@@ -3663,6 +3657,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You\'re done with these columns. Thank you.'**
   String get qaModeWalkComplete;
+
+  /// No description provided for @qaModeDeleteFact.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete fact'**
+  String get qaModeDeleteFact;
+
+  /// No description provided for @qaModeDeleteFactTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this fact?'**
+  String get qaModeDeleteFactTitle;
+
+  /// No description provided for @qaModeDeleteFactConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'This fact and all its cards, including their review history, will be permanently deleted.'**
+  String get qaModeDeleteFactConfirm;
+
+  /// No description provided for @qaModeHideFact.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide fact'**
+  String get qaModeHideFact;
+
+  /// No description provided for @qaModeHideFactTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide this fact?'**
+  String get qaModeHideFactTitle;
+
+  /// No description provided for @qaModeHideFactConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'It will be hidden from your copy and its cards removed. The author\'s deck isn\'t changed. To fix it for everyone, edit it and send the change to the author instead.'**
+  String get qaModeHideFactConfirm;
+
+  /// No description provided for @qaModeFactDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Fact deleted'**
+  String get qaModeFactDeleted;
+
+  /// No description provided for @qaModeFactHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Fact hidden'**
+  String get qaModeFactHidden;
 
   /// Inbox label for a contribution asking the author to adopt an importer's QA sign-offs
   ///

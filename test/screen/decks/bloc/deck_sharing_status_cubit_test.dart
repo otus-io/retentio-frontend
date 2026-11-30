@@ -41,6 +41,8 @@ class _SharingStatusAdapter implements HttpClientAdapter {
     this.failPublish = false,
     this.failUpdates = false,
     this.failContributions = false,
+    this.unseenByDeck = const {},
+    this.failMine = false,
   });
 
   final bool unpublished;
@@ -49,6 +51,11 @@ class _SharingStatusAdapter implements HttpClientAdapter {
   final bool failPublish;
   final bool failUpdates;
   final bool failContributions;
+
+  /// `unseen_by_deck` for `GET /api/contributions/mine`.
+  final Map<String, int> unseenByDeck;
+  final bool failMine;
+  int mineRequestCount = 0;
 
   int contributionRequestCount = 0;
   int publishPreviewRequestCount = 0;
@@ -71,6 +78,11 @@ class _SharingStatusAdapter implements HttpClientAdapter {
     if (path.contains('/updates')) {
       if (failUpdates) return _error('updates failed');
       return _ok({'source_version': 1, 'latest_version': hasUpdates ? 2 : 1});
+    }
+    if (path.endsWith('/contributions/mine')) {
+      mineRequestCount++;
+      if (failMine) return _error('mine failed', 500);
+      return _ok({'unseen_by_deck': unseenByDeck});
     }
     if (path.contains('/contributions')) {
       contributionRequestCount++;
@@ -261,6 +273,75 @@ void main() {
 
       expect(cubit.state.shouldFlash('imp1'), isTrue);
       expect(cubit.state.hasOpenContributions('imp1'), isFalse);
+    });
+
+    test('refresh marks imports with unseen author feedback', () async {
+      final adapter = _SharingStatusAdapter(unseenByDeck: {'src': 2});
+      networkDioClient.dio.httpClientAdapter = adapter;
+      final cubit = DeckSharingStatusCubit();
+      addTearDown(cubit.close);
+      final other = Deck.fromJson({
+        ..._import(id: 'imp2').toJson(),
+        'source_deck_id': 'src-other',
+      });
+      cubit.setDecks([_import(id: 'imp1'), other]);
+
+      await cubit.refresh();
+
+      expect(cubit.state.hasContributionFeedback('imp1'), isTrue);
+      expect(cubit.state.hasContributionFeedback('imp2'), isFalse);
+      expect(adapter.mineRequestCount, 1, reason: 'one request for all decks');
+
+      cubit.clearContributionFeedback('imp1');
+      expect(cubit.state.hasContributionFeedback('imp1'), isFalse);
+      cubit.clearContributionFeedback('');
+    });
+
+    test('clearing one import clears others of the same source', () async {
+      networkDioClient.dio.httpClientAdapter = _SharingStatusAdapter(
+        unseenByDeck: {'src': 1, 'src-other': 1},
+      );
+      final cubit = DeckSharingStatusCubit();
+      addTearDown(cubit.close);
+      final other = Deck.fromJson({
+        ..._import(id: 'imp3').toJson(),
+        'source_deck_id': 'src-other',
+      });
+      cubit.setDecks([_import(id: 'imp1'), _import(id: 'imp2'), other]);
+      await cubit.refresh();
+      expect(cubit.state.contributionFeedbackDeckIds, {'imp1', 'imp2', 'imp3'});
+
+      cubit.clearContributionFeedback('imp1');
+      expect(cubit.state.contributionFeedbackDeckIds, {'imp3'});
+
+      cubit.clearContributionFeedback('unknown');
+      expect(cubit.state.contributionFeedbackDeckIds, {'imp3'});
+    });
+
+    test('feedback keeps its badges when the request fails', () async {
+      networkDioClient.dio.httpClientAdapter = _SharingStatusAdapter(
+        unseenByDeck: {'src': 1},
+      );
+      final cubit = DeckSharingStatusCubit();
+      addTearDown(cubit.close);
+      cubit.setDecks([_import(id: 'imp1')]);
+      await cubit.refresh();
+
+      networkDioClient.dio.httpClientAdapter = _SharingStatusAdapter(
+        failMine: true,
+      );
+      await cubit.refresh();
+      expect(cubit.state.hasContributionFeedback('imp1'), isTrue);
+    });
+
+    test('no imports, no feedback request', () async {
+      final adapter = _SharingStatusAdapter();
+      networkDioClient.dio.httpClientAdapter = adapter;
+      final cubit = DeckSharingStatusCubit();
+      addTearDown(cubit.close);
+      cubit.setDecks([_source(id: 'src1')]);
+      await cubit.refresh();
+      expect(adapter.mineRequestCount, 0);
     });
 
     test('refresh keeps prior flags when poll requests fail', () async {

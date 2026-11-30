@@ -124,6 +124,51 @@ class _QaModeView extends StatelessWidget {
     );
   }
 
+  /// On an import only the importer's own facts are really deleted; snapshot
+  /// facts are hidden from this copy and the author's deck is unchanged.
+  bool _hides(QaModeState state) =>
+      deck.isImported && !(state.fact?.local ?? false);
+
+  Future<void> _delete(BuildContext context) async {
+    final loc = AppLocalizations.of(context)!;
+    final cubit = context.read<QaModeCubit>();
+    final hides = _hides(cubit.state);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(
+          hides ? loc.qaModeHideFactTitle : loc.qaModeDeleteFactTitle,
+        ),
+        content: Text(
+          hides ? loc.qaModeHideFactConfirm : loc.qaModeDeleteFactConfirm,
+        ),
+        actions: [
+          AppButton(
+            label: loc.cancel,
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            variant: AppButtonVariant.ghost,
+          ),
+          AppButton(
+            label: hides ? loc.qaModeHideFact : loc.qaModeDeleteFact,
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            variant: AppButtonVariant.danger,
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    final error = await cubit.deleteCurrent();
+    if (!context.mounted) return;
+    if (error != null) {
+      AppToast.error(context, ApiErrorMessages.resolve(error, loc));
+      return;
+    }
+    AppToast.success(
+      context,
+      hides ? loc.qaModeFactHidden : loc.qaModeFactDeleted,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     // Stay open while a sign-off saves, so the close-time share sees it.
@@ -140,6 +185,28 @@ class _QaModeView extends StatelessWidget {
       appBar: AppBar(
         title: Text(loc.qaMode),
         actions: [
+          BlocBuilder<QaModeCubit, QaModeState>(
+            buildWhen: (prev, next) =>
+                prev.pickingColumns != next.pickingColumns ||
+                prev.walkComplete != next.walkComplete ||
+                prev.fact != next.fact ||
+                prev.busy != next.busy,
+            builder: (context, state) {
+              if (state.pickingColumns ||
+                  state.walkComplete ||
+                  state.fact == null) {
+                return const SizedBox.shrink();
+              }
+              return AppIconButton(
+                icon: LucideIcons.trash2,
+                tooltip: _hides(state)
+                    ? loc.qaModeHideFact
+                    : loc.qaModeDeleteFact,
+                variant: AppIconButtonVariant.danger,
+                onPressed: state.busy ? null : () => _delete(context),
+              );
+            },
+          ),
           BlocBuilder<QaModeCubit, QaModeState>(
             buildWhen: (prev, next) =>
                 prev.pickingColumns != next.pickingColumns ||
