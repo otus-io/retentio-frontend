@@ -15,6 +15,7 @@ import 'package:retentio/providers/main_tab_provider.dart';
 import 'package:retentio/routers/routers.dart';
 import 'package:retentio/services/apis/deck_service.dart';
 import 'package:retentio/theme/theme_tokens.dart';
+import 'package:retentio/utils/contribution_kinds.dart';
 import 'package:retentio/widgets/app_button.dart';
 import 'package:retentio/widgets/app_icon_button.dart';
 import 'package:retentio/widgets/app_toast.dart';
@@ -268,10 +269,6 @@ class _DetailBody extends StatelessWidget {
                     ),
                   ],
                 ),
-                if (deck.contributors.isNotEmpty) ...[
-                  const SizedBox(height: 4),
-                  _ContributorsLine(deck: deck),
-                ],
                 const SizedBox(height: 16),
                 // 统计行
                 Wrap(
@@ -290,6 +287,15 @@ class _DetailBody extends StatelessWidget {
                       scheme: scheme,
                       theme: theme,
                     ),
+                    if (deck.contributorCount > 0)
+                      _MetaChip(
+                        icon: LucideIcons.users,
+                        label: loc.discoveryDetailContributorCount(
+                          deck.contributorCount,
+                        ),
+                        scheme: scheme,
+                        theme: theme,
+                      ),
                     _MetaChip(
                       icon: LucideIcons.clock,
                       label: deck.publishedAt != null
@@ -355,6 +361,16 @@ class _DetailBody extends StatelessWidget {
                       height: 1.6,
                     ),
                   ),
+                ],
+                if (deck.contributors.isNotEmpty) ...[
+                  const SizedBox(height: 20),
+                  _SectionLabel(
+                    label: loc.discoveryContributorsTitle,
+                    theme: theme,
+                    scheme: scheme,
+                  ),
+                  const SizedBox(height: 8),
+                  _ContributorsSection(deck: deck),
                 ],
               ],
             ),
@@ -619,39 +635,77 @@ class _ErrorView extends StatelessWidget {
   }
 }
 
-/// Credits importers whose contributions the author accepted.
-class _ContributorsLine extends StatelessWidget {
-  const _ContributorsLine({required this.deck});
+/// Credits importers whose contributions the author accepted, with what each
+/// contributed. Shows the top few until expanded.
+class _ContributorsSection extends StatefulWidget {
+  const _ContributorsSection({required this.deck});
 
   final CatalogDeck deck;
+
+  @override
+  State<_ContributorsSection> createState() => _ContributorsSectionState();
+}
+
+class _ContributorsSectionState extends State<_ContributorsSection> {
+  static const _collapsedCount = 3;
+  bool _expanded = false;
 
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final names = deck.contributors.map((n) => '@$n').join(', ');
-    final more = deck.contributorCount - deck.contributors.length;
-    return Row(
+    final deck = widget.deck;
+    final names = deck.contributors;
+    final shown = _expanded ? names : names.take(_collapsedCount).toList();
+    final unlisted = deck.contributorCount - names.length;
+    final muted = theme.textTheme.bodySmall?.copyWith(
+      color: scheme.onSurface.withValues(alpha: 0.65),
+    );
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(
-          LucideIcons.users,
-          size: 14,
-          color: scheme.onSurface.withValues(alpha: 0.5),
-        ),
-        const SizedBox(width: 4),
-        Expanded(
-          child: Text(
-            more > 0
-                ? loc.discoveryContributorsMore(names, more)
-                : loc.discoveryContributors(names),
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: scheme.onSurface.withValues(alpha: 0.65),
+        for (final name in shown)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(
+                    text: '@$name',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  if (_kindsLine(loc, deck.contributorCounts[name])
+                      case final kinds?)
+                    TextSpan(text: '  $kinds', style: muted),
+                ],
+              ),
             ),
           ),
-        ),
+        if (_expanded && unlisted > 0)
+          Text(loc.discoveryContributorsOthers(unlisted), style: muted),
+        if (!_expanded && names.length > _collapsedCount)
+          AppButton(
+            label: loc.discoveryContributorsShowAll,
+            size: AppButtonSize.sm,
+            variant: AppButtonVariant.ghost,
+            onPressed: () => setState(() => _expanded = true),
+          ),
       ],
     );
+  }
+
+  /// "New clips 2 · Text edits 1"; `null` when nothing beyond the total is
+  /// known.
+  static String? _kindsLine(AppLocalizations loc, Map<String, int>? counts) {
+    if (counts == null) return null;
+    final parts = [
+      for (final kind in contributionKindOrder)
+        if (kind != 'total' && counts[kind] != null)
+          '${contributionKindLabel(loc, kind)} ${counts[kind]}',
+    ];
+    return parts.isEmpty ? null : parts.join(' · ');
   }
 }

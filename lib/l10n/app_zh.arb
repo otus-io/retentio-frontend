@@ -1449,8 +1449,10 @@
   "qaModeFactsLoadFailed": "无法加载词条，请检查网络后重试。",
   "qaModeProgress": "已校验 {verified} / {total}",
   "qaVerifiedBadge": "已完成人工校验",
-  "discoveryContributors": "贡献者：{names}",
-  "discoveryContributorsMore": "贡献者：{names} 等另外 {more} 人",
+  "discoveryContributorsTitle": "贡献者",
+  "discoveryContributorsShowAll": "显示全部",
+  "discoveryContributorsOthers": "另外 {count} 人",
+  "discoveryDetailContributorCount": "{count} 位贡献者",
   "@qaModeProgress": {
     "placeholders": { "verified": { "type": "int" }, "total": { "type": "int" } }
   },

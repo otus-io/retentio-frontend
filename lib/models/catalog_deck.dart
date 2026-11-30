@@ -17,6 +17,7 @@ class CatalogDeck {
     this.qaVerified = false,
     this.contributors = const [],
     this.contributorCount = 0,
+    this.contributorCounts = const {},
     this.importCount = 0,
   });
 
@@ -45,6 +46,11 @@ class CatalogDeck {
   @JsonKey(defaultValue: 0)
   final int contributorCount;
 
+  /// Accepted contributions by kind (`total`, `new_clips`, …) for listed
+  /// [contributors]; names credited before counts existed have no entry.
+  @JsonKey(fromJson: _countsByName)
+  final Map<String, Map<String, int>> contributorCounts;
+
   /// Total imports ever; deleting an import does not lower it.
   @JsonKey(defaultValue: 0)
   final int importCount;
@@ -57,3 +63,14 @@ class CatalogDeck {
 
 /// Only a JSON `true` counts; strings, numbers and `null` read as false.
 bool _isTrue(Object? value) => value == true;
+
+/// Keeps positive numeric counts; anything malformed reads as no count.
+Map<String, Map<String, int>> _countsByName(Object? value) => {
+  if (value is Map)
+    for (final MapEntry(:key, value: kinds) in value.entries)
+      if (kinds is Map)
+        key.toString(): {
+          for (final MapEntry(key: kind, value: n) in kinds.entries)
+            if (n is num && n > 0) kind.toString(): n.toInt(),
+        },
+};

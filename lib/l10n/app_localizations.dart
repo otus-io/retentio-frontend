@@ -3562,17 +3562,29 @@ abstract class AppLocalizations {
   /// **'Fully QA-verified'**
   String get qaVerifiedBadge;
 
-  /// Discovery detail: importers whose contributions the author accepted
+  /// Discovery detail: section crediting importers whose contributions the author accepted
   ///
   /// In en, this message translates to:
-  /// **'Contributors: {names}'**
-  String discoveryContributors(String names);
+  /// **'Contributors'**
+  String get discoveryContributorsTitle;
 
-  /// No description provided for @discoveryContributorsMore.
+  /// No description provided for @discoveryContributorsShowAll.
   ///
   /// In en, this message translates to:
-  /// **'Contributors: {names} +{more} more'**
-  String discoveryContributorsMore(String names, int more);
+  /// **'Show all'**
+  String get discoveryContributorsShowAll;
+
+  /// Discovery detail: contributors credited beyond the listed ones
+  ///
+  /// In en, this message translates to:
+  /// **'+{count} more'**
+  String discoveryContributorsOthers(int count);
+
+  /// Discovery detail stat chip: people credited for accepted contributions
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 contributor} other{{count} contributors}}'**
+  String discoveryDetailContributorCount(int count);
 
   /// No description provided for @qaModeVerifiedAspects.
   ///

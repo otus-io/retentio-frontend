@@ -1844,13 +1844,19 @@ class AppLocalizationsZh extends AppLocalizations {
   String get qaVerifiedBadge => '已完成人工校验';
 
   @override
-  String discoveryContributors(String names) {
-    return '贡献者：$names';
+  String get discoveryContributorsTitle => '贡献者';
+
+  @override
+  String get discoveryContributorsShowAll => '显示全部';
+
+  @override
+  String discoveryContributorsOthers(int count) {
+    return '另外 $count 人';
   }
 
   @override
-  String discoveryContributorsMore(String names, int more) {
-    return '贡献者：$names 等另外 $more 人';
+  String discoveryDetailContributorCount(int count) {
+    return '$count 位贡献者';
   }
 
   @override

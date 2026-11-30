@@ -1850,13 +1850,19 @@ class AppLocalizationsJa extends AppLocalizations {
   String get qaVerifiedBadge => 'QA確認済み';
 
   @override
-  String discoveryContributors(String names) {
-    return '貢献者：$names';
+  String get discoveryContributorsTitle => '貢献者';
+
+  @override
+  String get discoveryContributorsShowAll => 'すべて表示';
+
+  @override
+  String discoveryContributorsOthers(int count) {
+    return 'ほか$count人';
   }
 
   @override
-  String discoveryContributorsMore(String names, int more) {
-    return '貢献者：$names ほか$more人';
+  String discoveryDetailContributorCount(int count) {
+    return '貢献者 $count人';
   }
 
   @override

@@ -1967,13 +1967,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get qaVerifiedBadge => 'Fully QA-verified';
 
   @override
-  String discoveryContributors(String names) {
-    return 'Contributors: $names';
+  String get discoveryContributorsTitle => 'Contributors';
+
+  @override
+  String get discoveryContributorsShowAll => 'Show all';
+
+  @override
+  String discoveryContributorsOthers(int count) {
+    return '+$count more';
   }
 
   @override
-  String discoveryContributorsMore(String names, int more) {
-    return 'Contributors: $names +$more more';
+  String discoveryDetailContributorCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count contributors',
+      one: '1 contributor',
+    );
+    return '$_temp0';
   }
 
   @override
