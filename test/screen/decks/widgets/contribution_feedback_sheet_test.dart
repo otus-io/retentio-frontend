@@ -77,9 +77,7 @@ void main() {
     expect(adapter.seenUntil, ['2026-11-29T20:00:00.123Z']);
   });
 
-  testWidgets('reports when marking is done, even after a failed load', (
-    tester,
-  ) async {
+  testWidgets('reports when marking is done', (tester) async {
     adapter.mine = {
       'outcomes': [outcomeJson(id: 'a')],
       'unseen': 1,
@@ -88,12 +86,32 @@ void main() {
     await pump(tester, seen: marked);
     expect(marked.isCompleted, isTrue);
     expect(adapter.seenUntil, hasLength(1));
+  });
+
+  testWidgets('a failed load waits for Retry to mark seen', (tester) async {
+    final seen = Completer<void>();
+    await pump(tester, seen: seen);
+    expect(seen.isCompleted, isFalse);
+
+    adapter.mine = {
+      'outcomes': [outcomeJson(id: 'a')],
+      'unseen': 1,
+    };
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+    expect(adapter.seenUntil, hasLength(1));
+    expect(seen.isCompleted, isTrue);
+  });
+
+  testWidgets('closing after a failed load never blocks the opener', (
+    tester,
+  ) async {
+    final seen = Completer<void>();
+    await pump(tester, seen: seen);
+    expect(seen.isCompleted, isFalse);
 
     await tester.pumpWidget(const SizedBox());
-    adapter.mine = null;
-    final failed = Completer<void>();
-    await pump(tester, seen: failed);
-    expect(failed.isCompleted, isTrue);
+    expect(seen.isCompleted, isTrue);
   });
 
   testWidgets('closing while it loads never blocks the opener', (tester) async {
@@ -145,7 +163,10 @@ void main() {
         'outcomes': [outcomeJson(id: 'a')],
         'unseen': 1,
       };
-    await pump(tester);
+    final seen = Completer<void>();
+    await pump(tester, seen: seen);
+    // Nothing would retry the mark, so the opener is not kept waiting.
+    expect(seen.isCompleted, isTrue);
     expect(find.textContaining('accepted your contribution'), findsOneWidget);
     expect(find.text('Retry'), findsNothing);
   });

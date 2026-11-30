@@ -86,7 +86,8 @@ class _ContributionFeedbackSheetState extends State<ContributionFeedbackSheet> {
         setState(() => _error = rawApiErrorMessage(e));
       }
     } finally {
-      _seenDone();
+      // A failed load stays pending for Retry; dispose completes it on close.
+      if (_outcomes != null) _seenDone();
     }
   }
 
