@@ -41,7 +41,9 @@ class ReviewIntervalRange {
     }
 
     final intervalSec = max(_minIntervalSec, currentIntervalSec);
-    final urgency = (nowSec - lastReview) / intervalSec;
+    // Overflow unseen cards carry a future lastReview placeholder; served
+    // early, they count as just reviewed (urgency 0), not negative urgency.
+    final urgency = max(0, nowSec - lastReview) / intervalSec;
     final minRaw = urgency >= 1
         ? intervalSec * _minFactor
         : intervalSec * ((_minFactor - 1) * urgency + 1);
@@ -52,10 +54,7 @@ class ReviewIntervalRange {
         ? intervalSec * _defFactor
         : intervalSec * ((_defFactor - 1) * urgency + 1);
     final minSec = minRaw.round();
-    var maxSec = max(maxRaw.round(), minSec);
-    if (maxSec <= minSec) {
-      maxSec = minSec * 4;
-    }
+    final maxSec = max(maxRaw.round(), minSec);
     final midSec = defRaw.round().clamp(minSec, maxSec);
 
     return ReviewIntervalRange(
