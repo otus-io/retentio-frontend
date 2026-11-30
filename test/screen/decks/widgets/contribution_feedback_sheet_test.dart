@@ -68,8 +68,9 @@ void main() {
         outcomeJson(id: 'b', at: '2026-11-29T20:00:00.12Z'),
         outcomeJson(id: 'c', at: '2026-11-29T20:00:00.123Z'),
         outcomeJson(id: 'd', at: '2026-11-29T19:59:59Z'),
+        outcomeJson(id: 'e', at: 'also not a time'),
       ],
-      'unseen': 4,
+      'unseen': 5,
     };
     await pump(tester);
 
