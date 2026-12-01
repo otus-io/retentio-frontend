@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
@@ -23,6 +24,9 @@ String rawApiErrorMessage(Object error) {
     return mapDioExceptionToApiResponse(error).msg;
   }
   if (error is SocketException) return 'Connect error';
+  // Local waits time out too, so a bare timeout is not reported as offline,
+  // but it still gets a readable message instead of the exception text.
+  if (error is TimeoutException) return 'Unknown error';
   final text = error.toString().trim();
   if (text.startsWith('Exception: ')) {
     return text.substring('Exception: '.length).trim();

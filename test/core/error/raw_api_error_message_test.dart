@@ -20,8 +20,9 @@ void main() {
       );
     });
 
-    test('a local timeout is not reported as offline', () {
+    test('a bare timeout reads as unexpected, not offline', () {
       final raw = rawApiErrorMessage(TimeoutException('waiting for state'));
+      expect(raw, 'Unknown error');
       expect(ApiErrorMessages.isNetworkError(raw), isFalse);
     });
 
