@@ -58,7 +58,11 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
       return;
     }
     if (event is DeckStudyIntervalSelected) {
-      _emit(state.copyWith(selectedInterval: event.intervalSeconds));
+      // A zero-width range gives the slider max = min + 1; never store more than the range allows.
+      final interval = event.intervalSeconds
+          .clamp(state.minInterval, state.maxInterval)
+          .toDouble();
+      _emit(state.copyWith(selectedInterval: interval));
       return;
     }
     if (event is DeckStudyReviewAgainRequested) {
