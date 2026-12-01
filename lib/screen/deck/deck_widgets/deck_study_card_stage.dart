@@ -61,10 +61,13 @@ class _DeckStudyCardStageState extends State<DeckStudyCardStage>
     final state = context.read<DeckStudyBloc>().state;
     final detail = state.cardDetail;
     if (detail == null) return;
+    final divisionHalf = (state.maxInterval - state.minInterval) / 200;
     setState(() {
       _leaving = (
         detail: detail,
-        direction: seconds < state.midInterval ? -1.0 : 1.0,
+        // The slider snaps to 100 divisions; tapping the thumb at the default
+        // can land up to half a division below it and still counts as "easy".
+        direction: seconds < state.midInterval - divisionHalf ? -1.0 : 1.0,
       );
       _reviewedId = detail.card.id;
     });
@@ -104,10 +107,12 @@ class _DeckStudyCardStageState extends State<DeckStudyCardStage>
                     child: Stack(
                       clipBehavior: Clip.none,
                       children: [
-                        if (state.isLoading)
+                        // Loading, or the reviewed card is gone while its
+                        // review is still being sent.
+                        if (state.isLoading ||
+                            (detail != null && detail.card.id == _reviewedId))
                           const Center(child: CircularProgressIndicator())
-                        else if (detail != null &&
-                            detail.card.id != _reviewedId)
+                        else if (detail != null)
                           _CardEnter(
                             key: ValueKey(detail.card.id),
                             child: CardFlip(

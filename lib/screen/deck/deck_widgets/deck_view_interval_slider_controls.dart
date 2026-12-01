@@ -332,6 +332,110 @@ class _DeckViewIntervalSliderControlsState
     _held = false;
   }
 
+  /// Clears a press the slider never finished (other button, gesture lost,
+  /// scale hidden mid-press). On pointer up it runs after the dispatch, so the
+  /// slider's own onChangeEnd has already seen the flag.
+  void _releasePointer() {
+    if (!mounted) return;
+    _pointerDown = false;
+    if (_held || (_holdTimer?.isActive ?? false)) setState(_endHold);
+  }
+
+  Widget _buildSlider(
+    BuildContext context,
+    DeckStudyState state, {
+    required bool hidden,
+  }) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    // Flutter Slider asserts min < max; study state can emit equal bounds
+    // (e.g. empty session → 0/0, or urgency 0). A collapsed range keeps the
+    // thumb in the middle, matching its neutral face and colour.
+    final minInterval = state.minInterval;
+    final collapsed = state.maxInterval <= minInterval;
+    final maxInterval = collapsed ? minInterval + 1 : state.maxInterval;
+    final value = collapsed
+        ? minInterval + 0.5
+        : state.selectedInterval.clamp(minInterval, maxInterval);
+    final color = intervalScaleColor(
+      state.selectedInterval,
+      state.minInterval,
+      state.maxInterval,
+    );
+    final showLabel =
+        _held ||
+        (_focused &&
+            FocusManager.instance.highlightMode ==
+                FocusHighlightMode.traditional);
+    return Listener(
+      onPointerDown: (_) => _pointerDown = true,
+      onPointerUp: (_) => scheduleMicrotask(_releasePointer),
+      // A cancelled press never commits: clear the flag before onChangeEnd.
+      onPointerCancel: (_) => _releasePointer(),
+      child: SliderTheme(
+        data: SliderTheme.of(context).copyWith(
+          trackHeight: 10,
+          trackShape: _IntervalScaleTrackShape(
+            tickColor: scheme.onSurface.withValues(alpha: 0.3),
+          ),
+          thumbShape: _IntervalFaceThumbShape(
+            textScaleFactor: MediaQuery.textScalerOf(context).scale(1),
+            position: intervalScalePosition(
+              state.selectedInterval,
+              state.minInterval,
+              state.maxInterval,
+            ),
+            showLabel: showLabel,
+          ),
+          overlayShape: const RoundSliderOverlayShape(overlayRadius: 24),
+          tickMarkShape: SliderTickMarkShape.noTickMark,
+          showValueIndicator: ShowValueIndicator.never,
+          thumbColor: color,
+          disabledThumbColor: color,
+          overlayColor: color.withValues(alpha: 0.12),
+          valueIndicatorTextStyle: theme.textTheme.labelSmall?.copyWith(
+            color: Colors.white,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        // Screen readers adjust with increase/decrease (which never commit)
+        // and submit the chosen interval with a double-tap.
+        child: MergeSemantics(
+          child: Semantics(
+            onTap: hidden ? null : () => _commit(state, state.selectedInterval),
+            child: Slider(
+              value: value,
+              min: minInterval,
+              max: maxInterval,
+              divisions: 100,
+              label: formatReviewIntervalLabel(state.selectedInterval),
+              onChangeStart: hidden
+                  ? null
+                  : (_) {
+                      if (!_pointerDown) return;
+                      _holdTimer?.cancel();
+                      _holdTimer = Timer(intervalHoldRevealDelay, () {
+                        if (mounted) setState(() => _held = true);
+                      });
+                    },
+              onChanged: hidden
+                  ? null
+                  : (double v) => requestDeckStudyIntervalSelected(context, v),
+              onChangeEnd: hidden
+                  ? null
+                  : (double v) {
+                      _endHold();
+                      if (!_pointerDown) return;
+                      _pointerDown = false;
+                      _commit(state, v);
+                    },
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -355,24 +459,7 @@ class _DeckViewIntervalSliderControlsState
           (previous.isLoading && !current.isLoading),
       listener: (context, state) => setState(() => _committing = false),
       builder: (context, state) {
-        // Flutter Slider asserts min < max; study state can emit equal bounds
-        // (e.g. empty session → 0/0, or urgency 0).
-        final minInterval = state.minInterval;
-        final maxInterval = state.maxInterval > minInterval
-            ? state.maxInterval
-            : minInterval + 1;
-        final value = state.selectedInterval.clamp(minInterval, maxInterval);
         final hidden = _committing || state.isLoading;
-        final color = intervalScaleColor(
-          state.selectedInterval,
-          state.minInterval,
-          state.maxInterval,
-        );
-        final showLabel =
-            _held ||
-            (_focused &&
-                FocusManager.instance.highlightMode ==
-                    FocusHighlightMode.traditional);
         final captionStyle = theme.textTheme.labelSmall?.copyWith(
           color: scheme.onSurface.withValues(alpha: 0.45),
         );
@@ -400,75 +487,7 @@ class _DeckViewIntervalSliderControlsState
                       _commit(state, state.selectedInterval);
                       return KeyEventResult.handled;
                     },
-                    child: Listener(
-                      onPointerDown: (_) => _pointerDown = true,
-                      child: SliderTheme(
-                        data: SliderTheme.of(context).copyWith(
-                          trackHeight: 10,
-                          trackShape: _IntervalScaleTrackShape(
-                            tickColor: scheme.onSurface.withValues(alpha: 0.3),
-                          ),
-                          thumbShape: _IntervalFaceThumbShape(
-                            textScaleFactor: MediaQuery.textScalerOf(
-                              context,
-                            ).scale(1),
-                            position: intervalScalePosition(
-                              state.selectedInterval,
-                              state.minInterval,
-                              state.maxInterval,
-                            ),
-                            showLabel: showLabel,
-                          ),
-                          overlayShape: const RoundSliderOverlayShape(
-                            overlayRadius: 24,
-                          ),
-                          tickMarkShape: SliderTickMarkShape.noTickMark,
-                          showValueIndicator: ShowValueIndicator.never,
-                          thumbColor: color,
-                          disabledThumbColor: color,
-                          overlayColor: color.withValues(alpha: 0.12),
-                          valueIndicatorTextStyle: theme.textTheme.labelSmall
-                              ?.copyWith(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w600,
-                              ),
-                        ),
-                        child: Slider(
-                          value: value,
-                          min: minInterval,
-                          max: maxInterval,
-                          divisions: 100,
-                          label: formatReviewIntervalLabel(
-                            state.selectedInterval,
-                          ),
-                          onChangeStart: hidden
-                              ? null
-                              : (_) {
-                                  if (!_pointerDown) return;
-                                  _holdTimer?.cancel();
-                                  _holdTimer = Timer(
-                                    intervalHoldRevealDelay,
-                                    () {
-                                      if (mounted) setState(() => _held = true);
-                                    },
-                                  );
-                                },
-                          onChanged: hidden
-                              ? null
-                              : (double v) {
-                                  requestDeckStudyIntervalSelected(context, v);
-                                },
-                          onChangeEnd: hidden
-                              ? null
-                              : (double v) {
-                                  _endHold();
-                                  if (!_pointerDown) return;
-                                  _pointerDown = false;
-                                  _commit(state, v);
-                                },
-                        ),
-                      ),
-                    ),
+                    child: _buildSlider(context, state, hidden: hidden),
                   ).expanded(),
                   Text(loc.easy, style: captionStyle),
                 ],
