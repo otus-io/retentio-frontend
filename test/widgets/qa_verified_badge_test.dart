@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:retentio/theme/app_theme.dart';
+import 'package:retentio/l10n/app_localizations.dart';
 import 'package:retentio/widgets/qa_verified_badge.dart';
 
 import '../helpers/test_wrapper.dart';
 
 void main() {
-  testWidgets('paints a labelled check badge at the requested size', (
-    tester,
-  ) async {
+  testWidgets('shows a labelled seal at the requested size', (tester) async {
     await tester.pumpWidget(
       buildTestableWidgetWithoutProvider(
         const Scaffold(body: QaVerifiedBadge(size: 20)),
@@ -15,13 +16,9 @@ void main() {
     );
 
     expect(tester.getSize(find.byType(QaVerifiedBadge)), const Size(20, 20));
-    final paint = tester.widget<CustomPaint>(
-      find.descendant(
-        of: find.byType(QaVerifiedBadge),
-        matching: find.byType(CustomPaint),
-      ),
-    );
-    expect(paint.painter, isA<QaVerifiedBadgePainter>());
+    final icon = tester.widget<Icon>(find.byType(Icon));
+    expect(icon.icon, LucideIcons.badgeCheck500);
+    expect(icon.size, 20);
     expect(find.bySemanticsLabel('Fully QA-verified'), findsOneWidget);
     expect(
       tester.getSemantics(find.bySemanticsLabel('Fully QA-verified')).hint,
@@ -45,11 +42,36 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
   });
 
-  test('repaints only when a color changes', () {
-    const a = QaVerifiedBadgePainter(ring: Colors.grey, check: Colors.green);
-    const same = QaVerifiedBadgePainter(ring: Colors.grey, check: Colors.green);
-    const other = QaVerifiedBadgePainter(ring: Colors.grey, check: Colors.blue);
-    expect(a.shouldRepaint(same), isFalse);
-    expect(a.shouldRepaint(other), isTrue);
-  });
+  for (final (name, theme) in [
+    ('light', AppTheme.light()),
+    ('dark', AppTheme.dark()),
+    ('sepia', AppTheme.sepia()),
+  ]) {
+    testWidgets('uses the primary colour with 4.5:1 contrast on $name', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: theme,
+          localizationsDelegates: const [AppLocalizations.delegate],
+          home: const Scaffold(body: QaVerifiedBadge()),
+        ),
+      );
+      final scheme = theme.colorScheme;
+      final color = tester.widget<Icon>(find.byType(Icon)).color!;
+      expect(color, scheme.primary);
+      // Cards use surfaceContainerHighest; the deck detail screen uses surface.
+      for (final surface in [scheme.surface, scheme.surfaceContainerHighest]) {
+        expect(_contrast(color, surface), greaterThanOrEqualTo(4.5));
+      }
+    });
+  }
+}
+
+double _contrast(Color a, Color b) {
+  final la = a.computeLuminance();
+  final lb = b.computeLuminance();
+  final hi = la > lb ? la : lb;
+  final lo = la > lb ? lb : la;
+  return (hi + 0.05) / (lo + 0.05);
 }
