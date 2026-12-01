@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:retentio/l10n/app_localizations.dart';
 import 'package:retentio/providers/locale_provider.dart';
 import 'package:retentio/providers/theme_provider.dart';
+import 'package:retentio/screen/profile/profile_settings_dialogs.dart';
 import 'package:retentio/theme/theme_tokens.dart';
 import 'package:retentio/widgets/app_icon_button.dart';
 
@@ -15,19 +16,18 @@ const _kDropdownIconSize = 14.0;
 
 class LoginToolbarControls extends HookConsumerWidget {
   final bool isLoading;
-  final bool isDark;
   final Animation<double>? appearAnimation;
 
   const LoginToolbarControls({
     super.key,
     required this.isLoading,
-    required this.isDark,
     this.appearAnimation,
   });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final currentLocale = ref.watch(localeProvider);
+    final themeMode = ref.watch(themeModeProvider);
     final loc = AppLocalizations.of(context)!;
     final scheme = Theme.of(context).colorScheme;
     final paddingTop = MediaQuery.of(context).padding.top;
@@ -39,18 +39,21 @@ class LoginToolbarControls extends HookConsumerWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
+          // Same picker as the profile screen, so every theme is available
+          // before signing in.
           AppIconButton(
-            icon: isDark ? LucideIcons.moonStar : LucideIcons.sunMedium,
+            icon: switch (themeMode) {
+              AppThemeMode.light => LucideIcons.sunMedium,
+              AppThemeMode.dark => LucideIcons.moonStar,
+              AppThemeMode.sepia => LucideIcons.bookOpen,
+              AppThemeMode.system => LucideIcons.sunMoon,
+            },
             size: _kThemeIconSize,
             outlined: true,
-            tooltip: isDark ? loc.switchToLightMode : loc.switchToDarkMode,
-            onPressed: () {
-              ref
-                  .read(themeModeProvider.notifier)
-                  .setThemeMode(
-                    isDark ? AppThemeMode.light : AppThemeMode.dark,
-                  );
-            },
+            tooltip: loc.changeTheme,
+            onPressed: isLoading
+                ? null
+                : () => showProfileThemeDialog(context, ref, themeMode, loc),
           ),
           Container(
             padding: const EdgeInsets.symmetric(

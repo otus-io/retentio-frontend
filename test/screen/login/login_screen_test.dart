@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:retentio/core/network/network.dart';
 import 'package:retentio/features/discovery/presentation/discovery_screen.dart';
 import 'package:retentio/l10n/app_localizations.dart';
@@ -29,6 +30,34 @@ void main() {
   });
 
   group('LoginScreen Widget', () {
+    testWidgets('shows the app version at the bottom, hidden with keyboard', (
+      tester,
+    ) async {
+      PackageInfo.setMockInitialValues(
+        appName: 'Rete',
+        packageName: 'com.example.retentio',
+        version: '2.3.4',
+        buildNumber: '8',
+        buildSignature: '',
+      );
+      await tester.pumpWidget(buildTestableWidget(const LoginScreen()));
+      await tester.pumpAndSettle();
+
+      final label = find.text('Rete v2.3.4');
+      expect(label, findsOneWidget);
+      final screen = tester.getRect(find.byType(LoginScreen));
+      expect(tester.getRect(label).bottom, greaterThan(screen.bottom - 40));
+      expect(
+        tester.getRect(label).top,
+        greaterThan(tester.getRect(find.text('Login')).bottom),
+      );
+
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      addTearDown(tester.view.resetViewInsets);
+      await tester.pumpAndSettle();
+      expect(label, findsNothing);
+    });
+
     testWidgets('renders without errors', (tester) async {
       await tester.pumpWidget(buildTestableWidget(const LoginScreen()));
       await tester.pumpAndSettle();
@@ -178,18 +207,34 @@ void main() {
       expect(find.text('secret123'), findsOneWidget);
     });
 
-    testWidgets('theme toggle offers light mode on the dark default', (
+    testWidgets('theme button offers every theme before signing in', (
       tester,
     ) async {
       await tester.pumpWidget(buildTestableWidget(const LoginScreen()));
       await tester.pumpAndSettle();
 
-      expect(find.byTooltip('Switch to light mode'), findsOneWidget);
-
-      await tester.tap(find.byTooltip('Switch to light mode'));
+      // Dark is the default theme.
+      expect(find.byIcon(LucideIcons.moonStar), findsOneWidget);
+      await tester.tap(find.byTooltip('Change Theme'));
       await tester.pumpAndSettle();
+      for (final label in ['Light', 'Dark', 'Sepia', 'System']) {
+        expect(find.text(label), findsOneWidget);
+      }
 
-      expect(find.byTooltip('Switch to dark mode'), findsOneWidget);
+      await tester.tap(find.text('Sepia'));
+      await tester.pumpAndSettle();
+      expect(find.byIcon(LucideIcons.bookOpen), findsOneWidget);
+
+      for (final (label, icon) in [
+        ('System', LucideIcons.sunMoon),
+        ('Light', LucideIcons.sunMedium),
+      ]) {
+        await tester.tap(find.byTooltip('Change Theme'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(label));
+        await tester.pumpAndSettle();
+        expect(find.byIcon(icon), findsOneWidget);
+      }
     });
 
     testWidgets('has language dropdown', (tester) async {

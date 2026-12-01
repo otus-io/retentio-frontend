@@ -3,6 +3,7 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:retentio/constants.dart';
 import 'package:retentio/core/error/api_error_messages.dart';
 import 'package:retentio/core/error/raw_api_error_message.dart';
@@ -43,6 +44,8 @@ class LoginScreen extends HookConsumerWidget {
       appearController.forward();
       return null;
     }, [appearController]);
+    final packageInfo = useFuture(useMemoized(PackageInfo.fromPlatform));
+    final version = packageInfo.data?.version;
 
     final loc = AppLocalizations.of(context)!;
     final themeMode = ref.watch(themeModeProvider);
@@ -82,7 +85,29 @@ class LoginScreen extends HookConsumerWidget {
               ],
             ),
           ),
-          LoginToolbarControls(isLoading: isLoading.value, isDark: isDark),
+          // Hidden while the keyboard is open so it never covers the form.
+          if (version != null && MediaQuery.viewInsetsOf(context).bottom == 0)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: IgnorePointer(
+                child: SafeArea(
+                  top: false,
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: LoginTokens.spaceSm),
+                    child: Text(
+                      loc.appVersionLabel(loc.appTitle, version),
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          LoginToolbarControls(isLoading: isLoading.value),
         ],
       ),
     );
