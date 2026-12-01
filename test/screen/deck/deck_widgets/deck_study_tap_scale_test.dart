@@ -327,7 +327,6 @@ void main() {
     testWidgets('a screen reader double-tap submits the chosen interval', (
       tester,
     ) async {
-      final handle = tester.ensureSemantics();
       final harness = await _pumpStudy(tester);
       final selected = harness.bloc.state.selectedInterval;
 
@@ -345,7 +344,6 @@ void main() {
         harness.repository.submitRequests.single.intervalSeconds,
         selected.round(),
       );
-      handle.dispose();
     });
 
     testWidgets('a press the slider ignores cannot turn a key step into a '
