@@ -106,7 +106,7 @@
   "unidirectional": "一方向",
   "bidirectional": "双方向",
   "template": "テンプレート",
-  "next": "次へ",
+  "scaleHint": "スケールのどこでもタップ",
   "noNetworkConnection": "ネットワークに接続できません。インターネット設定を確認してください。",
   "reviewAgain": "もう一度復習",
   "editDeck": "デッキを編集",

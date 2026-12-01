@@ -17,8 +17,8 @@ void main() {
     test('uses labelHeight floor at normal and small text scales', () {
       final atOne = intervalLabelThumbPreferredSize(1);
       final small = intervalLabelThumbPreferredSize(0.5);
-      // Baseline matches pre-scale fixed pill height (thumb + gap + labelHeight)*2.
-      expect(atOne.height, 70);
+      // Baseline matches pre-scale fixed pill height (face + gap + labelHeight)*2.
+      expect(atOne.height, 88);
       expect(small.height, atOne.height);
     });
   });

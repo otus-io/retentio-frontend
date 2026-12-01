@@ -344,7 +344,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get template => 'Template';
 
   @override
-  String get next => 'Next';
+  String get scaleHint => 'Tap anywhere on the scale';
 
   @override
   String get noNetworkConnection =>

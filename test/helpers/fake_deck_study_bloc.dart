@@ -28,6 +28,7 @@ class FakeDeckStudyRepository implements DeckStudyRepository {
   int deleteCalls = 0;
   final List<String?> loadTagIds = [];
   final List<String> resynced = [];
+  final List<DeckStudySubmitRequest> submitRequests = [];
 
   @override
   Future<bool> resyncLocalCopy(String deckId) async {
@@ -59,6 +60,7 @@ class FakeDeckStudyRepository implements DeckStudyRepository {
 
   @override
   Future<bool> submitCard(DeckStudySubmitRequest request) async {
+    submitRequests.add(request);
     if (request.type == DeckStudySubmitType.hide) {
       hideSubmitCalls += 1;
     } else {

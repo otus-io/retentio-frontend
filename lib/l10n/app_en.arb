@@ -452,9 +452,9 @@
   "@template": {
     "description": "Template label"
   },
-  "next": "Next",
-  "@next": {
-    "description": "Next button text"
+  "scaleHint": "Tap anywhere on the scale",
+  "@scaleHint": {
+    "description": "Hint under the review interval scale: one tap picks the interval and moves to the next card"
   },
   "noNetworkConnection": "No network connection. Please check your internet settings.",
   "@noNetworkConnection": {

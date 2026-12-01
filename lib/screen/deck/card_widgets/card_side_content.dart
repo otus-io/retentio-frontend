@@ -17,9 +17,13 @@ class CardSideContent extends StatelessWidget {
   static const _kContainerRadius = AppThemeTokens.radiusLg;
   static const _kMenuColorAlpha = 0.75;
 
-  const CardSideContent({super.key, required this.isFront});
+  const CardSideContent({super.key, required this.isFront, this.detail});
 
   final bool isFront;
+
+  /// Card to show instead of the current one (e.g. the reviewed card flying
+  /// away while the next one loads).
+  final CardDetail? detail;
 
   @override
   Widget build(BuildContext context) {
@@ -30,15 +34,13 @@ class CardSideContent extends StatelessWidget {
     return BlocBuilder<DeckStudyBloc, DeckStudyState>(
       bloc: studyBloc,
       builder: (context, state) {
+        final detail = this.detail ?? state.cardDetail;
         final sideCards =
-            (isFront
-                ? state.cardDetail?.card.front
-                : state.cardDetail?.card.back) ??
-            <CardSlot>[];
+            (isFront ? detail?.card.front : detail?.card.back) ?? <CardSlot>[];
         final scheme = Theme.of(context).colorScheme;
         final accentColor = scheme.primary;
         final contentColor = scheme.onSurface;
-        final cardId = state.cardDetail?.card.id;
+        final cardId = detail?.card.id;
         final content = CardContentContainer(
           cards: sideCards,
           color: isFront ? accentColor : contentColor,

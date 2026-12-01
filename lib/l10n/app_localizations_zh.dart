@@ -335,7 +335,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get template => '模版';
 
   @override
-  String get next => '下一个';
+  String get scaleHint => '点击刻度任意位置';
 
   @override
   String get noNetworkConnection => '网络连接不可用，请检查网络设置';
