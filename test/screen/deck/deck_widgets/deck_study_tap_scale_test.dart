@@ -151,11 +151,9 @@ void main() {
       await tester.tapAt(_trackPoint(tester, t));
       await tester.pumpAndSettle();
 
+      // The tap snaps to a division; it still submits the exact default.
       final submitted = harness.repository.submitRequests.single;
-      expect(
-        (submitted.intervalSeconds! - mid).abs(),
-        lessThan((state.maxInterval - state.minInterval) / 100),
-      );
+      expect(submitted.intervalSeconds, mid.round());
     });
 
     testWidgets('dragging submits once, on release', (tester) async {
@@ -442,5 +440,66 @@ void main() {
         );
       },
     );
+
+    Future<void> focusScale(WidgetTester tester) async {
+      var tabs = 0;
+      while (!_labelShown(tester) && tabs < 10) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        tabs++;
+      }
+      expect(_labelShown(tester), isTrue);
+    }
+
+    testWidgets('a second commit before the rebuild is ignored', (
+      tester,
+    ) async {
+      final harness = await _pumpStudy(tester);
+      final node = tester.getSemantics(find.byType(Slider));
+      final finder = find.semantics.byPredicate((n) => n.id == node.id);
+
+      tester.semantics.tap(finder);
+      tester.semantics.tap(finder);
+      await tester.pumpAndSettle();
+
+      expect(harness.repository.submitRequests, hasLength(1));
+    });
+
+    testWidgets('Enter right after an arrow step submits the new value', (
+      tester,
+    ) async {
+      final harness = await _pumpStudy(tester);
+      await focusScale(tester);
+      final before = harness.bloc.state.selectedInterval;
+
+      // No frame between the two keys: the widget still holds the old value.
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      final moved = harness.bloc.state.selectedInterval;
+      expect(moved, greaterThan(before));
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+
+      expect(
+        harness.repository.submitRequests.single.intervalSeconds,
+        moved.round(),
+      );
+    });
+
+    testWidgets('an arrow step while a press is held does not submit', (
+      tester,
+    ) async {
+      final harness = await _pumpStudy(tester);
+      await focusScale(tester);
+
+      final gesture = await tester.startGesture(_trackPoint(tester, 0.3));
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pump();
+      expect(harness.repository.submitRequests, isEmpty);
+
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(harness.repository.submitRequests, hasLength(1));
+    });
   });
 }

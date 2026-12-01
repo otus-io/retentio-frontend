@@ -306,6 +306,14 @@ class _DeckViewIntervalSliderControlsState
   // Slider also fires onChangeEnd for arrow keys; only a pointer release
   // commits, the keyboard commits with Enter.
   bool _pointerDown = false;
+
+  /// True only while a pointer-up is being dispatched, so a keyboard step
+  /// during a held press cannot commit.
+  bool _releasing = false;
+
+  /// Interval when the press started; a release that snaps back within half a
+  /// division of it (a thumb tap) keeps this exact value.
+  double? _startInterval;
   bool _held = false;
   bool _focused = false;
   bool _committing = false;
@@ -317,8 +325,12 @@ class _DeckViewIntervalSliderControlsState
     super.dispose();
   }
 
-  void _commit(DeckStudyState state, double value) {
-    final seconds = value
+  /// Commits [value], or the bloc's current selection when null (Enter or a
+  /// screen-reader tap may land before the widget rebuilds from an arrow step).
+  void _commit([double? value]) {
+    if (_committing) return;
+    final state = _readDeckStudyBloc(context).state;
+    final seconds = (value ?? state.selectedInterval)
         .clamp(state.minInterval, state.maxInterval)
         .toDouble();
     setState(() => _committing = true);
@@ -338,6 +350,7 @@ class _DeckViewIntervalSliderControlsState
   void _releasePointer() {
     if (!mounted) return;
     _pointerDown = false;
+    _releasing = false;
     if (_held || (_holdTimer?.isActive ?? false)) setState(_endHold);
   }
 
@@ -369,7 +382,11 @@ class _DeckViewIntervalSliderControlsState
                 FocusHighlightMode.traditional);
     return Listener(
       onPointerDown: (_) => _pointerDown = true,
-      onPointerUp: (_) => scheduleMicrotask(_releasePointer),
+      onPointerUp: (_) {
+        // Runs before the slider's own pointer-up handling (onChangeEnd).
+        _releasing = true;
+        scheduleMicrotask(_releasePointer);
+      },
       // A cancelled press never commits: clear the flag before onChangeEnd.
       onPointerCancel: (_) => _releasePointer(),
       child: SliderTheme(
@@ -402,7 +419,7 @@ class _DeckViewIntervalSliderControlsState
         // and submit the chosen interval with a double-tap.
         child: MergeSemantics(
           child: Semantics(
-            onTap: hidden ? null : () => _commit(state, state.selectedInterval),
+            onTap: hidden ? null : _commit,
             child: Slider(
               value: value,
               min: minInterval,
@@ -413,6 +430,7 @@ class _DeckViewIntervalSliderControlsState
                   ? null
                   : (_) {
                       if (!_pointerDown) return;
+                      _startInterval = state.selectedInterval;
                       _holdTimer?.cancel();
                       _holdTimer = Timer(intervalHoldRevealDelay, () {
                         if (mounted) setState(() => _held = true);
@@ -425,9 +443,15 @@ class _DeckViewIntervalSliderControlsState
                   ? null
                   : (double v) {
                       _endHold();
-                      if (!_pointerDown) return;
+                      if (!_pointerDown || !_releasing) return;
                       _pointerDown = false;
-                      _commit(state, v);
+                      final start = _startInterval;
+                      final halfDivision = (maxInterval - minInterval) / 200;
+                      _commit(
+                        start != null && (v - start).abs() <= halfDivision
+                            ? start
+                            : v,
+                      );
                     },
             ),
           ),
@@ -484,7 +508,7 @@ class _DeckViewIntervalSliderControlsState
                       if (event is! KeyDownEvent || !isEnter || hidden) {
                         return KeyEventResult.ignored;
                       }
-                      _commit(state, state.selectedInterval);
+                      _commit();
                       return KeyEventResult.handled;
                     },
                     child: _buildSlider(context, state, hidden: hidden),
