@@ -97,7 +97,7 @@ void main() {
       },
     );
 
-    test('urgency 0 widens max when rounded bounds collapse', () {
+    test('urgency 0 collapses all bounds to the current interval', () {
       const lastReview = 1000;
       const dueDate = 1050;
       const nowSec = 1000;
@@ -110,8 +110,28 @@ void main() {
       expect(r.currentIntervalSec, 50);
       expect(r.urgency, 0.0);
       expect(r.minInterval, 300.0);
-      expect(r.maxInterval, 1200.0);
+      expect(r.maxInterval, 300.0);
       expect(r.midInterval, 300.0);
     });
+
+    test(
+      'future lastReview (overflow unseen card) is treated as urgency 0',
+      () {
+        const nowSec = 1000;
+        const lastReview = nowSec + 7200 - 1;
+        const dueDate = nowSec + 7200;
+        final r = ReviewIntervalRange.fromTimestamps(
+          nowSec: nowSec,
+          lastReview: lastReview,
+          dueDate: dueDate,
+        );
+
+        expect(r.currentIntervalSec, 1);
+        expect(r.urgency, 0.0);
+        expect(r.minInterval, 300.0);
+        expect(r.maxInterval, 300.0);
+        expect(r.midInterval, 300.0);
+      },
+    );
   });
 }
