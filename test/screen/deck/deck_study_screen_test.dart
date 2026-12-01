@@ -282,7 +282,7 @@ void main() {
 
         await tester.tap(find.text('Show Answer'));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Next'));
+        await tester.tap(find.byType(Slider));
         await tester.pumpAndSettle();
 
         expect(find.text('All Caught Up!'), findsNothing);
@@ -579,7 +579,7 @@ void main() {
 
         await tester.tap(find.text('Show Answer'));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Next'));
+        await tester.tap(find.byType(Slider));
         await tester.pumpAndSettle();
 
         expect(find.text('3/4 (75%)'), findsOneWidget);
@@ -636,7 +636,7 @@ void main() {
 
         await tester.tap(find.text('Show Answer'));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Next'));
+        await tester.tap(find.byType(Slider));
         await tester.pumpAndSettle();
 
         // liveDue 5→2 → 3 cleared (liveCleared beats cardsStudied=1).
@@ -644,7 +644,7 @@ void main() {
 
         await tester.tap(find.text('Show Answer'));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Next'));
+        await tester.tap(find.byType(Slider));
         await tester.pumpAndSettle();
 
         // liveDue spiked to 7 (> target). Without a review-count floor the bar
@@ -708,7 +708,7 @@ void main() {
     });
 
     testWidgets(
-      'bottom action follows card side between show answer and next',
+      'bottom action follows card side between show answer and the scale',
       (tester) async {
         await setupTestEnvironment();
         final deck = sampleDeck(cardsCount: 2);
@@ -736,7 +736,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Show Answer'), findsOneWidget);
-        expect(find.text('Next'), findsNothing);
+        expect(find.byType(Slider), findsNothing);
         expect(find.text('Hard'), findsNothing);
         expect(find.text('Easy'), findsNothing);
 
@@ -744,15 +744,16 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Show Answer'), findsNothing);
-        expect(find.text('Next'), findsOneWidget);
+        expect(find.byType(Slider), findsOneWidget);
+        expect(find.text('Tap anywhere on the scale'), findsOneWidget);
         expect(find.text('Hard'), findsOneWidget);
         expect(find.text('Easy'), findsOneWidget);
 
-        await tester.tap(find.text('Next'));
+        await tester.tap(find.byType(Slider));
         await tester.pumpAndSettle();
 
         expect(find.text('Show Answer'), findsOneWidget);
-        expect(find.text('Next'), findsNothing);
+        expect(find.byType(Slider), findsNothing);
         expect(find.text('Hard'), findsNothing);
         expect(find.text('Easy'), findsNothing);
       },

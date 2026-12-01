@@ -1,0 +1,505 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:retentio/features/deck_study/domain/repositories/deck_study_repository.dart';
+import 'package:retentio/features/deck_study/domain/usecases/delete_study_card_usecase.dart';
+import 'package:retentio/features/deck_study/domain/usecases/get_next_due_card_usecase.dart';
+import 'package:retentio/features/deck_study/domain/usecases/load_deck_tags_usecase.dart';
+import 'package:retentio/features/deck_study/domain/usecases/submit_card_review_usecase.dart';
+import 'package:retentio/features/deck_study/presentation/bloc/deck_study_bloc.dart';
+import 'package:retentio/features/deck_study/presentation/bloc/deck_study_event.dart';
+import 'package:retentio/models/card.dart';
+import 'package:retentio/screen/deck/deck_view_screen.dart';
+import 'package:retentio/screen/deck/deck_widgets/deck_study_card_stage.dart';
+import 'package:retentio/screen/deck/deck_widgets/deck_view_interval_slider_controls.dart';
+import 'package:retentio/screen/deck/providers/deck_scope.dart';
+
+import '../../../helpers/card_test_samples.dart';
+import '../../../helpers/fake_deck_study_bloc.dart';
+import '../../../helpers/test_wrapper.dart';
+
+const _leaving = Key('study_card_leaving');
+
+/// Holds every load after the first until [gate] completes.
+class _GatedRepository extends FakeDeckStudyRepository {
+  _GatedRepository({super.loadResults});
+
+  final gate = Completer<void>();
+
+  @override
+  Future<DeckStudyLoadResult> loadNextDueCard({
+    required String deckId,
+    String? tagId,
+  }) async {
+    if (loadCalls > 0) await gate.future;
+    return super.loadNextDueCard(deckId: deckId, tagId: tagId);
+  }
+}
+
+Future<FakeDeckStudyBlocHarness> _pumpStudy(
+  WidgetTester tester, {
+  List<DeckStudyLoadResult>? loadResults,
+  bool submitShouldSucceed = true,
+}) async {
+  await setupTestEnvironment();
+  final deck = sampleDeck(cardsCount: 3);
+  final harness = FakeDeckStudyBlocHarness(
+    deckId: deck.id,
+    submitShouldSucceed: submitShouldSucceed,
+    loadResults:
+        loadResults ??
+        [
+          DeckStudyLoadResult(cardDetail: sampleCardDetail(id: 'card-a')),
+          DeckStudyLoadResult(cardDetail: sampleCardDetail(id: 'card-b')),
+        ],
+  );
+  addTearDown(() async {
+    await harness.dispose();
+    tearDownTestEnvironment();
+  });
+  await tester.pumpWidget(
+    buildTestableWidgetWithOverrides(
+      DeckViewScreen(deck: deck),
+      overrides: [
+        currentDeckProvider.overrideWithValue(deck),
+        deckStudyBlocProvider.overrideWithValue(harness.bloc),
+      ],
+    ),
+  );
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Show Answer'));
+  await tester.pumpAndSettle();
+  return harness;
+}
+
+/// A point on the slider track at [t] (0 = hard … 1 = easy).
+Offset _trackPoint(WidgetTester tester, double t) {
+  final rect = tester.getRect(find.byType(Slider));
+  // The track is inset by half the 64px thumb on each side.
+  return Offset(rect.left + 32 + (rect.width - 64) * t, rect.center.dy);
+}
+
+bool _labelShown(WidgetTester tester) {
+  final theme = tester.widget<SliderTheme>(
+    find.ancestor(of: find.byType(Slider), matching: find.byType(SliderTheme)),
+  );
+  return (theme.data.thumbShape as dynamic).showLabel as bool;
+}
+
+double _leavingDx(WidgetTester tester) {
+  final translate = tester.widget<Transform>(
+    find
+        .descendant(of: find.byKey(_leaving), matching: find.byType(Transform))
+        .first,
+  );
+  return translate.transform.getTranslation().x;
+}
+
+void main() {
+  group('tap-to-review interval scale', () {
+    testWidgets('tapping the hard end submits a short interval and flies '
+        'the card left', (tester) async {
+      final harness = await _pumpStudy(tester);
+      final state = harness.bloc.state;
+
+      await tester.tapAt(_trackPoint(tester, 0));
+      await tester.pump();
+      await tester.pump(studyCardExitDuration ~/ 2);
+
+      expect(harness.repository.submitRequests, hasLength(1));
+      final submitted = harness.repository.submitRequests.single;
+      expect(submitted.cardId, 'card-a');
+      expect(submitted.intervalSeconds, state.minInterval.round());
+      expect(find.byKey(_leaving), findsOneWidget);
+      expect(_leavingDx(tester), lessThan(0));
+
+      await tester.pumpAndSettle();
+      expect(find.byKey(_leaving), findsNothing);
+      expect(harness.bloc.state.cardDetail?.card.id, 'card-b');
+      expect(find.text('Show Answer'), findsOneWidget);
+    });
+
+    testWidgets('tapping the easy end flies the card right', (tester) async {
+      final harness = await _pumpStudy(tester);
+      final state = harness.bloc.state;
+
+      await tester.tapAt(_trackPoint(tester, 1));
+      await tester.pump();
+      await tester.pump(studyCardExitDuration ~/ 2);
+
+      expect(
+        harness.repository.submitRequests.single.intervalSeconds,
+        state.maxInterval.round(),
+      );
+      expect(_leavingDx(tester), greaterThan(0));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('tapping the thumb accepts the default interval', (
+      tester,
+    ) async {
+      final harness = await _pumpStudy(tester);
+      final mid = harness.bloc.state.midInterval;
+      final state = harness.bloc.state;
+      final t =
+          (mid - state.minInterval) / (state.maxInterval - state.minInterval);
+
+      await tester.tapAt(_trackPoint(tester, t));
+      await tester.pumpAndSettle();
+
+      // The tap snaps to a division; it still submits the exact default.
+      final submitted = harness.repository.submitRequests.single;
+      expect(submitted.intervalSeconds, mid.round());
+    });
+
+    testWidgets('dragging submits once, on release', (tester) async {
+      final harness = await _pumpStudy(tester);
+
+      final gesture = await tester.startGesture(_trackPoint(tester, 0.2));
+      await tester.pump();
+      await gesture.moveTo(_trackPoint(tester, 0.6));
+      await tester.pump();
+      expect(harness.repository.submitRequests, isEmpty);
+
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(harness.repository.submitRequests, hasLength(1));
+    });
+
+    testWidgets('shows the interval only after a press is held', (
+      tester,
+    ) async {
+      final harness = await _pumpStudy(tester);
+      expect(_labelShown(tester), isFalse);
+
+      final gesture = await tester.startGesture(_trackPoint(tester, 0.5));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(_labelShown(tester), isFalse);
+
+      await tester.pump(intervalHoldRevealDelay);
+      expect(_labelShown(tester), isTrue);
+
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(harness.repository.submitRequests, hasLength(1));
+    });
+
+    testWidgets('a failed submit brings the card and the scale back', (
+      tester,
+    ) async {
+      final harness = await _pumpStudy(tester, submitShouldSucceed: false);
+
+      await tester.tapAt(_trackPoint(tester, 0.5));
+      await tester.pumpAndSettle();
+
+      expect(harness.repository.submitRequests, hasLength(1));
+      expect(find.byKey(_leaving), findsNothing);
+      expect(find.text('World'), findsWidgets);
+      final opacity = tester.widget<AnimatedOpacity>(
+        find.ancestor(
+          of: find.byType(Slider),
+          matching: find.byType(AnimatedOpacity),
+        ),
+      );
+      expect(opacity.opacity, 1);
+
+      await tester.tapAt(_trackPoint(tester, 0.5));
+      await tester.pumpAndSettle();
+      expect(harness.repository.submitRequests, hasLength(2));
+      // Let the error toasts time out.
+      await tester.pump(const Duration(seconds: 10));
+    });
+
+    testWidgets('the same card served again shows once it reloads', (
+      tester,
+    ) async {
+      final harness = await _pumpStudy(
+        tester,
+        loadResults: [
+          DeckStudyLoadResult(cardDetail: sampleCardDetail(id: 'card-a')),
+        ],
+      );
+
+      await tester.tapAt(_trackPoint(tester, 0.5));
+      await tester.pumpAndSettle();
+
+      expect(harness.repository.submitRequests, hasLength(1));
+      expect(harness.bloc.state.cardDetail?.card.id, 'card-a');
+      expect(find.text('Show Answer'), findsOneWidget);
+      expect(find.text('Hello'), findsWidgets);
+    });
+
+    testWidgets('keyboard: arrows move without submitting, Enter submits', (
+      tester,
+    ) async {
+      final harness = await _pumpStudy(tester);
+      final before = harness.bloc.state.selectedInterval;
+
+      // Tab lands on the slider; keyboard focus shows the interval.
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      var tabs = 1;
+      while (!_labelShown(tester) && tabs < 10) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        tabs++;
+      }
+      expect(_labelShown(tester), isTrue);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pumpAndSettle();
+      expect(harness.repository.submitRequests, isEmpty);
+      final moved = harness.bloc.state.selectedInterval;
+      expect(moved, greaterThan(before));
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
+      await tester.pump();
+      expect(harness.repository.submitRequests, isEmpty);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      // Committed: further Enter presses are ignored while it submits.
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(harness.repository.submitRequests, hasLength(1));
+      expect(
+        harness.repository.submitRequests.single.intervalSeconds,
+        moved.round(),
+      );
+    });
+
+    testWidgets('keeps the stage with a spinner while the next card loads', (
+      tester,
+    ) async {
+      await setupTestEnvironment();
+      final deck = sampleDeck(cardsCount: 3);
+      final repository = _GatedRepository(
+        loadResults: [
+          DeckStudyLoadResult(cardDetail: sampleCardDetail(id: 'card-a')),
+          DeckStudyLoadResult(cardDetail: sampleCardDetail(id: 'card-b')),
+        ],
+      );
+      final bloc = DeckStudyBloc(
+        deckId: deck.id,
+        getNextDueCardUseCase: GetNextDueCardUseCase(repository),
+        submitCardReviewUseCase: SubmitCardReviewUseCase(repository),
+        deleteStudyCardUseCase: DeleteStudyCardUseCase(repository),
+        loadDeckTagsUseCase: LoadDeckTagsUseCase(repository),
+      )..add(const DeckStudyStarted());
+      addTearDown(() async {
+        await bloc.close();
+        tearDownTestEnvironment();
+      });
+      await tester.pumpWidget(
+        buildTestableWidgetWithOverrides(
+          DeckViewScreen(deck: deck),
+          overrides: [
+            currentDeckProvider.overrideWithValue(deck),
+            deckStudyBlocProvider.overrideWithValue(bloc),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Show Answer'));
+      await tester.pumpAndSettle();
+
+      await tester.tapAt(_trackPoint(tester, 0.5));
+      await tester.pump();
+      await tester.pump();
+
+      expect(bloc.state.isLoading, isTrue);
+      expect(find.byType(DeckStudyCardStage), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.byKey(_leaving), findsOneWidget);
+
+      repository.gate.complete();
+      await tester.pumpAndSettle();
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(bloc.state.cardDetail?.card.id, 'card-b');
+    });
+
+    testWidgets('a screen reader double-tap submits the chosen interval', (
+      tester,
+    ) async {
+      final harness = await _pumpStudy(tester);
+      final selected = harness.bloc.state.selectedInterval;
+
+      final node = tester.getSemantics(find.byType(Slider));
+      expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+      expect(
+        node.getSemanticsData().hasAction(SemanticsAction.increase),
+        isTrue,
+      );
+      tester.semantics.tap(find.semantics.byPredicate((n) => n.id == node.id));
+      await tester.pumpAndSettle();
+
+      expect(harness.repository.submitRequests, hasLength(1));
+      expect(
+        harness.repository.submitRequests.single.intervalSeconds,
+        selected.round(),
+      );
+    });
+
+    testWidgets('a press the slider ignores cannot turn a key step into a '
+        'review', (tester) async {
+      final harness = await _pumpStudy(tester);
+
+      final gesture = await tester.startGesture(
+        _trackPoint(tester, 0.5),
+        kind: PointerDeviceKind.mouse,
+        buttons: kSecondaryMouseButton,
+      );
+      await gesture.up();
+      await tester.pump();
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      var tabs = 1;
+      while (!_labelShown(tester) && tabs < 10) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        tabs++;
+      }
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pumpAndSettle();
+      expect(harness.repository.submitRequests, isEmpty);
+    });
+
+    testWidgets('a cancelled press neither submits nor keeps the label', (
+      tester,
+    ) async {
+      final harness = await _pumpStudy(tester);
+
+      final gesture = await tester.startGesture(_trackPoint(tester, 0.3));
+      await tester.pump(intervalHoldRevealDelay * 2);
+      expect(_labelShown(tester), isTrue);
+
+      await gesture.cancel();
+      await tester.pumpAndSettle();
+      expect(_labelShown(tester), isFalse);
+      expect(harness.repository.submitRequests, isEmpty);
+    });
+
+    testWidgets(
+      'a collapsed range centres the thumb and submits its interval',
+      (tester) async {
+        // A future last_review (overflow card served early) gives urgency 0,
+        // so min = mid = max = the current interval.
+        final json = {
+          'urgency': 0.0,
+          'card': {
+            'id': 'card-collapsed',
+            'fact_id': 'fact-test-1',
+            'hidden': false,
+            'created_at': 1,
+            'last_review': 9999990000,
+            'due_date': 9999999999,
+            'template': [
+              [0],
+              [1],
+            ],
+            'front': [
+              {
+                'field': 'Front',
+                'items': [
+                  {'type': 'text', 'value': 'Hello'},
+                ],
+              },
+            ],
+            'back': [
+              {
+                'field': 'Back',
+                'items': [
+                  {'type': 'text', 'value': 'World'},
+                ],
+              },
+            ],
+          },
+        };
+        final harness = await _pumpStudy(
+          tester,
+          loadResults: [
+            DeckStudyLoadResult(cardDetail: CardDetail.fromJson(json)),
+          ],
+        );
+        final state = harness.bloc.state;
+        expect(state.maxInterval, state.minInterval);
+
+        final slider = tester.widget<Slider>(find.byType(Slider));
+        expect(slider.value, state.minInterval + 0.5);
+
+        await tester.tapAt(_trackPoint(tester, 0.9));
+        await tester.pumpAndSettle();
+        expect(
+          harness.repository.submitRequests.single.intervalSeconds,
+          state.minInterval.round(),
+        );
+      },
+    );
+
+    Future<void> focusScale(WidgetTester tester) async {
+      var tabs = 0;
+      while (!_labelShown(tester) && tabs < 10) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        tabs++;
+      }
+      expect(_labelShown(tester), isTrue);
+    }
+
+    testWidgets('a second commit before the rebuild is ignored', (
+      tester,
+    ) async {
+      final harness = await _pumpStudy(tester);
+      final node = tester.getSemantics(find.byType(Slider));
+      final finder = find.semantics.byPredicate((n) => n.id == node.id);
+
+      tester.semantics.tap(finder);
+      tester.semantics.tap(finder);
+      await tester.pumpAndSettle();
+
+      expect(harness.repository.submitRequests, hasLength(1));
+    });
+
+    testWidgets('Enter right after an arrow step submits the new value', (
+      tester,
+    ) async {
+      final harness = await _pumpStudy(tester);
+      await focusScale(tester);
+      final before = harness.bloc.state.selectedInterval;
+
+      // No frame between the two keys: the widget still holds the old value.
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      final moved = harness.bloc.state.selectedInterval;
+      expect(moved, greaterThan(before));
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+
+      expect(
+        harness.repository.submitRequests.single.intervalSeconds,
+        moved.round(),
+      );
+    });
+
+    testWidgets('an arrow step while a press is held does not submit', (
+      tester,
+    ) async {
+      final harness = await _pumpStudy(tester);
+      await focusScale(tester);
+
+      final gesture = await tester.startGesture(_trackPoint(tester, 0.3));
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pump();
+      expect(harness.repository.submitRequests, isEmpty);
+
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(harness.repository.submitRequests, hasLength(1));
+    });
+  });
+}

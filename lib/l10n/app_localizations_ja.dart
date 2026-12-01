@@ -198,12 +198,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get themeDark => 'ダーク';
 
   @override
-  String get switchToLightMode => 'ライトモードに切り替え';
-
-  @override
-  String get switchToDarkMode => 'ダークモードに切り替え';
-
-  @override
   String get themeSystem => 'システム';
 
   @override
@@ -337,7 +331,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get template => 'テンプレート';
 
   @override
-  String get next => '次へ';
+  String get scaleHint => 'スケールのどこでもタップ';
 
   @override
   String get noNetworkConnection => 'ネットワークに接続できません。インターネット設定を確認してください。';

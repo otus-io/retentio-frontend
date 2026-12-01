@@ -260,14 +260,6 @@
   "@themeDark": {
     "description": "Dark theme"
   },
-  "switchToLightMode": "Switch to light mode",
-  "@switchToLightMode": {
-    "description": "Tooltip for switching from dark to light theme"
-  },
-  "switchToDarkMode": "Switch to dark mode",
-  "@switchToDarkMode": {
-    "description": "Tooltip for switching from light to dark theme"
-  },
   "themeSystem": "System",
   "@themeSystem": {
     "description": "System theme"
@@ -452,9 +444,9 @@
   "@template": {
     "description": "Template label"
   },
-  "next": "Next",
-  "@next": {
-    "description": "Next button text"
+  "scaleHint": "Tap anywhere on the scale",
+  "@scaleHint": {
+    "description": "Hint under the review interval scale: one tap picks the interval and moves to the next card"
   },
   "noNetworkConnection": "No network connection. Please check your internet settings.",
   "@noNetworkConnection": {

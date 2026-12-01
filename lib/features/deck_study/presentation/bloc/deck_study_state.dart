@@ -21,6 +21,7 @@ class DeckStudyState extends Equatable {
     this.sessionDueTarget,
     this.minInterval = 0,
     this.maxInterval = 0,
+    this.midInterval = 0,
     this.errorMessage,
     this.needsDownload = false,
   });
@@ -47,6 +48,9 @@ class DeckStudyState extends Equatable {
   final int? sessionDueTarget;
   final double minInterval;
   final double maxInterval;
+
+  /// Default interval for the current card; reviews below it count as "hard".
+  final double midInterval;
   final String? errorMessage;
 
   /// Offline and the deck has no offline download, so nothing can be served.
@@ -75,6 +79,7 @@ class DeckStudyState extends Equatable {
     bool clearSessionDueTarget = false,
     double? minInterval,
     double? maxInterval,
+    double? midInterval,
     String? errorMessage,
     bool clearErrorMessage = false,
     bool? needsDownload,
@@ -103,6 +108,7 @@ class DeckStudyState extends Equatable {
           : (sessionDueTarget ?? this.sessionDueTarget),
       minInterval: minInterval ?? this.minInterval,
       maxInterval: maxInterval ?? this.maxInterval,
+      midInterval: midInterval ?? this.midInterval,
       errorMessage: clearErrorMessage
           ? null
           : (errorMessage ?? this.errorMessage),
@@ -127,6 +133,7 @@ class DeckStudyState extends Equatable {
     sessionDueTarget,
     minInterval,
     maxInterval,
+    midInterval,
     errorMessage,
     needsDownload,
   ];

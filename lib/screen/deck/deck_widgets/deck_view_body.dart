@@ -8,8 +8,7 @@ import 'package:retentio/features/deck_study/deck_study.dart';
 import 'package:retentio/l10n/app_localizations.dart';
 import 'package:retentio/screen/deck/bloc/deck_study_context_cubit.dart';
 import 'package:retentio/screen/deck/bloc/deck_study_flip_card_controller_cubit.dart';
-import 'package:retentio/screen/deck/card_widgets/card_flip.dart';
-import 'package:retentio/screen/deck/card_widgets/card_side_content.dart';
+import 'package:retentio/screen/deck/deck_widgets/deck_study_card_stage.dart';
 import 'package:retentio/screen/deck/deck_widgets/deck_study_tag_filter_bar.dart';
 import 'package:retentio/screen/deck/deck_widgets/deck_view_interval_slider_controls.dart';
 import 'package:retentio/screen/decks/deck_text_styles.dart';
@@ -113,12 +112,14 @@ class DeckViewBody extends StatelessWidget {
               );
             }
 
-            if (state.isLoading) {
+            final cardDetail = state.cardDetail;
+            // With a card on screen (reviewing, reloading) the stage shows the
+            // spinner in the card's place so the reviewed card can fly off.
+            if (state.isLoading && cardDetail == null) {
               return const Center(child: CircularProgressIndicator());
             }
 
             final cardsStudied = state.cardsStudied;
-            final cardDetail = state.cardDetail;
             final liveDue = state.refreshedDueCardsCount ?? deck.stats.dueCards;
             final dueTarget = state.sessionDueTarget ?? liveDue;
             // Live cleared toward the frozen target. When new cards fall due and
@@ -222,40 +223,11 @@ class DeckViewBody extends StatelessWidget {
                 Expanded(
                   child: LayoutBuilder(
                     builder: (context, constraints) {
-                      final screenWidth = MediaQuery.sizeOf(context).width;
                       final availableHeight = constraints.maxHeight;
-                      final cardHeight = studyCardHeight(availableHeight);
-                      final bottomSpacing = studyCardBottomSpacing(
-                        availableHeight,
-                      );
-                      return Stack(
-                        children: [
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 24),
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                CardFlip(
-                                  height: cardHeight,
-                                  width: double.infinity,
-                                  flipCardController: flipController,
-                                  frontWidget: const CardSideContent(
-                                    isFront: true,
-                                  ),
-                                  backWidget: const CardSideContent(
-                                    isFront: false,
-                                  ),
-                                ),
-                                SizedBox(height: bottomSpacing),
-                              ],
-                            ),
-                          ),
-                          Positioned(
-                            bottom: 0,
-                            width: screenWidth,
-                            child: const DeckViewIntervalSliderControls(),
-                          ),
-                        ],
+                      return DeckStudyCardStage(
+                        cardHeight: studyCardHeight(availableHeight),
+                        bottomSpacing: studyCardBottomSpacing(availableHeight),
+                        flipController: flipController,
                       );
                     },
                   ),

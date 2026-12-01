@@ -281,6 +281,7 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
         loadingPhase: DeckStudyLoadingPhase.loaded,
         minInterval: 0,
         maxInterval: 0,
+        midInterval: 0,
         selectedInterval: 0,
       ),
     );
@@ -367,6 +368,7 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
       loadingPhase: DeckStudyLoadingPhase.loaded,
       minInterval: interval.minInterval,
       maxInterval: interval.maxInterval,
+      midInterval: interval.midInterval,
       selectedInterval: interval.midInterval,
     );
   }

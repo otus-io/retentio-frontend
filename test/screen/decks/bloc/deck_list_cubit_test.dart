@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:retentio/core/error/api_error_messages.dart';
 import 'package:retentio/core/network/network.dart';
 import 'package:retentio/features/offline_learning/data/offline_deck_catalog.dart';
 import 'package:retentio/features/offline_learning/domain/entities/offline_deck.dart';
@@ -50,6 +51,17 @@ class _Unreachable extends Interceptor {
   @override
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) =>
       handler.reject(DioException(requestOptions: options));
+}
+
+class _TimesOut extends Interceptor {
+  @override
+  void onRequest(RequestOptions options, RequestInterceptorHandler handler) =>
+      handler.reject(
+        DioException.connectionTimeout(
+          timeout: const Duration(seconds: 8),
+          requestOptions: options,
+        ),
+      );
 }
 
 class _UnusedStore implements OfflineLearningStore {
@@ -155,6 +167,19 @@ void main() {
 
     expect(catalog.fetchError, isA<DioException>());
   });
+
+  test(
+    'a connection timeout shows as a network error, not exception text',
+    () async {
+      networkDioClient.dio.interceptors.add(_TimesOut());
+      final cubit = DeckListCubit(offlineCatalog: _FakeCatalog());
+      await cubit.onRefresh();
+      await cubit.close();
+
+      expect(cubit.state.error, 'Connect timeout');
+      expect(ApiErrorMessages.isNetworkError(cubit.state.error), isTrue);
+    },
+  );
 
   OfflineLearningSessions sessions({
     Future<String?> Function()? readUsername,

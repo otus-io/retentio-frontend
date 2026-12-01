@@ -34,5 +34,27 @@ void main() {
       await pumpEventQueue();
       expect(harness.bloc.state.selectedInterval, mid);
     });
+
+    test('keeps the default interval as midInterval', () async {
+      final harness = FakeDeckStudyBlocHarness(
+        deckId: 'deck-1',
+        loadResults: [
+          DeckStudyLoadResult(cardDetail: sampleCardDetail(id: 'card-a')),
+          const DeckStudyLoadResult(cardDetail: null),
+        ],
+      );
+      addTearDown(harness.dispose);
+      await pumpEventQueue();
+
+      final state = harness.bloc.state;
+      expect(state.midInterval, greaterThan(state.minInterval));
+      expect(state.midInterval, lessThan(state.maxInterval));
+      expect(state.midInterval, state.selectedInterval);
+
+      harness.bloc.add(const DeckStudyNextCardRequested());
+      await pumpEventQueue();
+      expect(harness.bloc.state.cardDetail, isNull);
+      expect(harness.bloc.state.midInterval, 0);
+    });
   });
 }
