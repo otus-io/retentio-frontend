@@ -33,9 +33,10 @@ jobs:
             const prBody = context.payload.pull_request.body || '';
             const isOpen = context.payload.action === 'opened';
 
+            // Any author text outside comments, headings and unchecked boxes counts as content to keep.
             const hasContent = prBody.includes('[x]') ||
-              (prBody.includes('## Description') &&
-               prBody.split('## Description')[1]?.split('##')[0]?.replace(/<!--[\s\S]*?-->/g, '').trim().length > 0);
+              prBody.replace(/<!--[\s\S]*?-->/g, '').replace(/^#+ .*$/gm, '').replace(/^- \[ \] .*$/gm, '')
+                .trim().length > 0;
 
             const SKIP_PATTERNS = [
               /pubspec\.lock$/, /\.lock$/,
@@ -184,7 +185,7 @@ jobs:
                     },
                     body: JSON.stringify({
                       model: 'claude-sonnet-5-5',
-                      max_tokens: 2048,
+                      max_tokens: 8192,
                       output_config: { effort: 'low' },
                       fallbacks: 'default',
                       messages: [{ role: 'user', content: prompt }]
@@ -197,6 +198,12 @@ jobs:
                   apiResult = await resp.json();
                 } catch (e) {
                   failReason = `Claude API request failed: ${e.message}`;
+                }
+
+                if (!failReason && apiResult.stop_reason === 'refusal') {
+                  failReason = 'Claude declined to write the PR description (stop_reason: refusal).';
+                } else if (!failReason && apiResult.stop_reason === 'max_tokens') {
+                  failReason = 'Claude response hit max_tokens; not publishing a truncated PR description.';
                 }
 
                 if (!failReason) {
