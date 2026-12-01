@@ -83,10 +83,10 @@ class AppThemeTokens {
     vertical: 2,
   );
 
-  static List<Color> loginBackground(Brightness brightness) {
-    if (brightness == Brightness.dark) {
-      return const [Color(0xFF0D1117), Color(0xFF111827), Color(0xFF0F172A)];
-    }
-    return const [Color(0xFFEEF2FF), Color(0xFFF7F8FF), Color(0xFFF0F4FF)];
-  }
+  /// Dark login gradient; light themes build theirs from the active scheme.
+  static const List<Color> loginDarkBackground = [
+    Color(0xFF0D1117),
+    Color(0xFF111827),
+    Color(0xFF0F172A),
+  ];
 }

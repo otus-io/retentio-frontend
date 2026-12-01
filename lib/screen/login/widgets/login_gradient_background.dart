@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
-import 'package:retentio/theme/app_theme.dart';
+import 'package:retentio/theme/theme_tokens.dart';
 
 class LoginGradientBackground extends HookWidget {
   final bool isDark;
@@ -13,7 +13,7 @@ class LoginGradientBackground extends HookWidget {
     // Light themes take their tints from the active scheme, so sepia gets warm
     // tones; the light theme's surfaces match its original gradient.
     final colors = isDark
-        ? AppTheme.loginBackground(Brightness.dark)
+        ? AppThemeTokens.loginDarkBackground
         : [
             scheme.surfaceContainer,
             scheme.surface,

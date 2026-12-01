@@ -20,6 +20,11 @@ void main() {
       );
     });
 
+    test('a local timeout is not reported as offline', () {
+      final raw = rawApiErrorMessage(TimeoutException('waiting for state'));
+      expect(ApiErrorMessages.isNetworkError(raw), isFalse);
+    });
+
     test('returns plain string errors unchanged', () {
       expect(rawApiErrorMessage('Connect timeout'), 'Connect timeout');
     });
@@ -55,10 +60,21 @@ void main() {
         expect(ApiErrorMessages.isNetworkError(raw), isTrue);
       });
 
-      test('TimeoutException', () {
-        final raw = rawApiErrorMessage(TimeoutException('slow'));
-        expect(ApiErrorMessages.isNetworkError(raw), isTrue);
-      });
+      for (final cause in [
+        const SocketException('Connection reset by peer'),
+        const HttpException('Connection closed while receiving data'),
+      ]) {
+        test('dropped connection (${cause.runtimeType} inside Dio)', () {
+          final raw = rawApiErrorMessage(
+            DioException(
+              requestOptions: options,
+              error: cause,
+              type: DioExceptionType.unknown,
+            ),
+          );
+          expect(ApiErrorMessages.isNetworkError(raw), isTrue);
+        });
+      }
     });
 
     test('a Dio error with a server message keeps that message', () {

@@ -125,7 +125,10 @@ class _LoginScrollBody extends StatelessWidget {
     return SafeArea(
       child: Center(
         child: SingleChildScrollView(
-          padding: LoginTokens.scrollPadding,
+          // Extra bottom space keeps the version label clear of the form.
+          padding:
+              LoginTokens.scrollPadding +
+              const EdgeInsets.only(bottom: LoginTokens.spaceXl),
           child: FadeTransition(
             opacity: CurvedAnimation(
               parent: appearController,

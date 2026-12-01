@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import 'theme_color_scheme.dart';
 import 'theme_components.dart';
-import 'theme_tokens.dart';
 import 'theme_typography.dart';
 import 'theme_typography_tokens.dart';
 
@@ -54,9 +53,5 @@ class AppTheme {
       colorScheme: colorScheme,
       textTheme: textTheme,
     );
-  }
-
-  static List<Color> loginBackground(Brightness brightness) {
-    return AppThemeTokens.loginBackground(brightness);
   }
 }
