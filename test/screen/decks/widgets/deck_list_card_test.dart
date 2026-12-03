@@ -139,6 +139,21 @@ void main() {
       expect(find.text('6/2387 (0.25%)'), findsOneWidget);
     });
 
+    testWidgets('the Cards box counts cards, not facts', (tester) async {
+      final deck = Deck.fromJson({
+        'id': 'deck-test-cards',
+        'name': 'Two-way',
+        'stats': {'cards_count': 200, 'facts_count': 100},
+        'owner': {'username': 'u', 'email': 'u@t.com'},
+        'fields': ['Front', 'Back'],
+      });
+
+      await tester.pumpWidget(_wrapCard(deck));
+
+      expect(find.text('200'), findsOneWidget);
+      expect(find.text('100'), findsNothing);
+    });
+
     testWidgets('never-published deck shows no publish or inbox icon', (
       tester,
     ) async {
