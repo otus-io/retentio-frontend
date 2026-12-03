@@ -1489,31 +1489,31 @@ abstract class AppLocalizations {
   /// Relative time in years for discovery card
   ///
   /// In en, this message translates to:
-  /// **'{count}y ago'**
+  /// **'Updated {count}y ago'**
   String discoveryYearsAgo(int count);
 
   /// Relative time in months for discovery card
   ///
   /// In en, this message translates to:
-  /// **'{count}mo ago'**
+  /// **'Updated {count}mo ago'**
   String discoveryMonthsAgo(int count);
 
   /// Relative time in days for discovery card
   ///
   /// In en, this message translates to:
-  /// **'{count}d ago'**
+  /// **'Updated {count}d ago'**
   String discoveryDaysAgo(int count);
 
   /// Relative time in hours for discovery card
   ///
   /// In en, this message translates to:
-  /// **'{count}h ago'**
+  /// **'Updated {count}h ago'**
   String discoveryHoursAgo(int count);
 
   /// Relative time for just-published discovery cards
   ///
   /// In en, this message translates to:
-  /// **'Just now'**
+  /// **'Updated just now'**
   String get discoveryJustNow;
 
   /// Badge text when a favorited deck is no longer available

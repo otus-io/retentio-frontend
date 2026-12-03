@@ -731,26 +731,26 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String discoveryYearsAgo(int count) {
-    return '$count年前';
+    return '$count年前更新';
   }
 
   @override
   String discoveryMonthsAgo(int count) {
-    return '$count个月前';
+    return '$count个月前更新';
   }
 
   @override
   String discoveryDaysAgo(int count) {
-    return '$count天前';
+    return '$count天前更新';
   }
 
   @override
   String discoveryHoursAgo(int count) {
-    return '$count小时前';
+    return '$count小时前更新';
   }
 
   @override
-  String get discoveryJustNow => '刚刚';
+  String get discoveryJustNow => '刚刚更新';
 
   @override
   String get discoveryDeckUnavailable => '已下架';

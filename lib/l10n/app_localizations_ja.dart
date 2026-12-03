@@ -734,26 +734,26 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String discoveryYearsAgo(int count) {
-    return '$count年前';
+    return '$count年前に更新';
   }
 
   @override
   String discoveryMonthsAgo(int count) {
-    return '$countか月前';
+    return '$countか月前に更新';
   }
 
   @override
   String discoveryDaysAgo(int count) {
-    return '$count日前';
+    return '$count日前に更新';
   }
 
   @override
   String discoveryHoursAgo(int count) {
-    return '$count時間前';
+    return '$count時間前に更新';
   }
 
   @override
-  String get discoveryJustNow => 'たった今';
+  String get discoveryJustNow => 'たった今更新';
 
   @override
   String get discoveryDeckUnavailable => '利用不可';

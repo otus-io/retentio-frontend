@@ -762,26 +762,26 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String discoveryYearsAgo(int count) {
-    return '${count}y ago';
+    return 'Updated ${count}y ago';
   }
 
   @override
   String discoveryMonthsAgo(int count) {
-    return '${count}mo ago';
+    return 'Updated ${count}mo ago';
   }
 
   @override
   String discoveryDaysAgo(int count) {
-    return '${count}d ago';
+    return 'Updated ${count}d ago';
   }
 
   @override
   String discoveryHoursAgo(int count) {
-    return '${count}h ago';
+    return 'Updated ${count}h ago';
   }
 
   @override
-  String get discoveryJustNow => 'Just now';
+  String get discoveryJustNow => 'Updated just now';
 
   @override
   String get discoveryDeckUnavailable => 'Unavailable';

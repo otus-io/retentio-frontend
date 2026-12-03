@@ -7,27 +7,31 @@ import 'package:retentio/models/catalog_deck.dart';
 import '../../../helpers/test_wrapper.dart';
 
 void main() {
-  Widget card({required bool verified, bool unavailable = false}) =>
-      buildTestableWidgetWithoutProvider(
-        Scaffold(
-          body: SharedCatalogDeckCard(
-            deck: CatalogDeck(
-              id: 'src-1',
-              name: 'N5',
-              owner: 'alice',
-              fields: const ['A', 'B'],
-              publishedVersion: 1,
-              factCount: 3,
-              deckTagNames: const [],
-              qaVerified: verified,
-            ),
-            isFavorite: false,
-            onFavoriteToggle: () {},
-            onTap: () {},
-            isUnavailable: unavailable,
-          ),
+  Widget card({
+    required bool verified,
+    bool unavailable = false,
+    DateTime? publishedAt,
+  }) => buildTestableWidgetWithoutProvider(
+    Scaffold(
+      body: SharedCatalogDeckCard(
+        deck: CatalogDeck(
+          id: 'src-1',
+          name: 'N5',
+          owner: 'alice',
+          fields: const ['A', 'B'],
+          publishedVersion: 1,
+          factCount: 3,
+          deckTagNames: const [],
+          qaVerified: verified,
+          publishedAt: publishedAt,
         ),
-      );
+        isFavorite: false,
+        onFavoriteToggle: () {},
+        onTap: () {},
+        isUnavailable: unavailable,
+      ),
+    ),
+  );
 
   testWidgets('shows the QA badge only for verified decks', (tester) async {
     await tester.pumpWidget(card(verified: true));
@@ -44,5 +48,16 @@ void main() {
     await tester.pumpWidget(card(verified: true, unavailable: true));
     final name = tester.widget<Text>(find.text('N5'));
     expect(name.style?.color?.a, lessThan(0.5));
+  });
+
+  testWidgets('labels the publish time as the last update', (tester) async {
+    final now = DateTime.now();
+    await tester.pumpWidget(
+      card(verified: false, publishedAt: now.subtract(const Duration(days: 3))),
+    );
+    expect(find.textContaining('Updated 3d ago'), findsOneWidget);
+
+    await tester.pumpWidget(card(verified: false, publishedAt: now));
+    expect(find.textContaining('Updated just now'), findsOneWidget);
   });
 }
