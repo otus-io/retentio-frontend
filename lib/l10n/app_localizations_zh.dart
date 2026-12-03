@@ -1926,7 +1926,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String qaReviewSummary(int facts, int aspects) {
-    return '已校验 $facts 张卡片（$aspects 个字段）';
+    return '已校验 $facts 个词条（$aspects 个字段）';
   }
 
   @override

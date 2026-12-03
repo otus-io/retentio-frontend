@@ -943,7 +943,7 @@ void main() {
 
         await pumpInbox(tester);
         expect(find.text('QA review'), findsOneWidget);
-        expect(find.text('Verified 2 cards (4 fields)'), findsOneWidget);
+        expect(find.text('Verified 2 entries (4 fields)'), findsOneWidget);
 
         await tester.tap(find.text('Accept'));
         await tester.pumpAndSettle();

@@ -1933,7 +1933,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String qaReviewSummary(int facts, int aspects) {
-    return '$facts枚のカードを確認（$aspectsフィールド）';
+    return '$facts件の項目を確認（$aspectsフィールド）';
   }
 
   @override

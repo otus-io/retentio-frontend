@@ -1019,6 +1019,8 @@ Authorization: Bearer <token>
 
 **请求：** 无请求体。
 
+**摘要（`?summary=true`）：** 不含词条正文的轻量响应：`added_fact_ids`、`removed_fact_ids`、`edited_fact_ids`、`media_change_count`、`card_template_change_count`、`change_summary`、简介变更，以及 `added_card_count` / `removed_card_count` / `edited_card_count`（这些词条在最新快照中的卡片数，删除的按钉住的快照计：每个保存的卡片模板一张，没有模板的词条计一张）。
+
 **成功（200）：** 从导入卡组钉住的 `source_version` 到源卡组最新 `published_version` 的差异。包含新增/删除行的完整词条正文、overlay 元数据（`has_local_overlay`、`local`、`aligned` / `default_action`）以及 `card_template_changes`。
 
 ```json

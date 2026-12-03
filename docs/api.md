@@ -1146,6 +1146,8 @@ Pass **`target_version` explicitly** only when syncing to a **specific intermedi
 
 **Request:** No body.
 
+**Summary (`?summary=true`):** a lighter response without fact bodies: `added_fact_ids`, `removed_fact_ids`, `edited_fact_ids`, `media_change_count`, `card_template_change_count`, `change_summary`, description changes, and `added_card_count` / `removed_card_count` / `edited_card_count` (the cards those facts have in the latest snapshot, or the pinned one for removals: one per stored card template, or one for a fact without templates).
+
 **Success (200):** Diff from the import’s pinned `source_version` to the source’s latest `published_version`. Includes full fact bodies for added/removed rows, overlay metadata (`has_local_overlay`, `local`, `aligned` / `default_action`), and `card_template_changes`.
 
 ```json

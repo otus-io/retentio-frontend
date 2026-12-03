@@ -244,17 +244,31 @@ class DeckUpdatesSummary {
     this.addedFactIds = const [],
     this.removedFactIds = const [],
     this.editedFactIds = const [],
+    int? addedCardCount,
+    int? removedCardCount,
+    int? editedCardCount,
     this.mediaChangeCount = 0,
     this.cardTemplateChangeCount = 0,
     this.changeSummary = '',
     this.descriptionChanged = false,
-  });
+  }) : _addedCardCount = addedCardCount,
+       _removedCardCount = removedCardCount,
+       _editedCardCount = editedCardCount;
 
   final int sourceVersion;
   final int latestVersion;
   final List<String> addedFactIds;
   final List<String> removedFactIds;
   final List<String> editedFactIds;
+  final int? _addedCardCount;
+  final int? _removedCardCount;
+  final int? _editedCardCount;
+
+  /// Cards behind the added/removed/edited facts; older servers send none,
+  /// so each fact counts as one card.
+  int get addedCardCount => _addedCardCount ?? addedFactIds.length;
+  int get removedCardCount => _removedCardCount ?? removedFactIds.length;
+  int get editedCardCount => _editedCardCount ?? editedFactIds.length;
   final int mediaChangeCount;
   final int cardTemplateChangeCount;
   final String changeSummary;
@@ -282,6 +296,9 @@ class DeckUpdatesSummary {
       addedFactIds: ids(data['added_fact_ids']),
       removedFactIds: ids(data['removed_fact_ids']),
       editedFactIds: ids(data['edited_fact_ids']),
+      addedCardCount: _toInt(data['added_card_count']),
+      removedCardCount: _toInt(data['removed_card_count']),
+      editedCardCount: _toInt(data['edited_card_count']),
       mediaChangeCount: _toInt(data['media_change_count']) ?? 0,
       cardTemplateChangeCount: _toInt(data['card_template_change_count']) ?? 0,
       changeSummary: data['change_summary']?.toString() ?? '',

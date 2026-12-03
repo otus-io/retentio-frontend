@@ -3703,7 +3703,7 @@ abstract class AppLocalizations {
   /// No description provided for @qaReviewSummary.
   ///
   /// In en, this message translates to:
-  /// **'{facts, plural, =1{Verified 1 card} other{Verified {facts} cards}} ({aspects, plural, =1{1 field} other{{aspects} fields}})'**
+  /// **'{facts, plural, =1{Verified 1 entry} other{Verified {facts} entries}} ({aspects, plural, =1{1 field} other{{aspects} fields}})'**
   String qaReviewSummary(int facts, int aspects);
 
   /// No description provided for @qaReviewSharedNotice.

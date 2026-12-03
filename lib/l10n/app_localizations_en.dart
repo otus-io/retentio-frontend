@@ -2060,8 +2060,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       facts,
       locale: localeName,
-      other: 'Verified $facts cards',
-      one: 'Verified 1 card',
+      other: 'Verified $facts entries',
+      one: 'Verified 1 entry',
     );
     String _temp1 = intl.Intl.pluralLogic(
       aspects,

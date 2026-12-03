@@ -302,14 +302,14 @@ class _ImportUpdatesSheetState extends State<ImportUpdatesSheet> {
           if (summary.editedFactIds.isNotEmpty) ...[
             _sectionTitle(
               context,
-              loc.deckUpdatesEditedSection(summary.editedFactIds.length),
+              loc.deckUpdatesEditedSection(summary.editedCardCount),
             ),
             ...summary.editedFactIds.map(_factTile),
           ],
           if (summary.removedFactIds.isNotEmpty) ...[
             _sectionTitle(
               context,
-              loc.deckUpdatesRemovedSection(summary.removedFactIds.length),
+              loc.deckUpdatesRemovedSection(summary.removedCardCount),
               color: theme.colorScheme.error,
             ),
             ...summary.removedFactIds.map(_factTile),
@@ -317,7 +317,7 @@ class _ImportUpdatesSheetState extends State<ImportUpdatesSheet> {
           if (summary.addedFactIds.isNotEmpty) ...[
             _sectionTitle(
               context,
-              loc.deckUpdatesAddedSection(summary.addedFactIds.length),
+              loc.deckUpdatesAddedSection(summary.addedCardCount),
               color: theme.colorScheme.primary,
             ),
             ...summary.addedFactIds.map(_factTile),
