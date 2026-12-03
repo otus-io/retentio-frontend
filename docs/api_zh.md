@@ -122,7 +122,7 @@
 | `/api/decks/{id}`                             | DELETE | 删除卡组。源卡组若 `published_version > 0` → **409**。导入卡组删除时撤销媒体授权。                                                                 |
 | `/api/decks/import`                           | POST   | **（共享）** 从已发布的公开源卡组创建导入学习副本。请求体：`source_deck_id`。**201**。                                                               |
 | `/api/decks/catalog`                          | GET    | **（共享）** 列出可导入的公开已发布源卡组。**无需登录。** 查询：`limit`、`offset`，可选 `query`（名称、描述、所有者、卡组标签名）。按最新发布时间排序。`POST /api/decks/import` 导入仍需 JWT。 |
-| `/api/decks/catalog/{id}`                     | GET    | **（共享）** 按源卡组 ID 获取一条公开已发布目录记录（字段与列表行相同，另含 `contributors`：作者已接受其贡献的导入者，最多 10 人，按被接受次数从多到少、再按名字排序；`contributor_count` 为总人数；`contributor_counts` 为所列每人按类别统计的被接受贡献数：`total` 为总数（同一贡献重复接受只计一次），`new_clips`（为原本无音频的条目新增音频，或带音频的新词条）、`replaced_clips`（替换已有音频）、`text_edits`（修改文本）、`new_facts`（新词条）、`qa_reviews`（QA 审核）、`reports`（被作者标记为已解决即已修复的报告；被忽略的报告不计）、`other`（标签、字段名、简介、模板，以及只改图片/视频或删除音频的修改），一次修改可同时计入多个类别，为 0 的类别省略；计数功能上线前的接受不计入，无计数的名字不出现在其中。**无需登录。** 不可导入时 **404**。 |
+| `/api/decks/catalog/{id}`                     | GET    | **（共享）** 按源卡组 ID 获取一条公开已发布目录记录（字段与列表行相同，另含 `contributors`：作者已接受其贡献的导入者，最多 10 人，按被接受次数从多到少、再按名字排序；`contributor_count` 为总人数；`contributor_counts` 为所列每人按类别统计的被接受贡献数：`total` 为总数（同一贡献重复接受只计一次），`new_clips`（为原本无音频的条目新增音频，或带音频的新词条）、`replaced_clips`（替换已有音频）、`text_edits`（修改文本）、`new_facts`（新词条）、`qa_reviews`（QA 审核）、`qa_facts`（作者接受这些 QA 审核时签署的词条数，一个覆盖 400 个词条的审核在 `qa_reviews` 计 1、在此计 400；词条修改后在之后的审核中再次签署会再计一次；该类别上线前接受的审核不计入）、`reports`（被作者标记为已解决即已修复的报告；被忽略的报告不计）、`other`（标签、字段名、简介、模板，以及只改图片/视频或删除音频的修改），一次修改可同时计入多个类别，为 0 的类别省略；计数功能上线前的接受不计入，无计数的名字不出现在其中。**无需登录。** 不可导入时 **404**。 |
 | `/api/decks/{id}/publish`                     | POST   | **（共享）** 作者：将工作副本快照为下一 `published_version`。首次发布须 `visibility: "public"`。**200**。                                            |
 | `/api/decks/{id}/publish-preview`             | GET    | **（共享）** 作者：工作副本相对上次发布的差异（计数；`?detail=1` 含 id/预览）。仅源卡组。**200**。 |
 | `/api/decks/{id}/updates`                     | GET    | **（共享）** 导入者：对比钉住的 `source_version` 与源卡组最新发布（含 overlay / `aligned` / `card_template_changes`）。仅导入卡组。 |
@@ -1717,8 +1717,8 @@ Authorization: Bearer <token>
 （内容一致且作者尚未校验）、`changed`（作者内容已变或条目已删）、`verified`（作者已校验）、`removed`（词条已不在卡组）。
 返回 `summary` 计数和按词条分组的 `facts`（`fact_id`、`preview`、`aspects`）。其他贡献类型 → **400**。
 
-**接受：** [接受贡献](#接受贡献) 以作者名义签署所有 `ready` 项，其余跳过；响应的 `qa_review` 增加 `signed_aspects` 与
-`skipped_aspects`。已接受的 `qa_review` 再次接受 → **400** `cannot modify accepted contribution`。
+**接受：** [接受贡献](#接受贡献) 以作者名义签署所有 `ready` 项，其余跳过；响应的 `qa_review` 增加 `signed_aspects`、
+`signed_facts`（至少签署了一个字段的不同词条数，计入提交者的 `qa_facts`）与 `skipped_aspects`。已接受的 `qa_review` 再次接受 → **400** `cannot modify accepted contribution`。
 
 ##### 列出贡献
 
