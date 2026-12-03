@@ -1719,7 +1719,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get contributionKindQaReviews => 'QA 审核';
 
   @override
-  String get contributionKindQaFacts => 'QA 核对词条';
+  String get contributionKindQaFacts => 'QA 已核对词条';
 
   @override
   String get contributionKindReports => '已修复的报告';
