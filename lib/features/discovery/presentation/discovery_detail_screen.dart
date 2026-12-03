@@ -261,10 +261,12 @@ class _DetailBody extends StatelessWidget {
                       color: scheme.onSurface.withValues(alpha: 0.5),
                     ),
                     const SizedBox(width: 4),
-                    Text(
-                      deck.ownerLabel,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: scheme.onSurface.withValues(alpha: 0.65),
+                    Flexible(
+                      child: Text(
+                        deck.ownerLabel,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: scheme.onSurface.withValues(alpha: 0.65),
+                        ),
                       ),
                     ),
                   ],

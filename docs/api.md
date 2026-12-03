@@ -22,6 +22,7 @@ This guide is the Retentio REST API contract: endpoints, request bodies, and res
   - [Change Email](#change-email)
   - [Change Display Name](#change-display-name)
   - [Delete Account](#delete-account)
+- [1.1 User Profile](#11-user-profile)
 - [2. Decks](#2-decks)
   - [Create a Deck](#create-a-deck)
   - [Get a Single Deck](#get-a-single-deck)
@@ -498,6 +499,15 @@ Notes:
 - If content purge fails after account keys are removed (**500**), the account stays gated and the token is blacklisted; the client cannot retry. Orphaned decks/media may remain until an ops reconciliation job (not part of this API) cleans up decks whose `owner` has no `user:{username}` key. Prefer orphaned content over a live account with decks already gone.
 - `deleted` is a reserved username and cannot be registered.
 - The same email or username can be registered again afterward; anonymized published decks are **not** reattached to the new account.
+
+---
+
+## 1.1 User Profile
+
+**Endpoint:** `GET /api/profile`
+
+Requires the `Authorization: Bearer <token>` header. Returns the current user's profile (username, email,
+`email_verified`, `display_name`).
 
 ---
 
