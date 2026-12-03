@@ -68,7 +68,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get usernameOrEmail => '用户名或邮箱';
 
   @override
-  String get verifyEmailUsernameTaken => '在你打开链接前，该用户名已被他人使用。请换一个用户名重新注册。';
+  String get verifyEmailUsernameTaken => '在你打开链接前，该用户名已被他人使用。请重新注册。';
 
   @override
   String get verifyEmailAccountExists => '该邮箱已有账号。请直接登录，或在登录页使用“忘记密码？”。';

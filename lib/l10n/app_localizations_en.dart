@@ -71,7 +71,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get verifyEmailUsernameTaken =>
-      'Someone took that username before you opened the link. Please sign up again with another username.';
+      'Someone took that username before you opened the link. Please sign up again.';
 
   @override
   String get verifyEmailAccountExists =>

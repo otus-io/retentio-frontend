@@ -86,7 +86,7 @@
   "@usernameOrEmail": {
     "description": "Login field label: accepts a username or the account email"
   },
-  "verifyEmailUsernameTaken": "Someone took that username before you opened the link. Please sign up again with another username.",
+  "verifyEmailUsernameTaken": "Someone took that username before you opened the link. Please sign up again.",
   "@verifyEmailUsernameTaken": {
     "description": "Verify sign-up link: the username was claimed meanwhile"
   },

@@ -19,7 +19,7 @@
   "usernameContainsSpaces": "ユーザー名に空白文字は使えません",
   "usernameContainsAt": "ユーザー名に @ は使えません",
   "usernameOrEmail": "ユーザー名またはメールアドレス",
-  "verifyEmailUsernameTaken": "リンクを開く前に、そのユーザー名は他の人に使われました。別のユーザー名で登録し直してください。",
+  "verifyEmailUsernameTaken": "リンクを開く前に、そのユーザー名は他の人に使われました。登録し直してください。",
   "verifyEmailAccountExists": "このメールアドレスのアカウントは既にあります。ログインするか、ログイン画面の「パスワードをお忘れですか？」をご利用ください。",
   "usernameLengthInvalid": "ユーザー名は2〜32文字にしてください",
   "passwordTooShort": "パスワードは8文字以上にしてください",

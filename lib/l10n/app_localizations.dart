@@ -217,7 +217,7 @@ abstract class AppLocalizations {
   /// Verify sign-up link: the username was claimed meanwhile
   ///
   /// In en, this message translates to:
-  /// **'Someone took that username before you opened the link. Please sign up again with another username.'**
+  /// **'Someone took that username before you opened the link. Please sign up again.'**
   String get verifyEmailUsernameTaken;
 
   /// Verify link: an account already uses this email

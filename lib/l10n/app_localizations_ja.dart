@@ -69,7 +69,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get verifyEmailUsernameTaken =>
-      'リンクを開く前に、そのユーザー名は他の人に使われました。別のユーザー名で登録し直してください。';
+      'リンクを開く前に、そのユーザー名は他の人に使われました。登録し直してください。';
 
   @override
   String get verifyEmailAccountExists =>
