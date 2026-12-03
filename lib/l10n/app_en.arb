@@ -186,7 +186,7 @@
   "@review": {
     "description": "Learn tab label in bottom navigation"
   },
-  "facts": "Facts",
+  "facts": "Cards",
   "@facts": {
     "description": "Facts label"
   },
@@ -456,7 +456,7 @@
   "@editDeck": {
     "description": "Menu item to edit deck"
   },
-  "editFact": "Edit Fact",
+  "editFact": "Edit Card",
   "@editFact": {
     "description": "Menu item to edit a fact"
   },
@@ -480,7 +480,7 @@
   "@deleteDeck": {
     "description": "Menu item to delete deck"
   },
-  "deleteDeckConfirm": "\"{deckName}\" and all of its cards and facts will be permanently deleted.",
+  "deleteDeckConfirm": "\"{deckName}\" and all of its cards will be permanently deleted.",
   "@deleteDeckConfirm": {
     "description": "Confirmation message before deleting a deck",
     "placeholders": {
@@ -508,7 +508,7 @@
       }
     }
   },
-  "addFact": "Add fact",
+  "addFact": "Add card",
   "@addFact": {
     "description": "Menu and sheet title for adding a fact to a deck"
   },
@@ -593,11 +593,11 @@
   "@addFactRecordingFailed": {
     "description": "Snackbar when starting or stopping recording fails"
   },
-  "addFactSubmit": "Save fact",
+  "addFactSubmit": "Save card",
   "@addFactSubmit": {
     "description": "Submit add-fact form"
   },
-  "addFactMarkVerified": "I've checked this fact (mark as verified)",
+  "addFactMarkVerified": "I've checked this card (mark as verified)",
   "@addFactMarkVerified": {
     "description": "Checkbox in the add-fact form: the author signs off the new fact's text and audio"
   },
@@ -627,13 +627,13 @@
   "@addFactFileWrongSlot": {
     "description": "When file kind does not match image/video/audio slot"
   },
-  "addFactFailed": "Could not add fact",
+  "addFactFailed": "Could not add card",
   "@addFactFailed": {
     "description": "When add-facts API fails"
   },
-  "addFactSuccess": "Fact added",
-  "addFactSentToAuthor": "Fact added and sent to the author",
-  "addFactSavedUnsent": "Fact added. Couldn't send it to the author yet; retry from Unsent contributions.",
+  "addFactSuccess": "Card added",
+  "addFactSentToAuthor": "Card added and sent to the author",
+  "addFactSavedUnsent": "Card added. Couldn't send it to the author yet; retry from Unsent contributions.",
   "deckTagsSentToAuthor": "Deck tags sent to the author",
   "deckTagsSavedUnsent": "Deck tags saved. Couldn't send them to the author yet; retry from Unsent contributions.",
   "factEditSavedUnsent": "Edit saved. Couldn't send it to the author yet; retry from Unsent contributions.",
@@ -838,11 +838,11 @@
   "@studyTagFilterTitle": {
     "description": "Title for the deck study tag filter bottom sheet"
   },
-  "tagFacts": "Facts",
+  "tagFacts": "Cards",
   "@tagFacts": {
     "description": "Screen title showing all facts belonging to a tag"
   },
-  "noFactsInTag": "No facts in this tag yet",
+  "noFactsInTag": "No cards in this tag yet",
   "@noFactsInTag": {
     "description": "Empty state for tag facts screen"
   },
@@ -1158,7 +1158,7 @@
   "@homeTodayFocus": {
     "description": "Home screen today focus section title"
   },
-  "homeTodayFocusText": "Finish one review round first, then add new facts from your study notes.",
+  "homeTodayFocusText": "Finish one review round first, then add new cards from your study notes.",
   "@homeTodayFocusText": {
     "description": "Home screen coaching text in today focus section"
   },
@@ -1442,7 +1442,7 @@
   "@apiSourceDeckIdRequired": {
     "description": "API error: apiSourceDeckIdRequired"
   },
-  "apiMaxFactTagsPerDeck": "Maximum fact tags per deck reached",
+  "apiMaxFactTagsPerDeck": "Maximum card tags per deck reached",
   "@apiMaxFactTagsPerDeck": {
     "description": "API error: apiMaxFactTagsPerDeck"
   },
@@ -1458,7 +1458,7 @@
   "@apiSourceDeckMissing": {
     "description": "API error: apiSourceDeckMissing"
   },
-  "apiFactsArrayRequired": "Facts are required",
+  "apiFactsArrayRequired": "Cards are required",
   "@apiFactsArrayRequired": {
     "description": "API error: apiFactsArrayRequired"
   },
@@ -1466,11 +1466,11 @@
   "@apiInvalidFactOperation": {
     "description": "API error: apiInvalidFactOperation"
   },
-  "apiDeckRateMinForFacts": "Set daily new-card rate to at least 1 before adding facts",
+  "apiDeckRateMinForFacts": "Set the daily new-card rate to at least 1 before adding cards",
   "@apiDeckRateMinForFacts": {
     "description": "API error: apiDeckRateMinForFacts"
   },
-  "apiAtLeastOneFact": "At least one fact is required",
+  "apiAtLeastOneFact": "At least one card is required",
   "@apiAtLeastOneFact": {
     "description": "API error: apiAtLeastOneFact"
   },
@@ -1482,19 +1482,19 @@
   "@apiEntryContentRequired": {
     "description": "API error: apiEntryContentRequired"
   },
-  "apiFactNotFound": "Fact not found",
+  "apiFactNotFound": "Card not found",
   "@apiFactNotFound": {
     "description": "API error: apiFactNotFound"
   },
-  "apiServerAddFacts": "Could not add facts. Please try again.",
+  "apiServerAddFacts": "Could not add cards. Please try again.",
   "@apiServerAddFacts": {
     "description": "API error: apiServerAddFacts"
   },
-  "apiServerMergeFacts": "Could not add facts. Please try again.",
+  "apiServerMergeFacts": "Could not add cards. Please try again.",
   "@apiServerMergeFacts": {
     "description": "API error: apiServerMergeFacts"
   },
-  "apiServerSerializeFact": "Could not save fact. Please try again.",
+  "apiServerSerializeFact": "Could not save card. Please try again.",
   "@apiServerSerializeFact": {
     "description": "API error: apiServerSerializeFact"
   },
@@ -1510,31 +1510,31 @@
   "@apiServerSerializeCard": {
     "description": "API error: apiServerSerializeCard"
   },
-  "apiServerUpdateFact": "Could not update fact. Please try again.",
+  "apiServerUpdateFact": "Could not update card. Please try again.",
   "@apiServerUpdateFact": {
     "description": "API error: apiServerUpdateFact"
   },
-  "apiServerRemoveFactTags": "Could not update fact. Please try again.",
+  "apiServerRemoveFactTags": "Could not update card. Please try again.",
   "@apiServerRemoveFactTags": {
     "description": "API error: apiServerRemoveFactTags"
   },
-  "apiServerRemoveFact": "Could not remove fact. Please try again.",
+  "apiServerRemoveFact": "Could not remove card. Please try again.",
   "@apiServerRemoveFact": {
     "description": "API error: apiServerRemoveFact"
   },
-  "apiServerDeleteFact": "Could not delete fact. Please try again.",
+  "apiServerDeleteFact": "Could not delete card. Please try again.",
   "@apiServerDeleteFact": {
     "description": "API error: apiServerDeleteFact"
   },
-  "apiServerRetrieveFacts": "Could not load facts. Please try again.",
+  "apiServerRetrieveFacts": "Could not load cards. Please try again.",
   "@apiServerRetrieveFacts": {
     "description": "API error: apiServerRetrieveFacts"
   },
-  "apiServerRetrieveFactTags": "Could not load fact tags. Please try again.",
+  "apiServerRetrieveFactTags": "Could not load card tags. Please try again.",
   "@apiServerRetrieveFactTags": {
     "description": "API error: apiServerRetrieveFactTags"
   },
-  "apiServerCheckFact": "Could not verify fact. Please try again.",
+  "apiServerCheckFact": "Could not verify card. Please try again.",
   "@apiServerCheckFact": {
     "description": "API error: apiServerCheckFact"
   },
@@ -1546,7 +1546,7 @@
   "@apiUsedOnRequired": {
     "description": "API error: apiUsedOnRequired"
   },
-  "apiDeckIdRequiredForFact": "Deck ID is required for fact filter",
+  "apiDeckIdRequiredForFact": "Deck ID is required for card filter",
   "@apiDeckIdRequiredForFact": {
     "description": "API error: apiDeckIdRequiredForFact"
   },
@@ -1590,7 +1590,7 @@
   "@apiServerLoadTags": {
     "description": "API error: apiServerLoadTags"
   },
-  "apiFactIdRequired": "Fact ID is required",
+  "apiFactIdRequired": "Card ID is required",
   "@apiFactIdRequired": {
     "description": "API error: apiFactIdRequired"
   },
@@ -1598,7 +1598,7 @@
   "@apiTemplateRequired": {
     "description": "API error: apiTemplateRequired"
   },
-  "apiTemplateExists": "A template already exists for this fact",
+  "apiTemplateExists": "A template already exists for this card",
   "@apiTemplateExists": {
     "description": "API error: apiTemplateExists"
   },
@@ -1658,7 +1658,7 @@
   "@apiUnsupportedCardOperation": {
     "description": "API error: apiUnsupportedCardOperation"
   },
-  "apiCardTemplateInvalidForFact": "Card template is invalid for this fact",
+  "apiCardTemplateInvalidForFact": "Invalid template for this card",
   "@apiCardTemplateInvalidForFact": {
     "description": "API error: apiCardTemplateInvalidForFact"
   },
@@ -1698,7 +1698,7 @@
   "@apiServerAddCard": {
     "description": "API error: apiServerAddCard"
   },
-  "apiServerParseFact": "Fact data is corrupted. Please try again.",
+  "apiServerParseFact": "Card data is corrupted. Please try again.",
   "@apiServerParseFact": {
     "description": "API error: apiServerParseFact"
   },
@@ -1806,7 +1806,7 @@
   "@apiProposedEntriesContent": {
     "description": "API error: apiProposedEntriesContent"
   },
-  "apiProposedEntriesLength": "Proposed entries must match the fact length",
+  "apiProposedEntriesLength": "Proposed entries must match the card's fields",
   "@apiProposedEntriesLength": {
     "description": "API error: apiProposedEntriesLength"
   },
@@ -1814,7 +1814,7 @@
   "@apiProposedEntriesDiffer": {
     "description": "API error: apiProposedEntriesDiffer"
   },
-  "apiFactNotInSnapshot": "Fact is not in the pinned snapshot",
+  "apiFactNotInSnapshot": "Card is not in the pinned snapshot",
   "@apiFactNotInSnapshot": {
     "description": "API error: apiFactNotInSnapshot"
   },
@@ -1822,7 +1822,7 @@
   "@apiFeedbackDeckNotFound": {
     "description": "API error: apiFeedbackDeckNotFound"
   },
-  "apiFeedbackFactNotFound": "Fact not found",
+  "apiFeedbackFactNotFound": "Card not found",
   "@apiFeedbackFactNotFound": {
     "description": "API error: apiFeedbackFactNotFound"
   },
@@ -1858,7 +1858,7 @@
   "@apiProposedEntriesRequiredAccept": {
     "description": "API error: apiProposedEntriesRequiredAccept"
   },
-  "apiFactNotOnSourceDeck": "Fact not found on source deck",
+  "apiFactNotOnSourceDeck": "Card not found on source deck",
   "@apiFactNotOnSourceDeck": {
     "description": "API error: apiFactNotOnSourceDeck"
   },
@@ -1890,7 +1890,7 @@
   "@errorServerError": {
     "description": "API error: errorServerError"
   },
-  "apiFactEntryRequired": "Fact {index}: at least one entry is required",
+  "apiFactEntryRequired": "Card {index}: at least one entry is required",
   "@apiFactEntryRequired": {
     "description": "API error pattern: apiFactEntryRequired",
     "placeholders": {
@@ -1899,7 +1899,7 @@
       }
     }
   },
-  "apiFactEntryContent": "Fact {index}: each entry needs text, audio, image, video, or JSON",
+  "apiFactEntryContent": "Card {index}: each entry needs text, audio, image, video, or JSON",
   "@apiFactEntryContent": {
     "description": "API error pattern: apiFactEntryContent",
     "placeholders": {
@@ -1908,11 +1908,11 @@
       }
     }
   },
-  "apiInvalidTemplate": "Invalid card template for this fact",
+  "apiInvalidTemplate": "Invalid template for this card",
   "@apiInvalidTemplate": {
     "description": "API error pattern: apiInvalidTemplate"
   },
-  "apiNegativeInterval": "Something went wrong with this card. Try removing fact {factId}.",
+  "apiNegativeInterval": "Something went wrong with this card. Try removing card {factId}.",
   "@apiNegativeInterval": {
     "description": "API error pattern: apiNegativeInterval",
     "placeholders": {
@@ -1988,7 +1988,7 @@
   "@feedbackSubmit": {
     "description": "Action to submit feedback for imported deck fact"
   },
-  "feedbackMessageHint": "Describe the issue for this fact",
+  "feedbackMessageHint": "Describe the issue for this card",
   "@feedbackMessageHint": {
     "description": "Hint text for feedback message input"
   },
@@ -2040,19 +2040,19 @@
   "@reportIssueSuccess": {
     "description": "Toast after report issue submission succeeds"
   },
-  "factEditNoEntries": "This fact has no entries",
+  "factEditNoEntries": "This card has no content",
   "@factEditNoEntries": {
     "description": "Shown when fact edit opens an invalid empty fact"
   },
-  "deckUpdatesAddedSection": "Added facts ({count})",
+  "deckUpdatesAddedSection": "Added cards ({count})",
   "@deckUpdatesAddedSection": {
     "placeholders": { "count": { "type": "int" } }
   },
-  "deckUpdatesRemovedSection": "Removed facts ({count})",
+  "deckUpdatesRemovedSection": "Removed cards ({count})",
   "@deckUpdatesRemovedSection": {
     "placeholders": { "count": { "type": "int" } }
   },
-  "deckUpdatesEditedSection": "Edited facts ({count})",
+  "deckUpdatesEditedSection": "Edited cards ({count})",
   "@deckUpdatesEditedSection": {
     "placeholders": { "count": { "type": "int" } }
   },
@@ -2246,7 +2246,7 @@
   "@contributionKindTextEdits": {
     "description": "Contribution count label: edits that changed text"
   },
-  "contributionKindNewFacts": "New facts",
+  "contributionKindNewFacts": "New cards",
   "@contributionKindNewFacts": {
     "description": "Contribution count label: facts added"
   },
@@ -2254,7 +2254,7 @@
   "@contributionKindQaReviews": {
     "description": "Contribution count label: QA reviews accepted"
   },
-  "contributionKindQaFacts": "Facts QA-checked",
+  "contributionKindQaFacts": "Cards QA-checked",
   "@contributionKindQaFacts": {
     "description": "Contribution count label: facts the author signed off from accepted QA reviews"
   },
@@ -2290,18 +2290,18 @@
   "@contributionsPlayAfter": {
     "description": "Label next to audio player for proposed contribution audio"
   },
-  "contributionsNoChanges": "No changes to the current fact",
+  "contributionsNoChanges": "No changes to the current card",
   "@contributionsNoChanges": {
     "description": "Shown in a fact edit contribution when no entry differs from the source fact"
   },
-  "tagUsageCounts": "{decks} decks · {facts} facts",
+  "tagUsageCounts": "{decks} decks · {facts} cards",
   "@tagUsageCounts": {
     "placeholders": {
       "decks": { "type": "int" },
       "facts": { "type": "int" }
     }
   },
-  "tagFactRefLabel": "Deck {deckId} · Fact {factId}",
+  "tagFactRefLabel": "Deck {deckId} · Card {factId}",
   "@tagFactRefLabel": {
     "placeholders": {
       "deckId": { "type": "String" },
@@ -2321,7 +2321,7 @@
   "@pendingTabSent": {
     "placeholders": { "count": { "type": "int" } }
   },
-  "pendingEmpty": "Nothing pending. Edit or add facts on this imported deck — they show up here until you send them.",
+  "pendingEmpty": "Nothing pending. Edit or add cards on this imported deck — they show up here until you send them.",
   "pendingSentEmpty": "No sent contributions stored on this device yet.",
   "pendingSelectAll": "Select all ({count})",
   "@pendingSelectAll": {
@@ -2334,10 +2334,10 @@
   },
   "pendingDiscardSelected": "Discard selected",
   "pendingClearAll": "Clear all",
-  "qaMode": "QA mode",
-  "qaModeEmpty": "This deck has no facts to review.",
-  "qaModeFactLoadFailed": "Could not load this fact.",
-  "qaModeFactsLoadFailed": "Could not load facts. Check your connection and try again.",
+  "qaMode": "Quality Check",
+  "qaModeEmpty": "This deck has no cards to review.",
+  "qaModeFactLoadFailed": "Could not load this card.",
+  "qaModeFactsLoadFailed": "Could not load cards. Check your connection and try again.",
   "qaModeProgress": "{verified} / {total} verified",
   "qaVerifiedBadge": "Fully QA-verified",
   "discoveryContributorsTitle": "Contributors",
@@ -2370,7 +2370,7 @@
   },
   "qaModeColumnEmpty": "Nothing to verify in this column",
   "qaModeChooseColumns": "Choose columns",
-  "qaModeChooseColumnsHint": "Only selected columns appear during this QA walk. Your choice is remembered for this deck.",
+  "qaModeChooseColumnsHint": "Only selected columns appear during this quality check. Your choice is remembered for this deck.",
   "qaModeStartWalk": "Start QA",
   "qaModeColumnComplete": "{label} {percent}%",
   "@qaModeColumnComplete": {
@@ -2388,21 +2388,21 @@
   "@qaModeSkip": { "description": "QA walk: move to the next fact without signing this one off" },
   "qaModeVerify": "Verified",
   "qaModeWalkComplete": "You're done with these columns. Thank you.",
-  "qaModeDeleteFact": "Delete fact",
-  "qaModeDeleteFactTitle": "Delete this fact?",
+  "qaModeDeleteFact": "Delete card",
+  "qaModeDeleteFactTitle": "Delete this card?",
   "qaModeDeleteFactConfirm": "This fact and all its cards, including their review history, will be permanently deleted.",
-  "qaModeHideFact": "Hide fact",
-  "qaModeHideFactTitle": "Hide this fact?",
+  "qaModeHideFact": "Hide card",
+  "qaModeHideFactTitle": "Hide this card?",
   "qaModeHideFactConfirm": "It will be hidden from your copy and its cards removed. The author's deck isn't changed. To fix it for everyone, edit it and send the change to the author instead.",
-  "qaModeFactDeleted": "Fact deleted",
-  "qaModeFactHidden": "Fact hidden",
+  "qaModeFactDeleted": "Card deleted",
+  "qaModeFactHidden": "Card hidden",
   "qaReviewType": "QA review",
   "@qaReviewType": { "description": "Inbox label for a contribution asking the author to adopt an importer's QA sign-offs" },
-  "qaReviewSummary": "{facts, plural, =1{Verified 1 fact} other{Verified {facts} facts}} ({aspects, plural, =1{1 field} other{{aspects} fields}})",
+  "qaReviewSummary": "{facts, plural, =1{Verified 1 card} other{Verified {facts} cards}} ({aspects, plural, =1{1 field} other{{aspects} fields}})",
   "@qaReviewSummary": {
     "placeholders": { "facts": { "type": "int" }, "aspects": { "type": "int" } }
   },
-  "qaReviewSharedNotice": "Your sign-offs are shared with the deck author when you leave QA mode.",
+  "qaReviewSharedNotice": "Your sign-offs are shared with the deck author when you leave Quality Check.",
   "qaReviewSent": "{aspects, plural, =1{Sent 1 verified field to the author} other{Sent {aspects} verified fields to the author}}",
   "@qaReviewSent": {
     "placeholders": { "aspects": { "type": "int" } }
@@ -2421,7 +2421,7 @@
   "qaReviewStatusReady": "Ready",
   "qaReviewStatusChanged": "Changed since",
   "qaReviewStatusVerified": "Already verified",
-  "qaReviewStatusRemoved": "Fact removed",
+  "qaReviewStatusRemoved": "Card removed",
   "qaReviewAspectText": "text",
   "qaReviewAspectAudio": "audio",
   "qaReviewNoFields": "No fields in this request.",
@@ -2455,10 +2455,10 @@
   "@pendingSkippedGone": {
     "placeholders": { "count": { "type": "int" } }
   },
-  "pendingKindEdit": "Fact edit",
-  "pendingKindAdd": "New fact",
+  "pendingKindEdit": "Card edit",
+  "pendingKindAdd": "New card",
   "pendingKindDeckTags": "Deck tags",
-  "pendingKindFactTags": "Fact tags",
+  "pendingKindFactTags": "Card tags",
   "pendingKindTemplate": "Template",
   "pendingKindFieldRename": "Field rename",
   "pendingKindDescription": "Deck description",

@@ -367,7 +367,7 @@ abstract class AppLocalizations {
   /// Facts label
   ///
   /// In en, this message translates to:
-  /// **'Facts'**
+  /// **'Cards'**
   String get facts;
 
   /// Message when opening a deck
@@ -745,7 +745,7 @@ abstract class AppLocalizations {
   /// Menu item to edit a fact
   ///
   /// In en, this message translates to:
-  /// **'Edit Fact'**
+  /// **'Edit Card'**
   String get editFact;
 
   /// Menu item to hide card
@@ -781,7 +781,7 @@ abstract class AppLocalizations {
   /// Confirmation message before deleting a deck
   ///
   /// In en, this message translates to:
-  /// **'\"{deckName}\" and all of its cards and facts will be permanently deleted.'**
+  /// **'\"{deckName}\" and all of its cards will be permanently deleted.'**
   String deleteDeckConfirm(String deckName);
 
   /// Message when deck has no cards
@@ -805,7 +805,7 @@ abstract class AppLocalizations {
   /// Menu and sheet title for adding a fact to a deck
   ///
   /// In en, this message translates to:
-  /// **'Add fact'**
+  /// **'Add card'**
   String get addFact;
 
   /// Button to add another entry row
@@ -925,13 +925,13 @@ abstract class AppLocalizations {
   /// Submit add-fact form
   ///
   /// In en, this message translates to:
-  /// **'Save fact'**
+  /// **'Save card'**
   String get addFactSubmit;
 
   /// Checkbox in the add-fact form: the author signs off the new fact's text and audio
   ///
   /// In en, this message translates to:
-  /// **'I\'ve checked this fact (mark as verified)'**
+  /// **'I\'ve checked this card (mark as verified)'**
   String get addFactMarkVerified;
 
   /// Snackbar when media upload fails
@@ -967,25 +967,25 @@ abstract class AppLocalizations {
   /// When add-facts API fails
   ///
   /// In en, this message translates to:
-  /// **'Could not add fact'**
+  /// **'Could not add card'**
   String get addFactFailed;
 
   /// Snackbar after a fact was saved to the deck
   ///
   /// In en, this message translates to:
-  /// **'Fact added'**
+  /// **'Card added'**
   String get addFactSuccess;
 
   /// No description provided for @addFactSentToAuthor.
   ///
   /// In en, this message translates to:
-  /// **'Fact added and sent to the author'**
+  /// **'Card added and sent to the author'**
   String get addFactSentToAuthor;
 
   /// No description provided for @addFactSavedUnsent.
   ///
   /// In en, this message translates to:
-  /// **'Fact added. Couldn\'t send it to the author yet; retry from Unsent contributions.'**
+  /// **'Card added. Couldn\'t send it to the author yet; retry from Unsent contributions.'**
   String get addFactSavedUnsent;
 
   /// No description provided for @deckTagsSentToAuthor.
@@ -1375,13 +1375,13 @@ abstract class AppLocalizations {
   /// Screen title showing all facts belonging to a tag
   ///
   /// In en, this message translates to:
-  /// **'Facts'**
+  /// **'Cards'**
   String get tagFacts;
 
   /// Empty state for tag facts screen
   ///
   /// In en, this message translates to:
-  /// **'No facts in this tag yet'**
+  /// **'No cards in this tag yet'**
   String get noFactsInTag;
 
   /// Discovery tab label
@@ -1783,7 +1783,7 @@ abstract class AppLocalizations {
   /// Home screen coaching text in today focus section
   ///
   /// In en, this message translates to:
-  /// **'Finish one review round first, then add new facts from your study notes.'**
+  /// **'Finish one review round first, then add new cards from your study notes.'**
   String get homeTodayFocusText;
 
   /// API error: apiUserNotFound
@@ -2209,7 +2209,7 @@ abstract class AppLocalizations {
   /// API error: apiMaxFactTagsPerDeck
   ///
   /// In en, this message translates to:
-  /// **'Maximum fact tags per deck reached'**
+  /// **'Maximum card tags per deck reached'**
   String get apiMaxFactTagsPerDeck;
 
   /// API error: apiUpdatesImportedOnly
@@ -2233,7 +2233,7 @@ abstract class AppLocalizations {
   /// API error: apiFactsArrayRequired
   ///
   /// In en, this message translates to:
-  /// **'Facts are required'**
+  /// **'Cards are required'**
   String get apiFactsArrayRequired;
 
   /// API error: apiInvalidFactOperation
@@ -2245,13 +2245,13 @@ abstract class AppLocalizations {
   /// API error: apiDeckRateMinForFacts
   ///
   /// In en, this message translates to:
-  /// **'Set daily new-card rate to at least 1 before adding facts'**
+  /// **'Set the daily new-card rate to at least 1 before adding cards'**
   String get apiDeckRateMinForFacts;
 
   /// API error: apiAtLeastOneFact
   ///
   /// In en, this message translates to:
-  /// **'At least one fact is required'**
+  /// **'At least one card is required'**
   String get apiAtLeastOneFact;
 
   /// API error: apiTemplateInvalid
@@ -2269,25 +2269,25 @@ abstract class AppLocalizations {
   /// API error: apiFactNotFound
   ///
   /// In en, this message translates to:
-  /// **'Fact not found'**
+  /// **'Card not found'**
   String get apiFactNotFound;
 
   /// API error: apiServerAddFacts
   ///
   /// In en, this message translates to:
-  /// **'Could not add facts. Please try again.'**
+  /// **'Could not add cards. Please try again.'**
   String get apiServerAddFacts;
 
   /// API error: apiServerMergeFacts
   ///
   /// In en, this message translates to:
-  /// **'Could not add facts. Please try again.'**
+  /// **'Could not add cards. Please try again.'**
   String get apiServerMergeFacts;
 
   /// API error: apiServerSerializeFact
   ///
   /// In en, this message translates to:
-  /// **'Could not save fact. Please try again.'**
+  /// **'Could not save card. Please try again.'**
   String get apiServerSerializeFact;
 
   /// API error: apiServerRebuildTemplate
@@ -2311,43 +2311,43 @@ abstract class AppLocalizations {
   /// API error: apiServerUpdateFact
   ///
   /// In en, this message translates to:
-  /// **'Could not update fact. Please try again.'**
+  /// **'Could not update card. Please try again.'**
   String get apiServerUpdateFact;
 
   /// API error: apiServerRemoveFactTags
   ///
   /// In en, this message translates to:
-  /// **'Could not update fact. Please try again.'**
+  /// **'Could not update card. Please try again.'**
   String get apiServerRemoveFactTags;
 
   /// API error: apiServerRemoveFact
   ///
   /// In en, this message translates to:
-  /// **'Could not remove fact. Please try again.'**
+  /// **'Could not remove card. Please try again.'**
   String get apiServerRemoveFact;
 
   /// API error: apiServerDeleteFact
   ///
   /// In en, this message translates to:
-  /// **'Could not delete fact. Please try again.'**
+  /// **'Could not delete card. Please try again.'**
   String get apiServerDeleteFact;
 
   /// API error: apiServerRetrieveFacts
   ///
   /// In en, this message translates to:
-  /// **'Could not load facts. Please try again.'**
+  /// **'Could not load cards. Please try again.'**
   String get apiServerRetrieveFacts;
 
   /// API error: apiServerRetrieveFactTags
   ///
   /// In en, this message translates to:
-  /// **'Could not load fact tags. Please try again.'**
+  /// **'Could not load card tags. Please try again.'**
   String get apiServerRetrieveFactTags;
 
   /// API error: apiServerCheckFact
   ///
   /// In en, this message translates to:
-  /// **'Could not verify fact. Please try again.'**
+  /// **'Could not verify card. Please try again.'**
   String get apiServerCheckFact;
 
   /// API error: apiInvalidUsedOnFilter
@@ -2365,7 +2365,7 @@ abstract class AppLocalizations {
   /// API error: apiDeckIdRequiredForFact
   ///
   /// In en, this message translates to:
-  /// **'Deck ID is required for fact filter'**
+  /// **'Deck ID is required for card filter'**
   String get apiDeckIdRequiredForFact;
 
   /// API error: apiServerRetrieveTags
@@ -2431,7 +2431,7 @@ abstract class AppLocalizations {
   /// API error: apiFactIdRequired
   ///
   /// In en, this message translates to:
-  /// **'Fact ID is required'**
+  /// **'Card ID is required'**
   String get apiFactIdRequired;
 
   /// API error: apiTemplateRequired
@@ -2443,7 +2443,7 @@ abstract class AppLocalizations {
   /// API error: apiTemplateExists
   ///
   /// In en, this message translates to:
-  /// **'A template already exists for this fact'**
+  /// **'A template already exists for this card'**
   String get apiTemplateExists;
 
   /// API error: apiCardNotFound
@@ -2533,7 +2533,7 @@ abstract class AppLocalizations {
   /// API error: apiCardTemplateInvalidForFact
   ///
   /// In en, this message translates to:
-  /// **'Card template is invalid for this fact'**
+  /// **'Invalid template for this card'**
   String get apiCardTemplateInvalidForFact;
 
   /// API error: apiServerUpdateCardRedis
@@ -2593,7 +2593,7 @@ abstract class AppLocalizations {
   /// API error: apiServerParseFact
   ///
   /// In en, this message translates to:
-  /// **'Fact data is corrupted. Please try again.'**
+  /// **'Card data is corrupted. Please try again.'**
   String get apiServerParseFact;
 
   /// API error: apiInvalidMultipart
@@ -2755,7 +2755,7 @@ abstract class AppLocalizations {
   /// API error: apiProposedEntriesLength
   ///
   /// In en, this message translates to:
-  /// **'Proposed entries must match the fact length'**
+  /// **'Proposed entries must match the card\'s fields'**
   String get apiProposedEntriesLength;
 
   /// API error: apiProposedEntriesDiffer
@@ -2767,7 +2767,7 @@ abstract class AppLocalizations {
   /// API error: apiFactNotInSnapshot
   ///
   /// In en, this message translates to:
-  /// **'Fact is not in the pinned snapshot'**
+  /// **'Card is not in the pinned snapshot'**
   String get apiFactNotInSnapshot;
 
   /// API error: apiFeedbackDeckNotFound
@@ -2779,7 +2779,7 @@ abstract class AppLocalizations {
   /// API error: apiFeedbackFactNotFound
   ///
   /// In en, this message translates to:
-  /// **'Fact not found'**
+  /// **'Card not found'**
   String get apiFeedbackFactNotFound;
 
   /// API error: apiFeedbackDailyLimit
@@ -2833,7 +2833,7 @@ abstract class AppLocalizations {
   /// API error: apiFactNotOnSourceDeck
   ///
   /// In en, this message translates to:
-  /// **'Fact not found on source deck'**
+  /// **'Card not found on source deck'**
   String get apiFactNotOnSourceDeck;
 
   /// API error: apiReportCannotBeAccepted
@@ -2881,25 +2881,25 @@ abstract class AppLocalizations {
   /// API error pattern: apiFactEntryRequired
   ///
   /// In en, this message translates to:
-  /// **'Fact {index}: at least one entry is required'**
+  /// **'Card {index}: at least one entry is required'**
   String apiFactEntryRequired(int index);
 
   /// API error pattern: apiFactEntryContent
   ///
   /// In en, this message translates to:
-  /// **'Fact {index}: each entry needs text, audio, image, video, or JSON'**
+  /// **'Card {index}: each entry needs text, audio, image, video, or JSON'**
   String apiFactEntryContent(int index);
 
   /// API error pattern: apiInvalidTemplate
   ///
   /// In en, this message translates to:
-  /// **'Invalid card template for this fact'**
+  /// **'Invalid template for this card'**
   String get apiInvalidTemplate;
 
   /// API error pattern: apiNegativeInterval
   ///
   /// In en, this message translates to:
-  /// **'Something went wrong with this card. Try removing fact {factId}.'**
+  /// **'Something went wrong with this card. Try removing card {factId}.'**
   String apiNegativeInterval(String factId);
 
   /// API error pattern: apiUnsupportedMediaMime
@@ -2965,7 +2965,7 @@ abstract class AppLocalizations {
   /// Hint text for feedback message input
   ///
   /// In en, this message translates to:
-  /// **'Describe the issue for this fact'**
+  /// **'Describe the issue for this card'**
   String get feedbackMessageHint;
 
   /// Validation error when feedback message is empty
@@ -3043,25 +3043,25 @@ abstract class AppLocalizations {
   /// Shown when fact edit opens an invalid empty fact
   ///
   /// In en, this message translates to:
-  /// **'This fact has no entries'**
+  /// **'This card has no content'**
   String get factEditNoEntries;
 
   /// No description provided for @deckUpdatesAddedSection.
   ///
   /// In en, this message translates to:
-  /// **'Added facts ({count})'**
+  /// **'Added cards ({count})'**
   String deckUpdatesAddedSection(int count);
 
   /// No description provided for @deckUpdatesRemovedSection.
   ///
   /// In en, this message translates to:
-  /// **'Removed facts ({count})'**
+  /// **'Removed cards ({count})'**
   String deckUpdatesRemovedSection(int count);
 
   /// No description provided for @deckUpdatesEditedSection.
   ///
   /// In en, this message translates to:
-  /// **'Edited facts ({count})'**
+  /// **'Edited cards ({count})'**
   String deckUpdatesEditedSection(int count);
 
   /// No description provided for @deckUpdatesMediaSection.
@@ -3331,7 +3331,7 @@ abstract class AppLocalizations {
   /// Contribution count label: facts added
   ///
   /// In en, this message translates to:
-  /// **'New facts'**
+  /// **'New cards'**
   String get contributionKindNewFacts;
 
   /// Contribution count label: QA reviews accepted
@@ -3343,7 +3343,7 @@ abstract class AppLocalizations {
   /// Contribution count label: facts the author signed off from accepted QA reviews
   ///
   /// In en, this message translates to:
-  /// **'Facts QA-checked'**
+  /// **'Cards QA-checked'**
   String get contributionKindQaFacts;
 
   /// Contribution count label: reports the author fixed
@@ -3433,19 +3433,19 @@ abstract class AppLocalizations {
   /// Shown in a fact edit contribution when no entry differs from the source fact
   ///
   /// In en, this message translates to:
-  /// **'No changes to the current fact'**
+  /// **'No changes to the current card'**
   String get contributionsNoChanges;
 
   /// No description provided for @tagUsageCounts.
   ///
   /// In en, this message translates to:
-  /// **'{decks} decks · {facts} facts'**
+  /// **'{decks} decks · {facts} cards'**
   String tagUsageCounts(int decks, int facts);
 
   /// No description provided for @tagFactRefLabel.
   ///
   /// In en, this message translates to:
-  /// **'Deck {deckId} · Fact {factId}'**
+  /// **'Deck {deckId} · Card {factId}'**
   String tagFactRefLabel(String deckId, String factId);
 
   /// Importer outbox menu for pending local changes to send
@@ -3475,7 +3475,7 @@ abstract class AppLocalizations {
   /// No description provided for @pendingEmpty.
   ///
   /// In en, this message translates to:
-  /// **'Nothing pending. Edit or add facts on this imported deck — they show up here until you send them.'**
+  /// **'Nothing pending. Edit or add cards on this imported deck — they show up here until you send them.'**
   String get pendingEmpty;
 
   /// No description provided for @pendingSentEmpty.
@@ -3517,25 +3517,25 @@ abstract class AppLocalizations {
   /// No description provided for @qaMode.
   ///
   /// In en, this message translates to:
-  /// **'QA mode'**
+  /// **'Quality Check'**
   String get qaMode;
 
   /// No description provided for @qaModeEmpty.
   ///
   /// In en, this message translates to:
-  /// **'This deck has no facts to review.'**
+  /// **'This deck has no cards to review.'**
   String get qaModeEmpty;
 
   /// No description provided for @qaModeFactLoadFailed.
   ///
   /// In en, this message translates to:
-  /// **'Could not load this fact.'**
+  /// **'Could not load this card.'**
   String get qaModeFactLoadFailed;
 
   /// No description provided for @qaModeFactsLoadFailed.
   ///
   /// In en, this message translates to:
-  /// **'Could not load facts. Check your connection and try again.'**
+  /// **'Could not load cards. Check your connection and try again.'**
   String get qaModeFactsLoadFailed;
 
   /// QA walk header: facts verified in the picked columns out of all facts to verify
@@ -3601,7 +3601,7 @@ abstract class AppLocalizations {
   /// No description provided for @qaModeChooseColumnsHint.
   ///
   /// In en, this message translates to:
-  /// **'Only selected columns appear during this QA walk. Your choice is remembered for this deck.'**
+  /// **'Only selected columns appear during this quality check. Your choice is remembered for this deck.'**
   String get qaModeChooseColumnsHint;
 
   /// No description provided for @qaModeStartWalk.
@@ -3649,13 +3649,13 @@ abstract class AppLocalizations {
   /// No description provided for @qaModeDeleteFact.
   ///
   /// In en, this message translates to:
-  /// **'Delete fact'**
+  /// **'Delete card'**
   String get qaModeDeleteFact;
 
   /// No description provided for @qaModeDeleteFactTitle.
   ///
   /// In en, this message translates to:
-  /// **'Delete this fact?'**
+  /// **'Delete this card?'**
   String get qaModeDeleteFactTitle;
 
   /// No description provided for @qaModeDeleteFactConfirm.
@@ -3667,13 +3667,13 @@ abstract class AppLocalizations {
   /// No description provided for @qaModeHideFact.
   ///
   /// In en, this message translates to:
-  /// **'Hide fact'**
+  /// **'Hide card'**
   String get qaModeHideFact;
 
   /// No description provided for @qaModeHideFactTitle.
   ///
   /// In en, this message translates to:
-  /// **'Hide this fact?'**
+  /// **'Hide this card?'**
   String get qaModeHideFactTitle;
 
   /// No description provided for @qaModeHideFactConfirm.
@@ -3685,13 +3685,13 @@ abstract class AppLocalizations {
   /// No description provided for @qaModeFactDeleted.
   ///
   /// In en, this message translates to:
-  /// **'Fact deleted'**
+  /// **'Card deleted'**
   String get qaModeFactDeleted;
 
   /// No description provided for @qaModeFactHidden.
   ///
   /// In en, this message translates to:
-  /// **'Fact hidden'**
+  /// **'Card hidden'**
   String get qaModeFactHidden;
 
   /// Inbox label for a contribution asking the author to adopt an importer's QA sign-offs
@@ -3703,13 +3703,13 @@ abstract class AppLocalizations {
   /// No description provided for @qaReviewSummary.
   ///
   /// In en, this message translates to:
-  /// **'{facts, plural, =1{Verified 1 fact} other{Verified {facts} facts}} ({aspects, plural, =1{1 field} other{{aspects} fields}})'**
+  /// **'{facts, plural, =1{Verified 1 card} other{Verified {facts} cards}} ({aspects, plural, =1{1 field} other{{aspects} fields}})'**
   String qaReviewSummary(int facts, int aspects);
 
   /// No description provided for @qaReviewSharedNotice.
   ///
   /// In en, this message translates to:
-  /// **'Your sign-offs are shared with the deck author when you leave QA mode.'**
+  /// **'Your sign-offs are shared with the deck author when you leave Quality Check.'**
   String get qaReviewSharedNotice;
 
   /// No description provided for @qaReviewSent.
@@ -3769,7 +3769,7 @@ abstract class AppLocalizations {
   /// No description provided for @qaReviewStatusRemoved.
   ///
   /// In en, this message translates to:
-  /// **'Fact removed'**
+  /// **'Card removed'**
   String get qaReviewStatusRemoved;
 
   /// No description provided for @qaReviewAspectText.
@@ -3847,13 +3847,13 @@ abstract class AppLocalizations {
   /// No description provided for @pendingKindEdit.
   ///
   /// In en, this message translates to:
-  /// **'Fact edit'**
+  /// **'Card edit'**
   String get pendingKindEdit;
 
   /// No description provided for @pendingKindAdd.
   ///
   /// In en, this message translates to:
-  /// **'New fact'**
+  /// **'New card'**
   String get pendingKindAdd;
 
   /// No description provided for @pendingKindDeckTags.
@@ -3865,7 +3865,7 @@ abstract class AppLocalizations {
   /// No description provided for @pendingKindFactTags.
   ///
   /// In en, this message translates to:
-  /// **'Fact tags'**
+  /// **'Card tags'**
   String get pendingKindFactTags;
 
   /// No description provided for @pendingKindTemplate.

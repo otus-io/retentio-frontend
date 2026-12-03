@@ -34,7 +34,7 @@ void main() {
 
       expect(
         find.text(
-          'Finish one review round first, then add new facts from your study notes.',
+          'Finish one review round first, then add new cards from your study notes.',
         ),
         findsOneWidget,
       );

@@ -145,7 +145,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get review => '復習';
 
   @override
-  String get facts => '項目';
+  String get facts => 'カード';
 
   @override
   String openDeck(String deckName) {
@@ -340,7 +340,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get editDeck => 'デッキを編集';
 
   @override
-  String get editFact => '項目を編集';
+  String get editFact => 'カードを編集';
 
   @override
   String get hideCard => 'カードを非表示';
@@ -359,7 +359,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String deleteDeckConfirm(String deckName) {
-    return '「$deckName」とそのすべてのカード・項目が完全に削除されます。';
+    return '「$deckName」とそのすべてのカードが完全に削除されます。';
   }
 
   @override
@@ -374,7 +374,7 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get addFact => '項目を追加';
+  String get addFact => 'カードを追加';
 
   @override
   String get addFactAddRow => '行を追加';
@@ -436,10 +436,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get addFactRecordingFailed => '録音できませんでした。もう一度お試しください。';
 
   @override
-  String get addFactSubmit => '項目を保存';
+  String get addFactSubmit => 'カードを保存';
 
   @override
-  String get addFactMarkVerified => 'この項目を確認しました（確認済みにする）';
+  String get addFactMarkVerified => 'このカードを確認しました（確認済みにする）';
 
   @override
   String get addFactUploadFailed => 'アップロードに失敗しました。もう一度お試しください。';
@@ -459,16 +459,16 @@ class AppLocalizationsJa extends AppLocalizations {
   String get addFactFileWrongSlot => 'この添付タイプに合うファイルを選択してください。';
 
   @override
-  String get addFactFailed => '項目を追加できませんでした';
+  String get addFactFailed => 'カードを追加できませんでした';
 
   @override
-  String get addFactSuccess => '項目を追加しました';
+  String get addFactSuccess => 'カードを追加しました';
 
   @override
-  String get addFactSentToAuthor => '項目を追加し、作成者に送りました';
+  String get addFactSentToAuthor => 'カードを追加し、作成者に送りました';
 
   @override
-  String get addFactSavedUnsent => '項目を追加しましたが、作成者に送れませんでした。未送信の貢献から再送できます。';
+  String get addFactSavedUnsent => 'カードを追加しましたが、作成者に送れませんでした。未送信の貢献から再送できます。';
 
   @override
   String get deckTagsSentToAuthor => 'デッキのタグを作成者に送りました';
@@ -676,10 +676,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get studyTagFilterTitle => 'タグで復習';
 
   @override
-  String get tagFacts => '項目';
+  String get tagFacts => 'カード';
 
   @override
-  String get noFactsInTag => 'このタグにはまだ項目がありません';
+  String get noFactsInTag => 'このタグにはまだカードがありません';
 
   @override
   String get discoveryTab => '発見';
@@ -896,7 +896,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get homeTodayFocus => '今日の重点';
 
   @override
-  String get homeTodayFocusText => 'まず復習を1ラウンド終えてから、学習ノートから新しい項目を追加しましょう。';
+  String get homeTodayFocusText => 'まず復習を1ラウンド終えてから、学習ノートから新しいカードを追加しましょう。';
 
   @override
   String get apiUserNotFound => 'ユーザーが見つかりません';
@@ -1109,7 +1109,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get apiSourceDeckIdRequired => 'ソースデッキIDが必要です';
 
   @override
-  String get apiMaxFactTagsPerDeck => '項目タグ数が上限に達しました';
+  String get apiMaxFactTagsPerDeck => 'カードタグ数が上限に達しました';
 
   @override
   String get apiUpdatesImportedOnly => '更新はインポートしたデッキでのみ利用できます';
@@ -1121,17 +1121,17 @@ class AppLocalizationsJa extends AppLocalizations {
   String get apiSourceDeckMissing => 'ソースデッキが存在しません';
 
   @override
-  String get apiFactsArrayRequired => '項目データが必要です';
+  String get apiFactsArrayRequired => 'カードデータが必要です';
 
   @override
   String get apiInvalidFactOperation =>
       '無効な操作です。対応：append、prepend、shuffle、spread';
 
   @override
-  String get apiDeckRateMinForFacts => '項目を追加する前に、1日の新規カード数を1以上に設定してください';
+  String get apiDeckRateMinForFacts => 'カードを追加する前に、1日の新規カード数を1以上に設定してください';
 
   @override
-  String get apiAtLeastOneFact => '少なくとも1つの項目が必要です';
+  String get apiAtLeastOneFact => '少なくとも1枚のカードが必要です';
 
   @override
   String get apiTemplateInvalid => 'カードテンプレートが無効です';
@@ -1140,16 +1140,16 @@ class AppLocalizationsJa extends AppLocalizations {
   String get apiEntryContentRequired => '各エントリにはテキスト、音声、画像、動画、またはJSONが必要です';
 
   @override
-  String get apiFactNotFound => '項目が見つかりません';
+  String get apiFactNotFound => 'カードが見つかりません';
 
   @override
-  String get apiServerAddFacts => '項目を追加できませんでした。もう一度お試しください。';
+  String get apiServerAddFacts => 'カードを追加できませんでした。もう一度お試しください。';
 
   @override
-  String get apiServerMergeFacts => '項目を追加できませんでした。もう一度お試しください。';
+  String get apiServerMergeFacts => 'カードを追加できませんでした。もう一度お試しください。';
 
   @override
-  String get apiServerSerializeFact => '項目を保存できませんでした。もう一度お試しください。';
+  String get apiServerSerializeFact => 'カードを保存できませんでした。もう一度お試しください。';
 
   @override
   String get apiServerRebuildTemplate => 'カードを更新できませんでした。もう一度お試しください。';
@@ -1161,25 +1161,25 @@ class AppLocalizationsJa extends AppLocalizations {
   String get apiServerSerializeCard => 'カードを保存できませんでした。もう一度お試しください。';
 
   @override
-  String get apiServerUpdateFact => '項目を更新できませんでした。もう一度お試しください。';
+  String get apiServerUpdateFact => 'カードを更新できませんでした。もう一度お試しください。';
 
   @override
-  String get apiServerRemoveFactTags => '項目を更新できませんでした。もう一度お試しください。';
+  String get apiServerRemoveFactTags => 'カードを更新できませんでした。もう一度お試しください。';
 
   @override
-  String get apiServerRemoveFact => '項目を削除できませんでした。もう一度お試しください。';
+  String get apiServerRemoveFact => 'カードを削除できませんでした。もう一度お試しください。';
 
   @override
-  String get apiServerDeleteFact => '項目を削除できませんでした。もう一度お試しください。';
+  String get apiServerDeleteFact => 'カードを削除できませんでした。もう一度お試しください。';
 
   @override
-  String get apiServerRetrieveFacts => '項目を読み込めませんでした。もう一度お試しください。';
+  String get apiServerRetrieveFacts => 'カードを読み込めませんでした。もう一度お試しください。';
 
   @override
-  String get apiServerRetrieveFactTags => '項目タグを読み込めませんでした。もう一度お試しください。';
+  String get apiServerRetrieveFactTags => 'カードタグを読み込めませんでした。もう一度お試しください。';
 
   @override
-  String get apiServerCheckFact => '項目を確認できませんでした。もう一度お試しください。';
+  String get apiServerCheckFact => 'カードを確認できませんでした。もう一度お試しください。';
 
   @override
   String get apiInvalidUsedOnFilter => 'フィルター値が無効です';
@@ -1188,7 +1188,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get apiUsedOnRequired => 'デッキIDを設定する場合はフィルタータイプが必要です';
 
   @override
-  String get apiDeckIdRequiredForFact => '項目フィルターにはデッキIDが必要です';
+  String get apiDeckIdRequiredForFact => 'カードフィルターにはデッキIDが必要です';
 
   @override
   String get apiServerRetrieveTags => 'タグを読み込めませんでした。もう一度お試しください。';
@@ -1221,13 +1221,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get apiServerLoadTags => 'タグを読み込めませんでした。もう一度お試しください。';
 
   @override
-  String get apiFactIdRequired => '項目IDが必要です';
+  String get apiFactIdRequired => 'カードIDが必要です';
 
   @override
   String get apiTemplateRequired => 'カードテンプレートが必要です';
 
   @override
-  String get apiTemplateExists => 'この項目には既にテンプレートがあります';
+  String get apiTemplateExists => 'このカードには既にテンプレートがあります';
 
   @override
   String get apiCardNotFound => 'カードが見つかりません';
@@ -1273,7 +1273,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get apiUnsupportedCardOperation => '対応する操作：interval、visibility';
 
   @override
-  String get apiCardTemplateInvalidForFact => 'この項目のカードテンプレートが無効です';
+  String get apiCardTemplateInvalidForFact => 'このカードのテンプレートが無効です';
 
   @override
   String get apiServerUpdateCardRedis => 'カードを更新できませんでした。もう一度お試しください。';
@@ -1303,7 +1303,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get apiServerAddCard => 'カードを追加できませんでした。もう一度お試しください。';
 
   @override
-  String get apiServerParseFact => '項目データが不正です。もう一度お試しください。';
+  String get apiServerParseFact => 'カードデータが不正です。もう一度お試しください。';
 
   @override
   String get apiInvalidMultipart => 'ファイルアップロードが無効です';
@@ -1384,19 +1384,19 @@ class AppLocalizationsJa extends AppLocalizations {
   String get apiProposedEntriesContent => '提案エントリに内容が必要です';
 
   @override
-  String get apiProposedEntriesLength => '提案エントリの数は項目と一致する必要があります';
+  String get apiProposedEntriesLength => '提案エントリの数はカードと一致する必要があります';
 
   @override
   String get apiProposedEntriesDiffer => '提案エントリは原文と異なる必要があります';
 
   @override
-  String get apiFactNotInSnapshot => '項目が固定スナップショットにありません';
+  String get apiFactNotInSnapshot => 'カードが固定スナップショットにありません';
 
   @override
   String get apiFeedbackDeckNotFound => 'デッキが見つかりません';
 
   @override
-  String get apiFeedbackFactNotFound => '項目が見つかりません';
+  String get apiFeedbackFactNotFound => 'カードが見つかりません';
 
   @override
   String get apiFeedbackDailyLimit => '今日の貢献上限に達しました。明日もう一度お試しください。';
@@ -1423,7 +1423,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get apiProposedEntriesRequiredAccept => 'フィードバックを受け入れるには提案エントリが必要です';
 
   @override
-  String get apiFactNotOnSourceDeck => 'ソースデッキにその項目が見つかりません';
+  String get apiFactNotOnSourceDeck => 'ソースデッキにそのカードが見つかりません';
 
   @override
   String get apiReportCannotBeAccepted => '報告フィードバックは受け入れられません';
@@ -1448,20 +1448,20 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String apiFactEntryRequired(int index) {
-    return '項目 $index：少なくとも1つのエントリが必要です';
+    return 'カード $index：少なくとも1つのエントリが必要です';
   }
 
   @override
   String apiFactEntryContent(int index) {
-    return '項目 $index：各エントリにはテキスト、音声、画像、動画、またはJSONが必要です';
+    return 'カード $index：各エントリにはテキスト、音声、画像、動画、またはJSONが必要です';
   }
 
   @override
-  String get apiInvalidTemplate => 'この項目のカードテンプレートが無効です';
+  String get apiInvalidTemplate => 'このカードのテンプレートが無効です';
 
   @override
   String apiNegativeInterval(String factId) {
-    return 'このカードに問題があります。項目 $factId の削除を試してください。';
+    return 'このカードに問題があります。カード $factId の削除を試してください。';
   }
 
   @override
@@ -1501,7 +1501,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get feedbackSubmit => 'フィードバックを送信';
 
   @override
-  String get feedbackMessageHint => 'この項目の問題を説明してください';
+  String get feedbackMessageHint => 'このカードの問題を説明してください';
 
   @override
   String get feedbackMessageRequired => 'フィードバック内容を入力してください';
@@ -1540,21 +1540,21 @@ class AppLocalizationsJa extends AppLocalizations {
   String get reportIssueSuccess => '問題を報告しました';
 
   @override
-  String get factEditNoEntries => 'この項目には編集可能な内容がありません';
+  String get factEditNoEntries => 'このカードには編集可能な内容がありません';
 
   @override
   String deckUpdatesAddedSection(int count) {
-    return '追加された項目（$count）';
+    return '追加されたカード（$count）';
   }
 
   @override
   String deckUpdatesRemovedSection(int count) {
-    return '削除された項目（$count）';
+    return '削除されたカード（$count）';
   }
 
   @override
   String deckUpdatesEditedSection(int count) {
-    return '編集された項目（$count）';
+    return '編集されたカード（$count）';
   }
 
   @override
@@ -1719,13 +1719,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get contributionKindTextEdits => 'テキスト修正';
 
   @override
-  String get contributionKindNewFacts => '新しい項目';
+  String get contributionKindNewFacts => '新しいカード';
 
   @override
   String get contributionKindQaReviews => 'QA レビュー';
 
   @override
-  String get contributionKindQaFacts => 'QA 確認済み項目';
+  String get contributionKindQaFacts => 'QA 確認済みカード';
 
   @override
   String get contributionKindReports => '修正された報告';
@@ -1770,16 +1770,16 @@ class AppLocalizationsJa extends AppLocalizations {
   String get contributionsPlayAfter => '提案';
 
   @override
-  String get contributionsNoChanges => '現在の項目からの変更はありません';
+  String get contributionsNoChanges => '現在のカードからの変更はありません';
 
   @override
   String tagUsageCounts(int decks, int facts) {
-    return '$decks デッキ · $facts 項目';
+    return '$decks デッキ · $facts 枚のカード';
   }
 
   @override
   String tagFactRefLabel(String deckId, String factId) {
-    return 'デッキ $deckId · 項目 $factId';
+    return 'デッキ $deckId · カード $factId';
   }
 
   @override
@@ -1799,7 +1799,7 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get pendingEmpty => '送信待ちはありません。インポートしたデッキで項目を編集または追加するとここに表示されます。';
+  String get pendingEmpty => '送信待ちはありません。インポートしたデッキでカードを編集または追加するとここに表示されます。';
 
   @override
   String get pendingSentEmpty => 'この端末にはまだ送信済みの記録がありません。';
@@ -1824,16 +1824,16 @@ class AppLocalizationsJa extends AppLocalizations {
   String get pendingClearAll => 'すべてクリア';
 
   @override
-  String get qaMode => 'QAモード';
+  String get qaMode => '品質チェック';
 
   @override
-  String get qaModeEmpty => 'このデッキに確認できる項目はありません。';
+  String get qaModeEmpty => 'このデッキに確認できるカードはありません。';
 
   @override
-  String get qaModeFactLoadFailed => 'この項目を読み込めませんでした。';
+  String get qaModeFactLoadFailed => 'このカードを読み込めませんでした。';
 
   @override
-  String get qaModeFactsLoadFailed => '項目を読み込めませんでした。接続を確認して、もう一度お試しください。';
+  String get qaModeFactsLoadFailed => 'カードを読み込めませんでした。接続を確認して、もう一度お試しください。';
 
   @override
   String qaModeProgress(int verified, int total) {
@@ -1877,7 +1877,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get qaModeChooseColumnsHint =>
-      '選んだ列だけがこの QA ウォークに表示されます。選択はこのデッキ用に保存されます。';
+      '選んだ列だけがこの品質チェックに表示されます。選択はこのデッキ用に保存されます。';
 
   @override
   String get qaModeStartWalk => 'QA を開始';
@@ -1905,40 +1905,40 @@ class AppLocalizationsJa extends AppLocalizations {
   String get qaModeWalkComplete => 'この列の確認は完了です。ありがとうございます。';
 
   @override
-  String get qaModeDeleteFact => '項目を削除';
+  String get qaModeDeleteFact => 'カードを削除';
 
   @override
-  String get qaModeDeleteFactTitle => 'この項目を削除しますか？';
+  String get qaModeDeleteFactTitle => 'このカードを削除しますか？';
 
   @override
   String get qaModeDeleteFactConfirm => 'この項目とすべてのカード（復習履歴を含む）が完全に削除されます。';
 
   @override
-  String get qaModeHideFact => '項目を非表示';
+  String get qaModeHideFact => 'カードを非表示';
 
   @override
-  String get qaModeHideFactTitle => 'この項目を非表示にしますか？';
+  String get qaModeHideFactTitle => 'このカードを非表示にしますか？';
 
   @override
   String get qaModeHideFactConfirm =>
       'あなたのコピーから非表示になり、カードも削除されます。作者のデッキは変更されません。全員のために直すには、編集して作者に変更を送ってください。';
 
   @override
-  String get qaModeFactDeleted => '項目を削除しました';
+  String get qaModeFactDeleted => 'カードを削除しました';
 
   @override
-  String get qaModeFactHidden => '項目を非表示にしました';
+  String get qaModeFactHidden => 'カードを非表示にしました';
 
   @override
   String get qaReviewType => 'QAレビュー';
 
   @override
   String qaReviewSummary(int facts, int aspects) {
-    return '$facts件の項目を確認（$aspectsフィールド）';
+    return '$facts枚のカードを確認（$aspectsフィールド）';
   }
 
   @override
-  String get qaReviewSharedNotice => 'QAモードを終了すると、あなたの確認結果はデッキの作成者と共有されます。';
+  String get qaReviewSharedNotice => '品質チェックを終了すると、あなたの確認結果はデッキの作成者と共有されます。';
 
   @override
   String qaReviewSent(int aspects) {
@@ -1975,7 +1975,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get qaReviewStatusVerified => '確認済み';
 
   @override
-  String get qaReviewStatusRemoved => '項目が削除済み';
+  String get qaReviewStatusRemoved => 'カードが削除済み';
 
   @override
   String get qaReviewAspectText => 'テキスト';
@@ -2050,16 +2050,16 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get pendingKindEdit => '項目編集';
+  String get pendingKindEdit => 'カード編集';
 
   @override
-  String get pendingKindAdd => '新規項目';
+  String get pendingKindAdd => '新規カード';
 
   @override
   String get pendingKindDeckTags => 'デッキタグ';
 
   @override
-  String get pendingKindFactTags => '項目タグ';
+  String get pendingKindFactTags => 'カードタグ';
 
   @override
   String get pendingKindTemplate => 'テンプレート';

@@ -143,7 +143,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get review => '复习';
 
   @override
-  String get facts => '词条';
+  String get facts => '卡片';
 
   @override
   String openDeck(String deckName) {
@@ -338,7 +338,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get editDeck => '编辑卡组';
 
   @override
-  String get editFact => '编辑词条';
+  String get editFact => '编辑卡片';
 
   @override
   String get hideCard => '隐藏卡片';
@@ -357,7 +357,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String deleteDeckConfirm(String deckName) {
-    return '「$deckName」及其所有卡片和词条将被永久删除。';
+    return '「$deckName」及其所有卡片将被永久删除。';
   }
 
   @override
@@ -372,7 +372,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get addFact => '添加词条';
+  String get addFact => '添加卡片';
 
   @override
   String get addFactAddRow => '添加一行';
@@ -434,10 +434,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get addFactRecordingFailed => '录音失败，请重试。';
 
   @override
-  String get addFactSubmit => '保存词条';
+  String get addFactSubmit => '保存卡片';
 
   @override
-  String get addFactMarkVerified => '我已检查此词条（标记为已核验）';
+  String get addFactMarkVerified => '我已检查此卡片（标记为已核验）';
 
   @override
   String get addFactUploadFailed => '上传失败，请重试。';
@@ -457,16 +457,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get addFactFileWrongSlot => '请选择与附件类型匹配的文件。';
 
   @override
-  String get addFactFailed => '无法添加词条';
+  String get addFactFailed => '无法添加卡片';
 
   @override
-  String get addFactSuccess => '已添加词条';
+  String get addFactSuccess => '已添加卡片';
 
   @override
-  String get addFactSentToAuthor => '词条已添加并发送给作者';
+  String get addFactSentToAuthor => '卡片已添加并发送给作者';
 
   @override
-  String get addFactSavedUnsent => '词条已添加，但暂未发送给作者，可在未发送贡献中重试。';
+  String get addFactSavedUnsent => '卡片已添加，但暂未发送给作者，可在未发送贡献中重试。';
 
   @override
   String get deckTagsSentToAuthor => '卡组标签已发送给作者';
@@ -673,10 +673,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get studyTagFilterTitle => '按标签复习';
 
   @override
-  String get tagFacts => '词条';
+  String get tagFacts => '卡片';
 
   @override
-  String get noFactsInTag => '该标签下还没有词条';
+  String get noFactsInTag => '该标签下还没有卡片';
 
   @override
   String get discoveryTab => '发现';
@@ -869,7 +869,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String discoveryDetailFactCount(int count) {
-    return '$count词';
+    return '$count张卡片';
   }
 
   @override
@@ -893,7 +893,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get homeTodayFocus => '今日重点';
 
   @override
-  String get homeTodayFocusText => '先完成一轮复习，再从学习笔记中添加新词条。';
+  String get homeTodayFocusText => '先完成一轮复习，再从学习笔记中添加新卡片。';
 
   @override
   String get apiUserNotFound => '用户不存在';
@@ -1106,7 +1106,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get apiSourceDeckIdRequired => '请提供源卡组 ID';
 
   @override
-  String get apiMaxFactTagsPerDeck => '词条标签数量已达上限';
+  String get apiMaxFactTagsPerDeck => '卡片标签数量已达上限';
 
   @override
   String get apiUpdatesImportedOnly => '仅导入的卡组可查看更新';
@@ -1118,16 +1118,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get apiSourceDeckMissing => '源卡组不存在';
 
   @override
-  String get apiFactsArrayRequired => '请提供词条数据';
+  String get apiFactsArrayRequired => '请提供卡片数据';
 
   @override
   String get apiInvalidFactOperation => '无效操作，支持：append、prepend、shuffle、spread';
 
   @override
-  String get apiDeckRateMinForFacts => '添加词条前请将每日新卡数量设为至少 1';
+  String get apiDeckRateMinForFacts => '添加卡片前请将每日新卡数量设为至少 1';
 
   @override
-  String get apiAtLeastOneFact => '至少需要一个词条';
+  String get apiAtLeastOneFact => '至少需要一张卡片';
 
   @override
   String get apiTemplateInvalid => '卡片模板无效';
@@ -1136,16 +1136,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get apiEntryContentRequired => '每个条目需要文字、音频、图片、视频或 JSON';
 
   @override
-  String get apiFactNotFound => '词条不存在';
+  String get apiFactNotFound => '卡片不存在';
 
   @override
-  String get apiServerAddFacts => '无法添加词条，请重试';
+  String get apiServerAddFacts => '无法添加卡片，请重试';
 
   @override
-  String get apiServerMergeFacts => '无法添加词条，请重试';
+  String get apiServerMergeFacts => '无法添加卡片，请重试';
 
   @override
-  String get apiServerSerializeFact => '无法保存词条，请重试';
+  String get apiServerSerializeFact => '无法保存卡片，请重试';
 
   @override
   String get apiServerRebuildTemplate => '无法更新卡片，请重试';
@@ -1157,25 +1157,25 @@ class AppLocalizationsZh extends AppLocalizations {
   String get apiServerSerializeCard => '无法保存卡片，请重试';
 
   @override
-  String get apiServerUpdateFact => '无法更新词条，请重试';
+  String get apiServerUpdateFact => '无法更新卡片，请重试';
 
   @override
-  String get apiServerRemoveFactTags => '无法更新词条，请重试';
+  String get apiServerRemoveFactTags => '无法更新卡片，请重试';
 
   @override
-  String get apiServerRemoveFact => '无法移除词条，请重试';
+  String get apiServerRemoveFact => '无法移除卡片，请重试';
 
   @override
-  String get apiServerDeleteFact => '无法删除词条，请重试';
+  String get apiServerDeleteFact => '无法删除卡片，请重试';
 
   @override
-  String get apiServerRetrieveFacts => '无法加载词条，请重试';
+  String get apiServerRetrieveFacts => '无法加载卡片，请重试';
 
   @override
-  String get apiServerRetrieveFactTags => '无法加载词条标签，请重试';
+  String get apiServerRetrieveFactTags => '无法加载卡片标签，请重试';
 
   @override
-  String get apiServerCheckFact => '无法验证词条，请重试';
+  String get apiServerCheckFact => '无法验证卡片，请重试';
 
   @override
   String get apiInvalidUsedOnFilter => '筛选条件无效';
@@ -1184,7 +1184,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get apiUsedOnRequired => '设置卡组 ID 时需要指定筛选类型';
 
   @override
-  String get apiDeckIdRequiredForFact => '按词条筛选时需要提供卡组 ID';
+  String get apiDeckIdRequiredForFact => '按卡片筛选时需要提供卡组 ID';
 
   @override
   String get apiServerRetrieveTags => '无法加载标签，请重试';
@@ -1217,13 +1217,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get apiServerLoadTags => '无法加载标签，请重试';
 
   @override
-  String get apiFactIdRequired => '请提供词条 ID';
+  String get apiFactIdRequired => '请提供卡片 ID';
 
   @override
   String get apiTemplateRequired => '请提供卡片模板';
 
   @override
-  String get apiTemplateExists => '该词条已有卡片模板';
+  String get apiTemplateExists => '该卡片已有模板';
 
   @override
   String get apiCardNotFound => '卡片不存在';
@@ -1268,7 +1268,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get apiUnsupportedCardOperation => '支持的操作：interval、visibility';
 
   @override
-  String get apiCardTemplateInvalidForFact => '此词条的卡片模板无效';
+  String get apiCardTemplateInvalidForFact => '此卡片的模板无效';
 
   @override
   String get apiServerUpdateCardRedis => '无法更新卡片，请重试';
@@ -1298,7 +1298,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get apiServerAddCard => '无法添加卡片，请重试';
 
   @override
-  String get apiServerParseFact => '词条数据异常，请重试';
+  String get apiServerParseFact => '卡片数据异常，请重试';
 
   @override
   String get apiInvalidMultipart => '文件上传无效';
@@ -1379,19 +1379,19 @@ class AppLocalizationsZh extends AppLocalizations {
   String get apiProposedEntriesContent => '建议条目不能为空';
 
   @override
-  String get apiProposedEntriesLength => '建议条目数量须与词条一致';
+  String get apiProposedEntriesLength => '建议条目数量须与卡片一致';
 
   @override
   String get apiProposedEntriesDiffer => '建议条目须与原文不同';
 
   @override
-  String get apiFactNotInSnapshot => '词条不在固定快照中';
+  String get apiFactNotInSnapshot => '卡片不在固定快照中';
 
   @override
   String get apiFeedbackDeckNotFound => '卡组不存在';
 
   @override
-  String get apiFeedbackFactNotFound => '词条不存在';
+  String get apiFeedbackFactNotFound => '卡片不存在';
 
   @override
   String get apiFeedbackDailyLimit => '今日贡献次数已达上限，请明天再试';
@@ -1418,7 +1418,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get apiProposedEntriesRequiredAccept => '接受反馈需要提供建议条目';
 
   @override
-  String get apiFactNotOnSourceDeck => '源卡组中找不到该词条';
+  String get apiFactNotOnSourceDeck => '源卡组中找不到该卡片';
 
   @override
   String get apiReportCannotBeAccepted => '无法接受贡献反馈';
@@ -1443,20 +1443,20 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String apiFactEntryRequired(int index) {
-    return '词条 $index：至少需要一个条目';
+    return '卡片 $index：至少需要一个条目';
   }
 
   @override
   String apiFactEntryContent(int index) {
-    return '词条 $index：每个条目需要文字、音频、图片、视频或 JSON';
+    return '卡片 $index：每个条目需要文字、音频、图片、视频或 JSON';
   }
 
   @override
-  String get apiInvalidTemplate => '此词条的卡片模板无效';
+  String get apiInvalidTemplate => '此卡片的模板无效';
 
   @override
   String apiNegativeInterval(String factId) {
-    return '此卡片异常，请尝试删除词条 $factId';
+    return '此卡片异常，请尝试删除卡片 $factId';
   }
 
   @override
@@ -1496,7 +1496,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get feedbackSubmit => '提交反馈';
 
   @override
-  String get feedbackMessageHint => '描述这个词条的问题';
+  String get feedbackMessageHint => '描述这张卡片的问题';
 
   @override
   String get feedbackMessageRequired => '请输入反馈内容';
@@ -1535,21 +1535,21 @@ class AppLocalizationsZh extends AppLocalizations {
   String get reportIssueSuccess => '问题已报告';
 
   @override
-  String get factEditNoEntries => '该词条没有可编辑内容';
+  String get factEditNoEntries => '该卡片没有可编辑内容';
 
   @override
   String deckUpdatesAddedSection(int count) {
-    return '新增词条（$count）';
+    return '新增卡片（$count）';
   }
 
   @override
   String deckUpdatesRemovedSection(int count) {
-    return '删除词条（$count）';
+    return '删除卡片（$count）';
   }
 
   @override
   String deckUpdatesEditedSection(int count) {
-    return '修改词条（$count）';
+    return '修改卡片（$count）';
   }
 
   @override
@@ -1713,13 +1713,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get contributionKindTextEdits => '文本修改';
 
   @override
-  String get contributionKindNewFacts => '新增词条';
+  String get contributionKindNewFacts => '新增卡片';
 
   @override
   String get contributionKindQaReviews => 'QA 审核';
 
   @override
-  String get contributionKindQaFacts => 'QA 已核对词条';
+  String get contributionKindQaFacts => 'QA 已核对卡片';
 
   @override
   String get contributionKindReports => '已修复的报告';
@@ -1768,12 +1768,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String tagUsageCounts(int decks, int facts) {
-    return '$decks 个卡组 · $facts 个词条';
+    return '$decks 个卡组 · $facts 张卡片';
   }
 
   @override
   String tagFactRefLabel(String deckId, String factId) {
-    return '卡组 $deckId · 词条 $factId';
+    return '卡组 $deckId · 卡片 $factId';
   }
 
   @override
@@ -1793,7 +1793,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get pendingEmpty => '暂无待发送项。在导入卡组中编辑或添加词条后会出现在这里。';
+  String get pendingEmpty => '暂无待发送项。在导入卡组中编辑或添加卡片后会出现在这里。';
 
   @override
   String get pendingSentEmpty => '本设备尚无已发送记录。';
@@ -1818,16 +1818,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get pendingClearAll => '清空全部';
 
   @override
-  String get qaMode => 'QA 模式';
+  String get qaMode => '质量检查';
 
   @override
-  String get qaModeEmpty => '该卡组没有可校验的词条。';
+  String get qaModeEmpty => '该卡组没有可校验的卡片。';
 
   @override
-  String get qaModeFactLoadFailed => '无法加载该词条。';
+  String get qaModeFactLoadFailed => '无法加载该卡片。';
 
   @override
-  String get qaModeFactsLoadFailed => '无法加载词条，请检查网络后重试。';
+  String get qaModeFactsLoadFailed => '无法加载卡片，请检查网络后重试。';
 
   @override
   String qaModeProgress(int verified, int total) {
@@ -1870,7 +1870,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get qaModeChooseColumns => '选择列';
 
   @override
-  String get qaModeChooseColumnsHint => '本次 QA 只显示所选列。选择会为本卡组记住。';
+  String get qaModeChooseColumnsHint => '本次质量检查只显示所选列。选择会为本卡组记住。';
 
   @override
   String get qaModeStartWalk => '开始 QA';
@@ -1898,40 +1898,40 @@ class AppLocalizationsZh extends AppLocalizations {
   String get qaModeWalkComplete => '这些栏目已核验完成，谢谢。';
 
   @override
-  String get qaModeDeleteFact => '删除词条';
+  String get qaModeDeleteFact => '删除卡片';
 
   @override
-  String get qaModeDeleteFactTitle => '删除这个词条？';
+  String get qaModeDeleteFactTitle => '删除这张卡片？';
 
   @override
   String get qaModeDeleteFactConfirm => '该词条及其所有卡片（包括复习记录）将被永久删除。';
 
   @override
-  String get qaModeHideFact => '隐藏词条';
+  String get qaModeHideFact => '隐藏卡片';
 
   @override
-  String get qaModeHideFactTitle => '隐藏这个词条？';
+  String get qaModeHideFactTitle => '隐藏这张卡片？';
 
   @override
   String get qaModeHideFactConfirm =>
       '它将从你的副本中隐藏，相关卡片也会被移除。作者的卡组不受影响。如需为所有人修正，请编辑后把修改发给作者。';
 
   @override
-  String get qaModeFactDeleted => '词条已删除';
+  String get qaModeFactDeleted => '卡片已删除';
 
   @override
-  String get qaModeFactHidden => '词条已隐藏';
+  String get qaModeFactHidden => '卡片已隐藏';
 
   @override
   String get qaReviewType => 'QA 校验审核';
 
   @override
   String qaReviewSummary(int facts, int aspects) {
-    return '已校验 $facts 个词条（$aspects 个字段）';
+    return '已校验 $facts 张卡片（$aspects 个字段）';
   }
 
   @override
-  String get qaReviewSharedNotice => '离开 QA 模式时，你的校验会分享给卡组作者。';
+  String get qaReviewSharedNotice => '离开质量检查时，你的校验会分享给卡组作者。';
 
   @override
   String qaReviewSent(int aspects) {
@@ -1967,7 +1967,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get qaReviewStatusVerified => '已校验';
 
   @override
-  String get qaReviewStatusRemoved => '词条已删除';
+  String get qaReviewStatusRemoved => '卡片已删除';
 
   @override
   String get qaReviewAspectText => '文本';
@@ -2042,16 +2042,16 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get pendingKindEdit => '词条修改';
+  String get pendingKindEdit => '卡片修改';
 
   @override
-  String get pendingKindAdd => '新增词条';
+  String get pendingKindAdd => '新增卡片';
 
   @override
   String get pendingKindDeckTags => '卡组标签';
 
   @override
-  String get pendingKindFactTags => '词条标签';
+  String get pendingKindFactTags => '卡片标签';
 
   @override
   String get pendingKindTemplate => '模板';

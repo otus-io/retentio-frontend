@@ -187,7 +187,7 @@ void main() {
 
       expect(
         find.text(
-          '@dave  QA reviews 1 · Facts QA-checked 400',
+          '@dave  QA reviews 1 · Cards QA-checked 400',
           findRichText: true,
         ),
         findsOneWidget,

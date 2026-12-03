@@ -62,7 +62,7 @@
   "newCards": "新卡片",
   "totalReviews": "累计复习",
   "review": "复习",
-  "facts": "词条",
+  "facts": "卡片",
   "openDeck": "打开卡组：{deckName}",
   "logout": "退出登录",
   "logoutConfirmTitle": "退出登录",
@@ -125,17 +125,17 @@
   "noNetworkConnection": "网络连接不可用，请检查网络设置",
   "reviewAgain": "再次复习",
   "editDeck": "编辑卡组",
-  "editFact": "编辑词条",
+  "editFact": "编辑卡片",
   "hideCard": "隐藏卡片",
   "deleteCard": "删除卡片",
   "deleteCardConfirm": "只会删除这一张卡片；对应的词条及其他卡片仍会保留。",
   "deleteCardFailed": "无法删除卡片",
   "deleteDeck": "删除卡组",
-  "deleteDeckConfirm": "「{deckName}」及其所有卡片和词条将被永久删除。",
+  "deleteDeckConfirm": "「{deckName}」及其所有卡片将被永久删除。",
   "noCardsInThisDeck": "这个卡组中没有卡片",
   "save": "保存",
   "newCardEveryMinutes": "每{interval}分钟引入一张新卡片",
-  "addFact": "添加词条",
+  "addFact": "添加卡片",
   "addFactAddRow": "添加一行",
   "addFactRemoveRow": "删除该行",
   "addFactFieldNameHint": "字段名（可选）",
@@ -155,17 +155,17 @@
   "addFactRecordingTargetHint": "正在录制到此字段…",
   "addFactMicPermissionDenied": "录音需要麦克风权限。",
   "addFactRecordingFailed": "录音失败，请重试。",
-  "addFactSubmit": "保存词条",
+  "addFactSubmit": "保存卡片",
   "addFactUploadFailed": "上传失败，请重试。",
   "addFactFileTooLarge": "文件过大（最大 {maxMb} MB）。",
   "addFactEntryNeedsContent": "每一行至少需要填写文本或添加一种附件。",
   "addFactFileTypeNotSupported": "不支持此文件类型。",
   "addFactFileWrongSlot": "请选择与附件类型匹配的文件。",
-  "addFactMarkVerified": "我已检查此词条（标记为已核验）",
-  "addFactFailed": "无法添加词条",
-  "addFactSuccess": "已添加词条",
-  "addFactSentToAuthor": "词条已添加并发送给作者",
-  "addFactSavedUnsent": "词条已添加，但暂未发送给作者，可在未发送贡献中重试。",
+  "addFactMarkVerified": "我已检查此卡片（标记为已核验）",
+  "addFactFailed": "无法添加卡片",
+  "addFactSuccess": "已添加卡片",
+  "addFactSentToAuthor": "卡片已添加并发送给作者",
+  "addFactSavedUnsent": "卡片已添加，但暂未发送给作者，可在未发送贡献中重试。",
   "deckTagsSentToAuthor": "卡组标签已发送给作者",
   "deckTagsSavedUnsent": "卡组标签已保存，但暂未发送给作者，可在未发送贡献中重试。",
   "factEditSavedUnsent": "修改已保存，但暂未发送给作者，可在未发送贡献中重试。",
@@ -230,8 +230,8 @@
   "tagPickerEmptyHint": "暂无标签，点击下方创建第一个",
   "filterAll": "全部",
   "studyTagFilterTitle": "按标签复习",
-  "tagFacts": "词条",
-  "noFactsInTag": "该标签下还没有词条",
+  "tagFacts": "卡片",
+  "noFactsInTag": "该标签下还没有卡片",
   "discoveryTab": "发现",
   "discoverySearchHint": "搜索卡组、作者、标签",
   "discoveryFilterLatest": "最新",
@@ -291,14 +291,14 @@
   "errorCannotModifyImportedDeck": "导入的卡组不能修改",
   "discoveryDetailFields": "字段",
   "discoveryDetailDescription": "简介",
-  "discoveryDetailFactCount": "{count}词",
+  "discoveryDetailFactCount": "{count}张卡片",
   "discoveryDetailImportCount": "{count}次导入",
   "imageLoadFailed": "加载失败",
   "homeDailyGoal": "每日目标",
   "homeLearningPath": "学习路径",
   "homeToday": "今日",
   "homeTodayFocus": "今日重点",
-  "homeTodayFocusText": "先完成一轮复习，再从学习笔记中添加新词条。",
+  "homeTodayFocusText": "先完成一轮复习，再从学习笔记中添加新卡片。",
   "apiUserNotFound": "用户不存在",
   "@apiUserNotFound": {
     "description": "API error: apiUserNotFound"
@@ -579,7 +579,7 @@
   "@apiSourceDeckIdRequired": {
     "description": "API error: apiSourceDeckIdRequired"
   },
-  "apiMaxFactTagsPerDeck": "词条标签数量已达上限",
+  "apiMaxFactTagsPerDeck": "卡片标签数量已达上限",
   "@apiMaxFactTagsPerDeck": {
     "description": "API error: apiMaxFactTagsPerDeck"
   },
@@ -595,7 +595,7 @@
   "@apiSourceDeckMissing": {
     "description": "API error: apiSourceDeckMissing"
   },
-  "apiFactsArrayRequired": "请提供词条数据",
+  "apiFactsArrayRequired": "请提供卡片数据",
   "@apiFactsArrayRequired": {
     "description": "API error: apiFactsArrayRequired"
   },
@@ -603,11 +603,11 @@
   "@apiInvalidFactOperation": {
     "description": "API error: apiInvalidFactOperation"
   },
-  "apiDeckRateMinForFacts": "添加词条前请将每日新卡数量设为至少 1",
+  "apiDeckRateMinForFacts": "添加卡片前请将每日新卡数量设为至少 1",
   "@apiDeckRateMinForFacts": {
     "description": "API error: apiDeckRateMinForFacts"
   },
-  "apiAtLeastOneFact": "至少需要一个词条",
+  "apiAtLeastOneFact": "至少需要一张卡片",
   "@apiAtLeastOneFact": {
     "description": "API error: apiAtLeastOneFact"
   },
@@ -619,19 +619,19 @@
   "@apiEntryContentRequired": {
     "description": "API error: apiEntryContentRequired"
   },
-  "apiFactNotFound": "词条不存在",
+  "apiFactNotFound": "卡片不存在",
   "@apiFactNotFound": {
     "description": "API error: apiFactNotFound"
   },
-  "apiServerAddFacts": "无法添加词条，请重试",
+  "apiServerAddFacts": "无法添加卡片，请重试",
   "@apiServerAddFacts": {
     "description": "API error: apiServerAddFacts"
   },
-  "apiServerMergeFacts": "无法添加词条，请重试",
+  "apiServerMergeFacts": "无法添加卡片，请重试",
   "@apiServerMergeFacts": {
     "description": "API error: apiServerMergeFacts"
   },
-  "apiServerSerializeFact": "无法保存词条，请重试",
+  "apiServerSerializeFact": "无法保存卡片，请重试",
   "@apiServerSerializeFact": {
     "description": "API error: apiServerSerializeFact"
   },
@@ -647,31 +647,31 @@
   "@apiServerSerializeCard": {
     "description": "API error: apiServerSerializeCard"
   },
-  "apiServerUpdateFact": "无法更新词条，请重试",
+  "apiServerUpdateFact": "无法更新卡片，请重试",
   "@apiServerUpdateFact": {
     "description": "API error: apiServerUpdateFact"
   },
-  "apiServerRemoveFactTags": "无法更新词条，请重试",
+  "apiServerRemoveFactTags": "无法更新卡片，请重试",
   "@apiServerRemoveFactTags": {
     "description": "API error: apiServerRemoveFactTags"
   },
-  "apiServerRemoveFact": "无法移除词条，请重试",
+  "apiServerRemoveFact": "无法移除卡片，请重试",
   "@apiServerRemoveFact": {
     "description": "API error: apiServerRemoveFact"
   },
-  "apiServerDeleteFact": "无法删除词条，请重试",
+  "apiServerDeleteFact": "无法删除卡片，请重试",
   "@apiServerDeleteFact": {
     "description": "API error: apiServerDeleteFact"
   },
-  "apiServerRetrieveFacts": "无法加载词条，请重试",
+  "apiServerRetrieveFacts": "无法加载卡片，请重试",
   "@apiServerRetrieveFacts": {
     "description": "API error: apiServerRetrieveFacts"
   },
-  "apiServerRetrieveFactTags": "无法加载词条标签，请重试",
+  "apiServerRetrieveFactTags": "无法加载卡片标签，请重试",
   "@apiServerRetrieveFactTags": {
     "description": "API error: apiServerRetrieveFactTags"
   },
-  "apiServerCheckFact": "无法验证词条，请重试",
+  "apiServerCheckFact": "无法验证卡片，请重试",
   "@apiServerCheckFact": {
     "description": "API error: apiServerCheckFact"
   },
@@ -683,7 +683,7 @@
   "@apiUsedOnRequired": {
     "description": "API error: apiUsedOnRequired"
   },
-  "apiDeckIdRequiredForFact": "按词条筛选时需要提供卡组 ID",
+  "apiDeckIdRequiredForFact": "按卡片筛选时需要提供卡组 ID",
   "@apiDeckIdRequiredForFact": {
     "description": "API error: apiDeckIdRequiredForFact"
   },
@@ -727,7 +727,7 @@
   "@apiServerLoadTags": {
     "description": "API error: apiServerLoadTags"
   },
-  "apiFactIdRequired": "请提供词条 ID",
+  "apiFactIdRequired": "请提供卡片 ID",
   "@apiFactIdRequired": {
     "description": "API error: apiFactIdRequired"
   },
@@ -735,7 +735,7 @@
   "@apiTemplateRequired": {
     "description": "API error: apiTemplateRequired"
   },
-  "apiTemplateExists": "该词条已有卡片模板",
+  "apiTemplateExists": "该卡片已有模板",
   "@apiTemplateExists": {
     "description": "API error: apiTemplateExists"
   },
@@ -795,7 +795,7 @@
   "@apiUnsupportedCardOperation": {
     "description": "API error: apiUnsupportedCardOperation"
   },
-  "apiCardTemplateInvalidForFact": "此词条的卡片模板无效",
+  "apiCardTemplateInvalidForFact": "此卡片的模板无效",
   "@apiCardTemplateInvalidForFact": {
     "description": "API error: apiCardTemplateInvalidForFact"
   },
@@ -835,7 +835,7 @@
   "@apiServerAddCard": {
     "description": "API error: apiServerAddCard"
   },
-  "apiServerParseFact": "词条数据异常，请重试",
+  "apiServerParseFact": "卡片数据异常，请重试",
   "@apiServerParseFact": {
     "description": "API error: apiServerParseFact"
   },
@@ -943,7 +943,7 @@
   "@apiProposedEntriesContent": {
     "description": "API error: apiProposedEntriesContent"
   },
-  "apiProposedEntriesLength": "建议条目数量须与词条一致",
+  "apiProposedEntriesLength": "建议条目数量须与卡片一致",
   "@apiProposedEntriesLength": {
     "description": "API error: apiProposedEntriesLength"
   },
@@ -951,7 +951,7 @@
   "@apiProposedEntriesDiffer": {
     "description": "API error: apiProposedEntriesDiffer"
   },
-  "apiFactNotInSnapshot": "词条不在固定快照中",
+  "apiFactNotInSnapshot": "卡片不在固定快照中",
   "@apiFactNotInSnapshot": {
     "description": "API error: apiFactNotInSnapshot"
   },
@@ -959,7 +959,7 @@
   "@apiFeedbackDeckNotFound": {
     "description": "API error: apiFeedbackDeckNotFound"
   },
-  "apiFeedbackFactNotFound": "词条不存在",
+  "apiFeedbackFactNotFound": "卡片不存在",
   "@apiFeedbackFactNotFound": {
     "description": "API error: apiFeedbackFactNotFound"
   },
@@ -995,7 +995,7 @@
   "@apiProposedEntriesRequiredAccept": {
     "description": "API error: apiProposedEntriesRequiredAccept"
   },
-  "apiFactNotOnSourceDeck": "源卡组中找不到该词条",
+  "apiFactNotOnSourceDeck": "源卡组中找不到该卡片",
   "@apiFactNotOnSourceDeck": {
     "description": "API error: apiFactNotOnSourceDeck"
   },
@@ -1027,7 +1027,7 @@
   "@errorServerError": {
     "description": "API error: errorServerError"
   },
-  "apiFactEntryRequired": "词条 {index}：至少需要一个条目",
+  "apiFactEntryRequired": "卡片 {index}：至少需要一个条目",
   "@apiFactEntryRequired": {
     "description": "API error pattern: apiFactEntryRequired",
     "placeholders": {
@@ -1036,7 +1036,7 @@
       }
     }
   },
-  "apiFactEntryContent": "词条 {index}：每个条目需要文字、音频、图片、视频或 JSON",
+  "apiFactEntryContent": "卡片 {index}：每个条目需要文字、音频、图片、视频或 JSON",
   "@apiFactEntryContent": {
     "description": "API error pattern: apiFactEntryContent",
     "placeholders": {
@@ -1045,11 +1045,11 @@
       }
     }
   },
-  "apiInvalidTemplate": "此词条的卡片模板无效",
+  "apiInvalidTemplate": "此卡片的模板无效",
   "@apiInvalidTemplate": {
     "description": "API error pattern: apiInvalidTemplate"
   },
-  "apiNegativeInterval": "此卡片异常，请尝试删除词条 {factId}",
+  "apiNegativeInterval": "此卡片异常，请尝试删除卡片 {factId}",
   "@apiNegativeInterval": {
     "description": "API error pattern: apiNegativeInterval",
     "placeholders": {
@@ -1125,7 +1125,7 @@
   "@feedbackSubmit": {
     "description": "Action to submit feedback for imported deck fact"
   },
-  "feedbackMessageHint": "描述这个词条的问题",
+  "feedbackMessageHint": "描述这张卡片的问题",
   "@feedbackMessageHint": {
     "description": "Hint text for feedback message input"
   },
@@ -1177,19 +1177,19 @@
   "@reportIssueSuccess": {
     "description": "Toast after report issue submission succeeds"
   },
-  "factEditNoEntries": "该词条没有可编辑内容",
+  "factEditNoEntries": "该卡片没有可编辑内容",
   "@factEditNoEntries": {
     "description": "Shown when fact edit opens an invalid empty fact"
   },
-  "deckUpdatesAddedSection": "新增词条（{count}）",
+  "deckUpdatesAddedSection": "新增卡片（{count}）",
   "@deckUpdatesAddedSection": {
     "placeholders": { "count": { "type": "int" } }
   },
-  "deckUpdatesRemovedSection": "删除词条（{count}）",
+  "deckUpdatesRemovedSection": "删除卡片（{count}）",
   "@deckUpdatesRemovedSection": {
     "placeholders": { "count": { "type": "int" } }
   },
-  "deckUpdatesEditedSection": "修改词条（{count}）",
+  "deckUpdatesEditedSection": "修改卡片（{count}）",
   "@deckUpdatesEditedSection": {
     "placeholders": { "count": { "type": "int" } }
   },
@@ -1356,7 +1356,7 @@
   "@contributionKindTextEdits": {
     "description": "Contribution count label: edits that changed text"
   },
-  "contributionKindNewFacts": "新增词条",
+  "contributionKindNewFacts": "新增卡片",
   "@contributionKindNewFacts": {
     "description": "Contribution count label: facts added"
   },
@@ -1364,7 +1364,7 @@
   "@contributionKindQaReviews": {
     "description": "Contribution count label: QA reviews accepted"
   },
-  "contributionKindQaFacts": "QA 已核对词条",
+  "contributionKindQaFacts": "QA 已核对卡片",
   "@contributionKindQaFacts": {
     "description": "Contribution count label: facts the author signed off from accepted QA reviews"
   },
@@ -1404,14 +1404,14 @@
   "@contributionsNoChanges": {
     "description": "Shown in a fact edit contribution when no entry differs from the source fact"
   },
-  "tagUsageCounts": "{decks} 个卡组 · {facts} 个词条",
+  "tagUsageCounts": "{decks} 个卡组 · {facts} 张卡片",
   "@tagUsageCounts": {
     "placeholders": {
       "decks": { "type": "int" },
       "facts": { "type": "int" }
     }
   },
-  "tagFactRefLabel": "卡组 {deckId} · 词条 {factId}",
+  "tagFactRefLabel": "卡组 {deckId} · 卡片 {factId}",
   "@tagFactRefLabel": {
     "placeholders": {
       "deckId": { "type": "String" },
@@ -1431,7 +1431,7 @@
   "@pendingTabSent": {
     "placeholders": { "count": { "type": "int" } }
   },
-  "pendingEmpty": "暂无待发送项。在导入卡组中编辑或添加词条后会出现在这里。",
+  "pendingEmpty": "暂无待发送项。在导入卡组中编辑或添加卡片后会出现在这里。",
   "pendingSentEmpty": "本设备尚无已发送记录。",
   "pendingSelectAll": "全选（{count}）",
   "@pendingSelectAll": {
@@ -1444,10 +1444,10 @@
   },
   "pendingDiscardSelected": "丢弃所选",
   "pendingClearAll": "清空全部",
-  "qaMode": "QA 模式",
-  "qaModeEmpty": "该卡组没有可校验的词条。",
-  "qaModeFactLoadFailed": "无法加载该词条。",
-  "qaModeFactsLoadFailed": "无法加载词条，请检查网络后重试。",
+  "qaMode": "质量检查",
+  "qaModeEmpty": "该卡组没有可校验的卡片。",
+  "qaModeFactLoadFailed": "无法加载该卡片。",
+  "qaModeFactsLoadFailed": "无法加载卡片，请检查网络后重试。",
   "qaModeProgress": "已校验 {verified} / {total}",
   "qaVerifiedBadge": "已完成人工校验",
   "discoveryContributorsTitle": "贡献者",
@@ -1467,7 +1467,7 @@
   },
   "qaModeColumnEmpty": "该列没有可核验的内容",
   "qaModeChooseColumns": "选择列",
-  "qaModeChooseColumnsHint": "本次 QA 只显示所选列。选择会为本卡组记住。",
+  "qaModeChooseColumnsHint": "本次质量检查只显示所选列。选择会为本卡组记住。",
   "qaModeStartWalk": "开始 QA",
   "qaModeColumnComplete": "{label} {percent}%",
   "@qaModeColumnComplete": {
@@ -1484,17 +1484,17 @@
   "qaModeSkip": "跳过",
   "qaModeVerify": "已核验",
   "qaModeWalkComplete": "这些栏目已核验完成，谢谢。",
-  "qaModeDeleteFact": "删除词条",
-  "qaModeDeleteFactTitle": "删除这个词条？",
+  "qaModeDeleteFact": "删除卡片",
+  "qaModeDeleteFactTitle": "删除这张卡片？",
   "qaModeDeleteFactConfirm": "该词条及其所有卡片（包括复习记录）将被永久删除。",
-  "qaModeHideFact": "隐藏词条",
-  "qaModeHideFactTitle": "隐藏这个词条？",
+  "qaModeHideFact": "隐藏卡片",
+  "qaModeHideFactTitle": "隐藏这张卡片？",
   "qaModeHideFactConfirm": "它将从你的副本中隐藏，相关卡片也会被移除。作者的卡组不受影响。如需为所有人修正，请编辑后把修改发给作者。",
-  "qaModeFactDeleted": "词条已删除",
-  "qaModeFactHidden": "词条已隐藏",
+  "qaModeFactDeleted": "卡片已删除",
+  "qaModeFactHidden": "卡片已隐藏",
   "qaReviewType": "QA 校验审核",
-  "qaReviewSummary": "已校验 {facts} 个词条（{aspects} 个字段）",
-  "qaReviewSharedNotice": "离开 QA 模式时，你的校验会分享给卡组作者。",
+  "qaReviewSummary": "已校验 {facts} 张卡片（{aspects} 个字段）",
+  "qaReviewSharedNotice": "离开质量检查时，你的校验会分享给卡组作者。",
   "qaReviewSent": "已向作者发送 {aspects} 个已校验字段",
   "qaReviewNothingToSend": "暂无可发送的内容。只有与作者当前版本一致的已校验字段才能发送。",
   "qaReviewOwnDeck": "这是你自己的卡组，你的校验已经生效。",
@@ -1504,7 +1504,7 @@
   "qaReviewStatusReady": "可签署",
   "qaReviewStatusChanged": "内容已变更",
   "qaReviewStatusVerified": "已校验",
-  "qaReviewStatusRemoved": "词条已删除",
+  "qaReviewStatusRemoved": "卡片已删除",
   "qaReviewAspectText": "文本",
   "qaReviewAspectAudio": "音频",
   "qaReviewNoFields": "此请求中没有字段。",
@@ -1538,10 +1538,10 @@
   "@pendingSkippedGone": {
     "placeholders": { "count": { "type": "int" } }
   },
-  "pendingKindEdit": "词条修改",
-  "pendingKindAdd": "新增词条",
+  "pendingKindEdit": "卡片修改",
+  "pendingKindAdd": "新增卡片",
   "pendingKindDeckTags": "卡组标签",
-  "pendingKindFactTags": "词条标签",
+  "pendingKindFactTags": "卡片标签",
   "pendingKindTemplate": "模板",
   "pendingKindFieldRename": "列名重命名",
   "pendingKindDescription": "卡组描述",

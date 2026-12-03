@@ -76,7 +76,7 @@ void main() {
 
       await tester.tap(find.byType(DeckMenu));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('QA mode'));
+      await tester.tap(find.text('Quality Check'));
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(FilledButton, 'Start QA'));
       await tester.pumpAndSettle();
@@ -102,7 +102,7 @@ void main() {
 
       await tester.tap(find.byType(DeckMenu));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('QA mode'));
+      await tester.tap(find.text('Quality Check'));
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(FilledButton, 'Start QA'));
       await tester.pumpAndSettle();
@@ -182,7 +182,7 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.byType(DeckMenu));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('QA mode'));
+        await tester.tap(find.text('Quality Check'));
         await tester.pumpAndSettle();
         await tester.tap(find.widgetWithText(FilledButton, 'Start QA'));
         await tester.pumpAndSettle();
@@ -250,7 +250,7 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.byType(DeckMenu));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('QA mode'));
+        await tester.tap(find.text('Quality Check'));
         await tester.pumpAndSettle();
         await tester.tap(find.widgetWithText(FilledButton, 'Start QA'));
         await tester.pumpAndSettle();

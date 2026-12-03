@@ -51,13 +51,13 @@ void main() {
         await tester.enterText(textFields.at(1), 'World');
         await tester.pump();
 
-        await tester.tap(find.text('Save fact'));
+        await tester.tap(find.text('Save card'));
         await tester.pump();
         await tester.pumpAndSettle();
 
         expect(tester.takeException(), isNull);
         expect(interceptor.addFactsCount, 1);
-        expect(find.text('Fact added'), findsOneWidget);
+        expect(find.text('Card added'), findsOneWidget);
 
         AppToast.dismiss();
         await tester.pumpAndSettle();
@@ -92,7 +92,7 @@ void main() {
         final textFields = find.byType(TextField);
         await tester.enterText(textFields.at(0), 'Hello');
         await tester.enterText(textFields.at(1), 'World');
-        await tester.tap(find.text('Save fact'));
+        await tester.tap(find.text('Save card'));
         await tester.pumpAndSettle();
         AppToast.dismiss();
         await tester.pumpAndSettle();
@@ -169,13 +169,13 @@ void main() {
         final textFields = find.byType(TextField);
         await tester.enterText(textFields.at(0), 'Hello');
         await tester.enterText(textFields.at(1), 'World');
-        await tester.tap(find.text('Save fact'));
+        await tester.tap(find.text('Save card'));
         await tester.pumpAndSettle();
         expect(interceptor.addFactsCount, 1);
         final toasts = [
-          'Fact added',
-          'Fact added and sent to the author',
-          "Fact added. Couldn't send it to the author yet; "
+          'Card added',
+          'Card added and sent to the author',
+          "Card added. Couldn't send it to the author yet; "
               'retry from Unsent contributions.',
         ].where((t) => find.text(t).evaluate().isNotEmpty).toList();
         final store = PendingContributionsStore.of;
@@ -198,7 +198,7 @@ void main() {
 
         expect(r.sent, ['new']);
         expect(r.unsent, isEmpty);
-        expect(r.toast, 'Fact added and sent to the author');
+        expect(r.toast, 'Card added and sent to the author');
       });
 
       testWidgets('keeps it unsent when sending fails', (tester) async {
@@ -209,7 +209,7 @@ void main() {
 
         expect(r.unsent, ['new']);
         expect(r.sent, isEmpty);
-        expect(r.toast, startsWith("Fact added. Couldn't send it"));
+        expect(r.toast, startsWith("Card added. Couldn't send it"));
       });
 
       testWidgets('sends nothing when no new fact appears', (tester) async {
@@ -220,7 +220,7 @@ void main() {
 
         expect(r.unsent, isEmpty);
         expect(r.sent, isEmpty);
-        expect(r.toast, 'Fact added');
+        expect(r.toast, 'Card added');
       });
 
       testWidgets('sends nothing when the baseline list fails', (tester) async {
@@ -273,7 +273,7 @@ void main() {
       await tester.enterText(textFields.at(1), 'World');
       await tester.pump();
 
-      await tester.tap(find.text('Save fact'));
+      await tester.tap(find.text('Save card'));
       await tester.pump();
       await tester.pumpAndSettle();
 
@@ -371,7 +371,7 @@ void main() {
       await tester.enterText(textFields.at(1), 'World');
       await tester.pump();
 
-      await tester.tap(find.text('Save fact'));
+      await tester.tap(find.text('Save card'));
       await tester.pump();
       await tester.pumpWidget(const SizedBox());
       gate.complete(true);
@@ -407,7 +407,7 @@ void main() {
       await tester.enterText(textFields.at(1), 'World');
       await tester.pump();
 
-      await tester.tap(find.text('Save fact'));
+      await tester.tap(find.text('Save card'));
       await tester.pumpAndSettle();
       expect(interceptor.addFactsCount, 1);
 
