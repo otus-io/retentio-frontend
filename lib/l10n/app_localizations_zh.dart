@@ -1538,18 +1538,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get factEditNoEntries => '该卡片没有可编辑内容';
 
   @override
-  String deckUpdatesAddedSection(int count) {
-    return '新增卡片（$count）';
+  String deckUpdatesAddedSection(int entries, int cards) {
+    return '新增：$entries 个词条（$cards 张卡片）';
   }
 
   @override
-  String deckUpdatesRemovedSection(int count) {
-    return '删除卡片（$count）';
+  String deckUpdatesRemovedSection(int entries, int cards) {
+    return '删除：$entries 个词条（$cards 张卡片）';
   }
 
   @override
-  String deckUpdatesEditedSection(int count) {
-    return '修改卡片（$count）';
+  String deckUpdatesEditedSection(int entries, int cards) {
+    return '修改：$entries 个词条（$cards 张卡片）';
   }
 
   @override

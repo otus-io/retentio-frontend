@@ -1654,18 +1654,54 @@ class AppLocalizationsEn extends AppLocalizations {
   String get factEditNoEntries => 'This card has no content';
 
   @override
-  String deckUpdatesAddedSection(int count) {
-    return 'Added cards ($count)';
+  String deckUpdatesAddedSection(int entries, int cards) {
+    String _temp0 = intl.Intl.pluralLogic(
+      entries,
+      locale: localeName,
+      other: '$entries entries',
+      one: '1 entry',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      cards,
+      locale: localeName,
+      other: '$cards cards',
+      one: '1 card',
+    );
+    return 'Added: $_temp0 ($_temp1)';
   }
 
   @override
-  String deckUpdatesRemovedSection(int count) {
-    return 'Removed cards ($count)';
+  String deckUpdatesRemovedSection(int entries, int cards) {
+    String _temp0 = intl.Intl.pluralLogic(
+      entries,
+      locale: localeName,
+      other: '$entries entries',
+      one: '1 entry',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      cards,
+      locale: localeName,
+      other: '$cards cards',
+      one: '1 card',
+    );
+    return 'Removed: $_temp0 ($_temp1)';
   }
 
   @override
-  String deckUpdatesEditedSection(int count) {
-    return 'Edited cards ($count)';
+  String deckUpdatesEditedSection(int entries, int cards) {
+    String _temp0 = intl.Intl.pluralLogic(
+      entries,
+      locale: localeName,
+      other: '$entries entries',
+      one: '1 entry',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      cards,
+      locale: localeName,
+      other: '$cards cards',
+      one: '1 card',
+    );
+    return 'Edited: $_temp0 ($_temp1)';
   }
 
   @override

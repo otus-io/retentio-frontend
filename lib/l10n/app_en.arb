@@ -2044,17 +2044,38 @@
   "@factEditNoEntries": {
     "description": "Shown when fact edit opens an invalid empty fact"
   },
-  "deckUpdatesAddedSection": "Added cards ({count})",
+  "deckUpdatesAddedSection": "Added: {entries, plural, =1{1 entry} other{{entries} entries}} ({cards, plural, =1{1 card} other{{cards} cards}})",
   "@deckUpdatesAddedSection": {
-    "placeholders": { "count": { "type": "int" } }
+    "placeholders": {
+      "entries": {
+        "type": "int"
+      },
+      "cards": {
+        "type": "int"
+      }
+    }
   },
-  "deckUpdatesRemovedSection": "Removed cards ({count})",
+  "deckUpdatesRemovedSection": "Removed: {entries, plural, =1{1 entry} other{{entries} entries}} ({cards, plural, =1{1 card} other{{cards} cards}})",
   "@deckUpdatesRemovedSection": {
-    "placeholders": { "count": { "type": "int" } }
+    "placeholders": {
+      "entries": {
+        "type": "int"
+      },
+      "cards": {
+        "type": "int"
+      }
+    }
   },
-  "deckUpdatesEditedSection": "Edited cards ({count})",
+  "deckUpdatesEditedSection": "Edited: {entries, plural, =1{1 entry} other{{entries} entries}} ({cards, plural, =1{1 card} other{{cards} cards}})",
   "@deckUpdatesEditedSection": {
-    "placeholders": { "count": { "type": "int" } }
+    "placeholders": {
+      "entries": {
+        "type": "int"
+      },
+      "cards": {
+        "type": "int"
+      }
+    }
   },
   "deckUpdatesMediaSection": "Media changes ({count})",
   "@deckUpdatesMediaSection": {

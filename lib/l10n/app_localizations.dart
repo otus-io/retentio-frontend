@@ -3049,20 +3049,20 @@ abstract class AppLocalizations {
   /// No description provided for @deckUpdatesAddedSection.
   ///
   /// In en, this message translates to:
-  /// **'Added cards ({count})'**
-  String deckUpdatesAddedSection(int count);
+  /// **'Added: {entries, plural, =1{1 entry} other{{entries} entries}} ({cards, plural, =1{1 card} other{{cards} cards}})'**
+  String deckUpdatesAddedSection(int entries, int cards);
 
   /// No description provided for @deckUpdatesRemovedSection.
   ///
   /// In en, this message translates to:
-  /// **'Removed cards ({count})'**
-  String deckUpdatesRemovedSection(int count);
+  /// **'Removed: {entries, plural, =1{1 entry} other{{entries} entries}} ({cards, plural, =1{1 card} other{{cards} cards}})'**
+  String deckUpdatesRemovedSection(int entries, int cards);
 
   /// No description provided for @deckUpdatesEditedSection.
   ///
   /// In en, this message translates to:
-  /// **'Edited cards ({count})'**
-  String deckUpdatesEditedSection(int count);
+  /// **'Edited: {entries, plural, =1{1 entry} other{{entries} entries}} ({cards, plural, =1{1 card} other{{cards} cards}})'**
+  String deckUpdatesEditedSection(int entries, int cards);
 
   /// No description provided for @deckUpdatesMediaSection.
   ///

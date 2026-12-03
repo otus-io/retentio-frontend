@@ -1181,15 +1181,15 @@
   "@factEditNoEntries": {
     "description": "Shown when fact edit opens an invalid empty fact"
   },
-  "deckUpdatesAddedSection": "新增卡片（{count}）",
+  "deckUpdatesAddedSection": "新增：{entries} 个词条（{cards} 张卡片）",
   "@deckUpdatesAddedSection": {
     "placeholders": { "count": { "type": "int" } }
   },
-  "deckUpdatesRemovedSection": "删除卡片（{count}）",
+  "deckUpdatesRemovedSection": "删除：{entries} 个词条（{cards} 张卡片）",
   "@deckUpdatesRemovedSection": {
     "placeholders": { "count": { "type": "int" } }
   },
-  "deckUpdatesEditedSection": "修改卡片（{count}）",
+  "deckUpdatesEditedSection": "修改：{entries} 个词条（{cards} 张卡片）",
   "@deckUpdatesEditedSection": {
     "placeholders": { "count": { "type": "int" } }
   },

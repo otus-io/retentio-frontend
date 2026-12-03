@@ -130,7 +130,7 @@ void main() {
     await outlastToast(tester);
   });
 
-  testWidgets('section titles count cards, not facts', (tester) async {
+  testWidgets('section titles count entries and their cards', (tester) async {
     networkDioClient.dio.httpClientAdapter = _SyncAdapter(
       summary: {
         'added_fact_ids': ['a1', 'a2'],
@@ -152,8 +152,8 @@ void main() {
     await tester.tap(find.text('Review changes'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Added cards (4)'), findsOneWidget);
-    expect(find.text('Edited cards (2)'), findsOneWidget);
-    expect(find.text('Removed cards (1)'), findsOneWidget);
+    expect(find.text('Added: 2 entries (4 cards)'), findsOneWidget);
+    expect(find.text('Edited: 1 entry (2 cards)'), findsOneWidget);
+    expect(find.text('Removed: 1 entry (1 card)'), findsOneWidget);
   });
 }

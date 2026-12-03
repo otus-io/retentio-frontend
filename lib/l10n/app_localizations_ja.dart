@@ -1543,18 +1543,18 @@ class AppLocalizationsJa extends AppLocalizations {
   String get factEditNoEntries => 'このカードには編集可能な内容がありません';
 
   @override
-  String deckUpdatesAddedSection(int count) {
-    return '追加されたカード（$count）';
+  String deckUpdatesAddedSection(int entries, int cards) {
+    return '追加：$entries件の項目（$cards枚のカード）';
   }
 
   @override
-  String deckUpdatesRemovedSection(int count) {
-    return '削除されたカード（$count）';
+  String deckUpdatesRemovedSection(int entries, int cards) {
+    return '削除：$entries件の項目（$cards枚のカード）';
   }
 
   @override
-  String deckUpdatesEditedSection(int count) {
-    return '編集されたカード（$count）';
+  String deckUpdatesEditedSection(int entries, int cards) {
+    return '編集：$entries件の項目（$cards枚のカード）';
   }
 
   @override
