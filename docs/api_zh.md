@@ -114,6 +114,7 @@
 | `/auth/verify-email`                          | POST   | 使用验证邮件中的令牌验证邮箱                                                                                                                         |
 | `/auth/resend-verification`                   | POST   | 重发验证邮件（防枚举）                                                                                                                               |
 | `/api/profile/email`                          | PATCH  | 发起修改邮箱（请求体：`email`、`password`）；打开发往新邮箱的链接后生效。见 [修改邮箱](#修改邮箱)。 |
+| `/api/profile/display-name`                   | PATCH  | 设置或清除公开显示名称（请求体：`display_name`）。见 [修改显示名称](#修改显示名称)。 |
 | `/api/profile`                                | GET    | 获取当前用户资料                                                                                                                                     |
 | `/api/decks`                                  | POST   | 创建卡组。请求体：`name`、**`fields`**（≥1 列名，必填）、**`rate`**（必填，1–1000）、可选 **`tags`**。                                                    |
 | `/api/decks`                                  | GET    | 获取所有卡组                                                                                                                                         |
@@ -389,13 +390,46 @@ Authorization: Bearer <token>
 - 密码确认失败与删除账户共用限流：每个用户名 **15 分钟内 5 次** → **429** `Too many attempts. Try again later.`
 - 新邮箱与当前邮箱相同时返回 **400**。
 
+### 修改显示名称
+
+**接口：** `PATCH /api/profile/display-name`
+
+需在请求头中携带 `Authorization: Bearer <token>`。设置代替用户名公开显示的名称（目录作者、贡献者致谢、贡献收件箱）。
+`GET /api/profile` 以 `display_name` 返回（未设置时为 `""`）。
+
+```json
+{
+  "display_name": "Alice Tanaka"
+}
+```
+
+**响应：**
+
+```json
+{
+  "data": {
+    "username": "user8k2m4x9q1z",
+    "display_name": "Alice Tanaka"
+  },
+  "meta": {
+    "msg": "Display name updated"
+  }
+}
+```
+
+- 去除首尾空格后须为 2–32 个字符；中间可含空格，不能含其他空白或控制字符。
+  `display_name` 为空则清除，客户端重新显示用户名。
+- 不区分大小写唯一。若已被其他用户用作显示名称或用户名，或为 `deleted`，或形如自动生成的用户名
+  （`user` + 10 个小写字母或数字），返回 **409** `Display name is already taken`。可使用自己的用户名（任意大小写）。
+- 注册时若用户名已是他人的显示名称，返回 **409** `Username already exists`。删除账户会释放该名称。
+
 ---
 
 ## 1.1 用户资料
 
 **接口：** `GET /api/profile`
 
-需在请求头中携带 `Authorization: Bearer <token>`。返回当前用户的资料（用户名、邮箱、`email_verified`）。
+需在请求头中携带 `Authorization: Bearer <token>`。返回当前用户的资料（用户名、邮箱、`email_verified`、`display_name`）。
 
 ---
 
@@ -819,6 +853,7 @@ Authorization: Bearer <token>
 | `id` | 源卡组 ID — 作为 `source_deck_id` 传给 `POST /api/decks/import`。 |
 | `name`, `description`, `fields` | 来自最新已发布快照清单（`description` 为空时省略）。 |
 | `owner` | 作者用户名。 |
+| `owner_display_name` | 作者设置的显示名称（未设置时省略）；应代替 `owner` 显示。 |
 | `published_version` | 源卡组上的最新发布版本号。 |
 | `fact_count` | 该快照中的词条数。 |
 | `card_count` | 该快照的卡片数：每个词条按其保存的卡片模板各计一张，没有模板的词条计一张。若某个模板已不适用于其词条，导入生成的卡片可能更少。 |
@@ -862,6 +897,7 @@ Authorization: Bearer <token>
     "name": "JLPT N5 Core",
     "description": "JLPT N5 核心词汇",
     "owner": "alice",
+    "owner_display_name": "Alice Tanaka",
     "fields": ["English", "Japanese"],
     "published_version": 3,
     "fact_count": 120,
@@ -877,7 +913,7 @@ Authorization: Bearer <token>
 }
 ```
 
-字段含义见上方[列表](#卡组目录)表格。**`description`** 来自最新已发布快照；若快照中为空，服务器回退到源卡组上存储的描述。
+**`contributor_display_names`** 将列出的贡献者名映射为其设置的显示名称（都未设置时省略）。字段含义见上方[列表](#卡组目录)表格。**`description`** 来自最新已发布快照；若快照中为空，服务器回退到源卡组上存储的描述。
 
 **收录条件：** 与列表相同 — 仅公开、已发布的源卡组。私有、未发布或导入行 → **404**。
 
@@ -1756,6 +1792,7 @@ Authorization: Bearer <token>
         "import_deck_id": "impdeck12345",
         "fact_id": "fact0001",
         "reporter": "bob",
+        "reporter_display_name": "Bobby",
         "source_version": 3,
         "type": "fact_edit",
         "message": "Replaced the incorrect pronunciation",
@@ -1809,7 +1846,7 @@ Authorization: Bearer <token>
 }
 ```
 
-列表项字段随 `type` 变化（例如标签贡献含 `add_tags` / `remove_tags` / `reported_tags`；字段重命名含 `proposed_fields` / `reported_fields`）。
+`reporter_display_name` 为提交者设置的显示名称（未设置时省略）；PATCH 与 accept 响应同样包含。列表项字段随 `type` 变化（例如标签贡献含 `add_tags` / `remove_tags` / `reported_tags`；字段重命名含 `proposed_fields` / `reported_fields`）。
 
 ##### 预览贡献媒体
 
@@ -3517,6 +3554,9 @@ QA 走查使用 `GET /api/decks/{id}/facts/ids?unverified_columns=0,2`：按升�
 | | **404** | `User not found` |
 | | **429** | `Too many attempts. Try again later.` |
 | | **500** | `Error changing email` |
+| `PATCH /api/profile/display-name` | **400** | `Invalid request payload`、`Display name must be between 2 and 32 characters`、`Display name contains characters that are not allowed` |
+| | **409** | `Display name is already taken` |
+| | **500** | `Error updating display name` |
 
 另受 [JWT 中间件错误](#通用错误) 约束。
 
@@ -3777,6 +3817,7 @@ QA 走查使用 `GET /api/decks/{id}/facts/ids?unverified_columns=0,2`：按升�
 | `/auth/resend-verification`                   | POST        | `{ "data": { "msg" }, "meta": null }`（邮箱格式合法时恒为 200）                                                                                        |
 | `/api/profile`                                | GET         | `{ "data": { 用户资料 }, "meta": { "msg" } }`                                                                                                        |
 | `/api/profile/email`                          | PATCH       | `{ "data": { "username", "email", "email_verified", "pending_email" }, "meta": null }` |
+| `/api/profile/display-name`                   | PATCH       | `{ "data": { "username", "display_name" }, "meta": { "msg" } }` |
 | `/api/decks`                                  | POST        | `{ "data": { "deck_id" }, "meta": { "msg" } }`                                                                                                       |
 | `/api/decks`                                  | GET         | `{ "data": { "decks": [ … ] }, "meta": { "total", "msg" } }`                                                                                         |
 | `/api/decks/{id}`                             | GET         | `{ "data": { 卡组 + 统计 }, "meta": { "msg" } }`                                                                                                     |

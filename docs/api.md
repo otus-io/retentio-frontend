@@ -117,6 +117,7 @@ This guide is the Retentio REST API contract: endpoints, request bodies, and res
 | `/api/profile`                                | GET    | Get current user profile                                                                                                                                                                        |
 | `/api/profile`                                | DELETE | Delete the authenticated account (body: `password`). Account keys are removed first (gates the JWT), then unpublished source decks and import decks are removed; published source decks are anonymized (owner `deleted`). Failed password attempts: 5 / 15 min. See [Delete Account](#delete-account). |
 | `/api/profile/email`                          | PATCH  | Start an email change (body: `email`, `password`); applied when the link mailed to the new address is opened. See [Change Email](#change-email). |
+| `/api/profile/display-name`                   | PATCH  | Set or clear the public display name (body: `display_name`). See [Change Display Name](#change-display-name). |
 | `/api/decks`                                  | POST   | Create deck. Body: `name`, **`fields`** (≥1 column name, required), **`rate`** (required, 1–1000), optional **`tags`**.                                                                         |
 | `/api/decks`                                  | GET    | List all decks                                                                                                                                                                                  |
 | `/api/decks/{id}`                             | GET    | Get deck details. Source decks include `visibility`, `published_version`. Import decks include `source_deck_id`, `source_version`, `imported_at`.              |
@@ -417,6 +418,41 @@ Requires the `Authorization: Bearer <token>` header. Lets a user fix a mistyped 
 - Failed password confirmations share the [Delete Account](#delete-account) limit: **5 attempts / 15 minutes** per
   username → **429** `Too many attempts. Try again later.`
 - **400** when the new email equals the current one.
+
+### Change Display Name
+
+**Endpoint:** `PATCH /api/profile/display-name`
+
+Requires the `Authorization: Bearer <token>` header. Sets the public name shown instead of the username (catalog
+owner, contributor credits, contribution inbox). `GET /api/profile` returns it as `display_name` (`""` when unset).
+
+```json
+{
+  "display_name": "Alice Tanaka"
+}
+```
+
+**Response:**
+
+```json
+{
+  "data": {
+    "username": "user8k2m4x9q1z",
+    "display_name": "Alice Tanaka"
+  },
+  "meta": {
+    "msg": "Display name updated"
+  }
+}
+```
+
+- Trimmed, then 2–32 characters; spaces are allowed inside, other whitespace and control characters are not.
+  An empty `display_name` clears it, and clients show the username again.
+- Unique without case. **409** `Display name is already taken` when another user has it as a display name or a
+  username, or it is `deleted` or looks like a generated username (`user` + 10 lowercase letters or digits). Your own
+  username, in any case, is allowed.
+- Register refuses a username that is someone's display name (**409** `Username already exists`). Deleting the
+  account frees the name.
 
 ### Delete Account
 
@@ -892,6 +928,7 @@ Example: `GET /api/decks/catalog?limit=20&offset=0&query=JLPT`
 | `id` | Source deck ID — pass as `source_deck_id` to `POST /api/decks/import`. |
 | `name`, `description`, `fields` | From the latest published snapshot manifest (`description` omitted when empty). |
 | `owner` | Author username. |
+| `owner_display_name` | Display name the author chose (omitted when unset); show it instead of `owner`. |
 | `published_version` | Latest published snapshot version on the source. |
 | `fact_count` | Number of facts in that snapshot. |
 | `card_count` | Cards in that snapshot: one per stored card template of each fact, or one for a fact without templates. An import can create fewer if a template no longer fits its fact. |
@@ -935,6 +972,7 @@ Example: `GET /api/decks/catalog/a1b2c3d4e5f6`
     "name": "JLPT N5 Core",
     "description": "Core vocabulary for JLPT N5",
     "owner": "alice",
+    "owner_display_name": "Alice Tanaka",
     "fields": ["English", "Japanese"],
     "published_version": 3,
     "fact_count": 120,
@@ -949,7 +987,8 @@ Example: `GET /api/decks/catalog/a1b2c3d4e5f6`
     "contributor_counts": {
       "carol": { "total": 3, "new_clips": 2, "text_edits": 1 },
       "bob": { "total": 1, "qa_reviews": 1, "qa_facts": 12 }
-    }
+    },
+    "contributor_display_names": { "carol": "Carol M." }
   },
   "meta": {
     "msg": "ok"
@@ -957,7 +996,7 @@ Example: `GET /api/decks/catalog/a1b2c3d4e5f6`
 }
 ```
 
-**`contributors`** (detail only) lists up to 10 importers whose contributions the author **accepted** (any type: edits, new facts, tags, QA reviews) or whose reports the author **resolved**, most accepted contributions first, then by name; **`contributor_count`** is the full number of people. **`contributor_counts`** maps each listed name to its accepted contributions by kind: **`total`** counts every accepted contribution once (even if accepted again); **`new_clips`** (an edit that adds a clip to an entry that had none, or a new fact with audio), **`replaced_clips`** (an edit that swaps an existing clip), **`text_edits`** (an edit that changes text), **`new_facts`** (new facts), **`qa_reviews`** (QA reviews), **`qa_facts`** (facts the author signed when accepting those QA reviews, so one review covering 400 facts adds 1 to `qa_reviews` and 400 here; a fact signed again in a later review, after it changed, counts again; reviews accepted before this kind existed are not counted), **`reports`** (reports the author marked `resolved`, i.e. fixed; dismissed reports earn nothing) and **`other`** (tags, field names, description, templates, and edits that only change images/video or remove a clip) say what it changed, so one edit can count under several kinds. Kinds with no accepts are omitted. Accepts made before counts existed are not counted, so a name credited only by those has no entry, and the field is omitted when no listed name has a count. The owner and deleted accounts are never listed, and deleting an account removes its credits. On the detail **`contributor_count`** is always present (`0` when nobody has been credited yet) and **`contributors`** is omitted when empty; both are omitted only if the credits could not be read. Credits are recorded on accept, and accepts made before this field existed are backfilled the first time the detail is read (names only, not counts). Field meanings otherwise match the [list catalog](#deck-catalog) table. **`qa_verified`** is `true` when the **author** human-verified every text/audio aspect of the source deck's **current** facts; importers' sign-offs never count. The author's deck is the source of truth, so deleting a fact never turns the badge off and an unverified add turns it off before the next publish (cached up to 10 minutes; the author's writes refresh it immediately). **`description`** comes from the latest published snapshot; if the snapshot has none, the server falls back to the source deck’s stored description.
+**`contributors`** (detail only) lists up to 10 importers whose contributions the author **accepted** (any type: edits, new facts, tags, QA reviews) or whose reports the author **resolved**, most accepted contributions first, then by name; **`contributor_count`** is the full number of people. **`contributor_counts`** maps each listed name to its accepted contributions by kind: **`total`** counts every accepted contribution once (even if accepted again); **`new_clips`** (an edit that adds a clip to an entry that had none, or a new fact with audio), **`replaced_clips`** (an edit that swaps an existing clip), **`text_edits`** (an edit that changes text), **`new_facts`** (new facts), **`qa_reviews`** (QA reviews), **`qa_facts`** (facts the author signed when accepting those QA reviews, so one review covering 400 facts adds 1 to `qa_reviews` and 400 here; a fact signed again in a later review, after it changed, counts again; reviews accepted before this kind existed are not counted), **`reports`** (reports the author marked `resolved`, i.e. fixed; dismissed reports earn nothing) and **`other`** (tags, field names, description, templates, and edits that only change images/video or remove a clip) say what it changed, so one edit can count under several kinds. Kinds with no accepts are omitted. Accepts made before counts existed are not counted, so a name credited only by those has no entry, and the field is omitted when no listed name has a count. The owner and deleted accounts are never listed, and deleting an account removes its credits. On the detail **`contributor_count`** is always present (`0` when nobody has been credited yet) and **`contributors`** is omitted when empty; both are omitted only if the credits could not be read. Credits are recorded on accept, and accepts made before this field existed are backfilled the first time the detail is read (names only, not counts). **`contributor_display_names`** maps listed names to the display names they chose (omitted when none has one). Field meanings otherwise match the [list catalog](#deck-catalog) table. **`qa_verified`** is `true` when the **author** human-verified every text/audio aspect of the source deck's **current** facts; importers' sign-offs never count. The author's deck is the source of truth, so deleting a fact never turns the badge off and an unverified add turns it off before the next publish (cached up to 10 minutes; the author's writes refresh it immediately). **`description`** comes from the latest published snapshot; if the snapshot has none, the server falls back to the source deck’s stored description.
 
 **Inclusion rules:** Same as the list — public, published source deck only. Private, unpublished, or import rows → **404**.
 
@@ -1931,6 +1970,7 @@ All author routes use the **source** deck id (`srcdeck12345`).
         "import_deck_id": "impdeck12345",
         "fact_id": "fact0001",
         "reporter": "bob",
+        "reporter_display_name": "Bobby",
         "source_version": 3,
         "type": "fact_edit",
         "message": "Replaced the incorrect pronunciation",
@@ -1984,7 +2024,8 @@ All author routes use the **source** deck id (`srcdeck12345`).
 }
 ```
 
-List item fields vary by `type` (e.g. tag contributions include `add_tags` / `remove_tags` / `reported_tags`; field rename includes `proposed_fields` / `reported_fields`).
+`reporter_display_name` is the display name the reporter chose (omitted when unset); the PATCH and accept responses
+carry it too. List item fields vary by `type` (e.g. tag contributions include `add_tags` / `remove_tags` / `reported_tags`; field rename includes `proposed_fields` / `reported_fields`).
 
 ##### Preview contribution media
 
@@ -3721,6 +3762,9 @@ These routes need a verified email. Unverified callers get **403**
 | | **404** | `User not found` |
 | | **429** | `Too many attempts. Try again later.` |
 | | **500** | `Error changing email` |
+| `PATCH /api/profile/display-name` | **400** | `Invalid request payload`, `Display name must be between 2 and 32 characters`, `Display name contains characters that are not allowed` |
+| | **409** | `Display name is already taken` |
+| | **500** | `Error updating display name` |
 
 Also subject to [JWT middleware errors](#cross-cutting-errors).
 
@@ -3980,6 +4024,7 @@ Contribution submit/inbox errors: [Deck sharing](#deck-sharing).
 | `/api/profile`                                | GET         | `{ "data": { user profile }, "meta": { "msg" } }`                                                                                                          |
 | `/api/profile`                                | DELETE      | `{ "data": { "msg": "Account deleted successfully", "username", "deleted_decks", "anonymized_published_decks" }, "meta": null }`                           |
 | `/api/profile/email`                          | PATCH       | `{ "data": { "username", "email", "email_verified", "pending_email" }, "meta": null }` |
+| `/api/profile/display-name`                   | PATCH       | `{ "data": { "username", "display_name" }, "meta": { "msg" } }` |
 | `/api/decks`                                  | POST        | `{ "data": { "deck_id" }, "meta": { "msg" } }`                                                                                                             |
 | `/api/decks`                                  | GET         | `{ "data": { "decks": [ … ] }, "meta": { "total", "msg" } }`                                                                                               |
 | `/api/decks/{id}`                             | GET         | `{ "data": { deck + stats }, "meta": { "msg" } }`                                                                                                          |
