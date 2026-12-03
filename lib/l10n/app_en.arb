@@ -2398,7 +2398,7 @@
   "qaModeFactHidden": "Card hidden",
   "qaReviewType": "QA review",
   "@qaReviewType": { "description": "Inbox label for a contribution asking the author to adopt an importer's QA sign-offs" },
-  "qaReviewSummary": "{facts, plural, =1{Verified 1 card} other{Verified {facts} cards}} ({aspects, plural, =1{1 field} other{{aspects} fields}})",
+  "qaReviewSummary": "{facts, plural, =1{Verified 1 entry} other{Verified {facts} entries}} ({aspects, plural, =1{1 field} other{{aspects} fields}})",
   "@qaReviewSummary": {
     "placeholders": { "facts": { "type": "int" }, "aspects": { "type": "int" } }
   },
