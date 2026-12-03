@@ -2484,4 +2484,8 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get apiDisplayNameInvalid =>
       'Display name can\'t start with @ or contain line breaks or invisible characters';
+
+  @override
+  String get apiDisplayNameWait =>
+      'You can change your display name once every 7 days';
 }

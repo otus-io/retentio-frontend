@@ -81,6 +81,13 @@ void main() {
         ),
         en.apiDisplayNameInvalid,
       );
+      expect(
+        ApiErrorMessages.resolve(
+          'Display name can be changed once every 7 days',
+          zh,
+        ),
+        zh.apiDisplayNameWait,
+      );
     });
 
     test('maps known auth errors', () {

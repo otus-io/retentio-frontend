@@ -445,6 +445,9 @@ Authorization: Bearer <token>
 - 不区分大小写唯一。若已被其他用户用作显示名称或用户名，或为 `deleted`，或形如自动生成的用户名
   （`user` + 10 个小写字母或数字），返回 **409** `Display name is already taken`。可使用自己的用户名（任意大小写）。
 - 注册时若用户名已是他人的显示名称，返回 **409** `Username already exists`。删除账户会释放该名称。
+- 替换或清除显示名称会开始 7 天冷却期。冷却期内再次修改返回 **429**
+  `Display name can be changed once every 7 days`，并带 `Retry-After` 响应头（秒）。首次设置名称、重复保存同一名称以及
+  仅修改大小写始终允许，且不会开始冷却期；清除名称后再次设置需等待冷却期结束。
 
 ---
 
@@ -3754,6 +3757,7 @@ QA 走查使用 `GET /api/decks/{id}/facts/ids?unverified_columns=0,2`：按升�
 | | **500** | `Error changing email` |
 | `PATCH /api/profile/display-name` | **400** | `Invalid request payload`、`Display name must be between 2 and 32 characters`、`Display name contains characters that are not allowed` |
 | | **409** | `Display name is already taken` |
+| | **429** | `Display name can be changed once every 7 days`（带 `Retry-After`） |
 | | **500** | `Error updating display name` |
 
 另受 [JWT 中间件错误](#通用错误) 约束。

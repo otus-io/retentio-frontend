@@ -2283,4 +2283,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get apiDisplayNameInvalid => '表示名は @ で始めたり、改行や見えない文字を含めたりできません';
+
+  @override
+  String get apiDisplayNameWait => '表示名は 7 日に 1 回だけ変更できます';
 }

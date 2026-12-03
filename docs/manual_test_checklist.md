@@ -82,6 +82,8 @@ Tabs: **Decks** | **Discover** | **Profile**
 - [ ] Display name: dialog shows the current name; saving updates the header and shows a confirmation
 - [ ] Display name: a name another user has (any case), or their username, shows "already taken"
 - [ ] Display name: clearing it shows the username again
+- [ ] Display name: after a rename or clear, another change within 7 days shows "once every 7 days"; changing only
+  the case still works
 - [ ] Display name appears as the author on your shared catalog decks, in credits and in authors' inboxes
 - [ ] Loading then content; error state + Retry works
 - [ ] Change language: English / 日本語 / 简体中文 — strings update app-wide
