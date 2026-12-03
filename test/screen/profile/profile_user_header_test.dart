@@ -108,5 +108,10 @@ void main() {
     expect(find.text('Ally'), findsOneWidget);
     expect(find.text('A'), findsOneWidget);
     expect(find.text('tester'), findsNothing);
+
+    await tester.pumpWidget(const SizedBox());
+    networkDioClient.dio.interceptors.remove(interceptor);
+    await pumpHeader(tester, emailVerified: true, displayName: '😀 Kai');
+    expect(find.text('😀'), findsOneWidget, reason: 'a whole emoji, not half');
   });
 }

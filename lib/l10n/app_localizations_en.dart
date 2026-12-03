@@ -2483,5 +2483,5 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get apiDisplayNameInvalid =>
-      'Display name can\'t contain tabs, line breaks or control characters';
+      'Display name can\'t start with @ or contain line breaks or invisible characters';
 }

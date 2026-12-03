@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:retentio/core/network/network.dart';
@@ -6,16 +8,27 @@ import 'package:retentio/screen/profile/bloc/profile_cubit.dart';
 import '../../../helpers/test_wrapper.dart';
 
 /// Answers GET /api/profile, and PATCH /api/profile/display-name by name:
-/// `Taken` is refused, `Bare` succeeds without data, anything else is saved.
+/// `Taken` is refused, `Bare` succeeds without data, `Empty` gets an empty
+/// body, anything else is saved.
 class _FakeDisplayNameApi extends Interceptor {
   final sent = <Object?>[];
 
+  /// When set, GET /api/profile waits for it before answering.
+  Completer<void>? profileGate;
+
   @override
-  void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
+  void onRequest(
+    RequestOptions options,
+    RequestInterceptorHandler handler,
+  ) async {
     if (options.method == 'PATCH' &&
         options.path == '/api/profile/display-name') {
       final name = (options.data as Map)['display_name'] as String;
       sent.add(options.data);
+      if (name == 'Empty') {
+        handler.resolve(Response(requestOptions: options, statusCode: 200));
+        return;
+      }
       if (name == 'Taken') {
         handler.reject(
           DioException(
@@ -43,6 +56,7 @@ class _FakeDisplayNameApi extends Interceptor {
       );
       return;
     }
+    await profileGate?.future;
     handler.resolve(
       Response(
         requestOptions: options,
@@ -126,5 +140,24 @@ void main() {
 
     expect(await c.changeDisplayName('Ally'), isNull);
     expect(c.state.user.displayName, 'Old');
+  });
+
+  test('an empty response returns a generic error', () async {
+    final c = await loadedCubit();
+
+    expect(await c.changeDisplayName('Empty'), 'Unknown error');
+    expect(c.state.user.displayName, 'Old');
+  });
+
+  test('a profile load started before saving does not undo it', () async {
+    final c = await loadedCubit();
+    api.profileGate = Completer<void>();
+    final staleLoad = c.getProfile();
+
+    expect(await c.changeDisplayName('Ally'), isNull);
+    api.profileGate!.complete();
+    await staleLoad;
+
+    expect(c.state.user.displayName, 'Ally');
   });
 }

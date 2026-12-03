@@ -1609,5 +1609,5 @@
   "displayNameUpdated": "显示名称已更新",
   "apiDisplayNameTaken": "该显示名称已被使用",
   "apiDisplayNameLength": "显示名称须为 2–32 个字符",
-  "apiDisplayNameInvalid": "显示名称不能包含制表符、换行或控制字符"
+  "apiDisplayNameInvalid": "显示名称不能以 @ 开头，也不能包含换行或不可见字符"
 }

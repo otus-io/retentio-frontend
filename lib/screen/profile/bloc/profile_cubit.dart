@@ -150,6 +150,7 @@ class ProfileCubit extends Cubit<ProfileState> {
     final raw = res?.data;
     final saved = raw is Map ? raw['display_name']?.toString() : null;
     if (!_disposed) {
+      _requestEpoch++;
       final user = state.user;
       emit(
         state.copyWith(

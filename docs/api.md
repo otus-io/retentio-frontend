@@ -446,7 +446,8 @@ owner, contributor credits, contribution inbox). `GET /api/profile` returns it a
 }
 ```
 
-- Trimmed, then 2–32 characters; spaces are allowed inside, other whitespace and control characters are not.
+- Trimmed, then 2–32 characters; spaces are allowed inside. Other whitespace, control and invisible format
+  characters (zero-width, bidi), and a leading `@` are not.
   An empty `display_name` clears it, and clients show the username again.
 - Unique without case. **409** `Display name is already taken` when another user has it as a display name or a
   username, or it is `deleted` or looks like a generated username (`user` + 10 lowercase letters or digits). Your own

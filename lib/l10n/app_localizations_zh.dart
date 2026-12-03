@@ -2264,5 +2264,5 @@ class AppLocalizationsZh extends AppLocalizations {
   String get apiDisplayNameLength => '显示名称须为 2–32 个字符';
 
   @override
-  String get apiDisplayNameInvalid => '显示名称不能包含制表符、换行或控制字符';
+  String get apiDisplayNameInvalid => '显示名称不能以 @ 开头，也不能包含换行或不可见字符';
 }

@@ -98,7 +98,7 @@ class _ProfileUserHeaderState extends State<ProfileUserHeader> {
                   child: Text(
                     user.shownName.isEmpty
                         ? ''
-                        : user.shownName[0].toUpperCase(),
+                        : user.shownName.characters.first.toUpperCase(),
                     style: theme.textTheme.titleLarge?.copyWith(
                       color: scheme.primary,
                       fontWeight: FontWeight.w600,

@@ -2708,6 +2708,6 @@
   "@apiDisplayNameTaken": {"description": "Server: display name held by another user or reserved"},
   "apiDisplayNameLength": "Display name must be 2–32 characters",
   "@apiDisplayNameLength": {"description": "Server: display name length out of range"},
-  "apiDisplayNameInvalid": "Display name can't contain tabs, line breaks or control characters",
+  "apiDisplayNameInvalid": "Display name can't start with @ or contain line breaks or invisible characters",
   "@apiDisplayNameInvalid": {"description": "Server: display name has disallowed characters"}
 }

@@ -4273,7 +4273,7 @@ abstract class AppLocalizations {
   /// Server: display name has disallowed characters
   ///
   /// In en, this message translates to:
-  /// **'Display name can\'t contain tabs, line breaks or control characters'**
+  /// **'Display name can\'t start with @ or contain line breaks or invisible characters'**
   String get apiDisplayNameInvalid;
 }
 

@@ -2282,5 +2282,5 @@ class AppLocalizationsJa extends AppLocalizations {
   String get apiDisplayNameLength => '表示名は2〜32文字にしてください';
 
   @override
-  String get apiDisplayNameInvalid => '表示名にタブ・改行・制御文字は使えません';
+  String get apiDisplayNameInvalid => '表示名は @ で始めたり、改行や見えない文字を含めたりできません';
 }
