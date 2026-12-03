@@ -1456,7 +1456,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String apiNegativeInterval(String factId) {
-    return '此卡片异常，请尝试删除卡片 $factId';
+    return '此卡片异常，请尝试删除词条 $factId';
   }
 
   @override
@@ -1773,7 +1773,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String tagFactRefLabel(String deckId, String factId) {
-    return '卡组 $deckId · 卡片 $factId';
+    return '卡组 $deckId · 词条 $factId';
   }
 
   @override

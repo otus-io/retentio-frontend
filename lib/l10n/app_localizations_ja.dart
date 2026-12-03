@@ -1461,7 +1461,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String apiNegativeInterval(String factId) {
-    return 'このカードに問題があります。カード $factId の削除を試してください。';
+    return 'このカードに問題があります。項目 $factId の削除を試してください。';
   }
 
   @override
@@ -1779,7 +1779,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String tagFactRefLabel(String deckId, String factId) {
-    return 'デッキ $deckId · カード $factId';
+    return 'デッキ $deckId · 項目 $factId';
   }
 
   @override

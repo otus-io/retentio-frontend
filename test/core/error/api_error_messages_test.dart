@@ -52,6 +52,16 @@ void main() {
       );
     });
 
+    test('a broken schedule names the entry to remove', () {
+      expect(
+        ApiErrorMessages.resolve(
+          'something went wrong, interval is 0 or negative, try delete fact id: f123',
+          en,
+        ),
+        'Something went wrong with this card. Try removing entry f123.',
+      );
+    });
+
     test('maps known auth errors', () {
       expect(
         ApiErrorMessages.resolve('Invalid credentials', en),

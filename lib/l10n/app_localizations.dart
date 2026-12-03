@@ -2899,7 +2899,7 @@ abstract class AppLocalizations {
   /// API error pattern: apiNegativeInterval
   ///
   /// In en, this message translates to:
-  /// **'Something went wrong with this card. Try removing card {factId}.'**
+  /// **'Something went wrong with this card. Try removing entry {factId}.'**
   String apiNegativeInterval(String factId);
 
   /// API error pattern: apiUnsupportedMediaMime
@@ -3445,7 +3445,7 @@ abstract class AppLocalizations {
   /// No description provided for @tagFactRefLabel.
   ///
   /// In en, this message translates to:
-  /// **'Deck {deckId} · Card {factId}'**
+  /// **'Deck {deckId} · Entry {factId}'**
   String tagFactRefLabel(String deckId, String factId);
 
   /// Importer outbox menu for pending local changes to send

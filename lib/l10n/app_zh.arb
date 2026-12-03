@@ -1049,7 +1049,7 @@
   "@apiInvalidTemplate": {
     "description": "API error pattern: apiInvalidTemplate"
   },
-  "apiNegativeInterval": "此卡片异常，请尝试删除卡片 {factId}",
+  "apiNegativeInterval": "此卡片异常，请尝试删除词条 {factId}",
   "@apiNegativeInterval": {
     "description": "API error pattern: apiNegativeInterval",
     "placeholders": {
@@ -1411,7 +1411,7 @@
       "facts": { "type": "int" }
     }
   },
-  "tagFactRefLabel": "卡组 {deckId} · 卡片 {factId}",
+  "tagFactRefLabel": "卡组 {deckId} · 词条 {factId}",
   "@tagFactRefLabel": {
     "placeholders": {
       "deckId": { "type": "String" },

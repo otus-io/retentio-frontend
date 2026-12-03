@@ -1912,7 +1912,7 @@
   "@apiInvalidTemplate": {
     "description": "API error pattern: apiInvalidTemplate"
   },
-  "apiNegativeInterval": "Something went wrong with this card. Try removing card {factId}.",
+  "apiNegativeInterval": "Something went wrong with this card. Try removing entry {factId}.",
   "@apiNegativeInterval": {
     "description": "API error pattern: apiNegativeInterval",
     "placeholders": {
@@ -2301,7 +2301,7 @@
       "facts": { "type": "int" }
     }
   },
-  "tagFactRefLabel": "Deck {deckId} · Card {factId}",
+  "tagFactRefLabel": "Deck {deckId} · Entry {factId}",
   "@tagFactRefLabel": {
     "placeholders": {
       "deckId": { "type": "String" },
