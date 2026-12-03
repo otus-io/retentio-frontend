@@ -867,6 +867,7 @@ Example: `GET /api/decks/catalog?limit=20&offset=0&query=JLPT`
         "fields": ["English", "Japanese"],
         "published_version": 3,
         "fact_count": 120,
+        "card_count": 240,
         "deck_tag_names": ["JLPT N5", "verbs"],
         "published_at": "2026-05-22T12:00:00Z",
         "qa_verified": true,
@@ -893,6 +894,7 @@ Example: `GET /api/decks/catalog?limit=20&offset=0&query=JLPT`
 | `owner` | Author username. |
 | `published_version` | Latest published snapshot version on the source. |
 | `fact_count` | Number of facts in that snapshot. |
+| `card_count` | Cards in that snapshot: one per stored card template of each fact, or one for a fact without templates. An import can create fewer if a template no longer fits its fact. |
 | `deck_tag_names` | Tag names on the deck in that snapshot (omitted when empty). |
 | `published_at` | UTC timestamp when that snapshot was created. |
 | `import_count` | Total successful imports, all time. Not decremented when an import deck is deleted, so re-imports count again. |
@@ -918,7 +920,7 @@ Unpublished or non-public decks do not appear. Private decks never appear even i
 
 **Who:** Anyone (no `Authorization` header required).
 
-**Purpose:** Load **one** importable catalog row by **source deck ID** — same fields as a list entry (`id`, `name`, `description`, `owner`, `fields`, `published_version`, `fact_count`, `deck_tag_names`, `published_at`, `qa_verified`, `import_count`, `importer_count`). Use for catalog detail pages or direct links without paging the full list.
+**Purpose:** Load **one** importable catalog row by **source deck ID** — same fields as a list entry (`id`, `name`, `description`, `owner`, `fields`, `published_version`, `fact_count`, `card_count`, `deck_tag_names`, `published_at`, `qa_verified`, `import_count`, `importer_count`). Use for catalog detail pages or direct links without paging the full list.
 
 **Path parameter:** `{id}` — source deck ID (same value as `source_deck_id` for `POST /api/decks/import`).
 
@@ -936,6 +938,7 @@ Example: `GET /api/decks/catalog/a1b2c3d4e5f6`
     "fields": ["English", "Japanese"],
     "published_version": 3,
     "fact_count": 120,
+    "card_count": 240,
     "deck_tag_names": ["JLPT N5", "verbs"],
     "published_at": "2026-05-22T12:00:00Z",
     "qa_verified": true,
@@ -945,7 +948,7 @@ Example: `GET /api/decks/catalog/a1b2c3d4e5f6`
     "contributor_count": 2,
     "contributor_counts": {
       "carol": { "total": 3, "new_clips": 2, "text_edits": 1 },
-      "bob": { "total": 1, "qa_reviews": 1 }
+      "bob": { "total": 1, "qa_reviews": 1, "qa_facts": 12 }
     }
   },
   "meta": {
@@ -954,7 +957,7 @@ Example: `GET /api/decks/catalog/a1b2c3d4e5f6`
 }
 ```
 
-**`contributors`** (detail only) lists up to 10 importers whose contributions the author **accepted** (any type: edits, new facts, tags, QA reviews) or whose reports the author **resolved**, most accepted contributions first, then by name; **`contributor_count`** is the full number of people. **`contributor_counts`** maps each listed name to its accepted contributions by kind: **`total`** counts every accepted contribution once (even if accepted again); **`new_clips`** (an edit that adds a clip to an entry that had none, or a new fact with audio), **`replaced_clips`** (an edit that swaps an existing clip), **`text_edits`** (an edit that changes text), **`new_facts`** (new facts), **`qa_reviews`** (QA reviews), **`reports`** (reports the author marked `resolved`, i.e. fixed; dismissed reports earn nothing) and **`other`** (tags, field names, description, templates, and edits that only change images/video or remove a clip) say what it changed, so one edit can count under several kinds. Kinds with no accepts are omitted. Accepts made before counts existed are not counted, so a name credited only by those has no entry, and the field is omitted when no listed name has a count. The owner and deleted accounts are never listed, and deleting an account removes its credits. On the detail **`contributor_count`** is always present (`0` when nobody has been credited yet) and **`contributors`** is omitted when empty; both are omitted only if the credits could not be read. Credits are recorded on accept, and accepts made before this field existed are backfilled the first time the detail is read (names only, not counts). Field meanings otherwise match the [list catalog](#deck-catalog) table. **`qa_verified`** is `true` when the **author** human-verified every text/audio aspect of the source deck's **current** facts; importers' sign-offs never count. The author's deck is the source of truth, so deleting a fact never turns the badge off and an unverified add turns it off before the next publish (cached up to 10 minutes; the author's writes refresh it immediately). **`description`** comes from the latest published snapshot; if the snapshot has none, the server falls back to the source deck’s stored description.
+**`contributors`** (detail only) lists up to 10 importers whose contributions the author **accepted** (any type: edits, new facts, tags, QA reviews) or whose reports the author **resolved**, most accepted contributions first, then by name; **`contributor_count`** is the full number of people. **`contributor_counts`** maps each listed name to its accepted contributions by kind: **`total`** counts every accepted contribution once (even if accepted again); **`new_clips`** (an edit that adds a clip to an entry that had none, or a new fact with audio), **`replaced_clips`** (an edit that swaps an existing clip), **`text_edits`** (an edit that changes text), **`new_facts`** (new facts), **`qa_reviews`** (QA reviews), **`qa_facts`** (facts the author signed when accepting those QA reviews, so one review covering 400 facts adds 1 to `qa_reviews` and 400 here; a fact signed again in a later review, after it changed, counts again; reviews accepted before this kind existed are not counted), **`reports`** (reports the author marked `resolved`, i.e. fixed; dismissed reports earn nothing) and **`other`** (tags, field names, description, templates, and edits that only change images/video or remove a clip) say what it changed, so one edit can count under several kinds. Kinds with no accepts are omitted. Accepts made before counts existed are not counted, so a name credited only by those has no entry, and the field is omitted when no listed name has a count. The owner and deleted accounts are never listed, and deleting an account removes its credits. On the detail **`contributor_count`** is always present (`0` when nobody has been credited yet) and **`contributors`** is omitted when empty; both are omitted only if the credits could not be read. Credits are recorded on accept, and accepts made before this field existed are backfilled the first time the detail is read (names only, not counts). Field meanings otherwise match the [list catalog](#deck-catalog) table. **`qa_verified`** is `true` when the **author** human-verified every text/audio aspect of the source deck's **current** facts; importers' sign-offs never count. The author's deck is the source of truth, so deleting a fact never turns the badge off and an unverified add turns it off before the next publish (cached up to 10 minutes; the author's writes refresh it immediately). **`description`** comes from the latest published snapshot; if the snapshot has none, the server falls back to the source deck’s stored description.
 
 **Inclusion rules:** Same as the list — public, published source deck only. Private, unpublished, or import rows → **404**.
 
@@ -1142,6 +1145,8 @@ Pass **`target_version` explicitly** only when syncing to a **specific intermedi
 **Who:** Owner of an **import** deck.
 
 **Request:** No body.
+
+**Summary (`?summary=true`):** a lighter response without fact bodies: `source_version`, `latest_version`, `added_fact_ids`, `removed_fact_ids`, `edited_fact_ids`, `media_change_count`, `card_template_change_count`, `change_summary`, description changes, and `added_card_count` / `removed_card_count` / `edited_card_count` (the cards those facts have in the latest snapshot, or the pinned one for removals: one per stored card template, or one for a fact without templates).
 
 **Success (200):** Diff from the import’s pinned `source_version` to the source’s latest `published_version`. Includes full fact bodies for added/removed rows, overlay metadata (`has_local_overlay`, `local`, `aligned` / `default_action`), and `card_template_changes`.
 
@@ -1840,7 +1845,8 @@ status. **400** for other contribution types.
 ```
 
 **Accept:** [Accept a contribution](#accept-a-contribution) signs every `ready` sign-off in the author's name and
-skips the rest; the response's `qa_review` adds `signed_aspects` and `skipped_aspects`. Accepting an already
+skips the rest; the response's `qa_review` adds `signed_aspects`, `signed_facts` (distinct facts with at least
+one signed field, added to the reporter's `qa_facts` count) and `skipped_aspects`. Accepting an already
 accepted `qa_review` → **400** `cannot modify accepted contribution`. Inbox rows carry the `qa_review` summary and
 no `fact_id`.
 
@@ -3997,7 +4003,7 @@ Contribution submit/inbox errors: [Deck sharing](#deck-sharing).
 | `/api/decks/{id}/cards/{cardId}`              | DELETE      | `{ "data": { "card_id" }, "meta": { "msg" } }`                                                                                                             |
 | `/api/decks/{id}/reschedule`                  | POST        | **Not wired** — **404** (typically no JSON `{ "msg" }` body). See [Reschedule deck](#reschedule-deck). |
 | `/api/decks/catalog`                          | GET         | `{ "data": { "decks": [ … ] }, "meta": { "msg", "count", "total", "limit", "offset", "has_more" } }` — defaults `limit` 50, `offset` 0; optional `query` |
-| `/api/decks/catalog/{id}`                     | GET         | `{ "data": { "id", "name", "description", "owner", "fields", "published_version", "fact_count", "deck_tag_names", "published_at", "qa_verified", "import_count", "importer_count" }, "meta": { "msg" } }` — one catalog row; **404** if not importable |
+| `/api/decks/catalog/{id}`                     | GET         | `{ "data": { "id", "name", "description", "owner", "fields", "published_version", "fact_count", "card_count", "deck_tag_names", "published_at", "qa_verified", "import_count", "importer_count" }, "meta": { "msg" } }` — one catalog row; **404** if not importable |
 | `/api/decks/import`                           | POST        | **201** — `{ "data": { "id", "source_deck_id", "source_version", "imported_at" }, "meta": { "msg" } }`                                                    |
 | `/api/decks/{id}/publish`                     | POST        | `{ "data": { "published_version", "visibility" }, "meta": { "msg": "published" } }`                                                                      |
 | `/api/decks/{id}/publish-preview`             | GET         | `{ "data": { "published_version", "has_unpublished_changes", "facts", "media", "tags", … }, "meta": { "msg": "ok" } }` — optional `?detail=1` |

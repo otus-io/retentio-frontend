@@ -26,9 +26,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get forgotPassword => 'Forgot Password?';
 
   @override
-  String get username => 'Username';
-
-  @override
   String get password => 'Password';
 
   @override
@@ -74,7 +71,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get verifyEmailUsernameTaken =>
-      'Someone took that username before you opened the link. Please sign up again with another username.';
+      'Someone took that username before you opened the link. Please sign up again.';
 
   @override
   String get verifyEmailAccountExists =>
@@ -153,7 +150,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get review => 'Review';
 
   @override
-  String get facts => 'Facts';
+  String get facts => 'Cards';
 
   @override
   String openDeck(String deckName) {
@@ -351,7 +348,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get editDeck => 'Edit Deck';
 
   @override
-  String get editFact => 'Edit Fact';
+  String get editFact => 'Edit Card';
 
   @override
   String get hideCard => 'Hide Card';
@@ -360,8 +357,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deleteCard => 'Delete Card';
 
   @override
-  String get deleteCardConfirm =>
-      'Only this card will be removed. The fact and other cards for it stay in the deck.';
+  String get deleteCardConfirm => 'This card will be deleted.';
 
   @override
   String get deleteCardFailed => 'Could not delete card';
@@ -371,7 +367,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String deleteDeckConfirm(String deckName) {
-    return '\"$deckName\" and all of its cards and facts will be permanently deleted.';
+    return '\"$deckName\" and all of its cards will be permanently deleted.';
   }
 
   @override
@@ -386,7 +382,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get addFact => 'Add fact';
+  String get addFact => 'Add card';
 
   @override
   String get addFactAddRow => 'Add row';
@@ -453,11 +449,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addFactRecordingFailed => 'Could not record audio. Try again.';
 
   @override
-  String get addFactSubmit => 'Save fact';
+  String get addFactSubmit => 'Save card';
 
   @override
   String get addFactMarkVerified =>
-      'I\'ve checked this fact (mark as verified)';
+      'I\'ve checked this card (mark as verified)';
 
   @override
   String get addFactUploadFailed => 'Upload failed. Try again.';
@@ -479,17 +475,17 @@ class AppLocalizationsEn extends AppLocalizations {
       'Pick a file that matches this attachment type.';
 
   @override
-  String get addFactFailed => 'Could not add fact';
+  String get addFactFailed => 'Could not add card';
 
   @override
-  String get addFactSuccess => 'Fact added';
+  String get addFactSuccess => 'Card added';
 
   @override
-  String get addFactSentToAuthor => 'Fact added and sent to the author';
+  String get addFactSentToAuthor => 'Card added and sent to the author';
 
   @override
   String get addFactSavedUnsent =>
-      'Fact added. Couldn\'t send it to the author yet; retry from Unsent contributions.';
+      'Card added. Couldn\'t send it to the author yet; retry from Unsent contributions.';
 
   @override
   String get deckTagsSentToAuthor => 'Deck tags sent to the author';
@@ -706,10 +702,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get studyTagFilterTitle => 'Study by tag';
 
   @override
-  String get tagFacts => 'Facts';
+  String get tagFacts => 'Cards';
 
   @override
-  String get noFactsInTag => 'No facts in this tag yet';
+  String get noFactsInTag => 'No cards in this tag yet';
 
   @override
   String get discoveryTab => 'Discover';
@@ -762,26 +758,26 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String discoveryYearsAgo(int count) {
-    return '${count}y ago';
+    return 'Updated ${count}y ago';
   }
 
   @override
   String discoveryMonthsAgo(int count) {
-    return '${count}mo ago';
+    return 'Updated ${count}mo ago';
   }
 
   @override
   String discoveryDaysAgo(int count) {
-    return '${count}d ago';
+    return 'Updated ${count}d ago';
   }
 
   @override
   String discoveryHoursAgo(int count) {
-    return '${count}h ago';
+    return 'Updated ${count}h ago';
   }
 
   @override
-  String get discoveryJustNow => 'Just now';
+  String get discoveryJustNow => 'Updated just now';
 
   @override
   String get discoveryDeckUnavailable => 'Unavailable';
@@ -940,7 +936,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homeTodayFocusText =>
-      'Finish one review round first, then add new facts from your study notes.';
+      'Finish one review round first, then add new cards from your study notes.';
 
   @override
   String get apiUserNotFound => 'User not found';
@@ -1190,7 +1186,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get apiSourceDeckIdRequired => 'Source deck ID is required';
 
   @override
-  String get apiMaxFactTagsPerDeck => 'Maximum fact tags per deck reached';
+  String get apiMaxFactTagsPerDeck => 'Maximum card tags per deck reached';
 
   @override
   String get apiUpdatesImportedOnly =>
@@ -1203,7 +1199,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get apiSourceDeckMissing => 'Source deck is missing';
 
   @override
-  String get apiFactsArrayRequired => 'Facts are required';
+  String get apiFactsArrayRequired => 'Cards are required';
 
   @override
   String get apiInvalidFactOperation =>
@@ -1211,10 +1207,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get apiDeckRateMinForFacts =>
-      'Set daily new-card rate to at least 1 before adding facts';
+      'Set the daily new-card rate to at least 1 before adding cards';
 
   @override
-  String get apiAtLeastOneFact => 'At least one fact is required';
+  String get apiAtLeastOneFact => 'At least one card is required';
 
   @override
   String get apiTemplateInvalid => 'Card template is invalid';
@@ -1224,16 +1220,16 @@ class AppLocalizationsEn extends AppLocalizations {
       'Each entry needs text, audio, image, video, or JSON';
 
   @override
-  String get apiFactNotFound => 'Fact not found';
+  String get apiFactNotFound => 'Card not found';
 
   @override
-  String get apiServerAddFacts => 'Could not add facts. Please try again.';
+  String get apiServerAddFacts => 'Could not add cards. Please try again.';
 
   @override
-  String get apiServerMergeFacts => 'Could not add facts. Please try again.';
+  String get apiServerMergeFacts => 'Could not add cards. Please try again.';
 
   @override
-  String get apiServerSerializeFact => 'Could not save fact. Please try again.';
+  String get apiServerSerializeFact => 'Could not save card. Please try again.';
 
   @override
   String get apiServerRebuildTemplate =>
@@ -1247,28 +1243,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get apiServerSerializeCard => 'Could not save card. Please try again.';
 
   @override
-  String get apiServerUpdateFact => 'Could not update fact. Please try again.';
+  String get apiServerUpdateFact => 'Could not update card. Please try again.';
 
   @override
   String get apiServerRemoveFactTags =>
-      'Could not update fact. Please try again.';
+      'Could not update card. Please try again.';
 
   @override
-  String get apiServerRemoveFact => 'Could not remove fact. Please try again.';
+  String get apiServerRemoveFact => 'Could not remove card. Please try again.';
 
   @override
-  String get apiServerDeleteFact => 'Could not delete fact. Please try again.';
+  String get apiServerDeleteFact => 'Could not delete card. Please try again.';
 
   @override
   String get apiServerRetrieveFacts =>
-      'Could not load facts. Please try again.';
+      'Could not load cards. Please try again.';
 
   @override
   String get apiServerRetrieveFactTags =>
-      'Could not load fact tags. Please try again.';
+      'Could not load card tags. Please try again.';
 
   @override
-  String get apiServerCheckFact => 'Could not verify fact. Please try again.';
+  String get apiServerCheckFact => 'Could not verify card. Please try again.';
 
   @override
   String get apiInvalidUsedOnFilter => 'Invalid filter value';
@@ -1277,7 +1273,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get apiUsedOnRequired => 'Filter type is required when deck ID is set';
 
   @override
-  String get apiDeckIdRequiredForFact => 'Deck ID is required for fact filter';
+  String get apiDeckIdRequiredForFact => 'Deck ID is required for card filter';
 
   @override
   String get apiServerRetrieveTags => 'Could not load tags. Please try again.';
@@ -1312,13 +1308,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get apiServerLoadTags => 'Could not load tags. Please try again.';
 
   @override
-  String get apiFactIdRequired => 'Fact ID is required';
+  String get apiFactIdRequired => 'Card ID is required';
 
   @override
   String get apiTemplateRequired => 'Card template is required';
 
   @override
-  String get apiTemplateExists => 'A template already exists for this fact';
+  String get apiTemplateExists => 'A template already exists for this card';
 
   @override
   String get apiCardNotFound => 'Card not found';
@@ -1371,8 +1367,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Supported operations: interval, visibility';
 
   @override
-  String get apiCardTemplateInvalidForFact =>
-      'Card template is invalid for this fact';
+  String get apiCardTemplateInvalidForFact => 'Invalid template for this card';
 
   @override
   String get apiServerUpdateCardRedis =>
@@ -1405,7 +1400,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get apiServerAddCard => 'Could not add card. Please try again.';
 
   @override
-  String get apiServerParseFact => 'Fact data is corrupted. Please try again.';
+  String get apiServerParseFact => 'Card data is corrupted. Please try again.';
 
   @override
   String get apiInvalidMultipart => 'Invalid file upload';
@@ -1490,20 +1485,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get apiProposedEntriesLength =>
-      'Proposed entries must match the fact length';
+      'Proposed entries must match the card\'s fields';
 
   @override
   String get apiProposedEntriesDiffer =>
       'Proposed entries must differ from the original';
 
   @override
-  String get apiFactNotInSnapshot => 'Fact is not in the pinned snapshot';
+  String get apiFactNotInSnapshot => 'Card is not in the pinned snapshot';
 
   @override
   String get apiFeedbackDeckNotFound => 'Deck not found';
 
   @override
-  String get apiFeedbackFactNotFound => 'Fact not found';
+  String get apiFeedbackFactNotFound => 'Card not found';
 
   @override
   String get apiFeedbackDailyLimit =>
@@ -1536,7 +1531,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Proposed entries are required to accept feedback';
 
   @override
-  String get apiFactNotOnSourceDeck => 'Fact not found on source deck';
+  String get apiFactNotOnSourceDeck => 'Card not found on source deck';
 
   @override
   String get apiReportCannotBeAccepted => 'Report cannot be accepted';
@@ -1563,20 +1558,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String apiFactEntryRequired(int index) {
-    return 'Fact $index: at least one entry is required';
+    return 'Card $index: at least one entry is required';
   }
 
   @override
   String apiFactEntryContent(int index) {
-    return 'Fact $index: each entry needs text, audio, image, video, or JSON';
+    return 'Card $index: each entry needs text, audio, image, video, or JSON';
   }
 
   @override
-  String get apiInvalidTemplate => 'Invalid card template for this fact';
+  String get apiInvalidTemplate => 'Invalid template for this card';
 
   @override
   String apiNegativeInterval(String factId) {
-    return 'Something went wrong with this card. Try removing fact $factId.';
+    return 'Something went wrong with this card. Try removing entry $factId.';
   }
 
   @override
@@ -1617,7 +1612,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get feedbackSubmit => 'Submit feedback';
 
   @override
-  String get feedbackMessageHint => 'Describe the issue for this fact';
+  String get feedbackMessageHint => 'Describe the issue for this card';
 
   @override
   String get feedbackMessageRequired => 'Please enter feedback message';
@@ -1656,21 +1651,57 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reportIssueSuccess => 'Issue reported';
 
   @override
-  String get factEditNoEntries => 'This fact has no entries';
+  String get factEditNoEntries => 'This card has no content';
 
   @override
-  String deckUpdatesAddedSection(int count) {
-    return 'Added facts ($count)';
+  String deckUpdatesAddedSection(int entries, int cards) {
+    String _temp0 = intl.Intl.pluralLogic(
+      entries,
+      locale: localeName,
+      other: '$entries entries',
+      one: '1 entry',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      cards,
+      locale: localeName,
+      other: '$cards cards',
+      one: '1 card',
+    );
+    return 'Added: $_temp0 ($_temp1)';
   }
 
   @override
-  String deckUpdatesRemovedSection(int count) {
-    return 'Removed facts ($count)';
+  String deckUpdatesRemovedSection(int entries, int cards) {
+    String _temp0 = intl.Intl.pluralLogic(
+      entries,
+      locale: localeName,
+      other: '$entries entries',
+      one: '1 entry',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      cards,
+      locale: localeName,
+      other: '$cards cards',
+      one: '1 card',
+    );
+    return 'Removed: $_temp0 ($_temp1)';
   }
 
   @override
-  String deckUpdatesEditedSection(int count) {
-    return 'Edited facts ($count)';
+  String deckUpdatesEditedSection(int entries, int cards) {
+    String _temp0 = intl.Intl.pluralLogic(
+      entries,
+      locale: localeName,
+      other: '$entries entries',
+      one: '1 entry',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      cards,
+      locale: localeName,
+      other: '$cards cards',
+      one: '1 card',
+    );
+    return 'Edited: $_temp0 ($_temp1)';
   }
 
   @override
@@ -1835,10 +1866,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get contributionKindTextEdits => 'Text edits';
 
   @override
-  String get contributionKindNewFacts => 'New facts';
+  String get contributionKindNewFacts => 'New entries';
 
   @override
   String get contributionKindQaReviews => 'QA reviews';
+
+  @override
+  String get contributionKindQaFacts => 'QA entry sign-offs';
 
   @override
   String get contributionKindReports => 'Fixed reports';
@@ -1883,16 +1917,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get contributionsPlayAfter => 'Proposed';
 
   @override
-  String get contributionsNoChanges => 'No changes to the current fact';
+  String get contributionsNoChanges => 'No changes to the current entry';
 
   @override
   String tagUsageCounts(int decks, int facts) {
-    return '$decks decks · $facts facts';
+    return '$decks decks · $facts entries';
   }
 
   @override
   String tagFactRefLabel(String deckId, String factId) {
-    return 'Deck $deckId · Fact $factId';
+    return 'Deck $deckId · Entry $factId';
   }
 
   @override
@@ -1914,7 +1948,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pendingEmpty =>
-      'Nothing pending. Edit or add facts on this imported deck — they show up here until you send them.';
+      'Nothing pending. Edit or add cards on this imported deck — they show up here until you send them.';
 
   @override
   String get pendingSentEmpty =>
@@ -1940,17 +1974,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pendingClearAll => 'Clear all';
 
   @override
-  String get qaMode => 'QA mode';
+  String get qaMode => 'Quality Check';
 
   @override
-  String get qaModeEmpty => 'This deck has no facts to review.';
+  String get qaModeEmpty => 'This deck has no cards to review.';
 
   @override
-  String get qaModeFactLoadFailed => 'Could not load this fact.';
+  String get qaModeFactLoadFailed => 'Could not load this card.';
 
   @override
   String get qaModeFactsLoadFailed =>
-      'Could not load facts. Check your connection and try again.';
+      'Could not load cards. Check your connection and try again.';
 
   @override
   String qaModeProgress(int verified, int total) {
@@ -2000,7 +2034,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get qaModeChooseColumnsHint =>
-      'Only selected columns appear during this QA walk. Your choice is remembered for this deck.';
+      'Only selected columns appear during this quality check. Your choice is remembered for this deck.';
 
   @override
   String get qaModeStartWalk => 'Start QA';
@@ -2029,30 +2063,30 @@ class AppLocalizationsEn extends AppLocalizations {
       'You\'re done with these columns. Thank you.';
 
   @override
-  String get qaModeDeleteFact => 'Delete fact';
+  String get qaModeDeleteFact => 'Delete card';
 
   @override
-  String get qaModeDeleteFactTitle => 'Delete this fact?';
+  String get qaModeDeleteFactTitle => 'Delete this card?';
 
   @override
   String get qaModeDeleteFactConfirm =>
-      'This fact and all its cards, including their review history, will be permanently deleted.';
+      'This card and everything linked to it, including its review history, will be permanently deleted.';
 
   @override
-  String get qaModeHideFact => 'Hide fact';
+  String get qaModeHideFact => 'Hide card';
 
   @override
-  String get qaModeHideFactTitle => 'Hide this fact?';
+  String get qaModeHideFactTitle => 'Hide this card?';
 
   @override
   String get qaModeHideFactConfirm =>
-      'It will be hidden from your copy and its cards removed. The author\'s deck isn\'t changed. To fix it for everyone, edit it and send the change to the author instead.';
+      'This card won\'t show up in your review queue anymore.';
 
   @override
-  String get qaModeFactDeleted => 'Fact deleted';
+  String get qaModeFactDeleted => 'Card deleted';
 
   @override
-  String get qaModeFactHidden => 'Fact hidden';
+  String get qaModeFactHidden => 'Card hidden';
 
   @override
   String get qaReviewType => 'QA review';
@@ -2062,8 +2096,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       facts,
       locale: localeName,
-      other: 'Verified $facts facts',
-      one: 'Verified 1 fact',
+      other: 'Verified $facts entries',
+      one: 'Verified 1 entry',
     );
     String _temp1 = intl.Intl.pluralLogic(
       aspects,
@@ -2076,7 +2110,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get qaReviewSharedNotice =>
-      'Your sign-offs are shared with the deck author when you leave QA mode.';
+      'Your sign-offs are shared with the deck author when you leave Quality Check.';
 
   @override
   String qaReviewSent(int aspects) {
@@ -2126,7 +2160,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get qaReviewStatusVerified => 'Already verified';
 
   @override
-  String get qaReviewStatusRemoved => 'Fact removed';
+  String get qaReviewStatusRemoved => 'Entry removed';
 
   @override
   String get qaReviewAspectText => 'text';
@@ -2201,16 +2235,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get pendingKindEdit => 'Fact edit';
+  String get pendingKindEdit => 'Entry edit';
 
   @override
-  String get pendingKindAdd => 'New fact';
+  String get pendingKindAdd => 'New entry';
 
   @override
   String get pendingKindDeckTags => 'Deck tags';
 
   @override
-  String get pendingKindFactTags => 'Fact tags';
+  String get pendingKindFactTags => 'Entry tags';
 
   @override
   String get pendingKindTemplate => 'Template';

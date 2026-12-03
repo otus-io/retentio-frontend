@@ -277,7 +277,7 @@ class _DetailBody extends StatelessWidget {
                   children: [
                     _MetaChip(
                       icon: LucideIcons.layersPlus,
-                      label: loc.discoveryDetailFactCount(deck.factCount),
+                      label: loc.discoveryDetailFactCount(deck.cardTotal),
                       scheme: scheme,
                       theme: theme,
                     ),

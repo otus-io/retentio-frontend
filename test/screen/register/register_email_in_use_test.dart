@@ -50,9 +50,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).at(0), 'taken@example.com');
-    await tester.enterText(find.byType(TextField).at(1), 'alice');
-    await tester.enterText(find.byType(TextField).at(2), 'secret123');
-    await tester.enterText(find.byType(TextField).at(3), 'secret123');
+    await tester.enterText(find.byType(TextField).at(1), 'secret123');
     await tester.tap(find.widgetWithText(AppButton, 'Register'));
     await tester.pumpAndSettle();
   }

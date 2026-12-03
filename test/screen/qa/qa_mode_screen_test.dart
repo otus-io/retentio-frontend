@@ -358,7 +358,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Study deck'), findsOneWidget);
-      expect(find.text('QA mode'), findsNothing);
+      expect(find.text('Quality Check'), findsNothing);
     });
 
     testWidgets('Skip moves on without signing off', (tester) async {
@@ -393,7 +393,7 @@ void main() {
       await tester.tap(find.widgetWithText(FilledButton, 'Verified'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Fact is not in the pinned snapshot'), findsOneWidget);
+      expect(find.text('Card is not in the pinned snapshot'), findsOneWidget);
       expect(find.text('0 / 2 verified'), findsOneWidget);
       await tester.pump(const Duration(seconds: 2));
     });
@@ -428,7 +428,7 @@ void main() {
 
       await tester.tap(find.byIcon(LucideIcons.pencil).first);
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(FilledButton, 'Save fact'));
+      await tester.tap(find.widgetWithText(FilledButton, 'Save card'));
       await tester.pumpAndSettle();
 
       expect(adapter.factPatches, contains('fact-1'));
@@ -575,7 +575,7 @@ void main() {
 
       await tester.tap(find.byIcon(LucideIcons.pencil).first);
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(FilledButton, 'Save fact'));
+      await tester.tap(find.widgetWithText(FilledButton, 'Save card'));
       await tester.pumpAndSettle();
 
       expect(
@@ -594,7 +594,7 @@ void main() {
       );
       await pumpQaMode(tester);
 
-      expect(find.text('This deck has no facts to review.'), findsOneWidget);
+      expect(find.text('This deck has no cards to review.'), findsOneWidget);
     });
 
     testWidgets('shows a load error when the fact list cannot load', (
@@ -605,10 +605,10 @@ void main() {
       await pumpQaMode(tester);
 
       expect(
-        find.text('Could not load facts. Check your connection and try again.'),
+        find.text('Could not load cards. Check your connection and try again.'),
         findsOneWidget,
       );
-      expect(find.text('This deck has no facts to review.'), findsNothing);
+      expect(find.text('This deck has no cards to review.'), findsNothing);
     });
 
     testWidgets('shows a failure message when the fact cannot load', (
@@ -617,12 +617,12 @@ void main() {
       useAdapter(factIds: const ['missing']);
       await pumpQaMode(tester);
 
-      expect(find.text('Could not load this fact.'), findsOneWidget);
+      expect(find.text('Could not load this card.'), findsOneWidget);
     });
 
     group('sharing with the author', () {
       const notice =
-          'Your sign-offs are shared with the deck author when you leave QA mode.';
+          'Your sign-offs are shared with the deck author when you leave Quality Check.';
 
       testWidgets('importers see that sign-offs are shared', (tester) async {
         useAdapter(stats: {'verified_aspects': 0, 'total_aspects': 4});
@@ -705,7 +705,7 @@ void main() {
     testWidgets('is not offered on the column picker', (tester) async {
       useAdapter();
       await pumpQaMode(tester, deck: _sourceDeck(), startWalk: false);
-      expect(find.byTooltip('Delete fact'), findsNothing);
+      expect(find.byTooltip('Delete card'), findsNothing);
     });
 
     testWidgets('authors delete the fact and move to the next one', (
@@ -714,18 +714,18 @@ void main() {
       useAdapter();
       await pumpQaMode(tester, deck: _sourceDeck());
 
-      await tester.tap(find.byTooltip('Delete fact'));
+      await tester.tap(find.byTooltip('Delete card'));
       await tester.pumpAndSettle();
-      expect(find.text('Delete this fact?'), findsOneWidget);
+      expect(find.text('Delete this card?'), findsOneWidget);
       expect(
         find.textContaining('will be permanently deleted'),
         findsOneWidget,
       );
-      await tester.tap(find.widgetWithText(AppButton, 'Delete fact'));
+      await tester.tap(find.widgetWithText(AppButton, 'Delete card'));
       await tester.pumpAndSettle();
 
       expect(adapter.deletedFactIds, {'fact-1'});
-      expect(find.text('Fact deleted'), findsOneWidget);
+      expect(find.text('Card deleted'), findsOneWidget);
       expect(find.text('second'), findsOneWidget);
       await tester.pump(const Duration(seconds: 3));
     });
@@ -734,7 +734,7 @@ void main() {
       useAdapter();
       await pumpQaMode(tester, deck: _sourceDeck());
 
-      await tester.tap(find.byTooltip('Delete fact'));
+      await tester.tap(find.byTooltip('Delete card'));
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(AppButton, 'Cancel'));
       await tester.pumpAndSettle();
@@ -749,18 +749,18 @@ void main() {
       useAdapter();
       await pumpQaMode(tester);
 
-      await tester.tap(find.byTooltip('Hide fact'));
+      await tester.tap(find.byTooltip('Hide card'));
       await tester.pumpAndSettle();
-      expect(find.text('Hide this fact?'), findsOneWidget);
+      expect(find.text('Hide this card?'), findsOneWidget);
       expect(
-        find.textContaining("The author's deck isn't changed"),
+        find.textContaining("won't show up in your review queue"),
         findsOneWidget,
       );
-      await tester.tap(find.widgetWithText(AppButton, 'Hide fact'));
+      await tester.tap(find.widgetWithText(AppButton, 'Hide card'));
       await tester.pumpAndSettle();
 
       expect(adapter.deletedFactIds, {'fact-1'});
-      expect(find.text('Fact hidden'), findsOneWidget);
+      expect(find.text('Card hidden'), findsOneWidget);
       await tester.pump(const Duration(seconds: 3));
     });
 
@@ -771,10 +771,10 @@ void main() {
       adapter.localFactIds.add('fact-1');
       await pumpQaMode(tester);
 
-      await confirm(tester, 'Delete fact');
+      await confirm(tester, 'Delete card');
 
       expect(adapter.deletedFactIds, {'fact-1'});
-      expect(find.text('Fact deleted'), findsOneWidget);
+      expect(find.text('Card deleted'), findsOneWidget);
       await tester.pump(const Duration(seconds: 3));
     });
 
@@ -783,10 +783,10 @@ void main() {
       adapter.deleteFactError = 'Error deleting fact';
       await pumpQaMode(tester, deck: _sourceDeck());
 
-      await confirm(tester, 'Delete fact');
+      await confirm(tester, 'Delete card');
 
       expect(
-        find.text('Could not delete fact. Please try again.'),
+        find.text('Could not delete card. Please try again.'),
         findsOneWidget,
       );
       expect(adapter.deletedFactIds, isEmpty);

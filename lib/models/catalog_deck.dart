@@ -12,6 +12,7 @@ class CatalogDeck {
     required this.fields,
     required this.publishedVersion,
     required this.factCount,
+    this.cardCount,
     required this.deckTagNames,
     this.publishedAt,
     this.qaVerified = false,
@@ -29,6 +30,12 @@ class CatalogDeck {
   final List<String> fields;
   final int publishedVersion;
   final int factCount;
+
+  /// Cards in the snapshot (one per stored template); null from servers that predate it.
+  final int? cardCount;
+
+  /// Cards to show users, falling back to [factCount] when [cardCount] is missing.
+  int get cardTotal => cardCount ?? factCount;
   @JsonKey(name: 'deck_tag_names', defaultValue: <String>[])
   final List<String> deckTagNames;
   final DateTime? publishedAt;

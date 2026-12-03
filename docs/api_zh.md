@@ -122,7 +122,7 @@
 | `/api/decks/{id}`                             | DELETE | 删除卡组。源卡组若 `published_version > 0` → **409**。导入卡组删除时撤销媒体授权。                                                                 |
 | `/api/decks/import`                           | POST   | **（共享）** 从已发布的公开源卡组创建导入学习副本。请求体：`source_deck_id`。**201**。                                                               |
 | `/api/decks/catalog`                          | GET    | **（共享）** 列出可导入的公开已发布源卡组。**无需登录。** 查询：`limit`、`offset`，可选 `query`（名称、描述、所有者、卡组标签名）。按最新发布时间排序。`POST /api/decks/import` 导入仍需 JWT。 |
-| `/api/decks/catalog/{id}`                     | GET    | **（共享）** 按源卡组 ID 获取一条公开已发布目录记录（字段与列表行相同，另含 `contributors`：作者已接受其贡献的导入者，最多 10 人，按被接受次数从多到少、再按名字排序；`contributor_count` 为总人数；`contributor_counts` 为所列每人按类别统计的被接受贡献数：`total` 为总数（同一贡献重复接受只计一次），`new_clips`（为原本无音频的条目新增音频，或带音频的新词条）、`replaced_clips`（替换已有音频）、`text_edits`（修改文本）、`new_facts`（新词条）、`qa_reviews`（QA 审核）、`reports`（被作者标记为已解决即已修复的报告；被忽略的报告不计）、`other`（标签、字段名、简介、模板，以及只改图片/视频或删除音频的修改），一次修改可同时计入多个类别，为 0 的类别省略；计数功能上线前的接受不计入，无计数的名字不出现在其中。**无需登录。** 不可导入时 **404**。 |
+| `/api/decks/catalog/{id}`                     | GET    | **（共享）** 按源卡组 ID 获取一条公开已发布目录记录（字段与列表行相同，另含 `contributors`：作者已接受其贡献的导入者，最多 10 人，按被接受次数从多到少、再按名字排序；`contributor_count` 为总人数；`contributor_counts` 为所列每人按类别统计的被接受贡献数：`total` 为总数（同一贡献重复接受只计一次），`new_clips`（为原本无音频的条目新增音频，或带音频的新词条）、`replaced_clips`（替换已有音频）、`text_edits`（修改文本）、`new_facts`（新词条）、`qa_reviews`（QA 审核）、`qa_facts`（作者接受这些 QA 审核时签署的词条数，一个覆盖 400 个词条的审核在 `qa_reviews` 计 1、在此计 400；词条修改后在之后的审核中再次签署会再计一次；该类别上线前接受的审核不计入）、`reports`（被作者标记为已解决即已修复的报告；被忽略的报告不计）、`other`（标签、字段名、简介、模板，以及只改图片/视频或删除音频的修改），一次修改可同时计入多个类别，为 0 的类别省略；计数功能上线前的接受不计入，无计数的名字不出现在其中。**无需登录。** 不可导入时 **404**。 |
 | `/api/decks/{id}/publish`                     | POST   | **（共享）** 作者：将工作副本快照为下一 `published_version`。首次发布须 `visibility: "public"`。**200**。                                            |
 | `/api/decks/{id}/publish-preview`             | GET    | **（共享）** 作者：工作副本相对上次发布的差异（计数；`?detail=1` 含 id/预览）。仅源卡组。**200**。 |
 | `/api/decks/{id}/updates`                     | GET    | **（共享）** 导入者：对比钉住的 `source_version` 与源卡组最新发布（含 overlay / `aligned` / `card_template_changes`）。仅导入卡组。 |
@@ -795,6 +795,7 @@ Authorization: Bearer <token>
         "fields": ["English", "Japanese"],
         "published_version": 3,
         "fact_count": 120,
+        "card_count": 240,
         "deck_tag_names": ["JLPT N5", "verbs"],
         "published_at": "2026-05-22T12:00:00Z",
         "import_count": 42,
@@ -820,6 +821,7 @@ Authorization: Bearer <token>
 | `owner` | 作者用户名。 |
 | `published_version` | 源卡组上的最新发布版本号。 |
 | `fact_count` | 该快照中的词条数。 |
+| `card_count` | 该快照的卡片数：每个词条按其保存的卡片模板各计一张，没有模板的词条计一张。若某个模板已不适用于其词条，导入生成的卡片可能更少。 |
 | `deck_tag_names` | 快照中的卡组标签名（无标签时可省略）。 |
 | `published_at` | 该快照创建的 UTC 时间。 |
 | `import_count` | 累计成功导入次数。删除导入卡组不会减少，重新导入会再次计数。 |
@@ -845,7 +847,7 @@ Authorization: Bearer <token>
 
 **调用方：** 任何人（无需 `Authorization` 头）。
 
-**用途：** 按**源卡组 ID** 加载**一条**可导入的目录记录 — 字段与列表行相同（`id`、`name`、`description`、`owner`、`fields`、`published_version`、`fact_count`、`deck_tag_names`、`published_at`）。用于目录详情页或直接链接，无需翻页扫描整个列表。
+**用途：** 按**源卡组 ID** 加载**一条**可导入的目录记录 — 字段与列表行相同（`id`、`name`、`description`、`owner`、`fields`、`published_version`、`fact_count`、`card_count`、`deck_tag_names`、`published_at`）。用于目录详情页或直接链接，无需翻页扫描整个列表。
 
 **路径参数：** `{id}` — 源卡组 ID（与 `POST /api/decks/import` 的 `source_deck_id` 相同）。
 
@@ -863,6 +865,7 @@ Authorization: Bearer <token>
     "fields": ["English", "Japanese"],
     "published_version": 3,
     "fact_count": 120,
+    "card_count": 240,
     "deck_tag_names": ["JLPT N5", "verbs"],
     "published_at": "2026-05-22T12:00:00Z",
     "import_count": 42,
@@ -1015,6 +1018,8 @@ Authorization: Bearer <token>
 **调用方：** **导入**卡组所有者。
 
 **请求：** 无请求体。
+
+**摘要（`?summary=true`）：** 不含词条正文的轻量响应：`source_version`、`latest_version`、`added_fact_ids`、`removed_fact_ids`、`edited_fact_ids`、`media_change_count`、`card_template_change_count`、`change_summary`、简介变更，以及 `added_card_count` / `removed_card_count` / `edited_card_count`（这些词条在最新快照中的卡片数，删除的按钉住的快照计：每个保存的卡片模板一张，没有模板的词条计一张）。
 
 **成功（200）：** 从导入卡组钉住的 `source_version` 到源卡组最新 `published_version` 的差异。包含新增/删除行的完整词条正文、overlay 元数据（`has_local_overlay`、`local`、`aligned` / `default_action`）以及 `card_template_changes`。
 
@@ -1717,8 +1722,8 @@ Authorization: Bearer <token>
 （内容一致且作者尚未校验）、`changed`（作者内容已变或条目已删）、`verified`（作者已校验）、`removed`（词条已不在卡组）。
 返回 `summary` 计数和按词条分组的 `facts`（`fact_id`、`preview`、`aspects`）。其他贡献类型 → **400**。
 
-**接受：** [接受贡献](#接受贡献) 以作者名义签署所有 `ready` 项，其余跳过；响应的 `qa_review` 增加 `signed_aspects` 与
-`skipped_aspects`。已接受的 `qa_review` 再次接受 → **400** `cannot modify accepted contribution`。
+**接受：** [接受贡献](#接受贡献) 以作者名义签署所有 `ready` 项，其余跳过；响应的 `qa_review` 增加 `signed_aspects`、
+`signed_facts`（至少签署了一个字段的不同词条数，计入提交者的 `qa_facts`）与 `skipped_aspects`。已接受的 `qa_review` 再次接受 → **400** `cannot modify accepted contribution`。
 
 ##### 列出贡献
 
@@ -3795,7 +3800,7 @@ QA 走查使用 `GET /api/decks/{id}/facts/ids?unverified_columns=0,2`：按升�
 | `/api/decks/{id}/cards/{cardId}`              | DELETE      | `{ "data": { "card_id" }, "meta": { "msg" } }`                                                                                                       |
 | `/api/decks/{id}/reschedule`                  | POST        | **未挂载** — **404**（通常无 JSON `{ "msg" }` body）。见 [假期模式（平移复习计划）](#假期模式平移复习计划)。 |
 | `/api/decks/catalog`                          | GET         | `{ "data": { "decks": [ … ] }, "meta": { "msg", "count", "total", "limit", "offset", "has_more" } }` — 默认 `limit` 50、`offset` 0；可选 `query` |
-| `/api/decks/catalog/{id}`                     | GET         | `{ "data": { "id", "name", "description", "owner", "fields", "published_version", "fact_count", "deck_tag_names", "published_at", "import_count", "importer_count" }, "meta": { "msg" } }` — 单条目录记录；不可导入时 **404** |
+| `/api/decks/catalog/{id}`                     | GET         | `{ "data": { "id", "name", "description", "owner", "fields", "published_version", "fact_count", "card_count", "deck_tag_names", "published_at", "import_count", "importer_count" }, "meta": { "msg" } }` — 单条目录记录；不可导入时 **404** |
 | `/api/decks/import`                           | POST        | **201** — `{ "data": { "id", "source_deck_id", "source_version", "imported_at" }, "meta": { "msg" } }`                                               |
 | `/api/decks/{id}/publish`                     | POST        | `{ "data": { "published_version", "visibility" }, "meta": { "msg": "published" } }`                                                                 |
 | `/api/decks/{id}/publish-preview`             | GET         | `{ "data": { "published_version", "has_unpublished_changes", "facts", "media", "tags", … }, "meta": { "msg": "ok" } }` — optional `?detail=1` |

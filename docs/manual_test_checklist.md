@@ -34,10 +34,10 @@ Paste this file into a **GitHub Issue** to get clickable checkboxes (`- [ ]` / `
 
 ### Register (`/register`)
 
-- [ ] Happy path: email, username, password, confirm → success
+- [ ] Happy path: email, password → "check your email" message
+- [ ] Only email and password fields are shown (no username or confirm password)
 - [ ] Empty fields → fill-all-fields error
-- [ ] Password mismatch → error
-- [ ] Duplicate username/email → readable API error
+- [ ] Verify link → account created; log in with the email
 - [ ] Back to login works
 
 ### Forgot / reset password
@@ -249,7 +249,7 @@ Tabs: **Decks** | **Discover** | **Profile**
 
 Use Author A. Account B is only needed for the Discovery checks.
 
-- [ ] Never-published source: deck menu shows **Publish** and **Contributions inbox**; no Pending outbox, Check updates, or QA mode
+- [ ] Never-published source: deck menu shows **Publish** and **Contributions inbox**; no Pending outbox, Check updates, or Quality Check
 - [ ] That deck is absent from Discovery for a guest and for account B
 - [ ] First-publish sheet shows the deck name and the publish hint (no change summary)
 - [ ] Publish shows a loading state and cannot be double-tapped
@@ -279,14 +279,14 @@ Two accounts: Author A (published source) and Importer B.
 - [ ] A opening their own catalog detail cannot import; A’s deck list is not duplicated
 - [ ] Favorite survives restart; unfavorite removes it from Favorites only
 - [ ] Unavailable / not-found detail → error UI + Retry
-- [ ] Imported deck menu: **Pending outbox**, **Check updates**, **QA mode**. No Publish, no Contributions inbox
+- [ ] Imported deck menu: **Pending outbox**, **Check updates**, **Quality Check**. No Publish, no Contributions inbox
 - [ ] Edit Deck on an import: name and column headers are disabled; rate still saves
 - [ ] Deck tag add/remove on an import shows the staged toast and a deck-tags row in the outbox; A’s tags are unchanged
 - [ ] Delete imported deck is allowed; A’s source deck remains
 
 ### Edit and outbox (Importer B)
 
-Study-screen edits stay local until B sends them. QA mode is the exception: it sends `fact_edit` immediately (section 16).
+Study-screen edits stay local until B sends them. Quality Check is the exception: it sends `fact_edit` immediately (section 16).
 
 - [ ] Card menu on an import shows **Report issue**; the same menu on A’s source deck does not
 - [ ] Edit fact text or audio → B’s study card updates immediately and a staged toast appears
@@ -372,12 +372,12 @@ Report sends immediately from the card menu. It does not appear in the outbox.
 
 ---
 
-## 16. QA mode (imported decks, `docs/qa-mode.md`)
+## 16. Quality Check (imported decks, `docs/qa-mode.md`)
 
-- [ ] Deck menu shows **QA mode** on both source and imported decks
+- [ ] Deck menu shows **Quality Check** on both source and imported decks
 - [ ] Columns already verified by a human start checked; columns without text/audio are disabled
 - [ ] **Verified** confirm sheet lists the checked field names + PUT JSON; sending saves quality
 - [ ] **Verified** signs off the checked columns and moves to the next fact; **Skip** moves on without signing off
 - [ ] Header shows verified / total facts and goes up by one per sign-off
-- [ ] Quality API failures only toast inside QA mode — study, edit and sync keep working
+- [ ] Quality API failures only toast inside Quality Check — study, edit and sync keep working
 - [ ] Column **Edit** → save sends a `fact_edit` contribution immediately (nothing left in the outbox)

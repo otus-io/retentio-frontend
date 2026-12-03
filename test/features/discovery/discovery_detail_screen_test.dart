@@ -176,6 +176,24 @@ void main() {
       expect(find.text('Show all'), findsNothing);
     });
 
+    testWidgets('show QA entry sign-offs after QA reviews', (tester) async {
+      api
+        ..contributors = ['dave']
+        ..contributorCount = 1
+        ..contributorCounts = {
+          'dave': {'total': 1, 'qa_reviews': 1, 'qa_facts': 400},
+        };
+      await reload(tester);
+
+      expect(
+        find.text(
+          '@dave  QA reviews 1 · QA entry sign-offs 400',
+          findRichText: true,
+        ),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('count people beyond a short list', (tester) async {
       api
         ..contributors = ['bob', 'carol']

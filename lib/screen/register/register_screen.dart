@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:retentio/core/error/api_error_messages.dart';
@@ -30,9 +32,7 @@ class RegisterScreen extends HookWidget {
   @override
   Widget build(BuildContext context) {
     final emailController = useTextEditingController();
-    final usernameController = useTextEditingController();
     final passwordController = useTextEditingController();
-    final confirmController = useTextEditingController();
     final isLoading = useState(false);
 
     final loc = AppLocalizations.of(context)!;
@@ -87,19 +87,8 @@ class RegisterScreen extends HookWidget {
                       ),
                       const SizedBox(height: _kFieldSpacing),
                       AppInput(
-                        controller: usernameController,
-                        label: loc.username,
-                      ),
-                      const SizedBox(height: _kFieldSpacing),
-                      AppInput(
                         controller: passwordController,
                         label: loc.password,
-                        obscureText: true,
-                      ),
-                      const SizedBox(height: _kFieldSpacing),
-                      AppInput(
-                        controller: confirmController,
-                        label: loc.confirmPassword,
                         obscureText: true,
                       ),
                       const SizedBox(height: _kPrimaryButtonTopSpacing),
@@ -115,9 +104,7 @@ class RegisterScreen extends HookWidget {
                                 RegisterController.handleRegister(
                                   context: context,
                                   email: emailController.text,
-                                  username: usernameController.text,
                                   password: passwordController.text,
-                                  confirmPassword: confirmController.text,
                                   setLoading: (loading) {
                                     isLoading.value = loading;
                                   },

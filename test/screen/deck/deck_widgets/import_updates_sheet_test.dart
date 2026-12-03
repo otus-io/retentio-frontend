@@ -14,9 +14,12 @@ import '../../../helpers/test_wrapper.dart';
 
 /// Serves an update summary from v1 to v2; the sync answers [syncStatus].
 class _SyncAdapter implements HttpClientAdapter {
-  _SyncAdapter({this.syncStatus = 200});
+  _SyncAdapter({this.syncStatus = 200, this.summary = const {}});
 
   final int syncStatus;
+
+  /// Extra summary fields merged into the v1 → v2 summary.
+  final Map<String, dynamic> summary;
 
   @override
   Future<ResponseBody> fetch(
@@ -28,7 +31,7 @@ class _SyncAdapter implements HttpClientAdapter {
     final status = syncing ? syncStatus : 200;
     final data = syncing
         ? {'source_version': 2}
-        : {'source_version': 1, 'latest_version': 2};
+        : {'source_version': 1, 'latest_version': 2, ...summary};
     return ResponseBody.fromString(
       jsonEncode({'code': status == 200 ? 0 : 1, 'msg': 'boom', 'data': data}),
       status,
@@ -125,5 +128,32 @@ void main() {
     expect(synced, 1);
     expect(find.text('Deck synced'), findsOneWidget);
     await outlastToast(tester);
+  });
+
+  testWidgets('section titles count entries and their cards', (tester) async {
+    networkDioClient.dio.httpClientAdapter = _SyncAdapter(
+      summary: {
+        'added_fact_ids': ['a1', 'a2'],
+        'added_card_count': 4,
+        'edited_fact_ids': ['e1'],
+        'edited_card_count': 2,
+        'removed_fact_ids': ['r1'],
+        'removed_card_count': 1,
+      },
+    );
+    await tester.pumpWidget(
+      buildTestableWidget(
+        Scaffold(
+          body: ImportUpdatesSheet(deckId: 'd1', onSynced: () async {}),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Review changes'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Added: 2 entries (4 cards)'), findsOneWidget);
+    expect(find.text('Edited: 1 entry (2 cards)'), findsOneWidget);
+    expect(find.text('Removed: 1 entry (1 card)'), findsOneWidget);
   });
 }

@@ -160,6 +160,24 @@ void main() {
       expect(summary.mediaChangeCount, 12);
       expect(summary.hasUpdates, isTrue);
       expect(summary.descriptionChanged, isFalse);
+      expect(
+        summary.addedCardCount,
+        1,
+        reason: 'one card per fact without counts',
+      );
+      expect(summary.editedCardCount, 2);
+      expect(summary.removedCardCount, 1);
+    });
+    test('DeckUpdatesSummary fromJson reads card counts', () {
+      final summary = DeckUpdatesSummary.fromJson({
+        'added_fact_ids': ['a1'],
+        'added_card_count': 2,
+        'removed_card_count': 3,
+        'edited_card_count': 4,
+      });
+      expect(summary.addedCardCount, 2);
+      expect(summary.removedCardCount, 3);
+      expect(summary.editedCardCount, 4);
     });
     test('DeckUpdatesSummary fromJson parses description change', () {
       final summary = DeckUpdatesSummary.fromJson({

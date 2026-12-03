@@ -469,7 +469,7 @@ void main() {
       expect(find.text('Data changed'), findsOneWidget);
       expect(find.text('Image changed'), findsOneWidget);
       expect(find.text('Video changed'), findsOneWidget);
-      expect(find.text('No changes to the current fact'), findsNothing);
+      expect(find.text('No changes to the current entry'), findsNothing);
     });
 
     testWidgets('an edit matching the source says there are no changes', (
@@ -492,7 +492,7 @@ void main() {
 
       await pumpInbox(tester);
 
-      expect(find.text('No changes to the current fact'), findsOneWidget);
+      expect(find.text('No changes to the current entry'), findsOneWidget);
       expect(find.byType(ContributionAudioButton), findsNothing);
     });
 
@@ -682,7 +682,7 @@ void main() {
 
       await pumpInbox(tester);
 
-      expect(find.text('Edit Fact'), findsOneWidget);
+      expect(find.text('Edit Card'), findsOneWidget);
     });
 
     testWidgets('Edit Fact opens the fact editor sheet', (tester) async {
@@ -692,7 +692,7 @@ void main() {
       networkDioClient.dio.httpClientAdapter = adapter;
 
       await pumpInbox(tester);
-      await tester.tap(find.text('Edit Fact'));
+      await tester.tap(find.text('Edit Card'));
       await tester.pumpAndSettle();
 
       expect(find.byType(FactEdit), findsOneWidget);
@@ -710,7 +710,7 @@ void main() {
       networkDioClient.dio.httpClientAdapter = adapter;
 
       await pumpInbox(tester);
-      await tester.tap(find.text('Edit Fact'));
+      await tester.tap(find.text('Edit Card'));
       await tester.pumpAndSettle();
       final saved = tester.widget<FactEdit>(find.byType(FactEdit)).onSaved();
       await tester.pumpAndSettle();
@@ -943,7 +943,7 @@ void main() {
 
         await pumpInbox(tester);
         expect(find.text('QA review'), findsOneWidget);
-        expect(find.text('Verified 2 facts (4 fields)'), findsOneWidget);
+        expect(find.text('Verified 2 entries (4 fields)'), findsOneWidget);
 
         await tester.tap(find.text('Accept'));
         await tester.pumpAndSettle();
@@ -965,7 +965,7 @@ void main() {
         expect(find.text('Front · text — Ready'), findsOneWidget);
         expect(find.text('#2 · audio — Changed since'), findsOneWidget);
         expect(find.text('fb'), findsOneWidget, reason: 'removed fact by id');
-        expect(find.text('Front · text — Fact removed'), findsOneWidget);
+        expect(find.text('Front · text — Entry removed'), findsOneWidget);
       });
 
       testWidgets('preview failure offers retry', (tester) async {

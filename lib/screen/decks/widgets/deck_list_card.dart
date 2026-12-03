@@ -240,7 +240,7 @@ class DeckListCard extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 _StatBox(
-                  value: deck.stats.factsCount,
+                  value: deck.totalCards,
                   label: loc.facts,
                   color: scheme.onSurface,
                   theme: theme,

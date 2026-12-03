@@ -52,7 +52,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Hide Card'), findsOneWidget);
-      expect(find.text('Edit Fact'), findsOneWidget);
+      expect(find.text('Edit Card'), findsOneWidget);
       expect(find.text('Delete Card'), findsOneWidget);
     });
 
@@ -191,7 +191,7 @@ void main() {
 
     testWidgets('Edit Fact opens the fact editor', (tester) async {
       final harness = await pumpMenu(tester, sampleDeck());
-      await tester.tap(find.text('Edit Fact'));
+      await tester.tap(find.text('Edit Card'));
       await tester.pumpAndSettle();
       await expectFactEditOpen(tester);
       final loadsBefore = harness.repository.loadCalls;
