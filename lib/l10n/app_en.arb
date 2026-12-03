@@ -2390,7 +2390,7 @@
   "qaModeWalkComplete": "You're done with these columns. Thank you.",
   "qaModeDeleteFact": "Delete card",
   "qaModeDeleteFactTitle": "Delete this card?",
-  "qaModeDeleteFactConfirm": "This fact and all its cards, including their review history, will be permanently deleted.",
+  "qaModeDeleteFactConfirm": "This card and everything linked to it, including its review history, will be permanently deleted.",
   "qaModeHideFact": "Hide card",
   "qaModeHideFactTitle": "Hide this card?",
   "qaModeHideFactConfirm": "It will be hidden from your copy and its cards removed. The author's deck isn't changed. To fix it for everyone, edit it and send the change to the author instead.",

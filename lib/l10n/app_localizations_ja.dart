@@ -1911,7 +1911,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get qaModeDeleteFactTitle => 'このカードを削除しますか？';
 
   @override
-  String get qaModeDeleteFactConfirm => 'この項目とすべてのカード（復習履歴を含む）が完全に削除されます。';
+  String get qaModeDeleteFactConfirm => 'このカードと関連するすべての内容（復習履歴を含む）が完全に削除されます。';
 
   @override
   String get qaModeHideFact => 'カードを非表示';

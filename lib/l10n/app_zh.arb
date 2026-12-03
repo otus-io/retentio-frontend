@@ -1486,7 +1486,7 @@
   "qaModeWalkComplete": "这些栏目已核验完成，谢谢。",
   "qaModeDeleteFact": "删除卡片",
   "qaModeDeleteFactTitle": "删除这张卡片？",
-  "qaModeDeleteFactConfirm": "该词条及其所有卡片（包括复习记录）将被永久删除。",
+  "qaModeDeleteFactConfirm": "该卡片及其所有关联内容（包括复习记录）将被永久删除。",
   "qaModeHideFact": "隐藏卡片",
   "qaModeHideFactTitle": "隐藏这张卡片？",
   "qaModeHideFactConfirm": "它将从你的副本中隐藏，相关卡片也会被移除。作者的卡组不受影响。如需为所有人修正，请编辑后把修改发给作者。",

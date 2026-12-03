@@ -1904,7 +1904,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get qaModeDeleteFactTitle => '删除这张卡片？';
 
   @override
-  String get qaModeDeleteFactConfirm => '该词条及其所有卡片（包括复习记录）将被永久删除。';
+  String get qaModeDeleteFactConfirm => '该卡片及其所有关联内容（包括复习记录）将被永久删除。';
 
   @override
   String get qaModeHideFact => '隐藏卡片';

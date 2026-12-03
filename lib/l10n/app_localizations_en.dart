@@ -2035,7 +2035,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get qaModeDeleteFactConfirm =>
-      'This fact and all its cards, including their review history, will be permanently deleted.';
+      'This card and everything linked to it, including its review history, will be permanently deleted.';
 
   @override
   String get qaModeHideFact => 'Hide card';

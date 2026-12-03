@@ -3661,7 +3661,7 @@ abstract class AppLocalizations {
   /// No description provided for @qaModeDeleteFactConfirm.
   ///
   /// In en, this message translates to:
-  /// **'This fact and all its cards, including their review history, will be permanently deleted.'**
+  /// **'This card and everything linked to it, including its review history, will be permanently deleted.'**
   String get qaModeDeleteFactConfirm;
 
   /// No description provided for @qaModeHideFact.
