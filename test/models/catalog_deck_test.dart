@@ -75,4 +75,23 @@ void main() {
       isTrue,
     );
   });
+
+  test('names people by display name, or @username without one', () {
+    final named = CatalogDeck.fromJson({
+      ...row(),
+      'owner_display_name': 'Alice T.',
+      'contributors': ['bob', 'carol'],
+      'contributor_display_names': {'bob': 'Bobby'},
+    });
+    expect(named.ownerName, 'Alice T.');
+    expect(named.ownerLabel, 'Alice T.');
+    expect(named.contributorLabel('bob'), 'Bobby');
+    expect(named.contributorLabel('carol'), '@carol');
+
+    final plain = CatalogDeck.fromJson({...row(), 'owner_display_name': ''});
+    expect(plain.ownerName, 'alice');
+    expect(plain.ownerLabel, '@alice');
+    expect(CatalogDeck.fromJson(row()).ownerLabel, '@alice');
+    expect(CatalogDeck.fromJson(row()).contributorDisplayNames, isEmpty);
+  });
 }

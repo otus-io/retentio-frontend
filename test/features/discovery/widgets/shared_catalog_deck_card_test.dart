@@ -12,6 +12,7 @@ void main() {
     bool unavailable = false,
     DateTime? publishedAt,
     int? cardCount,
+    String? ownerDisplayName,
   }) => buildTestableWidgetWithoutProvider(
     Scaffold(
       body: SharedCatalogDeckCard(
@@ -26,6 +27,7 @@ void main() {
           qaVerified: verified,
           publishedAt: publishedAt,
           cardCount: cardCount,
+          ownerDisplayName: ownerDisplayName,
         ),
         isFavorite: false,
         onFavoriteToggle: () {},
@@ -67,5 +69,17 @@ void main() {
     await tester.pumpWidget(card(verified: false, cardCount: 6));
     expect(find.textContaining('6 cards'), findsOneWidget);
     expect(find.textContaining('3 cards'), findsNothing);
+  });
+
+  testWidgets('names the author by display name, or @username', (tester) async {
+    await tester.pumpWidget(card(verified: false));
+    expect(find.text('@alice'), findsOneWidget);
+
+    await tester.pumpWidget(
+      card(verified: false, ownerDisplayName: 'Alice T.'),
+    );
+    expect(find.text('Alice T.'), findsOneWidget);
+    expect(find.text('@alice'), findsNothing);
+    expect(find.bySemanticsLabel(RegExp('Alice T.')), findsOneWidget);
   });
 }

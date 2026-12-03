@@ -413,7 +413,7 @@ class _ContributionsInboxSheetState extends State<ContributionsInboxSheet> {
                   ),
                   Text(
                     [
-                      if (c.reporter.isNotEmpty) c.reporter,
+                      if (c.reporterName.isNotEmpty) c.reporterName,
                       if (c.createdAt case final at?)
                         submittedAt.format(at.toLocal()),
                       if (c.factId.isNotEmpty) c.factId,

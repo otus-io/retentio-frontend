@@ -179,6 +179,19 @@ class ProfileScreen extends HookConsumerWidget {
                               endIndent: _kDividerHorizontalInset,
                             ),
                             _ProfileTileWidget(
+                              icon: LucideIcons.userPen,
+                              title: loc.displayName,
+                              onTap: () => showProfileDisplayNameDialog(
+                                context,
+                                profileCubit,
+                              ),
+                            ),
+                            Divider(
+                              height: dividerTheme.space ?? 1,
+                              indent: _kDividerHorizontalInset,
+                              endIndent: _kDividerHorizontalInset,
+                            ),
+                            _ProfileTileWidget(
                               icon: LucideIcons.mail,
                               title: loc.changeEmail,
                               onTap: () => showProfileChangeEmailDialog(

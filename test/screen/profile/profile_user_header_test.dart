@@ -12,9 +12,10 @@ import '../../helpers/test_wrapper.dart';
 
 /// Answers GET /api/profile with the given [emailVerified].
 class _ProfileInterceptor extends Interceptor {
-  _ProfileInterceptor(this.emailVerified);
+  _ProfileInterceptor(this.emailVerified, {this.displayName});
 
   final bool emailVerified;
+  final String? displayName;
 
   @override
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
@@ -30,6 +31,7 @@ class _ProfileInterceptor extends Interceptor {
               'email': 'test@example.com',
               'username': 'tester',
               'email_verified': emailVerified,
+              'display_name': ?displayName,
             },
           },
         ),
@@ -56,8 +58,9 @@ void main() {
   Future<void> pumpHeader(
     WidgetTester tester, {
     required bool emailVerified,
+    String? displayName,
   }) async {
-    interceptor = _ProfileInterceptor(emailVerified);
+    interceptor = _ProfileInterceptor(emailVerified, displayName: displayName);
     networkDioClient.dio.interceptors.add(interceptor!);
     await tester.pumpWidget(
       buildTestableWidget(
@@ -90,5 +93,25 @@ void main() {
     expect(find.byIcon(LucideIcons.badgeCheck), findsNothing);
     expect(find.text(en.emailNotVerified), findsOneWidget);
     expect(find.text(en.resendVerification), findsOneWidget);
+  });
+
+  testWidgets('shows the display name, or the username without one', (
+    tester,
+  ) async {
+    await pumpHeader(tester, emailVerified: true);
+    expect(find.text('tester'), findsOneWidget);
+    expect(find.text('T'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+    networkDioClient.dio.interceptors.remove(interceptor);
+    await pumpHeader(tester, emailVerified: true, displayName: 'Ally');
+    expect(find.text('Ally'), findsOneWidget);
+    expect(find.text('A'), findsOneWidget);
+    expect(find.text('tester'), findsNothing);
+
+    await tester.pumpWidget(const SizedBox());
+    networkDioClient.dio.interceptors.remove(interceptor);
+    await pumpHeader(tester, emailVerified: true, displayName: '😀 Kai');
+    expect(find.text('😀'), findsOneWidget, reason: 'a whole emoji, not half');
   });
 }

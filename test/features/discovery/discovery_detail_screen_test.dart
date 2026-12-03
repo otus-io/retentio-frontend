@@ -20,6 +20,9 @@ class _CatalogApi extends Interceptor {
   int? importCount;
   bool offline = false;
 
+  /// More fields for the catalog row.
+  Map<String, dynamic> extra = const {};
+
   @override
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
     paths.add(options.uri.path);
@@ -51,6 +54,7 @@ class _CatalogApi extends Interceptor {
             if (contributorCount > 0) 'contributor_count': contributorCount,
             'contributor_counts': ?contributorCounts,
             'import_count': ?importCount,
+            ...extra,
           },
         },
       ),
@@ -174,6 +178,38 @@ void main() {
       // Only a total: the name alone.
       expect(find.text('@bob', findRichText: true), findsOneWidget);
       expect(find.text('Show all'), findsNothing);
+    });
+
+    testWidgets('use display names where people chose one', (tester) async {
+      api
+        ..contributors = ['carol', 'bob']
+        ..contributorCount = 2
+        ..extra = {
+          'owner_display_name': 'Olive',
+          'contributor_display_names': {'carol': 'Carol M.'},
+        };
+      await reload(tester);
+
+      expect(find.text('Olive'), findsOneWidget);
+      expect(find.text('@o'), findsNothing);
+      expect(find.text('Carol M.', findRichText: true), findsOneWidget);
+      expect(find.text('@bob', findRichText: true), findsOneWidget);
+    });
+
+    testWidgets('a long author name wraps at a large text size', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      const name = 'Professor Alexandra Montgomery-Wellington';
+      api.extra = {'owner_display_name': name};
+      await reload(tester);
+
+      expect(find.text(name), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('show QA entry sign-offs after QA reviews', (tester) async {

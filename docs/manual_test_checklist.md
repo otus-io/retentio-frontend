@@ -78,7 +78,11 @@ Tabs: **Decks** | **Discover** | **Profile**
 
 ## 3. Profile
 
-- [ ] Loads user header (username / email)
+- [ ] Loads user header (display name, or username when none / email)
+- [ ] Display name: dialog shows the current name; saving updates the header and shows a confirmation
+- [ ] Display name: a name another user has (any case), or their username, shows "already taken"
+- [ ] Display name: clearing it shows the username again
+- [ ] Display name appears as the author on your shared catalog decks, in credits and in authors' inboxes
 - [ ] Loading then content; error state + Retry works
 - [ ] Change language: English / 日本語 / 简体中文 — strings update app-wide
 - [ ] Change theme: Light / Dark / Sepia / System — applies immediately

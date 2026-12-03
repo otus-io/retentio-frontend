@@ -20,6 +20,8 @@ class CatalogDeck {
     this.contributorCount = 0,
     this.contributorCounts = const {},
     this.importCount = 0,
+    this.ownerDisplayName,
+    this.contributorDisplayNames = const {},
   });
 
   final String id;
@@ -62,11 +64,34 @@ class CatalogDeck {
   @JsonKey(defaultValue: 0)
   final int importCount;
 
+  /// The display name the author chose; null when unset.
+  final String? ownerDisplayName;
+
+  /// Display names of listed [contributors] who chose one.
+  @JsonKey(defaultValue: <String, String>{})
+  final Map<String, String> contributorDisplayNames;
+
+  /// The author's display name, or their username.
+  String get ownerName => switch (ownerDisplayName) {
+    final name? when name.isNotEmpty => name,
+    _ => owner,
+  };
+
+  /// The author as shown: their display name, or `@username`.
+  String get ownerLabel => _userLabel(ownerDisplayName, owner);
+
+  /// A listed contributor as shown: their display name, or `@username`.
+  String contributorLabel(String username) =>
+      _userLabel(contributorDisplayNames[username], username);
+
   factory CatalogDeck.fromJson(Map<String, dynamic> json) =>
       _$CatalogDeckFromJson(json);
 
   Map<String, dynamic> toJson() => _$CatalogDeckToJson(this);
 }
+
+String _userLabel(String? displayName, String username) =>
+    displayName == null || displayName.isEmpty ? '@$username' : displayName;
 
 /// Only a JSON `true` counts; strings, numbers and `null` read as false.
 bool _isTrue(Object? value) => value == true;

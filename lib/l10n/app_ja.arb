@@ -689,5 +689,11 @@
   "reportIssueFixYourself": "自分で修正する",
   "factEditContributeNotice": "編集内容は確認のため作者に送信されます。",
   "reportIssueFixYourselfHint": "正しい内容がわかりますか？自分で修正すると、作者が確認します。",
-  "qaVerifiedBadgeExplain": "すべてのカードは人の手で確認済みです。"
+  "qaVerifiedBadgeExplain": "すべてのカードは人の手で確認済みです。",
+  "displayName": "表示名",
+  "displayNameMessage": "共有したデッキや貢献のクレジットに表示されます。空欄にするとユーザー名 {username} が表示されます。",
+  "displayNameUpdated": "表示名を更新しました",
+  "apiDisplayNameTaken": "その表示名はすでに使われています",
+  "apiDisplayNameLength": "表示名は2〜32文字にしてください",
+  "apiDisplayNameInvalid": "表示名は @ で始めたり、改行や見えない文字を含めたりできません"
 }
