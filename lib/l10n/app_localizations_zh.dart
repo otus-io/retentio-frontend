@@ -26,9 +26,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get forgotPassword => '忘记密码？';
 
   @override
-  String get username => '用户名';
-
-  @override
   String get password => '密码';
 
   @override

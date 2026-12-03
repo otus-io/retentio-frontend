@@ -26,9 +26,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get forgotPassword => 'パスワードをお忘れですか？';
 
   @override
-  String get username => 'ユーザー名';
-
-  @override
   String get password => 'パスワード';
 
   @override

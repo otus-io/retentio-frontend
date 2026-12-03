@@ -34,10 +34,10 @@ Paste this file into a **GitHub Issue** to get clickable checkboxes (`- [ ]` / `
 
 ### Register (`/register`)
 
-- [ ] Happy path: email, username, password, confirm → success
+- [ ] Happy path: email, password → "check your email" message
+- [ ] Only email and password fields are shown (no username or confirm password)
 - [ ] Empty fields → fill-all-fields error
-- [ ] Password mismatch → error
-- [ ] Duplicate username/email → readable API error
+- [ ] Verify link → account created; log in with the email
 - [ ] Back to login works
 
 ### Forgot / reset password

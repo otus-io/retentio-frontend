@@ -130,12 +130,6 @@ abstract class AppLocalizations {
   /// **'Forgot Password?'**
   String get forgotPassword;
 
-  /// Username input field label
-  ///
-  /// In en, this message translates to:
-  /// **'Username'**
-  String get username;
-
   /// Password input field label
   ///
   /// In en, this message translates to:

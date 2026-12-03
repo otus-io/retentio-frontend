@@ -43,16 +43,36 @@ class _RegisterApi extends Interceptor {
   }
 }
 
-/// Holds the register call until [release] completes, then answers 201.
+/// Holds each register call until [release] completes, then answers 201, or
+/// 409 when [taken].
 class _SlowRegisterApi extends Interceptor {
+  _SlowRegisterApi({this.taken = false});
+
+  final bool taken;
   final release = Completer<void>();
+  var calls = 0;
 
   @override
   Future<void> onRequest(
     RequestOptions options,
     RequestInterceptorHandler handler,
   ) async {
+    calls++;
     await release.future;
+    if (taken) {
+      handler.reject(
+        DioException(
+          requestOptions: options,
+          type: DioExceptionType.badResponse,
+          response: Response(
+            requestOptions: options,
+            statusCode: 409,
+            data: {'msg': 'Username already exists'},
+          ),
+        ),
+      );
+      return;
+    }
     handler.resolve(
       Response(
         requestOptions: options,
@@ -129,5 +149,24 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('stops retrying once the screen is gone', (tester) async {
+    final api = _SlowRegisterApi(taken: true);
+    networkDioClient.dio.interceptors.add(api);
+    await tester.pumpWidget(
+      buildTestableWidgetWithoutProvider(const RegisterScreen()),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).at(0), 'a@example.com');
+    await tester.enterText(find.byType(TextField).at(1), 'secret123');
+    await tester.tap(find.widgetWithText(AppButton, 'Register'));
+    await tester.pump();
+
+    await tester.pumpWidget(const SizedBox());
+    api.release.complete();
+    await tester.pumpAndSettle();
+
+    expect(api.calls, 1);
   });
 }

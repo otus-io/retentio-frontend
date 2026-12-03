@@ -39,7 +39,7 @@ class RegisterController {
           username: _randomUsername(),
           password: password,
         );
-        if (outcome.msg != _usernameTaken) break;
+        if (outcome.msg != _usernameTaken || !context.mounted) break;
       }
       if (!context.mounted) return;
 
