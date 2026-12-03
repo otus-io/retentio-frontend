@@ -24,7 +24,8 @@ PUSH_ARGS="${PUSH_ARGS%%[;&|]*}"
 # Pushes that publish no reviewable commits.
 [[ "$PUSH_ARGS " =~ [[:space:]](--dry-run|--delete|-n|-d)[[:space:]] ]] && exit 0
 
-CONTEXT="A git push just ran: \`$COMMAND\`. If it pushed commits to a branch with an open pull request, run the \
+# The command is left out on purpose: the agent knows what it ran, and echoing it back would replay any text in it.
+CONTEXT="A git push just ran. If it pushed commits to a branch with an open pull request, run the \
 address-pr-reviews skill for each repo it pushed (read .claude/skills/address-pr-reviews/SKILL.md): wait for CI \
 and the review bots in the background, verify every review comment against the code, fix the valid ones, and reply \
 to each comment with the fix commit link or the reason it was not changed. If this push was made by that skill, \
