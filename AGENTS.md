@@ -13,6 +13,7 @@ working in its area:
 | `flutter-frontend` | Writing or editing `lib/**/*.dart` or `lib/l10n/app_*.arb` |
 | `testing` | Writing, editing or running tests under `test/` |
 | `ci-workflows` | Reading or editing `.github/workflows/` |
+| `address-pr-reviews` | After a push, or when asked to address PR review comments |
 
 `.claude/skills` is a symlink to `.agents/skills`, so every tool reads the same files.
 
