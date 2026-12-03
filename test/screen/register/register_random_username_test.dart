@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -31,6 +33,26 @@ class _RegisterApi extends Interceptor {
       );
       return;
     }
+    handler.resolve(
+      Response(
+        requestOptions: options,
+        statusCode: 201,
+        data: {'code': 201, 'msg': 'success', 'data': <String, dynamic>{}},
+      ),
+    );
+  }
+}
+
+/// Holds the register call until [release] completes, then answers 201.
+class _SlowRegisterApi extends Interceptor {
+  final release = Completer<void>();
+
+  @override
+  Future<void> onRequest(
+    RequestOptions options,
+    RequestInterceptorHandler handler,
+  ) async {
+    await release.future;
     handler.resolve(
       Response(
         requestOptions: options,
@@ -88,5 +110,24 @@ void main() {
     expect(api.usernames, hasLength(3));
     expect(find.text('Username is already taken'), findsOneWidget);
     await tester.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('leaving the screen mid-request does not throw', (tester) async {
+    final api = _SlowRegisterApi();
+    networkDioClient.dio.interceptors.add(api);
+    await tester.pumpWidget(
+      buildTestableWidgetWithoutProvider(const RegisterScreen()),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).at(0), 'a@example.com');
+    await tester.enterText(find.byType(TextField).at(1), 'secret123');
+    await tester.tap(find.widgetWithText(AppButton, 'Register'));
+    await tester.pump();
+
+    await tester.pumpWidget(const SizedBox());
+    api.release.complete();
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
   });
 }

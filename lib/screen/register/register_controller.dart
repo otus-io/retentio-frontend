@@ -50,7 +50,7 @@ class RegisterController {
         showSnack(context, ApiErrorMessages.resolve(outcome.msg, loc));
       }
     } finally {
-      setLoading(false);
+      if (context.mounted) setLoading(false);
     }
   }
 
