@@ -4275,6 +4275,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Display name can\'t start with @ or contain line breaks or invisible characters'**
   String get apiDisplayNameInvalid;
+
+  /// Server: display name was changed less than 7 days ago
+  ///
+  /// In en, this message translates to:
+  /// **'You can change your display name once every 7 days'**
+  String get apiDisplayNameWait;
 }
 
 class _AppLocalizationsDelegate

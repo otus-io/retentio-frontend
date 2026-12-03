@@ -2709,5 +2709,7 @@
   "apiDisplayNameLength": "Display name must be 2–32 characters",
   "@apiDisplayNameLength": {"description": "Server: display name length out of range"},
   "apiDisplayNameInvalid": "Display name can't start with @ or contain line breaks or invisible characters",
-  "@apiDisplayNameInvalid": {"description": "Server: display name has disallowed characters"}
+  "@apiDisplayNameInvalid": {"description": "Server: display name has disallowed characters"},
+  "apiDisplayNameWait": "You can change your display name once every 7 days",
+  "@apiDisplayNameWait": {"description": "Server: display name was changed less than 7 days ago"}
 }

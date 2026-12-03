@@ -457,6 +457,10 @@ owner, contributor credits, contribution inbox). `GET /api/profile` returns it a
   username, in any case, is allowed.
 - Register refuses a username that is someone's display name (**409** `Username already exists`). Deleting the
   account frees the name.
+- Replacing or clearing a display name starts a 7-day cooldown. Until it ends, another change gets **429**
+  `Display name can be changed once every 7 days`, with a `Retry-After` header (seconds). Setting the first name,
+  re-saving the same name and changing only its case are always allowed and start no cooldown; setting a name again
+  after clearing it waits for the cooldown.
 
 ### Delete Account
 
@@ -3779,6 +3783,7 @@ These routes need a verified email. Unverified callers get **403**
 | | **500** | `Error changing email` |
 | `PATCH /api/profile/display-name` | **400** | `Invalid request payload`, `Display name must be between 2 and 32 characters`, `Display name contains characters that are not allowed` |
 | | **409** | `Display name is already taken` |
+| | **429** | `Display name can be changed once every 7 days` (with `Retry-After`) |
 | | **500** | `Error updating display name` |
 
 Also subject to [JWT middleware errors](#cross-cutting-errors).

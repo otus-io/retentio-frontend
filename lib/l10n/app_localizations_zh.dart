@@ -2265,4 +2265,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get apiDisplayNameInvalid => '显示名称不能以 @ 开头，也不能包含换行或不可见字符';
+
+  @override
+  String get apiDisplayNameWait => '显示名称每 7 天只能修改一次';
 }
