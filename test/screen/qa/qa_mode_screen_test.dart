@@ -753,7 +753,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Hide this card?'), findsOneWidget);
       expect(
-        find.textContaining("The author's deck isn't changed"),
+        find.textContaining("won't show up in your review queue"),
         findsOneWidget,
       );
       await tester.tap(find.widgetWithText(AppButton, 'Hide card'));

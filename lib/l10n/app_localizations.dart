@@ -3679,7 +3679,7 @@ abstract class AppLocalizations {
   /// No description provided for @qaModeHideFactConfirm.
   ///
   /// In en, this message translates to:
-  /// **'It will be hidden from your copy and its cards removed. The author\'s deck isn\'t changed. To fix it for everyone, edit it and send the change to the author instead.'**
+  /// **'This card won\'t show up in your review queue anymore.'**
   String get qaModeHideFactConfirm;
 
   /// No description provided for @qaModeFactDeleted.

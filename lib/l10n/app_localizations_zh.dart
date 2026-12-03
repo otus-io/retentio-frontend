@@ -1913,8 +1913,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get qaModeHideFactTitle => '隐藏这张卡片？';
 
   @override
-  String get qaModeHideFactConfirm =>
-      '它将从你的副本中隐藏，相关卡片也会被移除。作者的卡组不受影响。如需为所有人修正，请编辑后把修改发给作者。';
+  String get qaModeHideFactConfirm => '这张卡片将不再出现在你的复习队列中。';
 
   @override
   String get qaModeFactDeleted => '卡片已删除';

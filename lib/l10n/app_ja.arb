@@ -596,7 +596,7 @@
   "qaModeDeleteFactConfirm": "このカードと関連するすべての内容（復習履歴を含む）が完全に削除されます。",
   "qaModeHideFact": "カードを非表示",
   "qaModeHideFactTitle": "このカードを非表示にしますか？",
-  "qaModeHideFactConfirm": "あなたのコピーから非表示になり、カードも削除されます。作者のデッキは変更されません。全員のために直すには、編集して作者に変更を送ってください。",
+  "qaModeHideFactConfirm": "このカードは復習キューに表示されなくなります。",
   "qaModeFactDeleted": "カードを削除しました",
   "qaModeFactHidden": "カードを非表示にしました",
   "qaReviewType": "QAレビュー",

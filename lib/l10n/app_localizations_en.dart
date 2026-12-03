@@ -2044,7 +2044,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get qaModeHideFactConfirm =>
-      'It will be hidden from your copy and its cards removed. The author\'s deck isn\'t changed. To fix it for everyone, edit it and send the change to the author instead.';
+      'This card won\'t show up in your review queue anymore.';
 
   @override
   String get qaModeFactDeleted => 'Card deleted';

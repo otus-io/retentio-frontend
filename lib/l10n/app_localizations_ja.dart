@@ -1920,8 +1920,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get qaModeHideFactTitle => 'このカードを非表示にしますか？';
 
   @override
-  String get qaModeHideFactConfirm =>
-      'あなたのコピーから非表示になり、カードも削除されます。作者のデッキは変更されません。全員のために直すには、編集して作者に変更を送ってください。';
+  String get qaModeHideFactConfirm => 'このカードは復習キューに表示されなくなります。';
 
   @override
   String get qaModeFactDeleted => 'カードを削除しました';
