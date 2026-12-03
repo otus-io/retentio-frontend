@@ -914,7 +914,7 @@
   "@discoveryUnfavorite": {
     "description": "Unfavorite tooltip"
   },
-  "discoveryYearsAgo": "{count}y ago",
+  "discoveryYearsAgo": "Updated {count}y ago",
   "@discoveryYearsAgo": {
     "description": "Relative time in years for discovery card",
     "placeholders": {
@@ -923,7 +923,7 @@
       }
     }
   },
-  "discoveryMonthsAgo": "{count}mo ago",
+  "discoveryMonthsAgo": "Updated {count}mo ago",
   "@discoveryMonthsAgo": {
     "description": "Relative time in months for discovery card",
     "placeholders": {
@@ -932,7 +932,7 @@
       }
     }
   },
-  "discoveryDaysAgo": "{count}d ago",
+  "discoveryDaysAgo": "Updated {count}d ago",
   "@discoveryDaysAgo": {
     "description": "Relative time in days for discovery card",
     "placeholders": {
@@ -941,7 +941,7 @@
       }
     }
   },
-  "discoveryHoursAgo": "{count}h ago",
+  "discoveryHoursAgo": "Updated {count}h ago",
   "@discoveryHoursAgo": {
     "description": "Relative time in hours for discovery card",
     "placeholders": {
@@ -950,7 +950,7 @@
       }
     }
   },
-  "discoveryJustNow": "Just now",
+  "discoveryJustNow": "Updated just now",
   "@discoveryJustNow": {
     "description": "Relative time for just-published discovery cards"
   },
