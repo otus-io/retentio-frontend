@@ -1183,15 +1183,15 @@
   },
   "deckUpdatesAddedSection": "新增：{entries} 个词条（{cards} 张卡片）",
   "@deckUpdatesAddedSection": {
-    "placeholders": { "count": { "type": "int" } }
+    "placeholders": { "entries": { "type": "int" }, "cards": { "type": "int" } }
   },
   "deckUpdatesRemovedSection": "删除：{entries} 个词条（{cards} 张卡片）",
   "@deckUpdatesRemovedSection": {
-    "placeholders": { "count": { "type": "int" } }
+    "placeholders": { "entries": { "type": "int" }, "cards": { "type": "int" } }
   },
   "deckUpdatesEditedSection": "修改：{entries} 个词条（{cards} 张卡片）",
   "@deckUpdatesEditedSection": {
-    "placeholders": { "count": { "type": "int" } }
+    "placeholders": { "entries": { "type": "int" }, "cards": { "type": "int" } }
   },
   "deckUpdatesMediaSection": "媒体变更（{count}）",
   "@deckUpdatesMediaSection": {
