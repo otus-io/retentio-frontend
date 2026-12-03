@@ -12,6 +12,14 @@ void main() {
     'qa_verified': ?qaVerified,
   };
 
+  test('counts cards, falling back to facts from older servers', () {
+    final deck = CatalogDeck.fromJson({...row(), 'card_count': 20});
+    expect(deck.cardTotal, 20);
+    expect(deck.toJson()['card_count'], 20);
+
+    expect(CatalogDeck.fromJson(row()).cardTotal, 10);
+  });
+
   test('reads contributors and defaults them to none', () {
     final credited = CatalogDeck.fromJson({
       ...row(),

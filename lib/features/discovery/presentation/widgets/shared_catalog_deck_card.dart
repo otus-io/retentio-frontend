@@ -66,7 +66,7 @@ class SharedCatalogDeckCard extends StatelessWidget {
     return Semantics(
       label: loc.discoveryCardSemantics(
         deck.name,
-        loc.discoveryDetailFactCount(deck.factCount),
+        loc.discoveryDetailFactCount(deck.cardTotal),
         deck.owner,
       ),
       button: true,
@@ -155,7 +155,7 @@ class SharedCatalogDeckCard extends StatelessWidget {
               // ── Row ②: fact count · relative time ────────────────────────
               Text(
                 [
-                  loc.discoveryDetailFactCount(deck.factCount),
+                  loc.discoveryDetailFactCount(deck.cardTotal),
                   if (time.isNotEmpty) time,
                 ].join(' · '),
                 style: theme.textTheme.labelMedium?.copyWith(

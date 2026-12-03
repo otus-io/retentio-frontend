@@ -867,6 +867,7 @@ Example: `GET /api/decks/catalog?limit=20&offset=0&query=JLPT`
         "fields": ["English", "Japanese"],
         "published_version": 3,
         "fact_count": 120,
+        "card_count": 240,
         "deck_tag_names": ["JLPT N5", "verbs"],
         "published_at": "2026-05-22T12:00:00Z",
         "qa_verified": true,
@@ -893,6 +894,7 @@ Example: `GET /api/decks/catalog?limit=20&offset=0&query=JLPT`
 | `owner` | Author username. |
 | `published_version` | Latest published snapshot version on the source. |
 | `fact_count` | Number of facts in that snapshot. |
+| `card_count` | Number of cards an import of that snapshot creates: one per card template of each fact, or one for a fact without stored templates. |
 | `deck_tag_names` | Tag names on the deck in that snapshot (omitted when empty). |
 | `published_at` | UTC timestamp when that snapshot was created. |
 | `import_count` | Total successful imports, all time. Not decremented when an import deck is deleted, so re-imports count again. |
@@ -918,7 +920,7 @@ Unpublished or non-public decks do not appear. Private decks never appear even i
 
 **Who:** Anyone (no `Authorization` header required).
 
-**Purpose:** Load **one** importable catalog row by **source deck ID** — same fields as a list entry (`id`, `name`, `description`, `owner`, `fields`, `published_version`, `fact_count`, `deck_tag_names`, `published_at`, `qa_verified`, `import_count`, `importer_count`). Use for catalog detail pages or direct links without paging the full list.
+**Purpose:** Load **one** importable catalog row by **source deck ID** — same fields as a list entry (`id`, `name`, `description`, `owner`, `fields`, `published_version`, `fact_count`, `card_count`, `deck_tag_names`, `published_at`, `qa_verified`, `import_count`, `importer_count`). Use for catalog detail pages or direct links without paging the full list.
 
 **Path parameter:** `{id}` — source deck ID (same value as `source_deck_id` for `POST /api/decks/import`).
 
@@ -936,6 +938,7 @@ Example: `GET /api/decks/catalog/a1b2c3d4e5f6`
     "fields": ["English", "Japanese"],
     "published_version": 3,
     "fact_count": 120,
+    "card_count": 240,
     "deck_tag_names": ["JLPT N5", "verbs"],
     "published_at": "2026-05-22T12:00:00Z",
     "qa_verified": true,
@@ -3998,7 +4001,7 @@ Contribution submit/inbox errors: [Deck sharing](#deck-sharing).
 | `/api/decks/{id}/cards/{cardId}`              | DELETE      | `{ "data": { "card_id" }, "meta": { "msg" } }`                                                                                                             |
 | `/api/decks/{id}/reschedule`                  | POST        | **Not wired** — **404** (typically no JSON `{ "msg" }` body). See [Reschedule deck](#reschedule-deck). |
 | `/api/decks/catalog`                          | GET         | `{ "data": { "decks": [ … ] }, "meta": { "msg", "count", "total", "limit", "offset", "has_more" } }` — defaults `limit` 50, `offset` 0; optional `query` |
-| `/api/decks/catalog/{id}`                     | GET         | `{ "data": { "id", "name", "description", "owner", "fields", "published_version", "fact_count", "deck_tag_names", "published_at", "qa_verified", "import_count", "importer_count" }, "meta": { "msg" } }` — one catalog row; **404** if not importable |
+| `/api/decks/catalog/{id}`                     | GET         | `{ "data": { "id", "name", "description", "owner", "fields", "published_version", "fact_count", "card_count", "deck_tag_names", "published_at", "qa_verified", "import_count", "importer_count" }, "meta": { "msg" } }` — one catalog row; **404** if not importable |
 | `/api/decks/import`                           | POST        | **201** — `{ "data": { "id", "source_deck_id", "source_version", "imported_at" }, "meta": { "msg" } }`                                                    |
 | `/api/decks/{id}/publish`                     | POST        | `{ "data": { "published_version", "visibility" }, "meta": { "msg": "published" } }`                                                                      |
 | `/api/decks/{id}/publish-preview`             | GET         | `{ "data": { "published_version", "has_unpublished_changes", "facts", "media", "tags", … }, "meta": { "msg": "ok" } }` — optional `?detail=1` |

@@ -11,6 +11,7 @@ void main() {
     required bool verified,
     bool unavailable = false,
     DateTime? publishedAt,
+    int? cardCount,
   }) => buildTestableWidgetWithoutProvider(
     Scaffold(
       body: SharedCatalogDeckCard(
@@ -24,6 +25,7 @@ void main() {
           deckTagNames: const [],
           qaVerified: verified,
           publishedAt: publishedAt,
+          cardCount: cardCount,
         ),
         isFavorite: false,
         onFavoriteToggle: () {},
@@ -59,5 +61,11 @@ void main() {
 
     await tester.pumpWidget(card(verified: false, publishedAt: now));
     expect(find.textContaining('Updated just now'), findsOneWidget);
+  });
+
+  testWidgets('shows how many cards an import creates', (tester) async {
+    await tester.pumpWidget(card(verified: false, cardCount: 6));
+    expect(find.textContaining('6 cards'), findsOneWidget);
+    expect(find.textContaining('3 cards'), findsNothing);
   });
 }

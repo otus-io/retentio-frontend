@@ -16,6 +16,7 @@ CatalogDeck _$CatalogDeckFromJson(Map<String, dynamic> json) => CatalogDeck(
       [],
   publishedVersion: (json['published_version'] as num).toInt(),
   factCount: (json['fact_count'] as num).toInt(),
+  cardCount: (json['card_count'] as num?)?.toInt(),
   deckTagNames:
       (json['deck_tag_names'] as List<dynamic>?)
           ?.map((e) => e as String)
@@ -48,6 +49,7 @@ Map<String, dynamic> _$CatalogDeckToJson(CatalogDeck instance) =>
       'fields': instance.fields,
       'published_version': instance.publishedVersion,
       'fact_count': instance.factCount,
+      'card_count': instance.cardCount,
       'deck_tag_names': instance.deckTagNames,
       'published_at': instance.publishedAt?.toIso8601String(),
       'qa_verified': instance.qaVerified,
