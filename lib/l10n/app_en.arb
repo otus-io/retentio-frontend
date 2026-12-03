@@ -468,7 +468,7 @@
   "@deleteCard": {
     "description": "Menu item to delete current card"
   },
-  "deleteCardConfirm": "Only this card will be removed. The fact and other cards for it stay in the deck.",
+  "deleteCardConfirm": "This card will be deleted.",
   "@deleteCardConfirm": {
     "description": "Confirmation message before deleting a card"
   },

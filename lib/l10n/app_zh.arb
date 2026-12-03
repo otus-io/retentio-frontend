@@ -128,7 +128,7 @@
   "editFact": "编辑卡片",
   "hideCard": "隐藏卡片",
   "deleteCard": "删除卡片",
-  "deleteCardConfirm": "只会删除这一张卡片；对应的词条及其他卡片仍会保留。",
+  "deleteCardConfirm": "这张卡片将被删除。",
   "deleteCardFailed": "无法删除卡片",
   "deleteDeck": "删除卡组",
   "deleteDeckConfirm": "「{deckName}」及其所有卡片将被永久删除。",

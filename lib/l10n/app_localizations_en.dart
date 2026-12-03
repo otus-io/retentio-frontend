@@ -357,8 +357,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deleteCard => 'Delete Card';
 
   @override
-  String get deleteCardConfirm =>
-      'Only this card will be removed. The fact and other cards for it stay in the deck.';
+  String get deleteCardConfirm => 'This card will be deleted.';
 
   @override
   String get deleteCardFailed => 'Could not delete card';

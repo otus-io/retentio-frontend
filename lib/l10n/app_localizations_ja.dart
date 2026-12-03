@@ -349,7 +349,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get deleteCard => 'カードを削除';
 
   @override
-  String get deleteCardConfirm => 'このカードのみ削除されます。対応する項目とその他のカードはデッキに残ります。';
+  String get deleteCardConfirm => 'このカードは削除されます。';
 
   @override
   String get deleteCardFailed => 'カードを削除できませんでした';

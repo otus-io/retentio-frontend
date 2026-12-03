@@ -110,7 +110,7 @@
   "editFact": "カードを編集",
   "hideCard": "カードを非表示",
   "deleteCard": "カードを削除",
-  "deleteCardConfirm": "このカードのみ削除されます。対応する項目とその他のカードはデッキに残ります。",
+  "deleteCardConfirm": "このカードは削除されます。",
   "deleteCardFailed": "カードを削除できませんでした",
   "deleteDeck": "デッキを削除",
   "deleteDeckConfirm": "「{deckName}」とそのすべてのカードが完全に削除されます。",

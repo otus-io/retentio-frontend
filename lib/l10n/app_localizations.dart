@@ -763,7 +763,7 @@ abstract class AppLocalizations {
   /// Confirmation message before deleting a card
   ///
   /// In en, this message translates to:
-  /// **'Only this card will be removed. The fact and other cards for it stay in the deck.'**
+  /// **'This card will be deleted.'**
   String get deleteCardConfirm;
 
   /// Snackbar when delete card API fails
