@@ -2246,7 +2246,7 @@
   "@contributionKindTextEdits": {
     "description": "Contribution count label: edits that changed text"
   },
-  "contributionKindNewFacts": "New cards",
+  "contributionKindNewFacts": "New entries",
   "@contributionKindNewFacts": {
     "description": "Contribution count label: facts added"
   },
@@ -2290,7 +2290,7 @@
   "@contributionsPlayAfter": {
     "description": "Label next to audio player for proposed contribution audio"
   },
-  "contributionsNoChanges": "No changes to the current card",
+  "contributionsNoChanges": "No changes to the current entry",
   "@contributionsNoChanges": {
     "description": "Shown in a fact edit contribution when no entry differs from the source fact"
   },
@@ -2421,7 +2421,7 @@
   "qaReviewStatusReady": "Ready",
   "qaReviewStatusChanged": "Changed since",
   "qaReviewStatusVerified": "Already verified",
-  "qaReviewStatusRemoved": "Card removed",
+  "qaReviewStatusRemoved": "Entry removed",
   "qaReviewAspectText": "text",
   "qaReviewAspectAudio": "audio",
   "qaReviewNoFields": "No fields in this request.",
@@ -2455,10 +2455,10 @@
   "@pendingSkippedGone": {
     "placeholders": { "count": { "type": "int" } }
   },
-  "pendingKindEdit": "Card edit",
-  "pendingKindAdd": "New card",
+  "pendingKindEdit": "Entry edit",
+  "pendingKindAdd": "New entry",
   "pendingKindDeckTags": "Deck tags",
-  "pendingKindFactTags": "Card tags",
+  "pendingKindFactTags": "Entry tags",
   "pendingKindTemplate": "Template",
   "pendingKindFieldRename": "Field rename",
   "pendingKindDescription": "Deck description",

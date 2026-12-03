@@ -1713,7 +1713,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get contributionKindTextEdits => '文本修改';
 
   @override
-  String get contributionKindNewFacts => '新增卡片';
+  String get contributionKindNewFacts => '新增词条';
 
   @override
   String get contributionKindQaReviews => 'QA 审核';
@@ -1966,7 +1966,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get qaReviewStatusVerified => '已校验';
 
   @override
-  String get qaReviewStatusRemoved => '卡片已删除';
+  String get qaReviewStatusRemoved => '词条已删除';
 
   @override
   String get qaReviewAspectText => '文本';
@@ -2041,16 +2041,16 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get pendingKindEdit => '卡片修改';
+  String get pendingKindEdit => '词条修改';
 
   @override
-  String get pendingKindAdd => '新增卡片';
+  String get pendingKindAdd => '新增词条';
 
   @override
   String get pendingKindDeckTags => '卡组标签';
 
   @override
-  String get pendingKindFactTags => '卡片标签';
+  String get pendingKindFactTags => '词条标签';
 
   @override
   String get pendingKindTemplate => '模板';

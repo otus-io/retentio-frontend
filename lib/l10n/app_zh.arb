@@ -1356,7 +1356,7 @@
   "@contributionKindTextEdits": {
     "description": "Contribution count label: edits that changed text"
   },
-  "contributionKindNewFacts": "新增卡片",
+  "contributionKindNewFacts": "新增词条",
   "@contributionKindNewFacts": {
     "description": "Contribution count label: facts added"
   },
@@ -1504,7 +1504,7 @@
   "qaReviewStatusReady": "可签署",
   "qaReviewStatusChanged": "内容已变更",
   "qaReviewStatusVerified": "已校验",
-  "qaReviewStatusRemoved": "卡片已删除",
+  "qaReviewStatusRemoved": "词条已删除",
   "qaReviewAspectText": "文本",
   "qaReviewAspectAudio": "音频",
   "qaReviewNoFields": "此请求中没有字段。",
@@ -1538,10 +1538,10 @@
   "@pendingSkippedGone": {
     "placeholders": { "count": { "type": "int" } }
   },
-  "pendingKindEdit": "卡片修改",
-  "pendingKindAdd": "新增卡片",
+  "pendingKindEdit": "词条修改",
+  "pendingKindAdd": "新增词条",
   "pendingKindDeckTags": "卡组标签",
-  "pendingKindFactTags": "卡片标签",
+  "pendingKindFactTags": "词条标签",
   "pendingKindTemplate": "模板",
   "pendingKindFieldRename": "列名重命名",
   "pendingKindDescription": "卡组描述",

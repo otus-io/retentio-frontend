@@ -469,7 +469,7 @@ void main() {
       expect(find.text('Data changed'), findsOneWidget);
       expect(find.text('Image changed'), findsOneWidget);
       expect(find.text('Video changed'), findsOneWidget);
-      expect(find.text('No changes to the current card'), findsNothing);
+      expect(find.text('No changes to the current entry'), findsNothing);
     });
 
     testWidgets('an edit matching the source says there are no changes', (
@@ -492,7 +492,7 @@ void main() {
 
       await pumpInbox(tester);
 
-      expect(find.text('No changes to the current card'), findsOneWidget);
+      expect(find.text('No changes to the current entry'), findsOneWidget);
       expect(find.byType(ContributionAudioButton), findsNothing);
     });
 
@@ -965,7 +965,7 @@ void main() {
         expect(find.text('Front · text — Ready'), findsOneWidget);
         expect(find.text('#2 · audio — Changed since'), findsOneWidget);
         expect(find.text('fb'), findsOneWidget, reason: 'removed fact by id');
-        expect(find.text('Front · text — Card removed'), findsOneWidget);
+        expect(find.text('Front · text — Entry removed'), findsOneWidget);
       });
 
       testWidgets('preview failure offers retry', (tester) async {

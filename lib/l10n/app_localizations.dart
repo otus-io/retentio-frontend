@@ -3331,7 +3331,7 @@ abstract class AppLocalizations {
   /// Contribution count label: facts added
   ///
   /// In en, this message translates to:
-  /// **'New cards'**
+  /// **'New entries'**
   String get contributionKindNewFacts;
 
   /// Contribution count label: QA reviews accepted
@@ -3433,7 +3433,7 @@ abstract class AppLocalizations {
   /// Shown in a fact edit contribution when no entry differs from the source fact
   ///
   /// In en, this message translates to:
-  /// **'No changes to the current card'**
+  /// **'No changes to the current entry'**
   String get contributionsNoChanges;
 
   /// No description provided for @tagUsageCounts.
@@ -3769,7 +3769,7 @@ abstract class AppLocalizations {
   /// No description provided for @qaReviewStatusRemoved.
   ///
   /// In en, this message translates to:
-  /// **'Card removed'**
+  /// **'Entry removed'**
   String get qaReviewStatusRemoved;
 
   /// No description provided for @qaReviewAspectText.
@@ -3847,13 +3847,13 @@ abstract class AppLocalizations {
   /// No description provided for @pendingKindEdit.
   ///
   /// In en, this message translates to:
-  /// **'Card edit'**
+  /// **'Entry edit'**
   String get pendingKindEdit;
 
   /// No description provided for @pendingKindAdd.
   ///
   /// In en, this message translates to:
-  /// **'New card'**
+  /// **'New entry'**
   String get pendingKindAdd;
 
   /// No description provided for @pendingKindDeckTags.
@@ -3865,7 +3865,7 @@ abstract class AppLocalizations {
   /// No description provided for @pendingKindFactTags.
   ///
   /// In en, this message translates to:
-  /// **'Card tags'**
+  /// **'Entry tags'**
   String get pendingKindFactTags;
 
   /// No description provided for @pendingKindTemplate.

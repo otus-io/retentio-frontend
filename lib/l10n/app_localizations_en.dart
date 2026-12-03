@@ -1830,7 +1830,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get contributionKindTextEdits => 'Text edits';
 
   @override
-  String get contributionKindNewFacts => 'New cards';
+  String get contributionKindNewFacts => 'New entries';
 
   @override
   String get contributionKindQaReviews => 'QA reviews';
@@ -1881,7 +1881,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get contributionsPlayAfter => 'Proposed';
 
   @override
-  String get contributionsNoChanges => 'No changes to the current card';
+  String get contributionsNoChanges => 'No changes to the current entry';
 
   @override
   String tagUsageCounts(int decks, int facts) {
@@ -2124,7 +2124,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get qaReviewStatusVerified => 'Already verified';
 
   @override
-  String get qaReviewStatusRemoved => 'Card removed';
+  String get qaReviewStatusRemoved => 'Entry removed';
 
   @override
   String get qaReviewAspectText => 'text';
@@ -2199,16 +2199,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get pendingKindEdit => 'Card edit';
+  String get pendingKindEdit => 'Entry edit';
 
   @override
-  String get pendingKindAdd => 'New card';
+  String get pendingKindAdd => 'New entry';
 
   @override
   String get pendingKindDeckTags => 'Deck tags';
 
   @override
-  String get pendingKindFactTags => 'Card tags';
+  String get pendingKindFactTags => 'Entry tags';
 
   @override
   String get pendingKindTemplate => 'Template';

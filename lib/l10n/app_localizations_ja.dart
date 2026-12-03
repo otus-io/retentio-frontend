@@ -1719,7 +1719,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get contributionKindTextEdits => 'テキスト修正';
 
   @override
-  String get contributionKindNewFacts => '新しいカード';
+  String get contributionKindNewFacts => '新しい項目';
 
   @override
   String get contributionKindQaReviews => 'QA レビュー';
@@ -1770,7 +1770,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get contributionsPlayAfter => '提案';
 
   @override
-  String get contributionsNoChanges => '現在のカードからの変更はありません';
+  String get contributionsNoChanges => '現在の項目からの変更はありません';
 
   @override
   String tagUsageCounts(int decks, int facts) {
@@ -1974,7 +1974,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get qaReviewStatusVerified => '確認済み';
 
   @override
-  String get qaReviewStatusRemoved => 'カードが削除済み';
+  String get qaReviewStatusRemoved => '項目が削除済み';
 
   @override
   String get qaReviewAspectText => 'テキスト';
@@ -2049,16 +2049,16 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get pendingKindEdit => 'カード編集';
+  String get pendingKindEdit => '項目編集';
 
   @override
-  String get pendingKindAdd => '新規カード';
+  String get pendingKindAdd => '新規項目';
 
   @override
   String get pendingKindDeckTags => 'デッキタグ';
 
   @override
-  String get pendingKindFactTags => 'カードタグ';
+  String get pendingKindFactTags => '項目タグ';
 
   @override
   String get pendingKindTemplate => 'テンプレート';
