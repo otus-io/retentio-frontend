@@ -79,11 +79,13 @@ Tabs: **Decks** | **Discover** | **Profile**
 ## 3. Profile
 
 - [ ] Loads user header (display name, or username when none / email)
-- [ ] Display name: dialog shows the current name; saving updates the header and shows a confirmation
+- [ ] Display name (on an account without one): dialog shows the current name; saving a first name updates the
+  header and shows a confirmation
 - [ ] Display name: a name another user has (any case), or their username, shows "already taken"
-- [ ] Display name: clearing it shows the username again
-- [ ] Display name: after a rename or clear, another change within 7 days shows "once every 7 days"; changing only
-  the case still works
+- [ ] Display name: changing only the case saves; then clearing it shows the username again
+- [ ] Display name: after that clear, setting a name within 7 days shows "once every 7 days"
+- [ ] Display name (second account without one): set a first name, rename it (saves), then rename again: shows
+  "once every 7 days"
 - [ ] Display name appears as the author on your shared catalog decks, in credits and in authors' inboxes
 - [ ] Loading then content; error state + Retry works
 - [ ] Change language: English / 日本語 / 简体中文 — strings update app-wide
