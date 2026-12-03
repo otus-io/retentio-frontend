@@ -2822,7 +2822,7 @@ Accept: application/json
 
 **响应结构：** 以 `data.card` 返回**最紧急**的卡片；存在第二张符合条件（未隐藏）的卡片时，以 `data.next_card` 返回**第二紧急**的卡片。`data.urgency` 为主卡片的紧急度；`next_card` 自带 `urgency` 字段。`front` 与 `back` 为按 **template 顺序**排列的 **entry 对象数组**（正面/背面每一侧每个 fact entry 索引对应一个对象）。每个对象与 fact **entry** 一致：可选 **`field`**（列名标签）及可选 **`text`**、**`audio`**、**`image`**、**`video`**、**`json`** 字符串键（无内容则省略）。存在 **`field`** 时来自卡组 **`fields`**（entry 索引 `i` 对应 `fields[i]`）；卡组列名少于 entry 数时，部分对象可能无 `field`。正文与读音可在同一对象并列（如 `"text": "Hello"` 与 `"audio": "https://.../api/media/…"`）。媒体键在服务端能确定 base URL 时为**完整 URL**；用相同 `Authorization: Bearer <token>` 下载。
 
-下列 JSON 示例均有对应集成测试：[`api/tests/integration/card_test.go`](../api/tests/integration/card_test.go) 中的 `TestGetNextCard`（含卡组字段名）与 `TestNextCardUrgencySelection`（卡组列名缺失/过短、text+audio+image、多正面、仅正面、分屏 template `[[0,1],[2,3]]`、完整 URL host 以及 `next_card` 排序）。
+下列 JSON 示例均有对应集成测试：[`api/tests/integration/card_test.go`](https://github.com/otus-io/retentio-backend/blob/main/api/tests/integration/card_test.go) 中的 `TestGetNextCard`（含卡组字段名）与 `TestNextCardUrgencySelection`（卡组列名缺失/过短、text+audio+image、多正面、仅正面、分屏 template `[[0,1],[2,3]]`、完整 URL host 以及 `next_card` 排序）。
 
 **响应（无字段名）：**
 
@@ -3299,7 +3299,7 @@ Accept: application/json
 | 字段        | 必填 | 说明                                                                           |
 | ----------- | ---- | ------------------------------------------------------------------------------ |
 | `file`      | 是   | 媒体文件（图片、音频或视频）。                                                 |
-| `client_id` | 否   | 客户端生成的 ID，用于幂等上传：须为 10–64 个 `[A-Za-z0-9_-]` 字符且由安全随机源生成（它将成为媒体 ID，任何已登录用户均可读取），否则返回 **400**。若该用户下该媒体已存在，则返回 201 及已有记录。 |
+| `client_id` | 否   | 客户端生成的 ID，用于幂等上传：须为 10–64 个 `[A-Za-z0-9_-]` 字符，否则返回 **400**。请用安全随机源生成：它将成为媒体 ID，任何已登录用户均可读取。若该用户下该媒体已存在，则返回 201 及已有记录。 |
 
 **类型识别：** 服务端按文件字节嗅探类型，不单独信任分段的 `Content-Type`。Ogg 存为 `audio/ogg`，WAV 存为 `audio/wav`。
 MP4 与 WebM 文件在 ftyp 品牌为 `M4A`/`M4B` 或分段 `Content-Type` 为 `audio/*` 时（录音请携带）存为 `audio/mp4` / `audio/webm`，
@@ -3355,7 +3355,7 @@ MP4 与 WebM 文件在 ftyp 品牌为 `M4A`/`M4B` 或分段 `Content-Type` 为 `
 
 **接口：** `GET /api/media/{id}/meta`
 
-仅返回元数据（id、owner、filename、mime、size、checksum、created_at），不含文件体。不提供 `v` 时仅所有者可读取工作副本元数据；提供正整数 **`?v=`** 时，任何已认证用户均可读取对应已发布版本的元数据。
+仅返回元数据（id、owner、filename、mime、size、checksum、created_at），不含文件体。任何已认证用户均可读取（见下方 **访问规则**）：不提供 `v` 时为工作副本元数据，提供正整数 **`?v=`** 时为对应已发布版本的元数据。
 
 ### 下载媒体
 

@@ -2847,7 +2847,7 @@ Example: `GET /api/decks/{id}/card?tag_id=Kt8QmNz2`
 
 **Response shape:** Returns the **most urgent** card as `data.card` and, when a second eligible (non-hidden) card exists, the **second-most urgent** as `data.next_card`. `data.urgency` is the primary card’s urgency; `next_card` includes its own `urgency` field. `front` and `back` are arrays of **entry objects** in **template order** (one object per fact entry index on that side). Each object matches a fact **entry**: optional **`field`** (label) and optional **`text`**, **`audio`**, **`image`**, **`video`**, **`json`** string keys (omitted when empty). When present, **`field`** comes from the deck’s **`fields`** list (`fields[i]` for entry index `i`); if the deck has fewer names than entries, some objects may omit `field`. Text and its pronunciation clip are explicit siblings on the same object (e.g. `"text": "Hello"` and `"audio": "https://.../api/media/…"`). For media keys, values are **full media URLs** when the server can determine a base URL. Use each URL with the same `Authorization: Bearer <token>` to download the file.
 
-Each JSON example below has a matching integration test in [`api/tests/integration/card_test.go`](../api/tests/integration/card_test.go): `TestGetNextCard` (with field names from the deck) and `TestNextCardUrgencySelection` (no field names when deck labels are missing/short, text+audio+image, multi-front, front-only, split template `[[0,1],[2,3]]`, full URL host, and `next_card` ranking).
+Each JSON example below has a matching integration test in [`api/tests/integration/card_test.go`](https://github.com/otus-io/retentio-backend/blob/main/api/tests/integration/card_test.go): `TestGetNextCard` (with field names from the deck) and `TestNextCardUrgencySelection` (no field names when deck labels are missing/short, text+audio+image, multi-front, front-only, split template `[[0,1],[2,3]]`, full URL host, and `next_card` ranking).
 
 **Response (no field names):**
 
@@ -3326,7 +3326,7 @@ You can attach audio, images, and video to facts. Each **entry** object uses str
 | Field       | Required | Description                                                                                                                            |
 | ----------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | `file`      | Yes      | The media file (image, audio, or video).                                                                                               |
-| `client_id` | No       | Client-generated ID for idempotent upload: 10–64 chars of `[A-Za-z0-9_-]` from a secure random source (it becomes the media ID, which any signed-in user may read), else **400**. If the media already exists for this user, the server returns 201 with the existing record. |
+| `client_id` | No       | Client-generated ID for idempotent upload: 10–64 chars of `[A-Za-z0-9_-]`, else **400**. Generate it from a secure random source: it becomes the media ID, which any signed-in user may read. If the media already exists for this user, the server returns 201 with the existing record. |
 
 **Type detection:** the server sniffs the file bytes; the part `Content-Type` is not trusted on its own. Ogg is stored as
 `audio/ogg` and WAV as `audio/wav`. MP4 and WebM files are stored as `audio/mp4` / `audio/webm` when the ftyp brand is
@@ -3382,7 +3382,7 @@ You can attach audio, images, and video to facts. Each **entry** object uses str
 
 **Endpoint:** `GET /api/media/{id}/meta`
 
-Returns metadata only (id, owner, filename, mime, size, checksum, created_at), no file body. Without `v`, only the owner can receive working-copy metadata. With a positive **`?v=`**, any authenticated user can receive metadata for that published version.
+Returns metadata only (id, owner, filename, mime, size, checksum, created_at), no file body. Any authenticated user can read it (see **Access** below): without `v` for the working copy, or with a positive **`?v=`** for that published version.
 
 ### Download media
 
