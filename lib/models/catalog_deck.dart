@@ -31,7 +31,7 @@ class CatalogDeck {
   final int publishedVersion;
   final int factCount;
 
-  /// Cards an import creates; null from servers that predate it.
+  /// Cards in the snapshot (one per stored template); null from servers that predate it.
   final int? cardCount;
 
   /// Cards to show users, falling back to [factCount] when [cardCount] is missing.

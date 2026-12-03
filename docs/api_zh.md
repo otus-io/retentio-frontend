@@ -821,7 +821,7 @@ Authorization: Bearer <token>
 | `owner` | 作者用户名。 |
 | `published_version` | 源卡组上的最新发布版本号。 |
 | `fact_count` | 该快照中的词条数。 |
-| `card_count` | 导入该快照会生成的卡片数：每个词条按其卡片模板各生成一张，没有保存模板的词条计一张。 |
+| `card_count` | 该快照的卡片数：每个词条按其保存的卡片模板各计一张，没有模板的词条计一张。若某个模板已不适用于其词条，导入生成的卡片可能更少。 |
 | `deck_tag_names` | 快照中的卡组标签名（无标签时可省略）。 |
 | `published_at` | 该快照创建的 UTC 时间。 |
 | `import_count` | 累计成功导入次数。删除导入卡组不会减少，重新导入会再次计数。 |
@@ -1019,7 +1019,7 @@ Authorization: Bearer <token>
 
 **请求：** 无请求体。
 
-**摘要（`?summary=true`）：** 不含词条正文的轻量响应：`added_fact_ids`、`removed_fact_ids`、`edited_fact_ids`、`media_change_count`、`card_template_change_count`、`change_summary`、简介变更，以及 `added_card_count` / `removed_card_count` / `edited_card_count`（这些词条在最新快照中的卡片数，删除的按钉住的快照计：每个保存的卡片模板一张，没有模板的词条计一张）。
+**摘要（`?summary=true`）：** 不含词条正文的轻量响应：`source_version`、`latest_version`、`added_fact_ids`、`removed_fact_ids`、`edited_fact_ids`、`media_change_count`、`card_template_change_count`、`change_summary`、简介变更，以及 `added_card_count` / `removed_card_count` / `edited_card_count`（这些词条在最新快照中的卡片数，删除的按钉住的快照计：每个保存的卡片模板一张，没有模板的词条计一张）。
 
 **成功（200）：** 从导入卡组钉住的 `source_version` 到源卡组最新 `published_version` 的差异。包含新增/删除行的完整词条正文、overlay 元数据（`has_local_overlay`、`local`、`aligned` / `default_action`）以及 `card_template_changes`。
 

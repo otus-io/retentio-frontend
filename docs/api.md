@@ -894,7 +894,7 @@ Example: `GET /api/decks/catalog?limit=20&offset=0&query=JLPT`
 | `owner` | Author username. |
 | `published_version` | Latest published snapshot version on the source. |
 | `fact_count` | Number of facts in that snapshot. |
-| `card_count` | Number of cards an import of that snapshot creates: one per card template of each fact, or one for a fact without stored templates. |
+| `card_count` | Cards in that snapshot: one per stored card template of each fact, or one for a fact without templates. An import can create fewer if a template no longer fits its fact. |
 | `deck_tag_names` | Tag names on the deck in that snapshot (omitted when empty). |
 | `published_at` | UTC timestamp when that snapshot was created. |
 | `import_count` | Total successful imports, all time. Not decremented when an import deck is deleted, so re-imports count again. |
@@ -1146,7 +1146,7 @@ Pass **`target_version` explicitly** only when syncing to a **specific intermedi
 
 **Request:** No body.
 
-**Summary (`?summary=true`):** a lighter response without fact bodies: `added_fact_ids`, `removed_fact_ids`, `edited_fact_ids`, `media_change_count`, `card_template_change_count`, `change_summary`, description changes, and `added_card_count` / `removed_card_count` / `edited_card_count` (the cards those facts have in the latest snapshot, or the pinned one for removals: one per stored card template, or one for a fact without templates).
+**Summary (`?summary=true`):** a lighter response without fact bodies: `source_version`, `latest_version`, `added_fact_ids`, `removed_fact_ids`, `edited_fact_ids`, `media_change_count`, `card_template_change_count`, `change_summary`, description changes, and `added_card_count` / `removed_card_count` / `edited_card_count` (the cards those facts have in the latest snapshot, or the pinned one for removals: one per stored card template, or one for a fact without templates).
 
 **Success (200):** Diff from the import’s pinned `source_version` to the source’s latest `published_version`. Includes full fact bodies for added/removed rows, overlay metadata (`has_local_overlay`, `local`, `aligned` / `default_action`), and `card_template_changes`.
 
