@@ -67,7 +67,7 @@ class SharedCatalogDeckCard extends StatelessWidget {
       label: loc.discoveryCardSemantics(
         deck.name,
         loc.discoveryDetailFactCount(deck.cardTotal),
-        deck.owner,
+        deck.ownerName,
       ),
       button: true,
       child: InkWell(
@@ -167,7 +167,7 @@ class SharedCatalogDeckCard extends StatelessWidget {
               const SizedBox(height: 3),
               // ── Row ③: @owner ─────────────────────────────────────────────
               Text(
-                '@${deck.owner}',
+                deck.ownerLabel,
                 style: theme.textTheme.labelMedium?.copyWith(
                   color: scheme.onSurface.withValues(alpha: 0.55),
                 ),

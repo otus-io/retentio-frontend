@@ -1603,5 +1603,11 @@
   "reportIssueFixYourself": "自己修正",
   "factEditContributeNotice": "你的修改会发送给作者审核。",
   "reportIssueFixYourselfHint": "知道正确答案？自己修正吧，作者会审核你的修改。",
-  "qaVerifiedBadgeExplain": "所有卡片都经过人工核对。"
+  "qaVerifiedBadgeExplain": "所有卡片都经过人工核对。",
+  "displayName": "显示名称",
+  "displayNameMessage": "显示在你分享的卡组和贡献致谢中。留空则显示用户名 {username}。",
+  "displayNameUpdated": "显示名称已更新",
+  "apiDisplayNameTaken": "该显示名称已被使用",
+  "apiDisplayNameLength": "显示名称须为 2–32 个字符",
+  "apiDisplayNameInvalid": "显示名称不能包含制表符、换行或控制字符"
 }

@@ -4239,6 +4239,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'All cards have been checked by a human.'**
   String get qaVerifiedBadgeExplain;
+
+  /// Profile row and dialog title for the public display name
+  ///
+  /// In en, this message translates to:
+  /// **'Display name'**
+  String get displayName;
+
+  /// Display name dialog: where the name appears and what an empty name does
+  ///
+  /// In en, this message translates to:
+  /// **'Shown on decks you share and in contribution credits. Leave it empty to show your username, {username}.'**
+  String displayNameMessage(String username);
+
+  /// Snack after saving the display name
+  ///
+  /// In en, this message translates to:
+  /// **'Display name updated'**
+  String get displayNameUpdated;
+
+  /// Server: display name held by another user or reserved
+  ///
+  /// In en, this message translates to:
+  /// **'That display name is already taken'**
+  String get apiDisplayNameTaken;
+
+  /// Server: display name length out of range
+  ///
+  /// In en, this message translates to:
+  /// **'Display name must be 2–32 characters'**
+  String get apiDisplayNameLength;
+
+  /// Server: display name has disallowed characters
+  ///
+  /// In en, this message translates to:
+  /// **'Display name can\'t contain tabs, line breaks or control characters'**
+  String get apiDisplayNameInvalid;
 }
 
 class _AppLocalizationsDelegate

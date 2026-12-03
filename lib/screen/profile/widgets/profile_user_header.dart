@@ -96,7 +96,9 @@ class _ProfileUserHeaderState extends State<ProfileUserHeader> {
                 ),
                 child: Center(
                   child: Text(
-                    user.username.isEmpty ? '' : user.username[0].toUpperCase(),
+                    user.shownName.isEmpty
+                        ? ''
+                        : user.shownName[0].toUpperCase(),
                     style: theme.textTheme.titleLarge?.copyWith(
                       color: scheme.primary,
                       fontWeight: FontWeight.w600,
@@ -110,7 +112,7 @@ class _ProfileUserHeaderState extends State<ProfileUserHeader> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      user.username,
+                      user.shownName,
                       style: theme.textTheme.titleSmall?.copyWith(
                         color: scheme.onSurface,
                         fontWeight: FontWeight.w600,

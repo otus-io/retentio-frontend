@@ -262,7 +262,7 @@ class _DetailBody extends StatelessWidget {
                     ),
                     const SizedBox(width: 4),
                     Text(
-                      '@${deck.owner}',
+                      deck.ownerLabel,
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: scheme.onSurface.withValues(alpha: 0.65),
                       ),
@@ -672,7 +672,7 @@ class _ContributorsSectionState extends State<_ContributorsSection> {
               TextSpan(
                 children: [
                   TextSpan(
-                    text: '@$name',
+                    text: deck.contributorLabel(name),
                     style: theme.textTheme.bodyMedium?.copyWith(
                       fontWeight: FontWeight.w600,
                     ),

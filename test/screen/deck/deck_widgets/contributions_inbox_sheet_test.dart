@@ -209,6 +209,20 @@ void main() {
     );
   });
 
+  testWidgets('cards name the reporter by display name', (tester) async {
+    adapter = _InboxAdapter(
+      contributions: [
+        {..._row(id: 'c1', type: 'report'), 'reporter_display_name': 'Bobby'},
+      ],
+    );
+    networkDioClient.dio.httpClientAdapter = adapter;
+
+    await pumpInbox(tester);
+
+    expect(find.text('Bobby · fact-1'), findsOneWidget);
+    expect(find.textContaining('bob ·'), findsNothing);
+  });
+
   testWidgets('description_edit rows show the before and after text', (
     tester,
   ) async {

@@ -8,10 +8,18 @@ class User {
     @JsonKey(defaultValue: '') required this.email,
     @JsonKey(defaultValue: '') required this.username,
     this.emailVerified = false,
+    this.displayName = '',
   });
 
   final String email;
   final String username;
+
+  /// The public name the user chose; empty shows [username].
+  @JsonKey(name: 'display_name', defaultValue: '')
+  final String displayName;
+
+  /// The name to show for this user.
+  String get shownName => displayName.isEmpty ? username : displayName;
 
   @JsonKey(
     name: 'email_verified',

@@ -140,6 +140,31 @@ class ProfileCubit extends Cubit<ProfileState> {
     return null;
   }
 
+  /// Sets or clears the display name. Returns null on success, otherwise the
+  /// raw server message.
+  Future<String?> changeDisplayName(String displayName) async {
+    final res = await AuthService.changeDisplayName(displayName);
+    if (res?.isSuccess != true) {
+      return res?.msg ?? 'Unknown error';
+    }
+    final raw = res?.data;
+    final saved = raw is Map ? raw['display_name']?.toString() : null;
+    if (!_disposed) {
+      final user = state.user;
+      emit(
+        state.copyWith(
+          user: User(
+            email: user.email,
+            username: user.username,
+            emailVerified: user.emailVerified,
+            displayName: saved ?? displayName,
+          ),
+        ),
+      );
+    }
+    return null;
+  }
+
   /// Deletes the account and its offline data. Returns null on success,
   /// otherwise the raw server message. The caller logs out on success; a
   /// failed offline wipe is retried before the account id is opened again.

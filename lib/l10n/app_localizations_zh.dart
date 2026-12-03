@@ -2245,4 +2245,24 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get qaVerifiedBadgeExplain => '所有卡片都经过人工核对。';
+
+  @override
+  String get displayName => '显示名称';
+
+  @override
+  String displayNameMessage(String username) {
+    return '显示在你分享的卡组和贡献致谢中。留空则显示用户名 $username。';
+  }
+
+  @override
+  String get displayNameUpdated => '显示名称已更新';
+
+  @override
+  String get apiDisplayNameTaken => '该显示名称已被使用';
+
+  @override
+  String get apiDisplayNameLength => '显示名称须为 2–32 个字符';
+
+  @override
+  String get apiDisplayNameInvalid => '显示名称不能包含制表符、换行或控制字符';
 }
