@@ -20,6 +20,7 @@ This guide is the Retentio REST API contract: endpoints, request bodies, and res
   - [Verify Email](#verify-email)
   - [Resend Verification](#resend-verification)
   - [Change Email](#change-email)
+  - [Change Display Name](#change-display-name)
   - [Delete Account](#delete-account)
 - [2. Decks](#2-decks)
   - [Create a Deck](#create-a-deck)
@@ -31,6 +32,7 @@ This guide is the Retentio REST API contract: endpoints, request bodies, and res
   - [Deck sharing (overview)](#deck-sharing-overview)
   - [Deck catalog](#deck-catalog)
   - [Publish a deck](#publish-a-deck)
+  - [Publish preview (unpublished changes)](#publish-preview-unpublished-changes)
   - [Import a published deck](#import-a-published-deck)
   - [Get import updates (diff)](#get-import-updates-diff)
   - [Sync an imported deck](#sync-an-imported-deck)
@@ -483,7 +485,7 @@ Requires the `Authorization: Bearer <token>` header. Permanently deletes the aut
 
 What the server does on success:
 
-- Deletes the account keys first (`user:{username}`, email index, verify cooldown, delete-attempt counter). `JwtAuthMiddleware` checks user-key existence, so this immediately gates the account even if later content cleanup fails.
+- Deletes the account keys first (`user:{username}`, email index, display name index, verify cooldown, delete-attempt counter). `JwtAuthMiddleware` checks user-key existence, so this immediately gates the account even if later content cleanup fails.
 - Deletes all **import** decks and all **unpublished** source decks (`published_version == 0`) owned by the user, including their facts, cards, tag associations, and user-owned media.
 - **Anonymizes published source decks** (`published_version > 0`): the deck, its snapshots, and catalog listing are kept, but `owner` is set to `deleted` and the deck is removed from the user's deck set. Importers continue studying their pinned snapshots. Media still referenced by an anonymized deck is re-owned by `deleted` rather than deleted.
 - Removes leftover tags, the user media index, and daily counters.
@@ -2034,6 +2036,8 @@ carry it too. List item fields vary by `type` (e.g. tag contributions include `a
 
 **Who:** Source deck owner.
 
+`attachmentId` is a frozen attachment ID or a media ID in the proposed entries; any other ID returns `404`.
+
 Returns **binary** media (not JSON):
 
 ```http
@@ -3312,7 +3316,7 @@ You can attach audio, images, and video to facts. Each **entry** object uses str
 | Field       | Required | Description                                                                                                                            |
 | ----------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | `file`      | Yes      | The media file (image, audio, or video).                                                                                               |
-| `client_id` | No       | Client-generated ID for idempotent upload; if the media already exists for this user, the server returns 201 with the existing record. |
+| `client_id` | No       | Client-generated ID for idempotent upload: 10–64 chars of `[A-Za-z0-9_-]` from a secure random source (it becomes the media ID, which any signed-in user may read), else **400**. If the media already exists for this user, the server returns 201 with the existing record. |
 
 **Type detection:** the server sniffs the file bytes; the part `Content-Type` is not trusted on its own. Ogg is stored as
 `audio/ogg` and WAV as `audio/wav`. MP4 and WebM files are stored as `audio/mp4` / `audio/webm` when the ftyp brand is
@@ -3374,16 +3378,16 @@ Returns metadata only (id, owner, filename, mime, size, checksum, created_at), n
 
 **Endpoint:** `GET /api/media/{id}`
 
-Returns the media file (binary) for user-owned media by ID. Requires `Authorization: Bearer <token>`. Response headers include `Content-Type`, `Content-Length`, and `ETag` (same as `checksum`). Send `If-None-Match: <ETag>` to get `304 Not Modified` when the file is unchanged. The **Get Next Card** response puts full URLs in the `audio`, `image`, and `video` fields of each front/back entry (e.g. `https://api.retentio.app:8443/api/media/{id}`); use that URL with the same auth header to load the file.
+Returns the media file (binary) by ID. Requires `Authorization: Bearer <token>`. Response headers include `Content-Type`, `Content-Length`, and `ETag` (same as `checksum`). Send `If-None-Match: <ETag>` to get `304 Not Modified` when the file is unchanged. The **Get Next Card** response puts full URLs in the `audio`, `image`, and `video` fields of each front/back entry (e.g. `https://api.retentio.app:8443/api/media/{id}`); use that URL with the same auth header to load the file.
 
-**Published media:** Any authenticated user may download immutable published bytes by passing **`?v=<version>`** with a positive version. Without `v`, only the media owner may download the working copy. Import-deck card responses include the pinned `?v=` in media URLs automatically.
+**Access:** Any authenticated user may read any media (file and `/meta`) by ID; the unguessable ID is the capability. Upload, update and delete stay owner-only. Without `v` the working copy is served; pass **`?v=<version>`** (positive) for immutable published bytes. Import-deck card responses include the pinned `?v=` in media URLs automatically.
 
 ### Download media in batch
 
 **Endpoint:** `POST /api/media/batch`
 
 Downloads up to 500 files in one response, for offline deck downloads. Each item gets the same access rule as
-**Download media**: the owner's working copy without `v`, or published version `v` for any authenticated user.
+**Download media**: the working copy without `v`, or published version `v`.
 
 **Request:**
 
@@ -3400,7 +3404,7 @@ Downloads up to 500 files in one response, for offline deck downloads. Each item
 part has `X-Media-Id`, `X-Media-Version` (only when `v` was sent) and `X-Media-Status`:
 
 - `200`: the part body is the file, with `Content-Type` and `Content-Length`.
-- `403` / `404`: empty part (not the owner, or the media or its file is missing).
+- `404`: empty part (the media or its file is missing).
 
 A body that ends without the closing boundary was cut short (a file failed mid-copy); keep the complete parts and
 request the rest again. `400` when the body is not JSON, `items` is empty or holds more than 500 entries, an `id` is
@@ -3952,7 +3956,7 @@ Tag **name** validation (`POST /api/tags`, `PATCH /api/tags/{tagId}`, tag names 
 
 | Endpoint | Status | `msg` |
 | -------- | ------ | ----- |
-| `POST /api/media` | **400** | `Invalid multipart form`, `Missing or invalid file field`, `deck_id is required` |
+| `POST /api/media` | **400** | `Invalid multipart form`, `Missing or invalid file field`, `deck_id is required`, `invalid client_id` |
 | | **403** | `Not authorized to access this deck` |
 | | **404** | `Deck not found` |
 | | **409** | `client_id already in use` |
@@ -3996,6 +4000,9 @@ Also subject to [JWT middleware errors](#cross-cutting-errors). Quality GET/list
 | | **403** | `Not authorized to access this deck` |
 | | **404** | `Deck not found` |
 | | **500** | `Error retrieving quality` |
+| `GET /api/decks/{id}/quality/stats` | **403** | `Not authorized to access this deck` |
+| | **404** | `Deck not found` |
+| | **500** | `Error retrieving quality stats`, `Error saving quality stats` |
 
 Contribution submit/inbox errors: [Deck sharing](#deck-sharing).
 
