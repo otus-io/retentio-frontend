@@ -80,7 +80,8 @@ another repo's contract (API shape: check both clients, see the workspace `CLAUD
 - Add or update tests that fail without the fix. Run the repo's checks (pre-commit runs them too).
 - API doc changes start in `retentio-backend/docs/api.md` + `api_zh.md`, then copy both into each client's `docs/`.
 - Push through the repo's push gate: `/code-review` (and `/security-review` when code changed), fix valid findings,
-  `utils/claude-push-gate.sh --mark`, `git push`. Never `SKIP_AI_REVIEW`.
+  `utils/claude-push-gate.sh --mark`, then `CLAUDE_SKIP_PR_REVIEWS=1 git push` so the after-push hook doesn't start a
+  second loop (step 7 runs the next round). Never `SKIP_AI_REVIEW`.
 
 ## 6. Reply
 
@@ -101,8 +102,7 @@ Reply shapes (one or two sentences, facts only):
 ## 7. Repeat, then report
 
 Fixes trigger new reviews. Go back to step 2 for the new commit, at most 3 rounds per invocation; stop early when a
-round has no new valid findings. When the after-push hook fires for a push this skill made, continue the current
-loop instead of starting over.
+round has no new valid findings.
 
 Report to the user per PR: fixed (commit links), declined with reasons, bots that skipped or were rate-limited, and
 anything left for them to decide.

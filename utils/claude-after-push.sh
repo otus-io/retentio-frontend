@@ -4,7 +4,8 @@
 # Claude Code PostToolUse hook: after a `git push`, asks the agent to run the
 # address-pr-reviews skill (wait for CI and review bots, verify each comment,
 # fix the valid ones, reply on the PR). Git itself has no post-push hook.
-# Set CLAUDE_SKIP_PR_REVIEWS=1 to turn it off for a session.
+# Set CLAUDE_SKIP_PR_REVIEWS=1 to turn it off for a session, or prefix one push with it
+# (`CLAUDE_SKIP_PR_REVIEWS=1 git push`): the skill does that for its own pushes, so they don't start a second loop.
 # =============================================================================
 
 [ "$CLAUDE_SKIP_PR_REVIEWS" = "1" ] && exit 0
@@ -18,6 +19,7 @@ ENV_VARS='([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*'
 GIT_OPTS='(-[Cc][[:space:]]+[^[:space:]]+[[:space:]]+)*'
 PUSH_RE="${SEP}${ENV_VARS}git[[:space:]]+${GIT_OPTS}push([[:space:];&|)]|$)"
 [[ "$COMMAND" =~ $PUSH_RE ]] || exit 0
+[[ "${BASH_REMATCH[0]}" =~ CLAUDE_SKIP_PR_REVIEWS=1[[:space:]] ]] && exit 0
 # The push's own arguments, up to the next ; & or |. None when the match already ended at a separator.
 PUSH_ARGS=""
 if [[ "${BASH_REMATCH[0]: -1}" =~ [[:space:]] ]]; then
@@ -31,6 +33,6 @@ fi
 CONTEXT="A git push just ran. If it pushed commits to a branch with an open pull request, run the \
 address-pr-reviews skill for each repo it pushed (read .claude/skills/address-pr-reviews/SKILL.md): wait for CI \
 and the review bots in the background, verify every review comment against the code, fix the valid ones, and reply \
-to each comment with the fix commit link or the reason it was not changed. If this push was made by that skill, \
-continue its current round instead of starting over. If the push failed or went to main, do nothing."
+to each comment with the fix commit link or the reason it was not changed. If the push failed or went to main, do \
+nothing."
 jq -n --arg ctx "$CONTEXT" '{hookSpecificOutput: {hookEventName: "PostToolUse", additionalContext: $ctx}}'
