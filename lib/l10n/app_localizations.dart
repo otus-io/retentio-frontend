@@ -3340,10 +3340,10 @@ abstract class AppLocalizations {
   /// **'QA reviews'**
   String get contributionKindQaReviews;
 
-  /// Contribution count label: facts the author signed off from accepted QA reviews
+  /// Contribution count label: entry sign-offs from accepted QA reviews; an entry signed again counts again
   ///
   /// In en, this message translates to:
-  /// **'Cards QA-checked'**
+  /// **'QA entry sign-offs'**
   String get contributionKindQaFacts;
 
   /// Contribution count label: reports the author fixed
@@ -3439,7 +3439,7 @@ abstract class AppLocalizations {
   /// No description provided for @tagUsageCounts.
   ///
   /// In en, this message translates to:
-  /// **'{decks} decks · {facts} cards'**
+  /// **'{decks} decks · {facts} entries'**
   String tagUsageCounts(int decks, int facts);
 
   /// No description provided for @tagFactRefLabel.

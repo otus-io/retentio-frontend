@@ -1725,7 +1725,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get contributionKindQaReviews => 'QA レビュー';
 
   @override
-  String get contributionKindQaFacts => 'QA 確認済みカード';
+  String get contributionKindQaFacts => 'QA 項目承認回数';
 
   @override
   String get contributionKindReports => '修正された報告';
@@ -1774,7 +1774,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String tagUsageCounts(int decks, int facts) {
-    return '$decks デッキ · $facts 枚のカード';
+    return '$decks デッキ · $facts 項目';
   }
 
   @override

@@ -1872,7 +1872,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get contributionKindQaReviews => 'QA reviews';
 
   @override
-  String get contributionKindQaFacts => 'Cards QA-checked';
+  String get contributionKindQaFacts => 'QA entry sign-offs';
 
   @override
   String get contributionKindReports => 'Fixed reports';
@@ -1921,7 +1921,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String tagUsageCounts(int decks, int facts) {
-    return '$decks decks · $facts cards';
+    return '$decks decks · $facts entries';
   }
 
   @override

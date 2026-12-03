@@ -176,7 +176,7 @@ void main() {
       expect(find.text('Show all'), findsNothing);
     });
 
-    testWidgets('show QA-checked facts after QA reviews', (tester) async {
+    testWidgets('show QA entry sign-offs after QA reviews', (tester) async {
       api
         ..contributors = ['dave']
         ..contributorCount = 1
@@ -187,7 +187,7 @@ void main() {
 
       expect(
         find.text(
-          '@dave  QA reviews 1 · Cards QA-checked 400',
+          '@dave  QA reviews 1 · QA entry sign-offs 400',
           findRichText: true,
         ),
         findsOneWidget,

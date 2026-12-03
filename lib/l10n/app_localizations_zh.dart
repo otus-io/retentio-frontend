@@ -1719,7 +1719,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get contributionKindQaReviews => 'QA 审核';
 
   @override
-  String get contributionKindQaFacts => 'QA 已核对卡片';
+  String get contributionKindQaFacts => 'QA 词条签署次数';
 
   @override
   String get contributionKindReports => '已修复的报告';
@@ -1768,7 +1768,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String tagUsageCounts(int decks, int facts) {
-    return '$decks 个卡组 · $facts 张卡片';
+    return '$decks 个卡组 · $facts 个词条';
   }
 
   @override

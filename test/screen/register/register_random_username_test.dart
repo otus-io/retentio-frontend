@@ -95,8 +95,18 @@ void main() {
     final api = _RegisterApi(takenCount);
     networkDioClient.dio.interceptors.add(api);
     await tester.pumpWidget(
-      buildTestableWidgetWithoutProvider(const RegisterScreen()),
+      buildTestableWidgetWithoutProvider(
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const RegisterScreen()),
+            ),
+            child: const Text('open register'),
+          ),
+        ),
+      ),
     );
+    await tester.tap(find.text('open register'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).at(0), 'Alice@example.com');
     await tester.enterText(find.byType(TextField).at(1), 'secret123');

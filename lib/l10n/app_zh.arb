@@ -1364,9 +1364,9 @@
   "@contributionKindQaReviews": {
     "description": "Contribution count label: QA reviews accepted"
   },
-  "contributionKindQaFacts": "QA 已核对卡片",
+  "contributionKindQaFacts": "QA 词条签署次数",
   "@contributionKindQaFacts": {
-    "description": "Contribution count label: facts the author signed off from accepted QA reviews"
+    "description": "Contribution count label: entry sign-offs from accepted QA reviews; an entry signed again counts again"
   },
   "contributionKindReports": "已修复的报告",
   "@contributionKindReports": {
@@ -1404,7 +1404,7 @@
   "@contributionsNoChanges": {
     "description": "Shown in a fact edit contribution when no entry differs from the source fact"
   },
-  "tagUsageCounts": "{decks} 个卡组 · {facts} 张卡片",
+  "tagUsageCounts": "{decks} 个卡组 · {facts} 个词条",
   "@tagUsageCounts": {
     "placeholders": {
       "decks": { "type": "int" },

@@ -2275,9 +2275,9 @@
   "@contributionKindQaReviews": {
     "description": "Contribution count label: QA reviews accepted"
   },
-  "contributionKindQaFacts": "Cards QA-checked",
+  "contributionKindQaFacts": "QA entry sign-offs",
   "@contributionKindQaFacts": {
-    "description": "Contribution count label: facts the author signed off from accepted QA reviews"
+    "description": "Contribution count label: entry sign-offs from accepted QA reviews; an entry signed again counts again"
   },
   "contributionKindReports": "Fixed reports",
   "@contributionKindReports": {
@@ -2315,7 +2315,7 @@
   "@contributionsNoChanges": {
     "description": "Shown in a fact edit contribution when no entry differs from the source fact"
   },
-  "tagUsageCounts": "{decks} decks · {facts} cards",
+  "tagUsageCounts": "{decks} decks · {facts} entries",
   "@tagUsageCounts": {
     "placeholders": {
       "decks": { "type": "int" },
