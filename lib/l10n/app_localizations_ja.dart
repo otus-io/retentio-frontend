@@ -1725,6 +1725,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get contributionKindQaReviews => 'QA レビュー';
 
   @override
+  String get contributionKindQaFacts => 'QA 確認済み項目';
+
+  @override
   String get contributionKindReports => '修正された報告';
 
   @override

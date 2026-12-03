@@ -1838,6 +1838,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get contributionKindQaReviews => 'QA reviews';
 
   @override
+  String get contributionKindQaFacts => 'Facts QA-checked';
+
+  @override
   String get contributionKindReports => 'Fixed reports';
 
   @override

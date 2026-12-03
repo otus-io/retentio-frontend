@@ -1364,6 +1364,10 @@
   "@contributionKindQaReviews": {
     "description": "Contribution count label: QA reviews accepted"
   },
+  "contributionKindQaFacts": "QA 核对词条",
+  "@contributionKindQaFacts": {
+    "description": "Contribution count label: facts the author signed off from accepted QA reviews"
+  },
   "contributionKindReports": "已修复的报告",
   "@contributionKindReports": {
     "description": "Contribution count label: reports the author fixed"

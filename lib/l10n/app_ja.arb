@@ -540,6 +540,7 @@
   "contributionKindTextEdits": "テキスト修正",
   "contributionKindNewFacts": "新しい項目",
   "contributionKindQaReviews": "QA レビュー",
+  "contributionKindQaFacts": "QA 確認済み項目",
   "contributionKindReports": "修正された報告",
   "contributionKindOther": "その他",
   "contributionsAccepted": "貢献を承認しました",

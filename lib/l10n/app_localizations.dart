@@ -3340,6 +3340,12 @@ abstract class AppLocalizations {
   /// **'QA reviews'**
   String get contributionKindQaReviews;
 
+  /// Contribution count label: facts the author signed off from accepted QA reviews
+  ///
+  /// In en, this message translates to:
+  /// **'Facts QA-checked'**
+  String get contributionKindQaFacts;
+
   /// Contribution count label: reports the author fixed
   ///
   /// In en, this message translates to:
