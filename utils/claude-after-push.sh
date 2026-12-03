@@ -18,9 +18,12 @@ ENV_VARS='([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*'
 GIT_OPTS='(-[Cc][[:space:]]+[^[:space:]]+[[:space:]]+)*'
 PUSH_RE="${SEP}${ENV_VARS}git[[:space:]]+${GIT_OPTS}push([[:space:];&|)]|$)"
 [[ "$COMMAND" =~ $PUSH_RE ]] || exit 0
-# The push's own arguments, up to the next ; & or |.
-PUSH_ARGS=" ${COMMAND#*"${BASH_REMATCH[0]}"}"
-PUSH_ARGS="${PUSH_ARGS%%[;&|]*}"
+# The push's own arguments, up to the next ; & or |. None when the match already ended at a separator.
+PUSH_ARGS=""
+if [[ "${BASH_REMATCH[0]: -1}" =~ [[:space:]] ]]; then
+    PUSH_ARGS=" ${COMMAND#*"${BASH_REMATCH[0]}"}"
+    PUSH_ARGS="${PUSH_ARGS%%[;&|]*}"
+fi
 # Pushes that publish no reviewable commits.
 [[ "$PUSH_ARGS " =~ [[:space:]](--dry-run|--delete|-n|-d)[[:space:]] ]] && exit 0
 
