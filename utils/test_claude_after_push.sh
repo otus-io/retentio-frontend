@@ -39,6 +39,15 @@ expect fire $'echo a\\\n; git push'
 expect fire $'git -C dir \\\n  push origin x'
 expect fire $'git push \\\n  --force-with-lease'
 expect skip $'git push \\\n  --dry-run'
+expect fire $'# note \\\ngit push origin x'
+expect fire $'echo hi # a; b \\\ngit push'
+expect skip 'echo a#b; echo "#"; git status'
+expect skip '# git push'
+expect fire 'echo ""#x; git push'
+expect fire "echo ''#; git push"
+expect fire $'echo a\\\n#b; git push'
+expect skip $'echo a \\\n#b; git push'
+expect fire $'echo "a\n#b"; git push'
 
 # Global options, quoted or not.
 expect fire 'git -C dir push'
@@ -73,6 +82,11 @@ expect skip 'git push -d origin x'
 expect skip 'git push -fn origin x'
 expect skip 'git push -fd origin x'
 expect fire 'git push -fu origin x'
+expect fire 'git push -odraft origin x'
+expect skip 'git push -no draft origin x'
+expect fire 'git push -o -n origin x'
+expect fire 'git push --push-option -d origin x'
+expect skip 'git push -o ci.skip -n origin x'
 expect skip 'git -C "my dir" push "--dry-run"'
 expect skip 'git push --dry-run; echo done'
 
@@ -91,6 +105,13 @@ expect fire $'git push\ngit push -n'
 expect fire $'git push\necho -n hi'
 expect fire 'X=CLAUDE_SKIP_PR_REVIEWS=1 git push'
 expect skip 'CLAUDE_SKIP_PR_REVIEWS=1 git push && git push --delete origin x'
+
+# Input that is not JSON leaves the hook silent and successful, even when it mentions a push.
+if ! out="$(echo 'not json git push' | env CLAUDE_SKIP_PR_REVIEWS=0 /bin/bash "$HOOK" 2>/dev/null)" ||
+    [ -n "$out" ]; then
+    echo "FAIL: invalid JSON input did not exit 0 silently"
+    FAILED=1
+fi
 
 # Without jq the hook stays silent.
 NO_JQ="$(mktemp -d)"

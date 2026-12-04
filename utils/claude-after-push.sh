@@ -21,27 +21,35 @@ COMMAND="$(jq -r '.tool_input.command // empty')"
 shell_words() {
     # awk walks the text once; bash's ${var:i:1} rescans from the start on every read, which stalls on long commands.
     printf '%s' "$1" | awk '
-        { line = $0; n = length(line); out = "" }
+        # atword: the next raw character starts a word, so an unquoted # there begins a comment.
+        BEGIN { atword = 1 }
         {
+            line = $0; n = length(line); out = ""
+            if (!joined && quote == "") atword = 1
+            joined = 0
             for (i = 1; i <= n; i++) {
                 c = substr(line, i, 1)
                 if (c == "\\" && quote != "\047") {
                     if (++i > n) { joined = 1; break }
                     c = substr(line, i, 1)
                     out = out (c ~ /[[:space:];&|()]/ ? "_" : c)
+                    atword = 0
+                } else if (quote == "" && c == "#" && atword) {
+                    # A comment runs to the end of the line, and a backslash inside it does not continue the line.
+                    break
                 } else if (quote == "" && (c == "\047" || c == "\"")) {
-                    quote = c
+                    quote = c; atword = 0
                 } else if (quote != "" && c == quote) {
                     quote = ""
                 } else if (quote != "" && c ~ /[[:space:];&|()]/) {
                     out = out "_"
                 } else {
                     out = out c
+                    atword = (quote == "" && c ~ /[[:space:];&|()]/)
                 }
             }
             # A backslash-newline is removed, joining the lines; a newline inside quotes is part of a word.
             printf "%s%s", out, (joined ? "" : (quote != "" ? "_" : "\n"))
-            joined = 0
         }'
 }
 COMMAND="$(shell_words "$COMMAND")"
@@ -70,8 +78,11 @@ while [ -z "$ELIGIBLE" ] && [[ "$REST" =~ $PUSH_RE ]]; do
     fi
     # Skipped: pushes the caller opted out of, and pushes that publish no reviewable commits.
     [[ "$PUSH_MATCH" =~ (^|[[:space:]\;\&\|\(])CLAUDE_SKIP_PR_REVIEWS=1[[:space:]] ]] && continue
-    # -n and -d also count inside a group of short flags, such as -fn.
-    [[ "$PUSH_ARGS " =~ [[:space:]](--dry-run|--delete|-[A-Za-z]*[nd][A-Za-z]*)[[:space:]] ]] && continue
+    # Values of options that take one, such as `-o -n`, are not flags.
+    FLAGS="$(sed -E 's/[[:space:]](-o|--push-option|--repo|--receive-pack|--exec)[[:space:]]+[^[:space:]]+/ /g' \
+        <<<"$PUSH_ARGS ")"
+    # -n and -d also count inside a group of short flags, such as -fn, but not after -o, whose value follows it.
+    [[ "$FLAGS " =~ [[:space:]](--dry-run|--delete|-[A-Za-np-z]*[nd][A-Za-z]*)[[:space:]] ]] && continue
     ELIGIBLE=1
 done
 [ -n "$ELIGIBLE" ] || exit 0
