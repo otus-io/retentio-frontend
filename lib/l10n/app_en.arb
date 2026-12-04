@@ -633,15 +633,15 @@
   },
   "addFactSuccess": "Card added",
   "addFactSentToAuthor": "Card added and sent to the author",
-  "addFactSavedUnsent": "Card added. Couldn't send it to the author yet; retry from Unsent contributions.",
+  "addFactSavedUnsent": "Card added. Couldn't send it to the author yet; retry from Contributions.",
   "deckTagsSentToAuthor": "Deck tags sent to the author",
-  "deckTagsSavedUnsent": "Deck tags saved. Couldn't send them to the author yet; retry from Unsent contributions.",
-  "factEditSavedUnsent": "Edit saved. Couldn't send it to the author yet; retry from Unsent contributions.",
+  "deckTagsSavedUnsent": "Deck tags saved. Couldn't send them to the author yet; retry from Contributions.",
+  "factEditSavedUnsent": "Edit saved. Couldn't send it to the author yet; retry from Contributions.",
   "deckDescriptionSentToAuthor": "Description suggestion sent to the author",
-  "deckDescriptionSavedUnsent": "Couldn't send your description suggestion to the author yet; retry from Unsent contributions.",
+  "deckDescriptionSavedUnsent": "Couldn't send your description suggestion to the author yet; retry from Contributions.",
   "deckDescriptionProposeHint": "Suggest a better description; it's sent to the author for review",
   "deckFieldNamesSentToAuthor": "Field name suggestion sent to the author",
-  "deckFieldNamesSavedUnsent": "Couldn't send your field name suggestion to the author yet; retry from Unsent contributions.",
+  "deckFieldNamesSavedUnsent": "Couldn't send your field name suggestion to the author yet; retry from Contributions.",
   "@addFactSuccess": {
     "description": "Snackbar after a fact was saved to the deck"
   },
@@ -2329,9 +2329,9 @@
       "factId": { "type": "String" }
     }
   },
-  "pendingOutbox": "Unsent contributions",
+  "pendingOutbox": "Contributions",
   "@pendingOutbox": {
-    "description": "Importer outbox menu for pending local changes to send"
+    "description": "Importer menu for pending and sent contributions"
   },
   "pendingOutboxHint": "Local changes ready to send to the author, plus what you already sent from this device.",
   "pendingTabPending": "Pending ({count})",

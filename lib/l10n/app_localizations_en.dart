@@ -485,18 +485,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get addFactSavedUnsent =>
-      'Card added. Couldn\'t send it to the author yet; retry from Unsent contributions.';
+      'Card added. Couldn\'t send it to the author yet; retry from Contributions.';
 
   @override
   String get deckTagsSentToAuthor => 'Deck tags sent to the author';
 
   @override
   String get deckTagsSavedUnsent =>
-      'Deck tags saved. Couldn\'t send them to the author yet; retry from Unsent contributions.';
+      'Deck tags saved. Couldn\'t send them to the author yet; retry from Contributions.';
 
   @override
   String get factEditSavedUnsent =>
-      'Edit saved. Couldn\'t send it to the author yet; retry from Unsent contributions.';
+      'Edit saved. Couldn\'t send it to the author yet; retry from Contributions.';
 
   @override
   String get deckDescriptionSentToAuthor =>
@@ -504,7 +504,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deckDescriptionSavedUnsent =>
-      'Couldn\'t send your description suggestion to the author yet; retry from Unsent contributions.';
+      'Couldn\'t send your description suggestion to the author yet; retry from Contributions.';
 
   @override
   String get deckDescriptionProposeHint =>
@@ -516,7 +516,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deckFieldNamesSavedUnsent =>
-      'Couldn\'t send your field name suggestion to the author yet; retry from Unsent contributions.';
+      'Couldn\'t send your field name suggestion to the author yet; retry from Contributions.';
 
   @override
   String addFactFieldFallback(int number) {
@@ -1930,7 +1930,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get pendingOutbox => 'Unsent contributions';
+  String get pendingOutbox => 'Contributions';
 
   @override
   String get pendingOutboxHint =>

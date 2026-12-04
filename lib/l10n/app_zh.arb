@@ -165,15 +165,15 @@
   "addFactFailed": "无法添加卡片",
   "addFactSuccess": "已添加卡片",
   "addFactSentToAuthor": "卡片已添加并发送给作者",
-  "addFactSavedUnsent": "卡片已添加，但暂未发送给作者，可在未发送贡献中重试。",
+  "addFactSavedUnsent": "卡片已添加，但暂未发送给作者，可在“贡献”中重试。",
   "deckTagsSentToAuthor": "卡组标签已发送给作者",
-  "deckTagsSavedUnsent": "卡组标签已保存，但暂未发送给作者，可在未发送贡献中重试。",
-  "factEditSavedUnsent": "修改已保存，但暂未发送给作者，可在未发送贡献中重试。",
+  "deckTagsSavedUnsent": "卡组标签已保存，但暂未发送给作者，可在“贡献”中重试。",
+  "factEditSavedUnsent": "修改已保存，但暂未发送给作者，可在“贡献”中重试。",
   "deckDescriptionSentToAuthor": "描述建议已发送给作者",
-  "deckDescriptionSavedUnsent": "描述建议暂未发送给作者，可在未发送贡献中重试。",
+  "deckDescriptionSavedUnsent": "描述建议暂未发送给作者，可在“贡献”中重试。",
   "deckDescriptionProposeHint": "建议更好的描述，将发送给作者审核",
   "deckFieldNamesSentToAuthor": "列名建议已发送给作者",
-  "deckFieldNamesSavedUnsent": "列名建议暂未发送给作者，可在未发送贡献中重试。",
+  "deckFieldNamesSavedUnsent": "列名建议暂未发送给作者，可在“贡献”中重试。",
   "addFactFieldFallback": "字段 {number}",
   "addFactFieldShortLabel": "字段",
   "addFactPasteFromClipboard": "从剪贴板粘贴",
@@ -1418,7 +1418,7 @@
       "factId": { "type": "String" }
     }
   },
-  "pendingOutbox": "未发送贡献",
+  "pendingOutbox": "贡献",
   "@pendingOutbox": {
     "description": "Importer outbox menu for pending local changes to send"
   },
