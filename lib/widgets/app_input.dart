@@ -94,6 +94,12 @@ class _AppInputState extends State<AppInput> {
 
   bool get _hasCustomBorder => widget.border != null;
 
+  // Dense with these insets draws the same 46 px box as the kTextFieldHeight cap, without capping the lines below it.
+  static final EdgeInsets _kSubtextContentPadding = EdgeInsets.symmetric(
+    horizontal: AppThemeTokens.inputContentPadding.left,
+    vertical: 11,
+  );
+
   static const BoxConstraints _kAffixConstraints = BoxConstraints(
     minWidth: 44,
     minHeight: 44,
@@ -129,22 +135,40 @@ class _AppInputState extends State<AppInput> {
               color: colorScheme.onSurface.withValues(alpha: 0.5),
             ),
             splashRadius: 18,
+            // 44 px like the affix slot, so the toggle never makes the box taller than kTextFieldHeight.
+            constraints: _kAffixConstraints,
+            style: const ButtonStyle(
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
             onPressed: () => setState(() => _isObscured = !_isObscured),
           )
         : null;
+
+    // The height cap also covers the error, helper and counter lines, crushing the text to zero height, so a
+    // single-line field that shows one of them is sized by its padding instead.
+    final hasSubtext =
+        widget.errorText != null ||
+        widget.helperText != null ||
+        widget.maxLength != null;
+    final sizedByPadding =
+        isSingleLine && hasSubtext && widget.contentPadding == null;
 
     final baseDecoration = InputDecoration(
       labelText: widget.label,
       hintText: widget.hint,
       helperText: widget.helperText,
       errorText: widget.errorText,
+      errorMaxLines: 5,
       prefixIcon: widget.prefix,
       suffix: widget.suffix,
       suffixIcon: passwordToggle ?? widget.suffixIcon,
       contentPadding:
-          widget.contentPadding ?? AppThemeTokens.inputContentPadding,
-      isDense: widget.isDense,
-      constraints: isSingleLine
+          widget.contentPadding ??
+          (sizedByPadding
+              ? _kSubtextContentPadding
+              : AppThemeTokens.inputContentPadding),
+      isDense: widget.isDense ?? (sizedByPadding ? true : null),
+      constraints: isSingleLine && !sizedByPadding
           ? const BoxConstraints(
               minHeight: kTextFieldHeight,
               maxHeight: kTextFieldHeight,
