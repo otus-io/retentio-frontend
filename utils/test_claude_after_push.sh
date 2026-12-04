@@ -6,9 +6,11 @@ HOOK="$(cd "$(dirname "$0")" && pwd)/claude-after-push.sh"
 FAILED=0
 
 # expect <fire|skip> <command> [env assignment]: feeds the hook a PostToolUse payload and checks its output.
+# The session's own CLAUDE_SKIP_PR_REVIEWS is reset first, so only the optional assignment can opt out.
 expect() {
     local want="$1" cmd="$2" out got
-    out="$(jq -n --arg c "$cmd" '{tool_input:{command:$c}}' | env ${3:+"$3"} /bin/bash "$HOOK")"
+    out="$(jq -n --arg c "$cmd" '{tool_input:{command:$c}}' |
+        env CLAUDE_SKIP_PR_REVIEWS=0 ${3:+"$3"} /bin/bash "$HOOK")"
     got=skip
     if [ -n "$out" ]; then
         got=fire
@@ -34,6 +36,9 @@ expect fire 'for r in a b; do git -C $r push; done'
 expect fire 'if true; then git push; fi'
 expect fire 'FOO=1 git push'
 expect fire $'echo a\\\n; git push'
+expect fire $'git -C dir \\\n  push origin x'
+expect fire $'git push \\\n  --force-with-lease'
+expect skip $'git push \\\n  --dry-run'
 
 # Global options, quoted or not.
 expect fire 'git -C dir push'
@@ -41,6 +46,11 @@ expect fire 'git -C "my dir" push'
 expect fire "git -C 'my dir' push origin x"
 expect fire 'git -C my\ dir push'
 expect fire 'git -c "core.x=a b" -C d push'
+expect fire 'git --no-pager push'
+expect fire 'git -P -C d push'
+expect fire 'git -p push'
+expect fire 'git --paginate push'
+expect fire 'git --git-dir=.git --work-tree=. push'
 
 # Not a push.
 expect skip ''
@@ -60,6 +70,9 @@ expect skip 'git push --dry-run'
 expect skip 'git push -n origin x'
 expect skip 'git push origin --delete x'
 expect skip 'git push -d origin x'
+expect skip 'git push -fn origin x'
+expect skip 'git push -fd origin x'
+expect fire 'git push -fu origin x'
 expect skip 'git -C "my dir" push "--dry-run"'
 expect skip 'git push --dry-run; echo done'
 
@@ -81,7 +94,7 @@ expect skip 'CLAUDE_SKIP_PR_REVIEWS=1 git push && git push --delete origin x'
 
 # Without jq the hook stays silent.
 NO_JQ="$(mktemp -d)"
-out="$(echo '{"tool_input":{"command":"git push"}}' | PATH="$NO_JQ" /bin/bash "$HOOK")"
+out="$(echo '{"tool_input":{"command":"git push"}}' | env CLAUDE_SKIP_PR_REVIEWS=0 PATH="$NO_JQ" /bin/bash "$HOOK")"
 rm -rf "$NO_JQ"
 if [ -n "$out" ]; then
     echo "FAIL: emitted context without jq"

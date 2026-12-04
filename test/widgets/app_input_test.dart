@@ -69,6 +69,8 @@ void main() {
             errorText: _longError,
           ),
         );
+        // A new error fades and slides in; measure it where it ends up.
+        await tester.pumpAndSettle();
 
         expect(_textHeight(tester), greaterThan(0));
         expect(_textCenter(tester), textCenter);

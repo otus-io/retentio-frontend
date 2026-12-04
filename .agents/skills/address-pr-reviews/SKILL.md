@@ -25,6 +25,13 @@ from that repo's directory (`git -C <repo>` / `gh -R otus-io/<repo>`).
 gh pr view --json number,url,headRefOid,headRefName,state
 ```
 
+After a push, first check that it went to the checked-out branch. Resolve the pushed branch name: with no refspec or
+with `HEAD`, it is the current branch's push target (`git rev-parse --symbolic-full-name @{push}` gives
+`refs/remotes/<remote>/<branch>`; if that fails, the current branch); with `<src>:<dst>`, it is `<dst>`; with a lone
+`<src>`, it is `<src>`. Drop any `refs/heads/` prefix, then compare with `git branch --show-current`. If it differs, or
+the push used `--all`, `--tags` or `--mirror`, stop and say so; do not pick another PR. A manual run uses the current
+branch's PR.
+
 No open PR for the branch, or the branch is `main`: tell the user and stop. Check `headRefOid` equals local `HEAD`;
 if not, the push did not land: stop and say so.
 

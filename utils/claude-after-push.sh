@@ -26,7 +26,7 @@ shell_words() {
             for (i = 1; i <= n; i++) {
                 c = substr(line, i, 1)
                 if (c == "\\" && quote != "\047") {
-                    if (++i > n) { esc = 1; break }
+                    if (++i > n) { joined = 1; break }
                     c = substr(line, i, 1)
                     out = out (c ~ /[[:space:];&|()]/ ? "_" : c)
                 } else if (quote == "" && (c == "\047" || c == "\"")) {
@@ -39,18 +39,18 @@ shell_words() {
                     out = out c
                 }
             }
-            # A newline inside quotes or after a backslash is part of a word, not a command boundary.
-            printf "%s%s", out, ((quote != "" || esc) ? "_" : "\n")
-            esc = 0
+            # A backslash-newline is removed, joining the lines; a newline inside quotes is part of a word.
+            printf "%s%s", out, (joined ? "" : (quote != "" ? "_" : "\n"))
+            joined = 0
         }'
 }
 COMMAND="$(shell_words "$COMMAND")"
 
 # `git push` at the start of a command segment (string start, newline, ; & | a subshell, or after do/then/else),
-# optionally after VAR=value prefixes and git global options such as -C <dir>.
+# optionally after VAR=value prefixes and git global options: -C <dir>, -c <name=value>, -p, -P and --long[=value].
 SEP=$'(^|[;&|(\n]|[[:space:]](do|then|else))[[:space:]]*'
 ENV_VARS='([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*'
-GIT_OPTS='(-[Cc][[:space:]]+[^[:space:]]+[[:space:]]+)*'
+GIT_OPTS='((-[Cc][[:space:]]+[^[:space:]]+|-[pP]|--[a-z][a-z-]*(=[^[:space:]]*)?)[[:space:]]+)*'
 PUSH_RE="${SEP}${ENV_VARS}git[[:space:]]+${GIT_OPTS}push([[:space:];&|)]|$)"
 # Each push segment is judged on its own; one eligible push is enough.
 ELIGIBLE=""
@@ -70,7 +70,8 @@ while [ -z "$ELIGIBLE" ] && [[ "$REST" =~ $PUSH_RE ]]; do
     fi
     # Skipped: pushes the caller opted out of, and pushes that publish no reviewable commits.
     [[ "$PUSH_MATCH" =~ (^|[[:space:]\;\&\|\(])CLAUDE_SKIP_PR_REVIEWS=1[[:space:]] ]] && continue
-    [[ "$PUSH_ARGS " =~ [[:space:]](--dry-run|--delete|-n|-d)[[:space:]] ]] && continue
+    # -n and -d also count inside a group of short flags, such as -fn.
+    [[ "$PUSH_ARGS " =~ [[:space:]](--dry-run|--delete|-[A-Za-z]*[nd][A-Za-z]*)[[:space:]] ]] && continue
     ELIGIBLE=1
 done
 [ -n "$ELIGIBLE" ] || exit 0
