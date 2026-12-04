@@ -27,6 +27,13 @@ class ApiErrorMessages {
     'Email verification required': (loc) => loc.emailVerificationRequired,
     'Invalid email address': (loc) => loc.invalidEmailAddress,
     'New email matches current email': (loc) => loc.changeEmailSame,
+    'Display name is already taken': (loc) => loc.apiDisplayNameTaken,
+    'Display name must be between 2 and 32 characters': (loc) =>
+        loc.apiDisplayNameLength,
+    'Display name contains characters that are not allowed': (loc) =>
+        loc.apiDisplayNameInvalid,
+    'Display name can be changed once every 7 days': (loc) =>
+        loc.apiDisplayNameWait,
     'Too many attempts. Try again later.': (loc) => loc.apiTooManyAttempts,
     'Invalid or expired token': (loc) => loc.authSessionExpired,
     'Token has been revoked': (loc) => loc.authSessionExpired,

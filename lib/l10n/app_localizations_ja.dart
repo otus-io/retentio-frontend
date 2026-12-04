@@ -2263,4 +2263,27 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get qaVerifiedBadgeExplain => 'すべてのカードは人の手で確認済みです。';
+
+  @override
+  String get displayName => '表示名';
+
+  @override
+  String displayNameMessage(String username) {
+    return '共有したデッキや貢献のクレジットに表示されます。空欄にするとユーザー名 $username が表示されます。';
+  }
+
+  @override
+  String get displayNameUpdated => '表示名を更新しました';
+
+  @override
+  String get apiDisplayNameTaken => 'その表示名はすでに使われています';
+
+  @override
+  String get apiDisplayNameLength => '表示名は2〜32文字にしてください';
+
+  @override
+  String get apiDisplayNameInvalid => '表示名は @ で始めたり、改行や見えない文字を含めたりできません';
+
+  @override
+  String get apiDisplayNameWait => '表示名は 7 日に 1 回だけ変更できます';
 }

@@ -149,6 +149,14 @@ class AuthService {
     );
   }
 
+  /// Sets the display name; an empty [displayName] clears it.
+  static Future<ApiResponse?> changeDisplayName(String displayName) {
+    return ApiService.patch(
+      Api.profileDisplayName,
+      params: {'display_name': displayName},
+    );
+  }
+
   /// Logout via AuthBloc (DI). AuthRepository handles server/local cleanup.
   static Future<void> logoutByAuthBloc() async {
     await _dispatchAuthEventAndAwait(const AuthLogoutRequested());

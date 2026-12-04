@@ -371,6 +371,100 @@ class _ChangeEmailDialogState extends State<_ChangeEmailDialog> {
   }
 }
 
+Future<void> showProfileDisplayNameDialog(
+  BuildContext context,
+  ProfileCubit profileCubit,
+) async {
+  final saved = await showDialog<bool>(
+    context: context,
+    builder: (_) => _DisplayNameDialog(profileCubit: profileCubit),
+  );
+  if (saved == true && context.mounted) {
+    showSnack(context, AppLocalizations.of(context)!.displayNameUpdated);
+  }
+}
+
+class _DisplayNameDialog extends StatefulWidget {
+  const _DisplayNameDialog({required this.profileCubit});
+
+  final ProfileCubit profileCubit;
+
+  @override
+  State<_DisplayNameDialog> createState() => _DisplayNameDialogState();
+}
+
+class _DisplayNameDialogState extends State<_DisplayNameDialog> {
+  late final _name = TextEditingController(
+    text: widget.profileCubit.state.user.displayName,
+  );
+  bool _loading = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    String? error;
+    try {
+      error = await widget.profileCubit.changeDisplayName(_name.text.trim());
+    } catch (_) {
+      error = 'Unknown error';
+    }
+    if (!mounted) return;
+    if (error == null) {
+      Navigator.of(context).pop(true);
+      return;
+    }
+    final loc = AppLocalizations.of(context)!;
+    setState(() {
+      _loading = false;
+      _error = ApiErrorMessages.resolve(error, loc);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final loc = AppLocalizations.of(context)!;
+    final username = widget.profileCubit.state.user.username;
+    return PopScope(
+      canPop: !_loading,
+      child: AlertDialog(
+        title: Text(loc.displayName),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(loc.displayNameMessage(username)),
+            const SizedBox(height: AppThemeTokens.spaceMd),
+            AppInput(
+              controller: _name,
+              label: loc.displayName,
+              enabled: !_loading,
+              errorText: _error,
+              onChanged: (_) => setState(() => _error = null),
+            ),
+          ],
+        ),
+        actions: [
+          AppButton(
+            label: loc.cancel,
+            variant: AppButtonVariant.ghost,
+            onPressed: _loading ? null : () => Navigator.of(context).pop(),
+          ),
+          AppButton(label: loc.save, isLoading: _loading, onPressed: _submit),
+        ],
+      ),
+    );
+  }
+}
+
 class _ProfileRadioDialog<T> extends StatelessWidget {
   final String title;
   final T groupValue;

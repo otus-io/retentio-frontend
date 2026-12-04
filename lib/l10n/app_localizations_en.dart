@@ -2463,4 +2463,29 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get qaVerifiedBadgeExplain =>
       'All cards have been checked by a human.';
+
+  @override
+  String get displayName => 'Display name';
+
+  @override
+  String displayNameMessage(String username) {
+    return 'Shown on decks you share and in contribution credits. Leave it empty to show your username, $username.';
+  }
+
+  @override
+  String get displayNameUpdated => 'Display name updated';
+
+  @override
+  String get apiDisplayNameTaken => 'That display name is already taken';
+
+  @override
+  String get apiDisplayNameLength => 'Display name must be 2–32 characters';
+
+  @override
+  String get apiDisplayNameInvalid =>
+      'Display name can\'t start with @ or contain line breaks or invisible characters';
+
+  @override
+  String get apiDisplayNameWait =>
+      'You can change your display name once every 7 days';
 }

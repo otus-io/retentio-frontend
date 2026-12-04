@@ -20,6 +20,8 @@
   - [验证邮箱](#验证邮箱)
   - [重发验证邮件](#重发验证邮件)
   - [修改邮箱](#修改邮箱)
+  - [修改显示名称](#修改显示名称)
+  - [注销账号](#注销账号)
 - [1.1 用户资料](#11-用户资料)
 - [2. 卡组](#2-卡组)
   - [创建卡组](#创建卡组)
@@ -31,6 +33,7 @@
   - [卡组共享（概述）](#卡组共享概述)
   - [卡组目录](#卡组目录)
   - [发布卡组](#发布卡组)
+  - [发布预览（未发布的更改）](#发布预览未发布的更改)
   - [导入已发布卡组](#导入已发布卡组)
   - [获取导入更新（差异）](#获取导入更新差异)
   - [同步导入卡组](#同步导入卡组)
@@ -114,7 +117,9 @@
 | `/auth/verify-email`                          | POST   | 使用验证邮件中的令牌验证邮箱                                                                                                                         |
 | `/auth/resend-verification`                   | POST   | 重发验证邮件（防枚举）                                                                                                                               |
 | `/api/profile/email`                          | PATCH  | 发起修改邮箱（请求体：`email`、`password`）；打开发往新邮箱的链接后生效。见 [修改邮箱](#修改邮箱)。 |
+| `/api/profile/display-name`                   | PATCH  | 设置或清除公开显示名称（请求体：`display_name`）。见 [修改显示名称](#修改显示名称)。 |
 | `/api/profile`                                | GET    | 获取当前用户资料                                                                                                                                     |
+| `/api/profile`                                | DELETE | 注销当前账号（body：`password`）。先删除账号键（使 JWT 立即失效），再删除未发布的源卡组和导入卡组；已发布的源卡组会匿名化（owner 设为 `deleted`）。密码错误限流：5 次 / 15 分钟。见 [注销账号](#注销账号)。 |
 | `/api/decks`                                  | POST   | 创建卡组。请求体：`name`、**`fields`**（≥1 列名，必填）、**`rate`**（必填，1–1000）、可选 **`tags`**。                                                    |
 | `/api/decks`                                  | GET    | 获取所有卡组                                                                                                                                         |
 | `/api/decks/{id}`                             | GET    | 获取卡组详情。源卡组含 `visibility`、`published_version`；导入卡组含 `source_deck_id`、`source_version`、`imported_at`。                             |
@@ -145,6 +150,7 @@
 | `/api/decks/{id}/contributions/{contributionId}/media/{attachmentId}` | GET | **（共享）** 作者：下载不可变贡献附件字节。 |
 | `/api/decks/{id}/facts/{operation}`           | POST   | 添加词条：operation 为 append/prepend/shuffle/spread。请求体：facts（必填）、可选 template，以及每项词条可选 **`tags`** 或 **`tag_ids`**（同一条词条上互斥；`tags` 为名称、不存在则自动创建，`tag_ids` 为已有 ID）。列名在卡组上维护（`PATCH /api/decks/{id}` → `fields`），不在每条词条上。为已有词条添加一张卡请使用 POST `/api/decks/{id}/card`。**导入**卡组：写入私有 overlay + `local_facts`（不创建贡献）。 |
 | `/api/decks/{id}/facts`                       | GET    | 获取词条（分页）：默认 `limit` **50**、`offset` **0**；`limit` 最大 **200**。可选 `sort`：`id`（默认）或 `created_at`（最早在前、最新在后；时间相同或无 `created_at` 时按 id）；其他值 **400**。`meta` 含 `count`、`has_more`、`limit`、`offset`、`sort`、`total`。该字段上线后新建的词条带 `created_at`（Unix 微秒）。 |
+| `/api/decks/{id}/facts/ids`                   | GET    | 按升序返回完整词条 id 列表（`data.fact_ids`）；**不分页**（忽略 `limit` / `offset`）。`meta`：`total`。不读取词条内容与标签，因此词条记录缺失或无法解析的 id 仍会列出。用于逐条按需获取词条的 QA 流程。可选 `unverified_columns=0,2` 只列出这些列中仍需人工签署的词条 — 见 [质量统计](#质量统计)。 |
 | `/api/decks/{id}/facts/{factId}`              | GET    | 获取单个词条                                                                                                                                         |
 | `/api/decks/{id}/facts/{factId}`              | PATCH  | 仅更新词条 `entries`（列名在卡组上改）。**导入**卡组：仅写私有 overlay（不创建贡献）。                                                                                         |
 | `/api/decks/{id}/facts/{factId}`              | DELETE | 删除词条。**导入**卡组：软隐藏快照词条或删除仅本地词条（不创建贡献）。                                                                                                                       |
@@ -194,9 +200,20 @@
 }
 ```
 
+`username` 不得包含空白或 `@`（**400**）。用户名已被占用返回 **409**。
+
+注册不会立即创建账号。服务端会发送验证链接，账号在打开该链接时创建（`POST /auth/verify-email`）。在开发环境且未设置
+`RESEND_API_KEY` 时（没有可投递链接的邮件服务），注册会立即创建已验证的账号。已被占用的邮箱同样返回 **201**，该邮箱
+所有者会收到“You already have a Rete account”邮件。同一邮箱每 60 秒最多发送一封注册邮件。这样注册接口不会泄露哪些
+邮箱已有账号。客户端不应在注册后立即登录：先提示“请查收邮件”，验证后再登录。见
+[signup-verify-before-create.md](signup-verify-before-create.md)。
+
 ### 登录
 
 **接口:** `POST /auth/login`
+
+`username` 可填用户名或账号邮箱（不区分大小写）。用户名不能含 `@`，因此含 `@` 的输入按邮箱查找。账号不存在与密码错误
+返回相同的 **401** `Invalid credentials`，且执行相同的 bcrypt 计算。
 
 ```json
 {
@@ -302,6 +319,8 @@ Authorization: Bearer <token>
 ```
 
 > 重置后，请使用新密码登录。重置令牌为一次性使用，不能重复使用。
+> 重置链接证明用户拥有该邮箱，因此重置成功也会将邮箱标记为已验证。发往账号已不再使用的邮箱的链接返回 **400**
+> `Invalid or expired reset token`。
 
 ### 验证邮箱
 
@@ -323,6 +342,10 @@ Authorization: Bearer <token>
   "meta": null
 }
 ```
+
+注册邮件中的令牌会创建账号（已验证）；修改邮箱邮件中的令牌会应用该修改。若用户名或邮箱已被其他注册抢先占用，返回
+**409** `Username already exists; sign up again with another username` 或 **409**
+`An account with this email already exists`。
 
 > 软验证：验证前仍可登录，大部分接口可用。发布卡组与提交贡献在邮箱验证前返回 **403**，
 > `"code": "email_not_verified"`（见 [需要邮箱验证](#需要邮箱验证)）。已配置 Resend 时注册会发送验证邮件；
@@ -386,8 +409,89 @@ Authorization: Bearer <token>
   `Invalid or expired verification token`。
 - 已被占用的邮箱同样返回 **200**；其所有者会收到 "You already have a Rete account" 邮件。
   注册与修改邮箱共用同一限制：每个邮箱约 60 秒最多一封邮件。
-- 密码确认失败与删除账户共用限流：每个用户名 **15 分钟内 5 次** → **429** `Too many attempts. Try again later.`
+- 密码确认失败与 [注销账号](#注销账号) 共用限流：每个用户名 **15 分钟内 5 次** → **429** `Too many attempts. Try again later.`
 - 新邮箱与当前邮箱相同时返回 **400**。
+
+### 修改显示名称
+
+**接口：** `PATCH /api/profile/display-name`
+
+需在请求头中携带 `Authorization: Bearer <token>`。设置代替用户名公开显示的名称（目录作者、贡献者致谢、贡献收件箱）。
+`GET /api/profile` 以 `display_name` 返回（未设置时为 `""`）。
+
+```json
+{
+  "display_name": "Alice Tanaka"
+}
+```
+
+**响应：**
+
+```json
+{
+  "data": {
+    "username": "user8k2m4x9q1z",
+    "display_name": "Alice Tanaka"
+  },
+  "meta": {
+    "msg": "Display name updated"
+  }
+}
+```
+
+- 去除首尾空格后须为 2–32 个字符；中间可含空格。不能含其他空白、控制字符或不可见格式字符（零宽、双向控制），
+  也不能以 `@` 开头。
+  `display_name` 为空则清除，客户端重新显示用户名。
+- 不区分大小写唯一。若已被其他用户用作显示名称或用户名，或为 `deleted`，或形如自动生成的用户名
+  （`user` + 10 个小写字母或数字），返回 **409** `Display name is already taken`。可使用自己的用户名（任意大小写）。
+- 注册时若用户名已是他人的显示名称，返回 **409** `Username already exists`。删除账户会释放该名称。
+- 替换或清除显示名称会开始 7 天冷却期。冷却期内再次修改返回 **429**
+  `Display name can be changed once every 7 days`，并带 `Retry-After` 响应头（秒）。首次设置名称、重复保存同一名称以及
+  仅修改大小写始终允许，且不会开始冷却期；清除名称后再次设置需等待冷却期结束。
+
+---
+
+### 注销账号
+
+**接口：** `DELETE /api/profile`
+
+需在请求头中携带 `Authorization: Bearer <token>`。确认密码后永久删除当前账号。用于应用内注销账号（如 Apple App Store 审核指南 5.1.1(v)）。
+
+```json
+{
+  "password": "123456"
+}
+```
+
+**响应：**
+
+```json
+{
+  "data": {
+    "msg": "Account deleted successfully",
+    "username": "swagger",
+    "deleted_decks": 3,
+    "anonymized_published_decks": 1
+  },
+  "meta": null
+}
+```
+
+成功时服务端会：
+
+- 先删除账号键（`user:{username}`、邮箱索引、显示名称索引、验证冷却、删除尝试计数）。`JwtAuthMiddleware` 会检查用户键是否存在，因此即使后续内容清理失败，账号也会立即失效。
+- 删除该用户的所有**导入**卡组和所有**未发布**的源卡组（`published_version == 0`），包括其词条、卡片、标签关联和用户自有媒体。
+- **匿名化已发布的源卡组**（`published_version > 0`）：保留卡组、快照和目录条目，但 `owner` 设为 `deleted`，并从该用户的卡组集合中移除。导入者继续学习其钉住的快照。仍被匿名卡组引用的媒体会改归 `deleted` 所有，而不是删除。
+- 清理残留的标签、用户媒体索引和每日计数。
+- 将当前 JWT 加入黑名单（与 [登出](#登出) 机制相同），该 token 无法再使用。
+
+说明：
+
+- 非幂等：使用同一 token 再次调用返回 **401**（token 已拉黑 / 用户已不存在）。
+- 密码确认失败按用户名限流：**5 次 / 15 分钟** → **429** `Too many delete attempts. Try again later.`（限流窗口内正确密码也会被拒绝）。该计数与 [修改邮箱](#修改邮箱) 共用。
+- 若删除账号键后内容清理失败（**500**），账号保持失效且 token 已拉黑，客户端无法重试。孤立的卡组/媒体可能残留，直到运维对账任务（不属于本 API）清理 `owner` 已无 `user:{username}` 键的卡组。宁可留下孤立内容，也不保留卡组已被删除的活跃账号。
+- `deleted` 是保留用户名，不可注册。
+- 之后可以用相同的邮箱或用户名重新注册；已匿名化的已发布卡组**不会**重新关联到新账号。
 
 ---
 
@@ -395,7 +499,7 @@ Authorization: Bearer <token>
 
 **接口：** `GET /api/profile`
 
-需在请求头中携带 `Authorization: Bearer <token>`。返回当前用户的资料（用户名、邮箱、`email_verified`）。
+需在请求头中携带 `Authorization: Bearer <token>`。返回当前用户的资料（用户名、邮箱、`email_verified`、`display_name`）。
 
 ---
 
@@ -446,7 +550,7 @@ Authorization: Bearer <token>
 }
 ```
 
-可选 **`description`** — 卡组简介（发布后出现在目录快照中）。最多 **500** 字符；省略或 `""` 表示无简介。
+可选 **`description`** — 卡组简介（发布后也供目录中的导入者查看）。最多 **500** 字符；省略或 `""` 表示无简介。含无效控制字符 → **400**。
 
 #### 可选标签（创建时）
 
@@ -531,6 +635,7 @@ Authorization: Bearer <token>
   "data": {
     "id": "a1b2c3d4e5f6",
     "name": "English Japanese IELTS Deck",
+    "description": "雅思口语核心词汇",
     "owner": "swagger",
     "fields": ["English", "Japanese"],
     "rate": 20,
@@ -563,6 +668,7 @@ Authorization: Bearer <token>
 | ----- | ----------- |
 | `visibility` | `private`（默认）或 `public`。发布后决定谁可导入。 |
 | `published_version` | 最新已发布快照版本。`0` = 从未发布。 |
+| `description` | 可选简介（为空时省略）。导入卡组上取自钉住的源快照（同步时更新）。 |
 
 **导入卡组（订阅者）** — 当设置了 `source_deck_id` 时的可选字段：
 
@@ -600,6 +706,7 @@ Authorization: Bearer <token>
           "total_reviews": 0,
           "total_reviews_today": 0
         },
+        "qa_verified": false,
         "created_at": "2026-02-08T12:00:00Z",
         "updated_at": "2026-02-08T12:00:00Z"
       }
@@ -640,6 +747,9 @@ Authorization: Bearer <token>
 >
 > `new_cards_today` 与 `total_reviews_today` 以 **UTC** 午夜为界。按日复习桶见 `deck:{id}:reviews_by_day`；可用 [按日复习统计](#按日复习统计)（`GET /api/decks/{id}/reviews/by-day?days=7`）读取稠密序列。
 >
+> 当卡组至少有一个 text/audio 方面且全部由可信签署人人工核验时，**`qa_verified`** 为 `true`。可信签署人为所有者，
+> 导入卡组上还包括源作者（导入卡组的本地词条不计入）。最多缓存 10 分钟；质量写入、词条增删改与同步会立即刷新。
+>
 > 统计信息是实时计算的。对于刚创建的空卡组，所有值都为 `0`。
 > 添加词条后，`cards_count` 和 `unseen_cards` 会增加。
 > 随着复习的进行，`reviewed_cards` 会增长，`unseen_cards` 会减少。
@@ -663,18 +773,19 @@ Authorization: Bearer <token>
 ```json
 {
   "name": "更新后的卡组名称",
+  "description": "用于目录与导入者的新简介",
   "fields": ["English", "Japanese"],
   "rate": 30,
   "visibility": "public"
 }
 ```
 
-> **源卡组：** 除 `name` 外，其余键均为可选。**每次请求 `name` 必填。**
+> **源卡组：** 除 `name` 外，其余键均为可选。**`description`** 可设置或清空（`""`）；最多 **500** 字符。仅修改描述后需再次 **`POST /publish`** 才会出现在目录快照中。**每次请求 `name` 必填。**
 > **`visibility`**（`private` \| `public`）仅适用于**源卡组**，且仅在 `published_version == 0` 时可改。首次成功发布后可见性**不可变**（省略或传当前值；传不同值 → **400**）。
 > 在**源卡组**上，若 **`fields`** 以**非空**数组发送，则**整体替换**列名列表（长度 ≥ 1 即可）。省略 `fields` 或传空数组则列名不变。
 > 提供 **`rate`** 时须在 1–1000 之间。
 >
-> **导入卡组**（已设置 `source_deck_id`）：仅 **`rate`** 可改。**每次 PATCH 必须带 `rate`**（例如仅 `{ "rate": 30 }`）。**不得**发送 **`name`** 或 **`fields`**（即使与当前值相同）→ **400** `cannot change name on an imported deck` / `cannot change fields on an imported deck`。非空 **`visibility`** → **400**。卡组标题与列结构来自钉住的快照，并在 [同步](#同步导入卡组) 时从作者侧刷新。
+> **导入卡组**（已设置 `source_deck_id`）：仅 **`rate`** 可改。**每次 PATCH 必须带 `rate`**（例如仅 `{ "rate": 30 }`）。**不得**发送 **`name`**、**`description`** 或 **`fields`**（即使与当前值相同）→ **400** `cannot change name on an imported deck` / `cannot change description on an imported deck` / `cannot change fields on an imported deck`。非空 **`visibility`** → **400**。卡组标题、描述与列结构来自钉住的快照，并在 [同步](#同步导入卡组) 时从作者侧刷新。
 
 当请求体中的 **`rate`** 存在且与卡组当前 **`rate`** **不同** 时，服务器对**未学习**卡片（`DueDate - LastReview == 1`）做**仅调整间隔（gap）**的重排：未学习行按**引入顺序**（`DueDate` 升序，再 `card_id`）排列；该顺序中**第一张**（最早到期）保留时间戳；其后每张未学习的 `DueDate` 相对前一张未学习卡按 **`86400 / 新 rate`** 秒递增（与新增卡片引入间隔定义一致）。**已学习**卡片不变。卡组 JSON 与卡片键在**同一** Redis 事务中更新。省略 `rate` 或 `rate` 未变则不重写卡片时间戳。
 
@@ -798,6 +909,7 @@ Authorization: Bearer <token>
         "card_count": 240,
         "deck_tag_names": ["JLPT N5", "verbs"],
         "published_at": "2026-05-22T12:00:00Z",
+        "qa_verified": true,
         "import_count": 42,
         "importer_count": 37
       }
@@ -819,6 +931,7 @@ Authorization: Bearer <token>
 | `id` | 源卡组 ID — 作为 `source_deck_id` 传给 `POST /api/decks/import`。 |
 | `name`, `description`, `fields` | 来自最新已发布快照清单（`description` 为空时省略）。 |
 | `owner` | 作者用户名。 |
+| `owner_display_name` | 作者设置的显示名称（未设置时省略）；应代替 `owner` 显示。 |
 | `published_version` | 源卡组上的最新发布版本号。 |
 | `fact_count` | 该快照中的词条数。 |
 | `card_count` | 该快照的卡片数：每个词条按其保存的卡片模板各计一张，没有模板的词条计一张。若某个模板已不适用于其词条，导入生成的卡片可能更少。 |
@@ -847,7 +960,7 @@ Authorization: Bearer <token>
 
 **调用方：** 任何人（无需 `Authorization` 头）。
 
-**用途：** 按**源卡组 ID** 加载**一条**可导入的目录记录 — 字段与列表行相同（`id`、`name`、`description`、`owner`、`fields`、`published_version`、`fact_count`、`card_count`、`deck_tag_names`、`published_at`）。用于目录详情页或直接链接，无需翻页扫描整个列表。
+**用途：** 按**源卡组 ID** 加载**一条**可导入的目录记录 — 字段与列表行相同（`id`、`name`、`description`、`owner`、`fields`、`published_version`、`fact_count`、`card_count`、`deck_tag_names`、`published_at`、`qa_verified`、`import_count`、`importer_count`）。用于目录详情页或直接链接，无需翻页扫描整个列表。
 
 **路径参数：** `{id}` — 源卡组 ID（与 `POST /api/decks/import` 的 `source_deck_id` 相同）。
 
@@ -862,14 +975,23 @@ Authorization: Bearer <token>
     "name": "JLPT N5 Core",
     "description": "JLPT N5 核心词汇",
     "owner": "alice",
+    "owner_display_name": "Alice Tanaka",
     "fields": ["English", "Japanese"],
     "published_version": 3,
     "fact_count": 120,
     "card_count": 240,
     "deck_tag_names": ["JLPT N5", "verbs"],
     "published_at": "2026-05-22T12:00:00Z",
+    "qa_verified": true,
     "import_count": 42,
-    "importer_count": 37
+    "importer_count": 37,
+    "contributors": ["carol", "bob"],
+    "contributor_count": 2,
+    "contributor_counts": {
+      "carol": { "total": 3, "new_clips": 2, "text_edits": 1 },
+      "bob": { "total": 1, "qa_reviews": 1, "qa_facts": 12 }
+    },
+    "contributor_display_names": { "carol": "Carol M." }
   },
   "meta": {
     "msg": "ok"
@@ -877,7 +999,7 @@ Authorization: Bearer <token>
 }
 ```
 
-字段含义见上方[列表](#卡组目录)表格。**`description`** 来自最新已发布快照；若快照中为空，服务器回退到源卡组上存储的描述。
+**`contributors`**（仅详情）列出最多 10 位导入者：作者**接受**过其贡献（任意类型：编辑、新词条、标签、QA 审核）或**已解决**过其举报的人；按被接受贡献数从多到少排序，再按名称排序。**`contributor_count`** 为总人数。**`contributor_counts`** 将每个列出的名称映射为其被接受贡献的分类计数：**`total`** 每条被接受的贡献只计一次（即使再次接受）；**`new_clips`**（为原本没有音频的 entry 添加音频的编辑，或带音频的新词条）、**`replaced_clips`**（替换已有音频的编辑）、**`text_edits`**（修改文本的编辑）、**`new_facts`**（新词条）、**`qa_reviews`**（QA 审核）、**`qa_facts`**（作者接受这些 QA 审核时签署的词条数，因此一次覆盖 400 个词条的审核在 `qa_reviews` 记 1、在此记 400；词条变更后在之后的审核中再次签署会再计一次；该类别上线前接受的审核不计）、**`reports`**（作者标为 `resolved`，即已修复的举报；被忽略的举报不计）以及 **`other`**（标签、字段名、描述、模板，以及仅修改图片/视频或删除音频的编辑）表示改了什么，因此一条编辑可能计入多个类别。没有被接受记录的类别省略。计数上线前的接受不计，因此仅由这类接受获得署名的名称没有条目；列出的名称都没有计数时省略该字段。所有者与已删除账号从不列出，删除账号会移除其署名。详情中 **`contributor_count`** 总是存在（尚无人获得署名时为 `0`），**`contributors`** 为空时省略；仅在无法读取署名时两者都省略。署名在接受时记录；该字段上线前的接受会在首次读取详情时回填（仅名称，不含计数）。**`contributor_display_names`** 将列出的名称映射为其设置的显示名称（都未设置时省略）。其余字段含义见[列表](#卡组目录)表格。当**作者**已人工核验源卡组**当前**词条的所有 text/audio 方面时，**`qa_verified`** 为 `true`；导入者的签署从不计入。作者的卡组是事实来源，因此删除词条不会关闭该标记，而未核验的新增会在下次发布前就关闭它（最多缓存 10 分钟；作者的写入会立即刷新）。**`description`** 来自最新已发布快照；若快照中为空，服务器回退到源卡组上存储的描述。
 
 **收录条件：** 与列表相同 — 仅公开、已发布的源卡组。私有、未发布或导入行 → **404**。
 
@@ -933,6 +1055,54 @@ Authorization: Bearer <token>
 | **403** | `Not authorized` |
 | **404** | `Deck not found` |
 | **409** | `no changes to publish`（工作副本与上一快照相同） |
+
+---
+
+### 发布预览（未发布的更改）
+
+**接口：** `GET /api/decks/{id}/publish-preview`
+
+**调用方：** **源**卡组所有者（非导入行）。
+
+**用途：** 将作者的**工作副本**与上次发布的快照比较。客户端用它提示“有未发布的更改”，并在 `POST /publish` 前显示汇总。
+见 [publish-preview-and-update-indicators.md](publish-preview-and-update-indicators.md)。
+
+**查询参数：** 可选 `detail=1`（或 `true`）— 包含词条 id/预览行与 `media_changes`。
+
+**成功（200）— 计数（默认）：**
+
+```json
+{
+  "data": {
+    "published_version": 3,
+    "has_unpublished_changes": true,
+    "facts": { "added": 1, "edited": 3, "removed": 0 },
+    "media": { "added": 2, "updated": 1, "deleted": 1 },
+    "tags": {
+      "deck": { "added": 1, "removed": 0 },
+      "facts": { "added": 4, "removed": 2, "facts_changed": 3 }
+    },
+    "card_templates_changed": 1,
+    "meta_changed": false
+  },
+  "meta": { "msg": "ok" }
+}
+```
+
+对已发布过的卡组，`has_unpublished_changes` 与 `POST /publish` 是否会成功一致：`false` 表示再次发布会返回 **409**
+（无更改）。从未发布的卡组（`published_version == 0`）没有可比较的快照，因此得到空预览（`has_unpublished_changes: false`，
+计数为零），但其首次 `POST /publish` 仍会成功。
+
+卡组 **name**、**description**、**fields** 和/或 **rate** 与上次清单不同时，`meta_changed` 为 true。所有卡组元数据都计入
+发布指纹，因此仅修改元数据也会使 `has_unpublished_changes: true`，且 `POST /publish` 会成功。
+
+**错误：**
+
+| 状态码 | 典型 `msg` |
+| ------ | ------------- |
+| **400** | `publish preview is only available for source decks` |
+| **403** | `Not authorized` |
+| **404** | `Deck not found` |
 
 ---
 
@@ -1718,12 +1888,50 @@ Authorization: Bearer <token>
 `cannot request review of your own deck`。成功响应 **201**，`data.qa_review` 为 `{ "facts", "aspects" }`。设计说明：
 [`qa-review-requests.md`](qa-review-requests.md)。
 
+**成功（201）：**
+
+```json
+{
+  "data": {
+    "contribution_id": "cont0009",
+    "source_deck_id": "srcdeck12345",
+    "type": "qa_review",
+    "status": "open",
+    "qa_review": { "facts": 120, "aspects": 240 }
+  },
+  "meta": { "msg": "contribution submitted" }
+}
+```
+
+| 状态码 | `msg` |
+| ------ | ----- |
+| **400** | `nothing to review`（无可转交的校验）、`cannot request review of your own deck`、`contributions are only available on imported decks`、`message must be between 1 and 2000 characters` |
+
 **预览（作者）：** `GET /api/decks/{sourceId}/contributions/{contributionId}/qa-review` 实时评估每项冻结的校验：`ready`
 （内容一致且作者尚未校验）、`changed`（作者内容已变或条目已删）、`verified`（作者已校验）、`removed`（词条已不在卡组）。
-返回 `summary` 计数和按词条分组的 `facts`（`fact_id`、`preview`、`aspects`）。其他贡献类型 → **400**。
+返回 `summary` 计数和按词条分组的 `facts`（`fact_id`、`preview`、`aspects`）。适用于任何状态。其他贡献类型 → **400**。
+
+```json
+{
+  "data": {
+    "summary": { "ready": 230, "changed": 6, "verified": 4, "removed": 0 },
+    "facts": [
+      {
+        "fact_id": "fact0001",
+        "preview": "Apple",
+        "aspects": [
+          { "entry": 0, "aspect": "text", "status": "ready" },
+          { "entry": 0, "aspect": "audio", "status": "changed" }
+        ]
+      }
+    ]
+  },
+  "meta": { "msg": "ok" }
+}
+```
 
 **接受：** [接受贡献](#接受贡献) 以作者名义签署所有 `ready` 项，其余跳过；响应的 `qa_review` 增加 `signed_aspects`、
-`signed_facts`（至少签署了一个字段的不同词条数，计入提交者的 `qa_facts`）与 `skipped_aspects`。已接受的 `qa_review` 再次接受 → **400** `cannot modify accepted contribution`。
+`signed_facts`（至少签署了一个字段的不同词条数，计入提交者的 `qa_facts`）与 `skipped_aspects`。已接受的 `qa_review` 再次接受 → **400** `cannot modify accepted contribution`。收件箱行带 `qa_review` 汇总，不含 `fact_id`。
 
 ##### 列出贡献
 
@@ -1756,6 +1964,7 @@ Authorization: Bearer <token>
         "import_deck_id": "impdeck12345",
         "fact_id": "fact0001",
         "reporter": "bob",
+        "reporter_display_name": "Bobby",
         "source_version": 3,
         "type": "fact_edit",
         "message": "Replaced the incorrect pronunciation",
@@ -1809,13 +2018,15 @@ Authorization: Bearer <token>
 }
 ```
 
-列表项字段随 `type` 变化（例如标签贡献含 `add_tags` / `remove_tags` / `reported_tags`；字段重命名含 `proposed_fields` / `reported_fields`）。
+`reporter_display_name` 为提交者设置的显示名称（未设置时省略）；PATCH 与 accept 响应同样包含。列表项字段随 `type` 变化（例如标签贡献含 `add_tags` / `remove_tags` / `reported_tags`；字段重命名含 `proposed_fields` / `reported_fields`）。
 
 ##### 预览贡献媒体
 
 **接口：** `GET /api/decks/{sourceId}/contributions/{contributionId}/media/{attachmentId}`
 
 **调用方：** 源卡组所有者。
+
+`attachmentId` 为冻结附件 ID，或提议条目中的媒体 ID；其他 ID 返回 `404`。
 
 返回**二进制**媒体（非 JSON）：
 
@@ -2176,7 +2387,6 @@ Authorization: Bearer <token>
       {
         "id": "x9k2m4np",
         "entries": [{ "text": "Apple" }, { "text": "りんご" }],
-        "fields": ["English", "Japanese"],
         "created_at": 1763846400000000,
         "tags": [
           { "id": "a1b2c3d4", "name": "food", "description": "" },
@@ -2201,6 +2411,14 @@ Authorization: Bearer <token>
 
 每个词条均包含 **`tags`**：`{ "id", "name", "description" }` 对象数组；无标签时为 `[]`。同一词条可有**多个**标签；列表与详情接口中标签按 **name** 排序。标签不存放在 Redis 的 `fact:{id}` JSON 内，由服务端按用户维度的关联键解析。
 
+**导入卡组：** `data` 还包含 **`media_versions`**，将本页词条中的每个媒体 id 映射到其钉住的快照版本（下载地址为
+`/api/media/{mediaId}?v={version}`）。不在映射中的 id（如本地词条的媒体）不带 `v` 获取。自有卡组，以及快照清单不可用的
+导入卡组，省略该字段。
+
+```json
+{ "media_versions": { "eloc-x9k2m4np-0-16762-1787232390671": 15 } }
+```
+
 ### 获取单个词条
 
 **接口：** `GET /api/decks/{id}/facts/{factId}`
@@ -2213,7 +2431,6 @@ Authorization: Bearer <token>
     "fact": {
       "id": "x9k2m4np",
       "entries": [{ "text": "Apple" }, { "text": "りんご" }],
-      "fields": ["English", "Japanese"],
       "tags": [
         { "id": "a1b2c3d4", "name": "food", "description": "" },
         { "id": "f6e5d4c3", "name": "noun", "description": "Parts of speech" }
@@ -2606,9 +2823,9 @@ Accept: application/json
 
 - `id`: `a1b2c3d4e5f6`（您的卡组 ID）
 
-**响应结构：** `front` 与 `back` 为按 **template 顺序**排列的 **entry 对象数组**（正面/背面每一侧每个 fact entry 索引对应一个对象）。每个对象与 fact **entry** 一致：可选 **`field`**（列名标签）及可选 **`text`**、**`audio`**、**`image`**、**`video`**、**`json`** 字符串键（无内容则省略）。存在 **`field`** 时来自卡组 **`fields`**（entry 索引 `i` 对应 `fields[i]`）；卡组列名少于 entry 数时，部分对象可能无 `field`。正文与读音可在同一对象并列（如 `"text": "Hello"` 与 `"audio": "https://.../api/media/…"`）。媒体键在服务端能确定 base URL 时为**完整 URL**；用相同 `Authorization: Bearer <token>` 下载。
+**响应结构：** 以 `data.card` 返回**最紧急**的卡片；存在第二张符合条件（未隐藏）的卡片时，以 `data.next_card` 返回**第二紧急**的卡片。`data.urgency` 为主卡片的紧急度；`next_card` 自带 `urgency` 字段。`front` 与 `back` 为按 **template 顺序**排列的 **entry 对象数组**（正面/背面每一侧每个 fact entry 索引对应一个对象）。每个对象与 fact **entry** 一致：可选 **`field`**（列名标签）及可选 **`text`**、**`audio`**、**`image`**、**`video`**、**`json`** 字符串键（无内容则省略）。存在 **`field`** 时来自卡组 **`fields`**（entry 索引 `i` 对应 `fields[i]`）；卡组列名少于 entry 数时，部分对象可能无 `field`。正文与读音可在同一对象并列（如 `"text": "Hello"` 与 `"audio": "https://.../api/media/…"`）。媒体键在服务端能确定 base URL 时为**完整 URL**；用相同 `Authorization: Bearer <token>` 下载。
 
-下列 JSON 示例均有对应集成测试：[`api/tests/integration/card_test.go`](../api/tests/integration/card_test.go) 中的 `TestGetNextCard`（含卡组字段名）与 `TestNextCardUrgencySelection`（卡组列名缺失/过短、text+audio+image、多正面、仅正面、分屏 template `[[0,1],[2,3]]`、完整 URL host）。
+下列 JSON 示例均有对应集成测试：[`api/tests/integration/card_test.go`](https://github.com/otus-io/retentio-backend/blob/main/api/tests/integration/card_test.go) 中的 `TestGetNextCard`（含卡组字段名）与 `TestNextCardUrgencySelection`（卡组列名缺失/过短、text+audio+image、多正面、仅正面、分屏 template `[[0,1],[2,3]]`、完整 URL host 以及 `next_card` 排序）。
 
 **响应（无字段名）：**
 
@@ -2626,7 +2843,19 @@ Accept: application/json
       "front": [{ "text": "Apple" }],
       "back": [{ "text": "苹果" }]
     },
-    "urgency": 1.0
+    "urgency": 1.0,
+    "next_card": {
+      "id": "cardB",
+      "fact_id": "factB",
+      "template": [[0], [1]],
+      "last_review": 1763269600,
+      "due_date": 1763269900,
+      "hidden": false,
+      "created_at": 1763269500,
+      "front": [{ "text": "Book" }],
+      "back": [{ "text": "书" }],
+      "urgency": 0.5
+    }
   },
   "meta": {
     "msg": "Next urgent card retrieved successfully"
@@ -3073,7 +3302,7 @@ Accept: application/json
 | 字段        | 必填 | 说明                                                                           |
 | ----------- | ---- | ------------------------------------------------------------------------------ |
 | `file`      | 是   | 媒体文件（图片、音频或视频）。                                                 |
-| `client_id` | 否   | 客户端生成的 ID，用于幂等上传；若该用户下该媒体已存在，则返回 201 及已有记录。 |
+| `client_id` | 否   | 客户端生成的 ID，用于幂等上传：须为 10–64 个 `[A-Za-z0-9_-]` 字符，否则返回 **400**。请用安全随机源生成：它将成为媒体 ID，任何已登录用户均可读取。若该用户下该媒体已存在，则返回 201 及已有记录。 |
 
 **类型识别：** 服务端按文件字节嗅探类型，不单独信任分段的 `Content-Type`。Ogg 存为 `audio/ogg`，WAV 存为 `audio/wav`。
 MP4 与 WebM 文件在 ftyp 品牌为 `M4A`/`M4B` 或分段 `Content-Type` 为 `audio/*` 时（录音请携带）存为 `audio/mp4` / `audio/webm`，
@@ -3129,22 +3358,22 @@ MP4 与 WebM 文件在 ftyp 品牌为 `M4A`/`M4B` 或分段 `Content-Type` 为 `
 
 **接口：** `GET /api/media/{id}/meta`
 
-仅返回元数据（id、owner、filename、mime、size、checksum、created_at），不含文件体。不提供 `v` 时仅所有者可读取工作副本元数据；提供正整数 **`?v=`** 时，任何已认证用户均可读取对应已发布版本的元数据。
+仅返回元数据（id、owner、filename、mime、size、checksum、created_at），不含文件体。任何已认证用户均可读取（见下方 **访问规则**）：不提供 `v` 时为工作副本元数据，提供正整数 **`?v=`** 时为对应已发布版本的元数据。
 
 ### 下载媒体
 
 **接口：** `GET /api/media/{id}`
 
-按 ID 返回用户拥有的媒体文件（二进制）。需在请求头中携带 `Authorization: Bearer <token>`。响应头包含 `Content-Type`、`Content-Length` 和 `ETag`（与 `checksum` 一致）。请求头中携带 `If-None-Match: <ETag>` 可在文件未变更时获得 `304 Not Modified`。**获取下一张卡片** 接口会在每个正面/背面词条对象的 `audio`、`image`、`video` 字段中给出完整 URL（如 `https://api.retentio.app:8443/api/media/{id}`）；使用该 URL 并携带相同认证头即可加载文件。
+按 ID 返回媒体文件（二进制）。需在请求头中携带 `Authorization: Bearer <token>`。响应头包含 `Content-Type`、`Content-Length` 和 `ETag`（与 `checksum` 一致）。请求头中携带 `If-None-Match: <ETag>` 可在文件未变更时获得 `304 Not Modified`。**获取下一张卡片** 接口会在每个正面/背面词条对象的 `audio`、`image`、`video` 字段中给出完整 URL（如 `https://api.retentio.app:8443/api/media/{id}`）；使用该 URL 并携带相同认证头即可加载文件。
 
-**已发布媒体：** 任何已认证用户均可通过正整数 **`?v=<version>`** 下载不可变的已发布字节。不提供 `v` 时，仅媒体所有者可下载工作副本。导入卡组的卡片响应会自动在媒体 URL 中包含钉住的 `?v=`。
+**访问规则：** 任何已认证用户均可按 ID 读取任意媒体（文件及 `/meta`），不可猜测的 ID 即为访问凭证。上传、更新和删除仍仅限所有者。不提供 `v` 时返回工作副本；传入正整数 **`?v=<version>`** 获取不可变的已发布字节。导入卡组的卡片响应会自动在媒体 URL 中包含钉住的 `?v=`。
 
 ### 批量下载媒体
 
 **接口：** `POST /api/media/batch`
 
-一次响应下载最多 500 个文件，供离线下载卡组使用。每一项的访问规则与 **下载媒体** 相同：不带 `v` 时仅所有者可下载工作副本；带正整数
-`v` 时任何已认证用户均可下载对应已发布版本。
+一次响应下载最多 500 个文件，供离线下载卡组使用。每一项的访问规则与 **下载媒体** 相同：不带 `v` 时返回工作副本；带正整数
+`v` 时返回对应已发布版本。
 
 **请求：**
 
@@ -3161,7 +3390,7 @@ MP4 与 WebM 文件在 ftyp 品牌为 `M4A`/`M4B` 或分段 `Content-Type` 为 `
 `X-Media-Id`、`X-Media-Version`（仅在请求带 `v` 时）和 `X-Media-Status`：
 
 - `200`：part 内容为文件本身，并带 `Content-Type` 和 `Content-Length`。
-- `403` / `404`：空 part（非所有者，或媒体及其文件不存在）。
+- `404`：空 part（媒体及其文件不存在）。
 
 响应体若没有结束分隔符即结束，表示中途被截断（某文件复制失败）；保留已完整的 part，其余重新请求。请求体不是 JSON、`items`
 为空或超过 500 项、`id` 为空或 `v` 不是正整数时返回 `400`。
@@ -3309,15 +3538,17 @@ MP4 与 WebM 文件在 ftyp 品牌为 `M4A`/`M4B` 或分段 `Content-Type` 为 `
 
 | 字段 | 含义 |
 |-------|---------|
-| `verified_aspects` / `total_aspects` | 人工/10 的可打分 text/audio 方面 vs 全部非空 text/audio 字段 |
+| `verified_aspects` / `total_aspects` | 人工/10 的可打分 text/audio 方面 vs 全部非空 text/audio 字段。仅卡组所有者（导入卡组还包括源作者）的签署计入；导入卡组的本地词条不计入 |
 | `verified_facts` / `total_facts` | 全部可打分方面均已人工核验的词条 vs 至少有 1 个可打分方面的词条 |
 | `last_fact_id` | 旧版卡组级 QA 续读游标；未设置时省略 |
 | `cursors` | 按列续读映射（`"0"` → fact id）；为空时省略 |
 | `last_fact_updated_at` | 游标上次写入时间（UTC RFC3339） |
 
-QA 走查使用 `GET /api/decks/{id}/facts/ids?unverified_columns=0,2`：按升序只列出这些列中仍需可信人员人工校验的词条。其他审核者已校验并已提交给作者的字段（来自调用者以外的人的**未处理** `qa_review`，每次校验后即提交）也视为已覆盖，因此某位审核者校验后，该词条会从其他人的走查中移除；两位审核者同时停留在同一词条上时仍可能都看到它。作者忽略该请求后，这些词条会回到所有人的走查中。
+QA 走查使用 `GET /api/decks/{id}/facts/ids?unverified_columns=0,2`：按升序只列出这些列中仍需可信人员人工校验的词条。其他审核者已校验并已提交给作者的字段（来自调用者以外的人的**未处理** `qa_review`，每次校验后即提交）也视为已覆盖，因此某位审核者校验后，该词条会从其他人的走查中移除；两位审核者同时停留在同一词条上时仍可能都看到它。作者忽略该请求后，这些词条会回到所有人的走查中。列索引超出卡组 `fields` → **400** `unverified_columns must be deck field indexes`。
 
-**`PUT …/facts/{factId}/quality`** 成功时将该词条写入 `last_fact_id`（无需单独写 stats）。可选请求体 `columns` 会前进对应列的续读游标（仅向前）。
+**`PUT …/facts/{factId}/quality`** 成功时将该词条写入 `last_fact_id`（无需单独写 stats）。可选请求体 `columns` 会前进对应列的续读游标（仅向前）。游标为旧版客户端保留；新的 QA 走查改用上述 `unverified_columns` 列表。
+
+**签署（`by`）：** 每个 `model: human` 方面都在 `by` 中保存签署人。PUT 时，原样回传未变更签署的已存 `by` 会保留它；其他人工方面会记为调用者。导入卡组上，源作者的签署在导入者 PUT 后仍保留。每次新的人工签署还会保存服务端生成的、签署人所见内容的 `fingerprint`（忽略客户端传值）；回传的签署保留已存值。接受 `fact_add` / `fact_edit` 贡献会以作者名义签署其更改的内容（text 与 audio）；编辑源词条会清除其更改的 text/audio 的签署。
 
 | 状态码 | 典型 `msg` |
 |--------|----------------|
@@ -3329,7 +3560,7 @@ QA 走查使用 `GET /api/decks/{id}/facts/ids?unverified_columns=0,2`：按升�
 
 | 接口 | 方法 | 调用方 | 摘要 |
 |----------|--------|-----|---------|
-| `/api/decks/{id}/facts/{factId}/quality` | PUT | 卡组所有者（源或导入） | 整条替换质量记录。导入：仅钉住快照词条；索引按快照校验。任一方面 `model: human` 时设置 `verified_by`。成功后推进卡组 QA `last_fact_id`（见 [质量统计](#质量统计)）。 |
+| `/api/decks/{id}/facts/{factId}/quality` | PUT | 卡组所有者（源或导入） | 整条替换质量记录。导入：仅钉住快照词条；索引按快照校验。任一方面 `model: human` 时设置 `verified_by`，并为每个人工方面设置 `by`。成功后推进卡组 QA `last_fact_id`（见 [质量统计](#质量统计)）。 |
 | `/api/decks/{id}/facts/{factId}/quality` | GET | 卡组所有者 | 单条词条；无记录 **404**。源或导入。 |
 | `/api/decks/{id}/facts/{factId}/quality` | DELETE | 源所有者 | 清除质量（缺失亦可）。 |
 | `/api/decks/{id}/quality` | GET | 卡组所有者 | 本目录（再生队列）。源或导入。 |
@@ -3354,7 +3585,7 @@ QA 走查使用 `GET /api/decks/{id}/facts/ids?unverified_columns=0,2`：按升�
 
 用于发现值得再生的内容（弱例句、差音频）的编辑分。不是学习内容，也不在发布快照中。**PUT** 为源或导入卡组所有者（导入：词条须在钉住快照中；entry 索引按快照校验）。**GET** / 列表：源或导入卡组所有者。**DELETE** 仍仅源所有者（导入 → **400** `fact quality is only available on source decks`）。列表/筛选：[质量目录](#质量目录)。设计说明：[`fact-quality.md`](fact-quality.md)。
 
-各 entry 索引（`"0"`、`"2"`，…，对应词条 `entries` 位置）可为 `text` 和/或 `audio` 打分，`score` **1–10**（1 最差），`model`（`claude`、`elevenlabs`、`human` 等）。删除词条或卡组会删除其质量；缩短 `entries` 会丢弃已不存在索引的分数。**PUT 整条替换**；服务器设置 `fact_id`、`updated_at` 与 `verified_by`（任一方面 `model: human` 时为 JWT 用户名；勿放在请求体）。成功时还将卡组 QA 续读游标（`last_fact_id`）设为该词条 — 见 [质量统计](#质量统计)。空 `entries`、某索引缺少 `text`/`audio`、非规范键（`"02"`）、越界索引、空 `model`、或分数不在 1–10 → **400**。导入卡组上，钉住快照外的词条 → **400** `fact not in pinned snapshot`。
+各 entry 索引（`"0"`、`"2"`，…，对应词条 `entries` 位置）可为 `text` 和/或 `audio` 打分，`score` **1–10**（1 最差），`model`（`claude`、`elevenlabs`、`human` 等）。删除词条或卡组会删除其质量（从已发布卡组删除词条除外：导入者在同步前仍持有该词条，因此保留记录）；缩短 `entries` 会丢弃已不存在索引的分数。**PUT 整条替换**；服务器设置 `fact_id`、`updated_at` 与 `verified_by`（任一方面 `model: human` 时为 JWT 用户名；勿放在请求体）。成功时还将卡组 QA 续读游标（`last_fact_id`）设为该词条。可选 `columns`（entry 索引）将对应列的续读游标前进到该词条，仅向前 — 见 [质量统计](#质量统计)。空 `entries`、某索引缺少 `text`/`audio`、非规范键（`"02"`）、越界索引、空 `model`、或分数不在 1–10 → **400**。导入卡组上，钉住快照外的词条 → **400** `fact not in pinned snapshot`。
 
 **接口：** `PUT /api/decks/{id}/facts/{factId}/quality`
 
@@ -3366,7 +3597,8 @@ QA 走查使用 `GET /api/decks/{id}/facts/ids?unverified_columns=0,2`：按升�
       "text": { "score": 1, "model": "claude" },
       "audio": { "score": 3, "model": "elevenlabs" }
     }
-  }
+  },
+  "columns": [0, 2]
 }
 ```
 
@@ -3502,6 +3734,7 @@ QA 走查使用 `GET /api/decks/{id}/facts/ids?unverified_columns=0,2`：按升�
 > **`POST /auth/forgot-password`** 在邮箱不存在时仍返回 **200**（防枚举）。该情况下无错误 body。**`POST /auth/resend-verification`** 同理。
 
 | `POST /auth/verify-email` | **400** | `Invalid request payload`、`Token is required`、`Invalid or expired verification token`、`User not found for verification token` |
+| `POST /auth/verify-email` | **409** | `Username already exists; sign up again with another username`、`An account with this email already exists`（注册令牌） |
 | `POST /auth/resend-verification` | **400** | `Invalid request payload`、`Email is required` |
 
 ---
@@ -3512,11 +3745,20 @@ QA 走查使用 `GET /api/decks/{id}/facts/ids?unverified_columns=0,2`：按升�
 | ---- | ---- | ----- |
 | `GET /api/profile` | **404** | `User not found` |
 | | **500** | `Error retrieving user profile`、`Error parsing user data` |
+| `DELETE /api/profile` | **400** | `Invalid request payload`、`Password is required` |
+| | **401** | `Invalid credentials` |
+| | **404** | `User not found` |
+| | **429** | `Too many delete attempts. Try again later.` |
+| | **500** | `Error deleting account` |
 | `PATCH /api/profile/email` | **400** | `Invalid request payload`、`Email and password are required`、`Invalid email address`、`New email matches current email` |
 | | **401** | `Invalid credentials` |
 | | **404** | `User not found` |
 | | **429** | `Too many attempts. Try again later.` |
 | | **500** | `Error changing email` |
+| `PATCH /api/profile/display-name` | **400** | `Invalid request payload`、`Display name must be between 2 and 32 characters`、`Display name contains characters that are not allowed` |
+| | **409** | `Display name is already taken` |
+| | **429** | `Display name can be changed once every 7 days`（带 `Retry-After`） |
+| | **500** | `Error updating display name` |
 
 另受 [JWT 中间件错误](#通用错误) 约束。
 
@@ -3570,6 +3812,9 @@ QA 走查使用 `GET /api/decks/{id}/facts/ids?unverified_columns=0,2`：按升�
 | | **404** | `Deck not found` |
 | | **409** | `no changes to publish` |
 | | **500** | 其他发布失败（`msg` 为原始 `err.Error()`） |
+| `GET /api/decks/{id}/publish-preview` | **400** | `publish preview is only available for source decks` |
+| | **403** | `Not authorized` |
+| | **404** | `Deck not found` |
 | `POST /api/decks/import` | **400** | `source_deck_id is required` |
 | | **400** | `maximum number of tags reached`、`maximum tags per deck reached`、`maximum fact tags per deck reached` |
 | | **403** | `source deck is not importable`、`source deck has not been published`、`cannot import an imported deck`、`cannot import your own deck` |
@@ -3700,7 +3945,7 @@ QA 走查使用 `GET /api/decks/{id}/facts/ids?unverified_columns=0,2`：按升�
 
 | 接口 | 状态 | `msg` |
 | ---- | ---- | ----- |
-| `POST /api/media` | **400** | `Invalid multipart form`、`Missing or invalid file field`、`deck_id is required` |
+| `POST /api/media` | **400** | `Invalid multipart form`、`Missing or invalid file field`、`deck_id is required`、`invalid client_id` |
 | | **403** | `Not authorized to access this deck` |
 | | **404** | `Deck not found` |
 | | **409** | `client_id already in use` |
@@ -3731,16 +3976,14 @@ QA 走查使用 `GET /api/decks/{id}/facts/ids?unverified_columns=0,2`：按升�
 | | **403** | `Not authorized to access this deck` |
 | | **404** | `Deck not found`、`Fact not found` |
 | | **500** | `Error retrieving fact`、`Error parsing fact data`、`Error serializing quality data`、`Error saving quality`、`Error checking fact existence` |
-| `GET /api/decks/{id}/facts/{factId}/quality` | **400** | `fact quality is only available on source decks` |
-| | **403** | `Not authorized to access this deck` |
+| `GET /api/decks/{id}/facts/{factId}/quality` | **403** | `Not authorized to access this deck` |
 | | **404** | `Deck not found`、`Fact not found`、`Quality not found` |
 | | **500** | `Error retrieving quality`、`Error parsing quality data`、`Error checking fact existence` |
 | `DELETE /api/decks/{id}/facts/{factId}/quality` | **400** | `fact quality is only available on source decks` |
 | | **403** | `Not authorized to access this deck` |
 | | **404** | `Deck not found`、`Fact not found` |
 | | **500** | `Error deleting quality`、`Error checking fact existence` |
-| `GET /api/decks/{id}/quality` | **400** | `fact quality is only available on source decks` |
-| | **400** | `max_score must be between 1 and 10` |
+| `GET /api/decks/{id}/quality` | **400** | `max_score must be between 1 and 10` |
 | | **400** | `entry must be a non-negative integer` |
 | | **400** | `aspect must be text or audio` |
 | | **403** | `Not authorized to access this deck` |
@@ -3776,7 +4019,9 @@ QA 走查使用 `GET /api/decks/{id}/facts/ids?unverified_columns=0,2`：按升�
 | `/auth/verify-email`                          | POST        | `{ "data": { "msg": "Email verified successfully" }, "meta": null }`                                                                                 |
 | `/auth/resend-verification`                   | POST        | `{ "data": { "msg" }, "meta": null }`（邮箱格式合法时恒为 200）                                                                                        |
 | `/api/profile`                                | GET         | `{ "data": { 用户资料 }, "meta": { "msg" } }`                                                                                                        |
+| `/api/profile`                                | DELETE      | `{ "data": { "msg": "Account deleted successfully", "username", "deleted_decks", "anonymized_published_decks" }, "meta": null }` |
 | `/api/profile/email`                          | PATCH       | `{ "data": { "username", "email", "email_verified", "pending_email" }, "meta": null }` |
+| `/api/profile/display-name`                   | PATCH       | `{ "data": { "username", "display_name" }, "meta": { "msg" } }` |
 | `/api/decks`                                  | POST        | `{ "data": { "deck_id" }, "meta": { "msg" } }`                                                                                                       |
 | `/api/decks`                                  | GET         | `{ "data": { "decks": [ … ] }, "meta": { "total", "msg" } }`                                                                                         |
 | `/api/decks/{id}`                             | GET         | `{ "data": { 卡组 + 统计 }, "meta": { "msg" } }`                                                                                                     |

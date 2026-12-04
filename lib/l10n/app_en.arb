@@ -2697,5 +2697,19 @@
   "qaVerifiedBadgeExplain": "All cards have been checked by a human.",
   "@qaVerifiedBadgeExplain": {
     "description": "Tooltip shown when tapping the verified badge"
-  }
+  },
+  "displayName": "Display name",
+  "@displayName": {"description": "Profile row and dialog title for the public display name"},
+  "displayNameMessage": "Shown on decks you share and in contribution credits. Leave it empty to show your username, {username}.",
+  "@displayNameMessage": {"description": "Display name dialog: where the name appears and what an empty name does", "placeholders": {"username": {"type": "String"}}},
+  "displayNameUpdated": "Display name updated",
+  "@displayNameUpdated": {"description": "Snack after saving the display name"},
+  "apiDisplayNameTaken": "That display name is already taken",
+  "@apiDisplayNameTaken": {"description": "Server: display name held by another user or reserved"},
+  "apiDisplayNameLength": "Display name must be 2–32 characters",
+  "@apiDisplayNameLength": {"description": "Server: display name length out of range"},
+  "apiDisplayNameInvalid": "Display name can't start with @ or contain line breaks or invisible characters",
+  "@apiDisplayNameInvalid": {"description": "Server: display name has disallowed characters"},
+  "apiDisplayNameWait": "You can change your display name once every 7 days",
+  "@apiDisplayNameWait": {"description": "Server: display name was changed less than 7 days ago"}
 }

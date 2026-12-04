@@ -102,6 +102,7 @@ class DeckContribution {
     this.factId = '',
     this.message = '',
     this.reporter = '',
+    this.reporterDisplayName = '',
     this.sourceDeckId = '',
     this.sourceVersion = 0,
     this.createdAt,
@@ -128,6 +129,13 @@ class DeckContribution {
   final String factId;
   final String message;
   final String reporter;
+
+  /// The display name the reporter chose; empty when unset.
+  final String reporterDisplayName;
+
+  /// The reporter as shown: their display name, or the username.
+  String get reporterName =>
+      reporterDisplayName.isEmpty ? reporter : reporterDisplayName;
   final String sourceDeckId;
   final int sourceVersion;
 
@@ -269,6 +277,7 @@ class DeckContribution {
       factId: json['fact_id']?.toString() ?? '',
       message: json['message']?.toString() ?? '',
       reporter: json['reporter']?.toString() ?? '',
+      reporterDisplayName: json['reporter_display_name']?.toString() ?? '',
       sourceDeckId: json['source_deck_id']?.toString() ?? '',
       sourceVersion: _contributionInt(json['source_version']) ?? 0,
       createdAt: DateTime.tryParse(json['created_at']?.toString() ?? ''),

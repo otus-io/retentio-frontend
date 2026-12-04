@@ -38,6 +38,12 @@ CatalogDeck _$CatalogDeckFromJson(Map<String, dynamic> json) => CatalogDeck(
       ? const {}
       : _countsByName(json['contributor_counts']),
   importCount: (json['import_count'] as num?)?.toInt() ?? 0,
+  ownerDisplayName: json['owner_display_name'] as String?,
+  contributorDisplayNames:
+      (json['contributor_display_names'] as Map<String, dynamic>?)?.map(
+        (k, e) => MapEntry(k, e as String),
+      ) ??
+      {},
 );
 
 Map<String, dynamic> _$CatalogDeckToJson(CatalogDeck instance) =>
@@ -57,4 +63,6 @@ Map<String, dynamic> _$CatalogDeckToJson(CatalogDeck instance) =>
       'contributor_count': instance.contributorCount,
       'contributor_counts': instance.contributorCounts,
       'import_count': instance.importCount,
+      'owner_display_name': instance.ownerDisplayName,
+      'contributor_display_names': instance.contributorDisplayNames,
     };

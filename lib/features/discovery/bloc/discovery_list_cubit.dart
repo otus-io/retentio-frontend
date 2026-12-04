@@ -234,7 +234,9 @@ class DiscoveryListCubit extends Cubit<DiscoveryListState> {
               .where(
                 (d) =>
                     d.name.toLowerCase().contains(query) ||
-                    d.owner.toLowerCase().contains(query),
+                    d.owner.toLowerCase().contains(query) ||
+                    (d.ownerDisplayName?.toLowerCase().contains(query) ??
+                        false),
               )
               .toList();
     return CatalogPage(

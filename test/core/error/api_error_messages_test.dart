@@ -62,6 +62,34 @@ void main() {
       );
     });
 
+    test('maps display name errors', () {
+      expect(
+        ApiErrorMessages.resolve('Display name is already taken', en),
+        en.apiDisplayNameTaken,
+      );
+      expect(
+        ApiErrorMessages.resolve(
+          'Display name must be between 2 and 32 characters',
+          zh,
+        ),
+        zh.apiDisplayNameLength,
+      );
+      expect(
+        ApiErrorMessages.resolve(
+          'Display name contains characters that are not allowed',
+          en,
+        ),
+        en.apiDisplayNameInvalid,
+      );
+      expect(
+        ApiErrorMessages.resolve(
+          'Display name can be changed once every 7 days',
+          zh,
+        ),
+        zh.apiDisplayNameWait,
+      );
+    });
+
     test('maps known auth errors', () {
       expect(
         ApiErrorMessages.resolve('Invalid credentials', en),

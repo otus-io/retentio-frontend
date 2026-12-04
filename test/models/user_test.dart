@@ -73,4 +73,17 @@ void main() {
       });
     });
   });
+
+  test('shows the display name, or the username without one', () {
+    final named = User.fromJson({
+      'username': 'user8k2m',
+      'display_name': 'Ally',
+    });
+    expect(named.displayName, 'Ally');
+    expect(named.shownName, 'Ally');
+
+    final plain = User.fromJson({'username': 'user8k2m'});
+    expect(plain.displayName, '');
+    expect(plain.shownName, 'user8k2m');
+  });
 }

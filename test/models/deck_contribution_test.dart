@@ -160,5 +160,18 @@ void main() {
         '/api/decks/srcdeck12345/contributions/cont0001/media/impaud0002',
       );
     });
+    test('names the reporter by display name, or username without one', () {
+      final named = DeckContribution.fromJson({
+        'id': 'c1',
+        'reporter': 'user8k2m',
+        'reporter_display_name': 'Bobby',
+      });
+      expect(named.reporterDisplayName, 'Bobby');
+      expect(named.reporterName, 'Bobby');
+
+      final plain = DeckContribution.fromJson({'id': 'c1', 'reporter': 'bob'});
+      expect(plain.reporterDisplayName, '');
+      expect(plain.reporterName, 'bob');
+    });
   });
 }
