@@ -39,23 +39,39 @@ for up to 30 min until `gh pr checks <n>` shows nothing `pending`. Then confirm 
 
 ## 3. Collect what needs an answer
 
-Unresolved, current inline threads (GraphQL; `isOutdated` threads are usually already handled, check before skipping):
+Unresolved, current inline threads (GraphQL; `isOutdated` threads are usually already handled, check before skipping).
+Fetch every page of threads, then every remaining page of comments for any thread whose `comments.pageInfo.hasNextPage`
+is true, before judging a thread:
 
 ```bash
-gh api graphql -F owner=otus-io -F repo=<repo> -F pr=<n> -f query='
-query($owner:String!,$repo:String!,$pr:Int!){repository(owner:$owner,name:$repo){pullRequest(number:$pr){
-  reviewThreads(first:100){nodes{isResolved isOutdated path line
-    comments(first:50){nodes{databaseId author{login} body createdAt}}}}}}}'
+gh api graphql --paginate -F owner=otus-io -F repo=<repo> -F pr=<n> -f query='
+query($owner:String!,$repo:String!,$pr:Int!,$endCursor:String){
+  repository(owner:$owner,name:$repo){pullRequest(number:$pr){
+  reviewThreads(first:100,after:$endCursor){pageInfo{hasNextPage endCursor} nodes{id isResolved isOutdated path line
+    comments(first:100){pageInfo{hasNextPage endCursor} nodes{databaseId author{login} body createdAt}}}}}}}'
+
+# Remaining comments of one thread: start from that thread's comments endCursor.
+gh api graphql --paginate -F id=<thread id> -F endCursor=<comments endCursor> -f query='
+query($id:ID!,$endCursor:String){node(id:$id){... on PullRequestReviewThread{
+  comments(first:100,after:$endCursor){pageInfo{hasNextPage endCursor}
+    nodes{databaseId author{login} body createdAt}}}}}'
 ```
 
-Skip a thread when it is resolved, or its last comment is ours (`gh api user --jq .login`) and nobody replied since.
+Skip a thread when it is resolved, or when its last comment is ours (`gh api user --jq .login`), is a reply (not the
+thread's first comment), and answers the finding; a thread we opened ourselves still needs an answer.
 
-Also read, since the push time:
+Findings without a thread are collected across the whole PR, not only since the push, because a finding from an earlier
+push or a manual run may still be unanswered. Fetch every page:
 
-- review bodies (`gh api repos/otus-io/<repo>/pulls/<n>/reviews`): CodeRabbit lists "outside diff" and "nitpick"
-  findings there that have no thread;
+- review bodies (`gh api --paginate repos/otus-io/<repo>/pulls/<n>/reviews`): CodeRabbit lists "outside diff" and
+  "nitpick" findings there that have no thread;
 - the Claude Code Review sticky comment: rows with status ⏳ Open;
-- issue comments from humans (`gh api repos/otus-io/<repo>/issues/<n>/comments`).
+- issue comments from humans (`gh api --paginate repos/otus-io/<repo>/issues/<n>/comments`).
+
+Keep only the ones still unanswered: drop a finding when a later PR comment of ours already replies to it (our
+per-finding lines from step 6). An unanswered finding that current code already handles still gets an **Already fixed**
+reply. The push time only marks which findings are new this round; a manual run with no push uses the same whole-PR
+window.
 
 Strip HTML comments and badge markup when reading bot bodies.
 
@@ -85,7 +101,9 @@ another repo's contract (API shape: check both clients, see the workspace `CLAUD
 
 ## 6. Reply
 
-Reply only after the fix is pushed, so the link resolves. Use the full SHA:
+Reply to a **Fixed** finding only after its fix commit pushed successfully, so the link resolves; if the push failed,
+fix that first and do not reply. **Already fixed**, **Not valid** and **Out of scope** replies need no new push and
+can go out right away. Use the full SHA:
 `https://github.com/otus-io/<repo>/commit/<sha>`.
 
 - Inline thread: `gh api repos/otus-io/<repo>/pulls/<n>/comments/<first comment databaseId>/replies -f body=...`
