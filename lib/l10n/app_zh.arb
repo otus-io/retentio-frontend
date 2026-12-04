@@ -273,7 +273,7 @@
   "publishDeckSuccess": "已发布！",
   "publishDeckFailed": "发布失败，请重试",
   "publishDeckAlreadyPublished": "已发布",
-  "publishDeckUpdate": "更新已发布版本",
+  "publishDeckUpdate": "发布更新",
   "errorUnknown": "发生意外错误",
   "authInvalidCredentials": "用户名或密码错误",
   "authUsernameAlreadyExists": "用户名已被使用",

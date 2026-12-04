@@ -845,7 +845,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get publishDeckAlreadyPublished => 'Published';
 
   @override
-  String get publishDeckUpdate => 'Update Published Version';
+  String get publishDeckUpdate => 'Publish Changes';
 
   @override
   String get errorUnknown => 'An unexpected error occurred';

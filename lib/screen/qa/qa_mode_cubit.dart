@@ -435,7 +435,11 @@ class QaModeCubit extends Cubit<QaModeState> {
             state.copyWith(
               busy: false,
               quality: quality,
-              checkedIndexes: const {},
+              checkedIndexes: qaHumanVerifiedIndexes(
+                quality: quality,
+                entries: state.entries,
+                activeColumnIndexes: state.activeColumnIndexes,
+              ),
             ),
           );
         } else {
@@ -564,7 +568,13 @@ class QaModeCubit extends Cubit<QaModeState> {
         quality: quality,
         clearQuality: quality == null,
         mediaVersions: mediaVersions,
-        checkedIndexes: const {},
+        // Columns someone already signed off start checked; unchecking one
+        // withdraws that sign-off on the next PUT.
+        checkedIndexes: qaHumanVerifiedIndexes(
+          quality: quality,
+          entries: fact?.entries ?? const [],
+          activeColumnIndexes: state.activeColumnIndexes,
+        ),
       ),
     );
   }

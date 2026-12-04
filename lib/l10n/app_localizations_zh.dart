@@ -814,7 +814,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get publishDeckAlreadyPublished => '已发布';
 
   @override
-  String get publishDeckUpdate => '更新已发布版本';
+  String get publishDeckUpdate => '发布更新';
 
   @override
   String get errorUnknown => '发生意外错误';

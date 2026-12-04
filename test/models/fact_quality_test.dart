@@ -155,6 +155,47 @@ void main() {
     });
   });
 
+  group('qaHumanVerifiedIndexes', () {
+    const human = FactQualityAspect(score: 10, model: 'human');
+    const ai = FactQualityAspect(score: 10, model: 'claude');
+    const entries = [
+      FactEntry(text: 'a', audio: 'aud-a'),
+      FactEntry(text: 'b', audio: 'aud-b'),
+      FactEntry(text: 'c'),
+      FactEntry(image: 'img'),
+      FactEntry(text: 'e'),
+    ];
+
+    test('lists active columns with every scoreable aspect human', () {
+      const quality = FactQuality(
+        entries: {
+          0: {'text': human, 'audio': human},
+          1: {'text': human, 'audio': ai},
+          2: {'text': human},
+          4: {'text': human},
+        },
+      );
+      expect(
+        qaHumanVerifiedIndexes(
+          quality: quality,
+          entries: entries,
+          activeColumnIndexes: const {0, 1, 2, 3},
+        ),
+        {0, 2},
+      );
+    });
+
+    test('is empty without a quality record', () {
+      expect(
+        qaHumanVerifiedIndexes(
+          entries: entries,
+          activeColumnIndexes: const {0, 1, 2, 3, 4},
+        ),
+        isEmpty,
+      );
+    });
+  });
+
   group('qaMergedQualityEntries', () {
     const entries = [
       FactEntry(text: 'a', audio: 'aud-a'),

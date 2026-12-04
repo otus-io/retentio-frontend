@@ -255,7 +255,7 @@
   "publishDeckSuccess": "公開しました！",
   "publishDeckFailed": "公開に失敗しました。もう一度お試しください。",
   "publishDeckAlreadyPublished": "公開済み",
-  "publishDeckUpdate": "公開バージョンを更新",
+  "publishDeckUpdate": "変更を公開",
   "errorUnknown": "予期しないエラーが発生しました",
   "authInvalidCredentials": "ユーザー名またはパスワードが正しくありません",
   "authUsernameAlreadyExists": "このユーザー名は既に使われています",

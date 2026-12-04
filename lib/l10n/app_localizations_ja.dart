@@ -817,7 +817,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get publishDeckAlreadyPublished => '公開済み';
 
   @override
-  String get publishDeckUpdate => '公開バージョンを更新';
+  String get publishDeckUpdate => '変更を公開';
 
   @override
   String get errorUnknown => '予期しないエラーが発生しました';

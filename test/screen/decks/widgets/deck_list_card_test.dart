@@ -330,13 +330,13 @@ void main() {
       );
 
       // Up to date, no contributions: nothing to act on.
-      expect(find.byTooltip('Update Published Version'), findsNothing);
+      expect(find.byTooltip('Publish Changes'), findsNothing);
       expect(find.byTooltip('Contributions'), findsNothing);
 
       cubit.markDirty(deck.id);
       await tester.pump();
 
-      expect(find.byTooltip('Update Published Version'), findsOneWidget);
+      expect(find.byTooltip('Publish Changes'), findsOneWidget);
       expect(find.byTooltip('Contributions'), findsNothing);
       expect(find.byTooltip('Check updates'), findsNothing);
       await cubit.close();
@@ -378,18 +378,16 @@ void main() {
       );
       final refreshesBefore = decks.refreshes;
 
-      await tester.tap(find.byTooltip('Update Published Version'));
+      await tester.tap(find.byTooltip('Publish Changes'));
       await tester.pumpAndSettle();
-      await tester.tap(
-        find.widgetWithText(FilledButton, 'Update Published Version'),
-      );
+      await tester.tap(find.widgetWithText(FilledButton, 'Publish Changes'));
       await tester.pumpAndSettle();
 
       expect(adapter.publishes, 1);
       expect(status.state.shouldFlash(deck.id), isFalse);
       expect(decks.refreshes, refreshesBefore + 1);
       // Nothing left to publish, so the card icon is gone.
-      expect(find.byTooltip('Update Published Version'), findsNothing);
+      expect(find.byTooltip('Publish Changes'), findsNothing);
     });
 
     testWidgets('badges contribution inbox when open contributions exist', (

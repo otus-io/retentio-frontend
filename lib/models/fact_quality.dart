@@ -144,6 +144,21 @@ List<String> qaScoreableAspects(FactEntry entry) => [
   if (entry.audio.trim().isNotEmpty) FactQuality.aspectAudio,
 ];
 
+/// Active columns whose every scoreable aspect already has a human sign-off.
+Set<int> qaHumanVerifiedIndexes({
+  FactQuality? quality,
+  required List<FactEntry> entries,
+  required Set<int> activeColumnIndexes,
+}) => {
+  for (var i = 0; i < entries.length; i++)
+    if (activeColumnIndexes.contains(i) &&
+        qaScoreableAspects(entries[i]).isNotEmpty &&
+        qaScoreableAspects(
+          entries[i],
+        ).every((aspect) => quality?.aspectsAt(i)[aspect]?.isHuman ?? false))
+      i,
+};
+
 /// `entries` body for the quality PUT (whole record is replaced).
 ///
 /// Checked columns get `human` / [FactQuality.humanScore] on every scoreable

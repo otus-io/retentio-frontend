@@ -289,7 +289,7 @@ void main() {
       await cubit.close();
     });
 
-    test('starts with all columns unchecked', () async {
+    test('pre-checks columns already signed off', () async {
       buildAdapter(
         qualityByFactId: {
           'fact-1': {
@@ -311,8 +311,17 @@ void main() {
 
       await startWalk(cubit);
 
-      expect(cubit.state.checkedIndexes, isEmpty);
+      expect(cubit.state.checkedIndexes, <int>{0});
       expect(cubit.state.canVerify, isFalse);
+
+      // Unchecking a pre-checked column withdraws that sign-off.
+      cubit.toggleColumn(0);
+      cubit.toggleColumn(1);
+      expect(cubit.pendingPutEntries(), {
+        '1': {
+          'text': {'score': 10, 'model': 'human'},
+        },
+      });
       await cubit.close();
     });
 
@@ -671,7 +680,7 @@ void main() {
 
       expect(adapter.qualityPuts, hasLength(1));
       expect(cubit.state.index, 0);
-      expect(cubit.state.checkedIndexes, isEmpty);
+      expect(cubit.state.checkedIndexes, <int>{0, 1});
       expect(cubit.state.busy, isFalse);
       expect(cubit.state.walkComplete, isTrue);
       await cubit.close();
@@ -863,7 +872,7 @@ void main() {
       },
     );
 
-    test('re-reads the record and clears the checkboxes', () async {
+    test('re-reads the record and checks what is now signed off', () async {
       buildAdapter(
         qualityByFactId: {
           'fact-1': {
@@ -879,13 +888,13 @@ void main() {
         isOnline: () async => true,
       );
       await startWalk(cubit);
+      expect(cubit.state.checkedIndexes, <int>{1});
       cubit.toggleColumn(0);
-      cubit.toggleColumn(1);
 
       expect(await cubit.verify(), isNull);
 
       expect(cubit.state.quality, isNotNull);
-      expect(cubit.state.checkedIndexes, isEmpty);
+      expect(cubit.state.checkedIndexes, <int>{0, 1});
       await cubit.close();
     });
 
@@ -950,7 +959,7 @@ void main() {
 
         expect(adapter.qualityPuts, hasLength(1));
         expect(cubit.state.busy, isFalse);
-        expect(cubit.state.checkedIndexes, isEmpty);
+        expect(cubit.state.checkedIndexes, <int>{0});
         expect(cubit.state.quality, isNotNull);
         await cubit.close();
       },

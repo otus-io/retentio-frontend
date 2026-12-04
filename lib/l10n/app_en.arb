@@ -1046,7 +1046,7 @@
   "@publishDeckAlreadyPublished": {
     "description": "Badge for already-published deck"
   },
-  "publishDeckUpdate": "Update Published Version",
+  "publishDeckUpdate": "Publish Changes",
   "@publishDeckUpdate": {
     "description": "Re-publish to push a new version"
   },

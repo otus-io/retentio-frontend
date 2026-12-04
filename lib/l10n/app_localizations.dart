@@ -1633,7 +1633,7 @@ abstract class AppLocalizations {
   /// Re-publish to push a new version
   ///
   /// In en, this message translates to:
-  /// **'Update Published Version'**
+  /// **'Publish Changes'**
   String get publishDeckUpdate;
 
   /// Generic fallback error message
