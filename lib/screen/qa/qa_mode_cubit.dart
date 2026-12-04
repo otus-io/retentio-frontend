@@ -166,11 +166,16 @@ class QaModeCubit extends Cubit<QaModeState> {
     required this.deckFieldCount,
     Future<bool> Function()? isOnline,
     this.onSignedOff,
+    this.signer,
   }) : _isOnline = isOnline ?? hasNetworkConnection,
        super(const QaModeState());
 
   final String deckId;
   final int deckFieldCount;
+
+  /// Who is signing off (the deck owner); unchecking withdraws only their own
+  /// sign-offs.
+  final String? signer;
 
   /// Called after each successful sign-off (quality PUT).
   final VoidCallback? onSignedOff;
@@ -385,6 +390,7 @@ class QaModeCubit extends Cubit<QaModeState> {
     entries: state.entries,
     checkedIndexes: state.checkedIndexes,
     activeColumnIndexes: state.activeColumnIndexes,
+    signer: signer,
   );
 
   Future<String?> verify() async {

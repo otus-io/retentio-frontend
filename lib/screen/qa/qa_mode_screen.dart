@@ -62,6 +62,7 @@ class QaModeScreen extends StatelessWidget {
         deckId: deck.id,
         deckFieldCount: deck.fields.isNotEmpty ? deck.fields.length : 1,
         onSignedOff: onSignedOff,
+        signer: deck.owner.username,
       ),
       child: _QaModeView(deck: deck),
     );

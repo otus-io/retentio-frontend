@@ -162,13 +162,15 @@ Set<int> qaHumanVerifiedIndexes({
 /// `entries` body for the quality PUT (whole record is replaced).
 ///
 /// Checked columns get `human` / [FactQuality.humanScore] on every scoreable
-/// aspect; other prior scores are kept except `human` ones on unchecked columns
-/// (unchecking withdraws a sign-off).
+/// aspect; an existing sign-off is echoed as stored so its signer keeps the
+/// credit. Other prior scores are kept, except that unchecking a column
+/// withdraws [signer]'s own (or unsigned) sign-offs; others' stay.
 Map<String, dynamic> qaMergedQualityEntries({
   FactQuality? quality,
   required List<FactEntry> entries,
   required Set<int> checkedIndexes,
   Set<int>? activeColumnIndexes,
+  String? signer,
 }) {
   final merged = <String, dynamic>{};
   for (var i = 0; i < entries.length; i++) {
@@ -182,17 +184,22 @@ Map<String, dynamic> qaMergedQualityEntries({
       }
       continue;
     }
+    final stored = quality?.aspectsAt(i) ?? const {};
     final aspects = <String, FactQualityAspect>{};
     if (checkedIndexes.contains(i)) {
       for (final aspect in qaScoreableAspects(entries[i])) {
-        aspects[aspect] = const FactQualityAspect(
-          score: FactQuality.humanScore,
-          model: FactQuality.humanModel,
-        );
+        final prior = stored[aspect];
+        aspects[aspect] = prior != null && prior.isHuman
+            ? prior
+            : const FactQualityAspect(
+                score: FactQuality.humanScore,
+                model: FactQuality.humanModel,
+              );
       }
     }
-    quality?.aspectsAt(i).forEach((aspect, score) {
-      if (aspects.containsKey(aspect) || score.isHuman) return;
+    stored.forEach((aspect, score) {
+      if (aspects.containsKey(aspect)) return;
+      if (score.isHuman && (score.by == null || score.by == signer)) return;
       aspects[aspect] = score;
     });
     if (aspects.isNotEmpty) {

@@ -343,5 +343,51 @@ void main() {
         'text': {'score': 10, 'model': 'human', 'by': 'author'},
       });
     });
+
+    test('a checked column keeps the stored signer of a sign-off', () {
+      final quality = FactQuality.fromJson({
+        'entries': {
+          '0': {
+            'text': {'score': 10, 'model': 'human', 'by': 'alice'},
+          },
+        },
+      });
+
+      final merged = qaMergedQualityEntries(
+        quality: quality,
+        entries: entries,
+        checkedIndexes: const {0},
+        signer: 'bob',
+      );
+
+      expect(merged['0'], {
+        'text': {'score': 10, 'model': 'human', 'by': 'alice'},
+        'audio': {'score': 10, 'model': 'human'},
+      });
+    });
+
+    test('unchecking withdraws only the signer\'s own sign-offs', () {
+      final quality = FactQuality.fromJson({
+        'entries': {
+          '0': {
+            'text': {'score': 10, 'model': 'human', 'by': 'alice'},
+            'audio': {'score': 10, 'model': 'human', 'by': 'bob'},
+          },
+        },
+      });
+
+      final merged = qaMergedQualityEntries(
+        quality: quality,
+        entries: entries,
+        checkedIndexes: const {},
+        signer: 'bob',
+      );
+
+      expect(merged, {
+        '0': {
+          'text': {'score': 10, 'model': 'human', 'by': 'alice'},
+        },
+      });
+    });
   });
 }

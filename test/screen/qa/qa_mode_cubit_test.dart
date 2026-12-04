@@ -294,8 +294,8 @@ void main() {
         qualityByFactId: {
           'fact-1': {
             '0': {
-              'text': {'score': 10, 'model': 'human'},
-              'audio': {'score': 10, 'model': 'human'},
+              'text': {'score': 10, 'model': 'human', 'by': 'alice'},
+              'audio': {'score': 10, 'model': 'human', 'by': 'bob'},
             },
             '1': {
               'text': {'score': 3, 'model': 'claude'},
@@ -307,6 +307,7 @@ void main() {
         deckId: 'imp-1',
         deckFieldCount: 2,
         isOnline: () async => true,
+        signer: 'bob',
       );
 
       await startWalk(cubit);
@@ -314,10 +315,13 @@ void main() {
       expect(cubit.state.checkedIndexes, <int>{0});
       expect(cubit.state.canVerify, isFalse);
 
-      // Unchecking a pre-checked column withdraws that sign-off.
+      // Unchecking withdraws only the caller's own sign-off; alice keeps hers.
       cubit.toggleColumn(0);
       cubit.toggleColumn(1);
       expect(cubit.pendingPutEntries(), {
+        '0': {
+          'text': {'score': 10, 'model': 'human', 'by': 'alice'},
+        },
         '1': {
           'text': {'score': 10, 'model': 'human'},
         },
