@@ -12,22 +12,68 @@
 command -v jq &> /dev/null || exit 0
 
 COMMAND="$(jq -r '.tool_input.command // empty')"
+# Most Bash calls are not pushes: leave before the parsing below.
+[[ "$COMMAND" == *push* ]] || exit 0
+
+# Rewrites the command so the regexes below see shell words, without evaluating anything: quote characters are
+# dropped, and whitespace or separators inside quotes (or after a backslash) become `_`. A quoted `-C "my dir"`
+# then reads as one word, and `echo "; git push"` holds no command boundary.
+shell_words() {
+    # awk walks the text once; bash's ${var:i:1} rescans from the start on every read, which stalls on long commands.
+    printf '%s' "$1" | awk '
+        { line = $0; n = length(line); out = "" }
+        {
+            for (i = 1; i <= n; i++) {
+                c = substr(line, i, 1)
+                if (c == "\\" && quote != "\047") {
+                    if (++i > n) { esc = 1; break }
+                    c = substr(line, i, 1)
+                    out = out (c ~ /[[:space:];&|()]/ ? "_" : c)
+                } else if (quote == "" && (c == "\047" || c == "\"")) {
+                    quote = c
+                } else if (quote != "" && c == quote) {
+                    quote = ""
+                } else if (quote != "" && c ~ /[[:space:];&|()]/) {
+                    out = out "_"
+                } else {
+                    out = out c
+                }
+            }
+            # A newline inside quotes or after a backslash is part of a word, not a command boundary.
+            printf "%s%s", out, ((quote != "" || esc) ? "_" : "\n")
+            esc = 0
+        }'
+}
+COMMAND="$(shell_words "$COMMAND")"
+
 # `git push` at the start of a command segment (string start, newline, ; & | a subshell, or after do/then/else),
 # optionally after VAR=value prefixes and git global options such as -C <dir>.
 SEP=$'(^|[;&|(\n]|[[:space:]](do|then|else))[[:space:]]*'
 ENV_VARS='([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*'
 GIT_OPTS='(-[Cc][[:space:]]+[^[:space:]]+[[:space:]]+)*'
 PUSH_RE="${SEP}${ENV_VARS}git[[:space:]]+${GIT_OPTS}push([[:space:];&|)]|$)"
-[[ "$COMMAND" =~ $PUSH_RE ]] || exit 0
-[[ "${BASH_REMATCH[0]}" =~ CLAUDE_SKIP_PR_REVIEWS=1[[:space:]] ]] && exit 0
-# The push's own arguments, up to the next ; & or |. None when the match already ended at a separator.
-PUSH_ARGS=""
-if [[ "${BASH_REMATCH[0]: -1}" =~ [[:space:]] ]]; then
-    PUSH_ARGS=" ${COMMAND#*"${BASH_REMATCH[0]}"}"
-    PUSH_ARGS="${PUSH_ARGS%%[;&|]*}"
-fi
-# Pushes that publish no reviewable commits.
-[[ "$PUSH_ARGS " =~ [[:space:]](--dry-run|--delete|-n|-d)[[:space:]] ]] && exit 0
+# Each push segment is judged on its own; one eligible push is enough.
+ELIGIBLE=""
+REST="$COMMAND"
+while [ -z "$ELIGIBLE" ] && [[ "$REST" =~ $PUSH_RE ]]; do
+    # Saved now: every later =~ overwrites BASH_REMATCH.
+    PUSH_MATCH="${BASH_REMATCH[0]}"
+    AFTER="${REST#*"$PUSH_MATCH"}"
+    # The push's own arguments, up to the next separator. None when the match already ended at one.
+    PUSH_ARGS=""
+    # A match that ended at a newline also ended its command: the next line is not its arguments.
+    if [[ "${PUSH_MATCH: -1}" == [[:blank:]] ]]; then
+        PUSH_ARGS=" ${AFTER%%[;&|$'\n']*}"
+        REST="${AFTER#"${PUSH_ARGS# }"}"
+    else
+        REST=";$AFTER"
+    fi
+    # Skipped: pushes the caller opted out of, and pushes that publish no reviewable commits.
+    [[ "$PUSH_MATCH" =~ (^|[[:space:]\;\&\|\(])CLAUDE_SKIP_PR_REVIEWS=1[[:space:]] ]] && continue
+    [[ "$PUSH_ARGS " =~ [[:space:]](--dry-run|--delete|-n|-d)[[:space:]] ]] && continue
+    ELIGIBLE=1
+done
+[ -n "$ELIGIBLE" ] || exit 0
 
 # The command is left out on purpose: the agent knows what it ran, and echoing it back would replay any text in it.
 CONTEXT="A git push just ran. If it pushed commits to a branch with an open pull request, run the \
