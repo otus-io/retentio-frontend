@@ -201,7 +201,7 @@ void main() {
         await walk(tester, imported: true, signOff: true);
 
         expect(adapter.qualityPuts, hasLength(1));
-        expect(adapter.qaReviewPosts, 2, reason: 'on Verified, then on close');
+        expect(adapter.qaReviewPosts, 1);
         expect(
           find.text('Sent 1 verified field to the author'),
           findsOneWidget,
@@ -271,8 +271,7 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 400));
         expect(find.byType(QaModeScreen), findsOneWidget);
-        expect(adapter.qaReviewPosts, 1, reason: 'sent on Verified, quietly');
-        expect(find.textContaining('author'), findsNothing);
+        expect(adapter.qaReviewPosts, 0);
 
         saving.complete();
         for (var i = 0; i < 10; i++) {
@@ -281,7 +280,7 @@ void main() {
         await tester.pageBack();
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 100));
-        expect(adapter.qaReviewPosts, 2);
+        expect(adapter.qaReviewPosts, 1);
         expect(
           find.text('Sent 1 verified field to the author'),
           findsOneWidget,
@@ -294,7 +293,7 @@ void main() {
         adapter.qaReviewError = 'nothing to review';
         await walk(tester, imported: true, signOff: true);
 
-        expect(adapter.qaReviewPosts, 2);
+        expect(adapter.qaReviewPosts, 1);
         expect(find.textContaining('author'), findsNothing);
         await tester.pumpAndSettle();
       });

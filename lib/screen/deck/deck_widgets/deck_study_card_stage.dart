@@ -10,7 +10,7 @@ import 'package:retentio/screen/deck/card_widgets/card_side_content.dart';
 import 'package:retentio/screen/deck/deck_widgets/deck_view_interval_slider_controls.dart';
 
 @visibleForTesting
-const studyCardExitDuration = Duration(milliseconds: 350);
+const studyCardExitDuration = Duration(milliseconds: 500);
 const _kCardEnterDuration = Duration(milliseconds: 220);
 const _kExitRotation = 14 * math.pi / 180;
 
