@@ -726,6 +726,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get discoveryFavorite => 'お気に入り';
 
   @override
+  String get shareDeckLink => 'リンクを共有';
+
+  @override
   String get discoveryUnfavorite => 'お気に入り解除';
 
   @override

@@ -87,6 +87,11 @@ class AppPages {
         },
       ),
       GoRoute(
+        path: AppRoutes.sharedDeck.path,
+        redirect: (context, state) =>
+            AppRoutes.sharedDeckRedirect(state.uri.path),
+      ),
+      GoRoute(
         path: AppRoutes.study.path,
         builder: (context, state) {
           final extraMap = state.extra.asMap();

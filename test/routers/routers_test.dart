@@ -80,7 +80,7 @@ void main() {
     });
 
     test('all enum values are defined', () {
-      expect(AppRoutes.values.length, 8);
+      expect(AppRoutes.values.length, 9);
       expect(AppRoutes.values, contains(AppRoutes.login));
       expect(AppRoutes.values, contains(AppRoutes.main));
       expect(AppRoutes.values, contains(AppRoutes.register));
@@ -89,6 +89,24 @@ void main() {
       expect(AppRoutes.values, contains(AppRoutes.study));
       expect(AppRoutes.values, contains(AppRoutes.discovery));
       expect(AppRoutes.values, contains(AppRoutes.discoveryDetail));
+      expect(AppRoutes.values, contains(AppRoutes.sharedDeck));
+    });
+
+    test('shared deck links are auth-exempt and map to discovery', () {
+      expect(AppRoutes.sharedDeck.path, '/decks/shared/:id');
+      expect(AppRoutes.isAuthExemptPath('/decks/shared/src-1'), isTrue);
+      expect(AppRoutes.isAuthExemptPath('/decks/shared'), isFalse);
+      expect(
+        AppRoutes.sharedDeckRedirect('/decks/shared/src-1'),
+        '/discovery/src-1',
+      );
+      expect(
+        AppRoutes.sharedDeckRedirect('/decks/shared/src-1/'),
+        '/discovery/src-1',
+      );
+      expect(AppRoutes.sharedDeckRedirect('/decks/shared'), isNull);
+      expect(AppRoutes.sharedDeckRedirect('/decks/other/src-1'), isNull);
+      expect(AppRoutes.sharedDeckRedirect('/discovery/src-1'), isNull);
     });
   });
 }

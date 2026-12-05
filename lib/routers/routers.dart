@@ -8,7 +8,8 @@ enum AppRoutes {
   verifyEmail('/verify-email'),
   study('/study'),
   discovery('/discovery'),
-  discoveryDetail('/discovery/:id');
+  discoveryDetail('/discovery/:id'),
+  sharedDeck('/decks/shared/:id');
 
   final String path;
   const AppRoutes(this.path);
@@ -43,7 +44,23 @@ enum AppRoutes {
   static bool isAuthExemptPath(String path) {
     final normalized = normalizePath(path);
     return authExemptPaths.contains(normalized) ||
-        _isDiscoveryDetailPath(normalized);
+        _isDiscoveryDetailPath(normalized) ||
+        _isSharedDeckPath(normalized);
+  }
+
+  /// Maps a shared deck web link (`/decks/shared/<id>`) to its discovery page.
+  static String? sharedDeckRedirect(String path) {
+    final normalized = normalizePath(path);
+    if (!_isSharedDeckPath(normalized)) return null;
+    return '/discovery/${normalized.split('/')[3]}';
+  }
+
+  static bool _isSharedDeckPath(String normalized) {
+    final segments = normalized.split('/');
+    return segments.length == 4 &&
+        segments[1] == 'decks' &&
+        segments[2] == 'shared' &&
+        segments[3].isNotEmpty;
   }
 
   /// Matches [discoveryDetail]: `/discovery/<id>` with one non-empty segment.

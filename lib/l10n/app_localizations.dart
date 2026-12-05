@@ -1474,6 +1474,12 @@ abstract class AppLocalizations {
   /// **'Favorite'**
   String get discoveryFavorite;
 
+  /// No description provided for @shareDeckLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Share link'**
+  String get shareDeckLink;
+
   /// Unfavorite tooltip
   ///
   /// In en, this message translates to:

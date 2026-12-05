@@ -9,6 +9,7 @@ import 'package:retentio/features/discovery/presentation/discovery_detail_screen
 import 'package:retentio/l10n/app_localizations.dart';
 import 'package:retentio/providers/main_tab_provider.dart';
 
+import '../../helpers/share_channel_mock.dart';
 import '../../helpers/test_wrapper.dart';
 
 class _CatalogApi extends Interceptor {
@@ -121,6 +122,16 @@ void main() {
       ProviderScope.containerOf(
         tester.element(finder),
       ).read(selectedTabIndexProvider);
+
+  testWidgets('share button shares the public deck link', (tester) async {
+    final calls = mockShareChannel();
+    await pumpRouter(tester);
+
+    await tester.tap(find.byTooltip('Share link'));
+    await tester.pumpAndSettle();
+
+    expect(calls.single['uri'], 'https://web.retentio.app/decks/shared/src-1');
+  });
 
   testWidgets('shows the QA badge only for verified decks', (tester) async {
     await pumpRouter(tester);

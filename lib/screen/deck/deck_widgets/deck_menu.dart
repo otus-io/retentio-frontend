@@ -17,6 +17,7 @@ import 'package:retentio/screen/qa/qa_mode_screen.dart';
 import 'package:retentio/screen/qa/qa_share_with_author.dart';
 import 'package:retentio/screen/decks/widgets/deck_create.dart';
 import 'package:retentio/theme/theme_tokens.dart';
+import 'package:retentio/utils/deck_share_link.dart';
 import 'package:retentio/widgets/app_button.dart';
 import 'package:retentio/widgets/app_icon_button.dart';
 import 'package:retentio/screen/decks/widgets/publish_deck_sheet.dart';
@@ -194,6 +195,16 @@ class DeckMenu extends StatelessWidget {
                 onPressedBackgroundColor: scheme.surfaceContainerHighest,
               ),
             ),
+            if (deck.isPublishedSource && deck.visibility == 'public')
+              PullDownMenuItem(
+                title: loc.shareDeckLink,
+                onTap: () => shareDeckLink(context, deck.id),
+                icon: LucideIcons.link,
+                itemTheme: PullDownMenuItemTheme(
+                  textStyle: menuItemStyle(scheme.onSurface),
+                  onPressedBackgroundColor: scheme.surfaceContainerHighest,
+                ),
+              ),
             PullDownMenuItem(
               title: loc.contributionsInbox,
               onTap: () async {

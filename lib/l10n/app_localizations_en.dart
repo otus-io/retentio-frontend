@@ -754,6 +754,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get discoveryFavorite => 'Favorite';
 
   @override
+  String get shareDeckLink => 'Share link';
+
+  @override
   String get discoveryUnfavorite => 'Unfavorite';
 
   @override

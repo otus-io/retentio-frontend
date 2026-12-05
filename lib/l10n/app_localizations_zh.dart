@@ -724,6 +724,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get discoveryFavorite => '收藏';
 
   @override
+  String get shareDeckLink => '分享链接';
+
+  @override
   String get discoveryUnfavorite => '取消收藏';
 
   @override
