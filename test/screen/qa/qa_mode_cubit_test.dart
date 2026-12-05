@@ -724,6 +724,32 @@ void main() {
       expect(cubit.state.factId, 'fact-2');
     });
 
+    test('a new sign-off is reported alongside a withdrawal', () async {
+      buildAdapter(
+        qualityByFactId: {
+          'fact-1': {'1': signedBy('bob')},
+        },
+      );
+      var signOffs = 0;
+      final cubit = QaModeCubit(
+        deckId: 'imp-1',
+        deckFieldCount: 2,
+        isOnline: () async => true,
+        onSignedOff: () => signOffs++,
+        signer: 'bob',
+      );
+      addTearDown(cubit.close);
+      await startWalk(cubit);
+
+      cubit
+        ..toggleColumn(0)
+        ..toggleColumn(1);
+      expect(await cubit.next(), isNull);
+
+      expect(adapter.qualityPuts, hasLength(1));
+      expect(signOffs, 1);
+    });
+
     test('withdrawing a sign-off made here uncounts the fact', () async {
       final cubit = QaModeCubit(
         deckId: 'imp-1',

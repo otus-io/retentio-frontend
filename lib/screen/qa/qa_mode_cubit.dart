@@ -323,15 +323,8 @@ class QaModeCubit extends Cubit<QaModeState> {
     // A revisit of a fact signed off earlier in this walk (or covered by
     // someone else) needs no second PUT unless a column was newly checked.
     final done = {...state.signedOffFactIds, ...state.coveredFactIds};
-    final preChecked = qaHumanVerifiedIndexes(
-      quality: state.quality,
-      entries: state.entries,
-      activeColumnIndexes: state.activeColumnIndexes,
-    );
     final signs =
-        state.canVerify &&
-        (!done.contains(state.factId) ||
-            state.checkedIndexes.difference(preChecked).isNotEmpty);
+        state.canVerify && (!done.contains(state.factId) || _checksNewColumn());
     if (signs || state.withdrawing) {
       final error = await verify();
       if (error != null) return error;
@@ -425,7 +418,8 @@ class QaModeCubit extends Cubit<QaModeState> {
       return null;
     }
     final withdrawing = state.withdrawing;
-    final signsOff = state.checkedIndexes.isNotEmpty && !withdrawing;
+    final signsOff =
+        _checksNewColumn() || (state.checkedIndexes.isNotEmpty && !withdrawing);
     final signsOffFact = state.checkedIndexes.containsAll(
       state.scoreableIndexes,
     );
@@ -557,7 +551,6 @@ class QaModeCubit extends Cubit<QaModeState> {
     emit(state.copyWith(busy: true, loading: true));
     try {
       await _loadCurrentFact(_walkGeneration);
-      _dropClearedSignOff(factId);
       await _refreshHeader();
     } catch (_) {
       // Reload failed; busy/loading cleared in finally so QA isn't stuck.
@@ -634,6 +627,17 @@ class QaModeCubit extends Cubit<QaModeState> {
     // Edited elsewhere since it was signed off here: it needs a new PUT.
     _dropClearedSignOff(factId);
   }
+
+  /// A column is checked that did not load signed off.
+  bool _checksNewColumn() => state.checkedIndexes
+      .difference(
+        qaHumanVerifiedIndexes(
+          quality: state.quality,
+          entries: state.entries,
+          activeColumnIndexes: state.activeColumnIndexes,
+        ),
+      )
+      .isNotEmpty;
 
   /// Columns of [signedOff] holding a sign-off by [signer] or by no one.
   Set<int> _withdrawable(FactQuality quality, Set<int> signedOff) => {
