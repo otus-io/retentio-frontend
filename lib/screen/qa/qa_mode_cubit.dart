@@ -510,7 +510,11 @@ class QaModeCubit extends Cubit<QaModeState> {
               busy: false,
               quality: quality,
               checkedIndexes: signedOff,
-              withdrawableIndexes: _withdrawable(quality, signedOff),
+              withdrawableIndexes: _withdrawable(
+                quality,
+                state.entries,
+                signedOff,
+              ),
             ),
           );
         } else {
@@ -605,7 +609,7 @@ class QaModeCubit extends Cubit<QaModeState> {
       final aspects = state.quality?.aspectsAt(i) ?? const {};
       return qaScoreableAspects(
         entries[i],
-      ).every((aspect) => aspects[aspect]?.isHuman ?? false);
+      ).every((aspect) => aspects[aspect]?.countsAsSignOff ?? false);
     });
     if (intact) return;
     emit(
@@ -655,7 +659,7 @@ class QaModeCubit extends Cubit<QaModeState> {
         checkedIndexes: signedOff,
         withdrawableIndexes: quality == null
             ? const {}
-            : _withdrawable(quality, signedOff),
+            : _withdrawable(quality, fact?.entries ?? const [], signedOff),
       ),
     );
     // Edited elsewhere since it was signed off here: it needs a new PUT.
@@ -667,15 +671,18 @@ class QaModeCubit extends Cubit<QaModeState> {
       state.checkedIndexes.difference(state.preCheckedIndexes).isNotEmpty;
 
   /// Columns of [signedOff] holding a sign-off by [signer] or by no one.
-  Set<int> _withdrawable(FactQuality quality, Set<int> signedOff) => {
+  Set<int> _withdrawable(
+    FactQuality quality,
+    List<FactEntry> entries,
+    Set<int> signedOff,
+  ) => {
     for (final i in signedOff)
-      if (quality
-          .aspectsAt(i)
-          .values
-          .any(
-            (aspect) =>
-                aspect.isHuman && (aspect.by == null || aspect.by == signer),
-          ))
+      if (qaScoreableAspects(entries[i]).any((name) {
+        final aspect = quality.aspectsAt(i)[name];
+        return aspect != null &&
+            aspect.countsAsSignOff &&
+            (aspect.by == null || aspect.by == signer);
+      }))
         i,
   };
 

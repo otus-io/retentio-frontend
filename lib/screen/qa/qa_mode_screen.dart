@@ -615,7 +615,7 @@ class _QaFooter extends StatelessWidget {
                   variant: !ready && state.hasPrev
                       ? AppButtonVariant.primary
                       : AppButtonVariant.secondary,
-                  // Disabled while ticked columns would be lost by leaving.
+                  // Disabled when Next would sign off or withdraw changed checks.
                   onPressed:
                       state.hasPrev &&
                           (!ready || !state.checksChanged) &&

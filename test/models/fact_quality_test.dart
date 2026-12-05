@@ -233,6 +233,27 @@ void main() {
       });
     });
 
+    test('keeps the signer\'s human score below 10 on unchecked columns', () {
+      final quality = FactQuality.fromJson({
+        'entries': {
+          '1': {
+            'text': {'score': 1, 'model': 'human', 'by': 'bob'},
+          },
+        },
+      });
+
+      final merged = qaMergedQualityEntries(
+        quality: quality,
+        entries: entries,
+        checkedIndexes: {0},
+        signer: 'bob',
+      );
+
+      expect(merged['1'], {
+        'text': {'score': 1, 'model': 'human', 'by': 'bob'},
+      });
+    });
+
     test('keeps prior AI scores on unchecked columns', () {
       final quality = FactQuality.fromJson({
         'entries': {

@@ -17,6 +17,9 @@ class FactQualityAspect {
 
   bool get isHuman => model == FactQuality.humanModel;
 
+  /// A human sign-off that counts as verified (`human` / 10).
+  bool get countsAsSignOff => isHuman && score == FactQuality.humanScore;
+
   Map<String, dynamic> toJson() => {
     'score': score,
     'model': model,
@@ -156,12 +159,9 @@ Set<int> qaHumanVerifiedIndexes({
   for (var i = 0; i < entries.length; i++)
     if (activeColumnIndexes.contains(i) &&
         qaScoreableAspects(entries[i]).isNotEmpty &&
-        qaScoreableAspects(entries[i]).every((aspect) {
-          final score = quality?.aspectsAt(i)[aspect];
-          return score != null &&
-              score.isHuman &&
-              score.score == FactQuality.humanScore;
-        }))
+        qaScoreableAspects(entries[i]).every(
+          (aspect) => quality?.aspectsAt(i)[aspect]?.countsAsSignOff ?? false,
+        ))
       i,
 };
 
@@ -202,7 +202,9 @@ Map<String, dynamic> qaMergedQualityEntries({
     }
     stored.forEach((aspect, score) {
       if (aspects.containsKey(aspect)) return;
-      if (score.isHuman && (score.by == null || score.by == signer)) return;
+      if (score.countsAsSignOff && (score.by == null || score.by == signer)) {
+        return;
+      }
       aspects[aspect] = score;
     });
     if (aspects.isNotEmpty) {

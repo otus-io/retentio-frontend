@@ -667,6 +667,55 @@ void main() {
       },
     );
 
+    test('a revisit after a re-score below 10 elsewhere re-signs', () async {
+      final cubit = QaModeCubit(
+        deckId: 'imp-1',
+        deckFieldCount: 2,
+        isOnline: () async => true,
+      );
+      addTearDown(cubit.close);
+      await startWalk(cubit, columns: {1});
+      cubit.toggleColumn(1);
+      expect(await cubit.next(), isNull);
+      adapter.qualityByFactId['fact-1'] = {
+        '1': {
+          'text': {'score': 5, 'model': 'human'},
+        },
+      };
+
+      await cubit.prev();
+
+      expect(cubit.state.signedOffFactIds, isEmpty);
+      expect(cubit.state.checkedIndexes, isEmpty);
+    });
+
+    test('a leftover non-counting score is not withdrawable', () async {
+      buildAdapter(
+        qualityByFactId: {
+          'fact-1': {
+            '1': {
+              'text': {'score': 10, 'model': 'human', 'by': 'alice'},
+              'audio': {'score': 3, 'model': 'human', 'by': 'bob'},
+            },
+          },
+        },
+      );
+      final cubit = QaModeCubit(
+        deckId: 'imp-1',
+        deckFieldCount: 2,
+        isOnline: () async => true,
+        signer: 'bob',
+      );
+      addTearDown(cubit.close);
+      await startWalk(cubit, columns: {1});
+      expect(cubit.state.checkedIndexes, {1});
+
+      cubit.toggleColumn(1);
+
+      expect(cubit.state.withdrawableIndexes, isEmpty);
+      expect(cubit.state.withdrawing, isFalse);
+    });
+
     test('a revisit of a fact covered by someone else sends no PUT', () async {
       buildAdapter(
         factIds: const ['fact-1', 'fact-2', 'fact-3'],
