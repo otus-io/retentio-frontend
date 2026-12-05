@@ -344,7 +344,7 @@ void main() {
       });
     });
 
-    test('a checked column keeps the stored signer of a sign-off', () {
+    test('a checked column re-signs; the server decides who keeps it', () {
       final quality = FactQuality.fromJson({
         'entries': {
           '0': {
@@ -361,7 +361,7 @@ void main() {
       );
 
       expect(merged['0'], {
-        'text': {'score': 10, 'model': 'human', 'by': 'alice'},
+        'text': {'score': 10, 'model': 'human'},
         'audio': {'score': 10, 'model': 'human'},
       });
     });
