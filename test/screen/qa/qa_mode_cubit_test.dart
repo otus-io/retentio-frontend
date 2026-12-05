@@ -689,6 +689,38 @@ void main() {
       expect(cubit.state.checkedIndexes, isEmpty);
     });
 
+    test(
+      'a column signed partly by someone else is not withdrawable',
+      () async {
+        buildAdapter(
+          qualityByFactId: {
+            'fact-1': {
+              '0': {
+                'text': {'score': 10, 'model': 'human', 'by': 'bob'},
+                'audio': {'score': 10, 'model': 'human', 'by': 'alice'},
+              },
+              '1': {
+                'text': {'score': 3, 'model': 'claude'},
+              },
+            },
+          },
+        );
+        final cubit = QaModeCubit(
+          deckId: 'imp-1',
+          deckFieldCount: 2,
+          isOnline: () async => true,
+          signer: 'bob',
+        );
+        addTearDown(cubit.close);
+        await startWalk(cubit, columns: {0});
+
+        cubit.toggleColumn(0);
+
+        expect(cubit.state.withdrawableIndexes, isEmpty);
+        expect(cubit.state.canAdvance, isFalse);
+      },
+    );
+
     test('a leftover non-counting score is not withdrawable', () async {
       buildAdapter(
         qualityByFactId: {

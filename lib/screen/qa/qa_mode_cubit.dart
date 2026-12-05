@@ -670,18 +670,18 @@ class QaModeCubit extends Cubit<QaModeState> {
   bool _checksNewColumn() =>
       state.checkedIndexes.difference(state.preCheckedIndexes).isNotEmpty;
 
-  /// Columns of [signedOff] holding a sign-off by [signer] or by no one.
+  /// Columns of [signedOff] whose every scoreable aspect is signed by [signer]
+  /// or by no one.
   Set<int> _withdrawable(
     FactQuality quality,
     List<FactEntry> entries,
     Set<int> signedOff,
   ) => {
     for (final i in signedOff)
-      if (qaScoreableAspects(entries[i]).any((name) {
-        final aspect = quality.aspectsAt(i)[name];
-        return aspect != null &&
-            aspect.countsAsSignOff &&
-            (aspect.by == null || aspect.by == signer);
+      if (qaScoreableAspects(entries[i]).every((name) {
+        // [signedOff] guarantees a counting sign-off on every scoreable aspect.
+        final by = quality.aspectsAt(i)[name]!.by;
+        return by == null || by == signer;
       }))
         i,
   };
