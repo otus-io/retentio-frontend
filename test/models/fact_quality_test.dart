@@ -185,6 +185,22 @@ void main() {
       );
     });
 
+    test('skips a human score below 10, which does not count', () {
+      const quality = FactQuality(
+        entries: {
+          2: {'text': FactQualityAspect(score: 1, model: 'human')},
+        },
+      );
+      expect(
+        qaHumanVerifiedIndexes(
+          quality: quality,
+          entries: entries,
+          activeColumnIndexes: const {2},
+        ),
+        isEmpty,
+      );
+    });
+
     test('is empty without a quality record', () {
       expect(
         qaHumanVerifiedIndexes(

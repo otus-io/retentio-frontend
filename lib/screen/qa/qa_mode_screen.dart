@@ -615,7 +615,11 @@ class _QaFooter extends StatelessWidget {
                   variant: !ready && state.hasPrev
                       ? AppButtonVariant.primary
                       : AppButtonVariant.secondary,
-                  onPressed: state.hasPrev && !ready && !state.busy
+                  // Disabled while ticked columns would be lost by leaving.
+                  onPressed:
+                      state.hasPrev &&
+                          (!ready || !state.checksChanged) &&
+                          !state.busy
                       ? cubit.prev
                       : null,
                 ),

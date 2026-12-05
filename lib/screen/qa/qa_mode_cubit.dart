@@ -25,6 +25,7 @@ class QaModeState {
     this.activeColumnIndexes = const {},
     this.checkedIndexes = const {},
     this.withdrawableIndexes = const {},
+    this.withdrawalAllowed = false,
     this.stats,
     this.editedCount = 0,
     this.busy = false,
@@ -55,6 +56,10 @@ class QaModeState {
   /// Columns that loaded checked with the signer's own (or an unsigned)
   /// sign-off, which unchecking withdraws.
   final Set<int> withdrawableIndexes;
+
+  /// Set by [QaModeCubit.toggleColumn]: the unchecked columns hold no one
+  /// else's sign-off and the PUT would not empty the record (a 400).
+  final bool withdrawalAllowed;
 
   /// Deck-wide human verification counters; `null` when unavailable.
   final FactQualityStats? stats;
@@ -104,7 +109,18 @@ class QaModeState {
 
   /// One of [withdrawableIndexes] was unchecked: Next withdraws it.
   bool get withdrawing =>
+      withdrawalAllowed &&
       withdrawableIndexes.difference(checkedIndexes).isNotEmpty;
+
+  /// Columns that load checked: already signed off.
+  Set<int> get preCheckedIndexes => qaHumanVerifiedIndexes(
+    quality: quality,
+    entries: entries,
+    activeColumnIndexes: activeColumnIndexes,
+  );
+
+  /// The checks differ from what the fact loaded with.
+  bool get checksChanged => !setEquals(checkedIndexes, preCheckedIndexes);
 
   bool get canVerify {
     if (fact == null || busy) return false;
@@ -139,6 +155,7 @@ class QaModeState {
     Set<int>? activeColumnIndexes,
     Set<int>? checkedIndexes,
     Set<int>? withdrawableIndexes,
+    bool? withdrawalAllowed,
     FactQualityStats? stats,
     int? editedCount,
     bool? busy,
@@ -157,6 +174,7 @@ class QaModeState {
     activeColumnIndexes: activeColumnIndexes ?? this.activeColumnIndexes,
     checkedIndexes: checkedIndexes ?? this.checkedIndexes,
     withdrawableIndexes: withdrawableIndexes ?? this.withdrawableIndexes,
+    withdrawalAllowed: withdrawalAllowed ?? this.withdrawalAllowed,
     stats: stats ?? this.stats,
     editedCount: editedCount ?? this.editedCount,
     busy: busy ?? this.busy,
@@ -399,7 +417,23 @@ class QaModeCubit extends Cubit<QaModeState> {
     if (!checked.remove(entryIndex)) {
       checked.add(entryIndex);
     }
-    emit(state.copyWith(checkedIndexes: checked));
+    final othersUnchecked = state.preCheckedIndexes
+        .difference(checked)
+        .difference(state.withdrawableIndexes)
+        .isNotEmpty;
+    final keepsRecord = qaMergedQualityEntries(
+      quality: state.quality,
+      entries: state.entries,
+      checkedIndexes: checked,
+      activeColumnIndexes: state.activeColumnIndexes,
+      signer: signer,
+    ).isNotEmpty;
+    emit(
+      state.copyWith(
+        checkedIndexes: checked,
+        withdrawalAllowed: !othersUnchecked && keepsRecord,
+      ),
+    );
   }
 
   Map<String, dynamic> pendingPutEntries() => qaMergedQualityEntries(
@@ -629,15 +663,8 @@ class QaModeCubit extends Cubit<QaModeState> {
   }
 
   /// A column is checked that did not load signed off.
-  bool _checksNewColumn() => state.checkedIndexes
-      .difference(
-        qaHumanVerifiedIndexes(
-          quality: state.quality,
-          entries: state.entries,
-          activeColumnIndexes: state.activeColumnIndexes,
-        ),
-      )
-      .isNotEmpty;
+  bool _checksNewColumn() =>
+      state.checkedIndexes.difference(state.preCheckedIndexes).isNotEmpty;
 
   /// Columns of [signedOff] holding a sign-off by [signer] or by no one.
   Set<int> _withdrawable(FactQuality quality, Set<int> signedOff) => {

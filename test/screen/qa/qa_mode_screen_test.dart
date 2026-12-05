@@ -79,6 +79,9 @@ void main() {
           {'text': 'second'},
           {'image': 'img-1'},
         ],
+        'fact-3': [
+          {'text': 'third'},
+        ],
       },
       qualityByFactId: {
         'fact-1': {
@@ -249,6 +252,32 @@ void main() {
             .onPressed,
         isNull,
       );
+    });
+
+    testWidgets('Previous works on a signed-off fact left unchanged', (
+      tester,
+    ) async {
+      useAdapter(
+        factIds: const ['fact-2', 'fact-1', 'fact-3'],
+        fact1Col0Model: 'human',
+      );
+      await pumpQaMode(tester);
+      await tester.tap(find.text('Skip'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('中文'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Verified'));
+      await tester.pumpAndSettle();
+      expect(find.text('third'), findsWidgets);
+      await tester.tap(find.widgetWithText(FilledButton, 'Previous'));
+      await tester.pumpAndSettle();
+
+      final previous = find.widgetWithText(OutlinedButton, 'Previous');
+      expect(tester.widget<OutlinedButton>(previous).onPressed, isNotNull);
+      await tester.tap(previous);
+      await tester.pumpAndSettle();
+      expect(find.text('second'), findsWidgets);
     });
 
     testWidgets('Verified sends quality for checked columns and advances', (
