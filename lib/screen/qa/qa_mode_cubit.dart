@@ -24,6 +24,7 @@ class QaModeState {
     this.mediaVersions = const {},
     this.activeColumnIndexes = const {},
     this.checkedIndexes = const {},
+    this.initialCheckedIndexes = const {},
     this.stats,
     this.editedCount = 0,
     this.busy = false,
@@ -50,6 +51,9 @@ class QaModeState {
 
   /// Columns signed off when advancing to the next fact.
   final Set<int> checkedIndexes;
+
+  /// Columns that loaded checked because they were already signed off.
+  final Set<int> initialCheckedIndexes;
 
   /// Deck-wide human verification counters; `null` when unavailable.
   final FactQualityStats? stats;
@@ -97,18 +101,26 @@ class QaModeState {
     return scoreable;
   }
 
+  /// A column that loaded signed off was unchecked: Next withdraws it.
+  bool get withdrawing =>
+      initialCheckedIndexes.difference(checkedIndexes).isNotEmpty;
+
+  /// Checked columns that were not already signed off when the fact loaded.
+  bool get addsSignOff =>
+      checkedIndexes.difference(initialCheckedIndexes).isNotEmpty;
+
   bool get canVerify {
     if (fact == null || busy) return false;
     final scoreable = scoreableIndexes;
     return scoreable.isNotEmpty && checkedIndexes.containsAll(scoreable);
   }
 
-  /// Whether the walk may advance: every scoreable column is checked, or none
-  /// need verification on this fact.
+  /// Whether the walk may advance: every scoreable column is checked, none
+  /// need verification on this fact, or a sign-off is being withdrawn.
   bool get canAdvance {
     if (fact == null || busy) return false;
     final scoreable = scoreableIndexes;
-    if (scoreable.isEmpty) return true;
+    if (scoreable.isEmpty || withdrawing) return true;
     return checkedIndexes.containsAll(scoreable);
   }
 
@@ -129,6 +141,7 @@ class QaModeState {
     Map<String, int>? mediaVersions,
     Set<int>? activeColumnIndexes,
     Set<int>? checkedIndexes,
+    Set<int>? initialCheckedIndexes,
     FactQualityStats? stats,
     int? editedCount,
     bool? busy,
@@ -146,6 +159,7 @@ class QaModeState {
     mediaVersions: mediaVersions ?? this.mediaVersions,
     activeColumnIndexes: activeColumnIndexes ?? this.activeColumnIndexes,
     checkedIndexes: checkedIndexes ?? this.checkedIndexes,
+    initialCheckedIndexes: initialCheckedIndexes ?? this.initialCheckedIndexes,
     stats: stats ?? this.stats,
     editedCount: editedCount ?? this.editedCount,
     busy: busy ?? this.busy,
@@ -299,6 +313,7 @@ class QaModeCubit extends Cubit<QaModeState> {
         clearQuality: true,
         mediaVersions: const {},
         checkedIndexes: const {},
+        initialCheckedIndexes: const {},
         loading: true,
         walkComplete: false,
       ),
@@ -308,7 +323,8 @@ class QaModeCubit extends Cubit<QaModeState> {
 
   Future<String?> next() async {
     if (!state.canAdvance) return null;
-    if (state.canVerify) {
+    // Columns that loaded signed off and were left alone need no PUT.
+    if ((state.canVerify && state.addsSignOff) || state.withdrawing) {
       final error = await verify();
       if (error != null) return error;
     }
@@ -395,12 +411,14 @@ class QaModeCubit extends Cubit<QaModeState> {
 
   Future<String?> verify() async {
     final factId = state.factId;
-    if (factId == null || state.checkedIndexes.isEmpty || state.busy) {
+    if (factId == null ||
+        (state.checkedIndexes.isEmpty && !state.withdrawing) ||
+        state.busy) {
       return null;
     }
-    final signsOffFact = state.checkedIndexes.containsAll(
-      state.scoreableIndexes,
-    );
+    final addsSignOff = state.addsSignOff;
+    final signsOffFact =
+        addsSignOff && state.checkedIndexes.containsAll(state.scoreableIndexes);
     emit(state.copyWith(busy: true));
     final online = await _isOnline().catchError((Object _) => true);
     if (isClosed) return null;
@@ -418,7 +436,7 @@ class QaModeCubit extends Cubit<QaModeState> {
       if (!isClosed) emit(state.copyWith(busy: false));
       return rawApiErrorMessage(e);
     }
-    onSignedOff?.call();
+    if (addsSignOff) onSignedOff?.call();
     if (signsOffFact) {
       emit(
         state.copyWith(signedOffFactIds: {...state.signedOffFactIds, factId}),
@@ -437,19 +455,27 @@ class QaModeCubit extends Cubit<QaModeState> {
     } finally {
       if (!isClosed) {
         if (quality != null) {
+          final signedOff = qaHumanVerifiedIndexes(
+            quality: quality,
+            entries: state.entries,
+            activeColumnIndexes: state.activeColumnIndexes,
+          );
           emit(
             state.copyWith(
               busy: false,
               quality: quality,
-              checkedIndexes: qaHumanVerifiedIndexes(
-                quality: quality,
-                entries: state.entries,
-                activeColumnIndexes: state.activeColumnIndexes,
-              ),
+              checkedIndexes: signedOff,
+              initialCheckedIndexes: signedOff,
             ),
           );
         } else {
-          emit(state.copyWith(busy: false, checkedIndexes: const {}));
+          emit(
+            state.copyWith(
+              busy: false,
+              checkedIndexes: const {},
+              initialCheckedIndexes: const {},
+            ),
+          );
         }
       }
     }
@@ -482,6 +508,7 @@ class QaModeCubit extends Cubit<QaModeState> {
         clearFact: true,
         clearQuality: true,
         checkedIndexes: const {},
+        initialCheckedIndexes: const {},
         signedOffFactIds: {...state.signedOffFactIds}..remove(factId),
         coveredFactIds: {...state.coveredFactIds}..remove(factId),
       ),
@@ -564,6 +591,11 @@ class QaModeCubit extends Cubit<QaModeState> {
     // not be read is shown as failed rather than signed off blind.
     final fact = read?.known == true ? detail?.fact : null;
     final quality = read?.quality;
+    final signedOff = qaHumanVerifiedIndexes(
+      quality: quality,
+      entries: fact?.entries ?? const [],
+      activeColumnIndexes: state.activeColumnIndexes,
+    );
     emit(
       state.copyWith(
         loading: false,
@@ -575,12 +607,9 @@ class QaModeCubit extends Cubit<QaModeState> {
         clearQuality: quality == null,
         mediaVersions: mediaVersions,
         // Columns someone already signed off start checked; unchecking one
-        // withdraws that sign-off on the next PUT.
-        checkedIndexes: qaHumanVerifiedIndexes(
-          quality: quality,
-          entries: fact?.entries ?? const [],
-          activeColumnIndexes: state.activeColumnIndexes,
-        ),
+        // withdraws the caller's own sign-off on Next.
+        checkedIndexes: signedOff,
+        initialCheckedIndexes: signedOff,
       ),
     );
   }

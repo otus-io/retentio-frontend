@@ -567,6 +567,99 @@ void main() {
     });
   });
 
+  group('columns already signed off', () {
+    Map<String, dynamic> signedBy(String user) => {
+      'text': {'score': 10, 'model': 'human', 'by': user},
+    };
+
+    test('next leaves an untouched sign-off alone and moves on', () async {
+      buildAdapter(
+        factIds: const ['fact-2', 'fact-3'],
+        qualityByFactId: {
+          'fact-2': {'0': signedBy('alice')},
+        },
+      );
+      var signOffs = 0;
+      final cubit = QaModeCubit(
+        deckId: 'imp-1',
+        deckFieldCount: 1,
+        isOnline: () async => true,
+        onSignedOff: () => signOffs++,
+        signer: 'bob',
+      );
+      addTearDown(cubit.close);
+      await startWalk(cubit, columns: {0});
+      expect(cubit.state.checkedIndexes, {0});
+
+      expect(await cubit.next(), isNull);
+
+      expect(adapter.qualityPuts, isEmpty);
+      expect(signOffs, 0);
+      expect(cubit.state.signedOffFactIds, isEmpty);
+      expect(cubit.state.factId, 'fact-3');
+    });
+
+    test('unchecking one lets next withdraw the caller\'s sign-off', () async {
+      buildAdapter(
+        factIds: const ['fact-2', 'fact-3'],
+        qualityByFactId: {
+          'fact-2': {'0': signedBy('bob')},
+        },
+      );
+      var signOffs = 0;
+      final cubit = QaModeCubit(
+        deckId: 'imp-1',
+        deckFieldCount: 1,
+        isOnline: () async => true,
+        onSignedOff: () => signOffs++,
+        signer: 'bob',
+      );
+      addTearDown(cubit.close);
+      await startWalk(cubit, columns: {0});
+
+      cubit.toggleColumn(0);
+      expect(cubit.state.withdrawing, isTrue);
+      expect(cubit.state.canAdvance, isTrue);
+      expect(await cubit.next(), isNull);
+
+      expect(adapter.qualityPuts.single['entries'], isEmpty);
+      expect(signOffs, 0);
+      expect(cubit.state.signedOffFactIds, isEmpty);
+      expect(cubit.state.factId, 'fact-3');
+    });
+
+    test('checking the rest signs off the fact and reports it', () async {
+      buildAdapter(
+        qualityByFactId: {
+          'fact-1': {
+            '0': {
+              'text': {'score': 10, 'model': 'human', 'by': 'alice'},
+              'audio': {'score': 10, 'model': 'human', 'by': 'alice'},
+            },
+          },
+        },
+      );
+      var signOffs = 0;
+      final cubit = QaModeCubit(
+        deckId: 'imp-1',
+        deckFieldCount: 2,
+        isOnline: () async => true,
+        onSignedOff: () => signOffs++,
+        signer: 'bob',
+      );
+      addTearDown(cubit.close);
+      await startWalk(cubit);
+
+      cubit.toggleColumn(1);
+      expect(await cubit.next(), isNull);
+
+      expect(adapter.qualityPuts, hasLength(1));
+      expect(signOffs, 1);
+      expect(cubit.state.signedOffFactIds, {'fact-1'});
+      expect(cubit.state.factId, 'fact-2');
+    });
+  });
+
   group('navigation', () {
     test('skip moves on without signing off', () async {
       final cubit = QaModeCubit(
