@@ -1420,7 +1420,7 @@
   },
   "pendingOutbox": "贡献",
   "@pendingOutbox": {
-    "description": "Importer outbox menu for pending local changes to send"
+    "description": "Importer menu for pending and sent contributions"
   },
   "pendingOutboxHint": "可发给作者的本地修改，以及本设备已发送记录。",
   "pendingTabPending": "待发送（{count}）",
