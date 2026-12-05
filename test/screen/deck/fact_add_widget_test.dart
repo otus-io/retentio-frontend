@@ -176,7 +176,7 @@ void main() {
           'Card added',
           'Card added and sent to the author',
           "Card added. Couldn't send it to the author yet; "
-              'retry from Unsent contributions.',
+              'retry from Contributions.',
         ].where((t) => find.text(t).evaluate().isNotEmpty).toList();
         final store = PendingContributionsStore.of;
         final unsent = await tester.runAsync(() => store.listPending(deck.id));

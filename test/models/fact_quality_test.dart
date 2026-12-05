@@ -155,6 +155,63 @@ void main() {
     });
   });
 
+  group('qaHumanVerifiedIndexes', () {
+    const human = FactQualityAspect(score: 10, model: 'human');
+    const ai = FactQualityAspect(score: 10, model: 'claude');
+    const entries = [
+      FactEntry(text: 'a', audio: 'aud-a'),
+      FactEntry(text: 'b', audio: 'aud-b'),
+      FactEntry(text: 'c'),
+      FactEntry(image: 'img'),
+      FactEntry(text: 'e'),
+    ];
+
+    test('lists active columns with every scoreable aspect human', () {
+      const quality = FactQuality(
+        entries: {
+          0: {'text': human, 'audio': human},
+          1: {'text': human, 'audio': ai},
+          2: {'text': human},
+          4: {'text': human},
+        },
+      );
+      expect(
+        qaHumanVerifiedIndexes(
+          quality: quality,
+          entries: entries,
+          activeColumnIndexes: const {0, 1, 2, 3},
+        ),
+        {0, 2},
+      );
+    });
+
+    test('skips a human score below 10, which does not count', () {
+      const quality = FactQuality(
+        entries: {
+          2: {'text': FactQualityAspect(score: 1, model: 'human')},
+        },
+      );
+      expect(
+        qaHumanVerifiedIndexes(
+          quality: quality,
+          entries: entries,
+          activeColumnIndexes: const {2},
+        ),
+        isEmpty,
+      );
+    });
+
+    test('is empty without a quality record', () {
+      expect(
+        qaHumanVerifiedIndexes(
+          entries: entries,
+          activeColumnIndexes: const {0, 1, 2, 3, 4},
+        ),
+        isEmpty,
+      );
+    });
+  });
+
   group('qaMergedQualityEntries', () {
     const entries = [
       FactEntry(text: 'a', audio: 'aud-a'),
@@ -173,6 +230,27 @@ void main() {
           'text': {'score': 10, 'model': 'human'},
           'audio': {'score': 10, 'model': 'human'},
         },
+      });
+    });
+
+    test('keeps the signer\'s human score below 10 on unchecked columns', () {
+      final quality = FactQuality.fromJson({
+        'entries': {
+          '1': {
+            'text': {'score': 1, 'model': 'human', 'by': 'bob'},
+          },
+        },
+      });
+
+      final merged = qaMergedQualityEntries(
+        quality: quality,
+        entries: entries,
+        checkedIndexes: {0},
+        signer: 'bob',
+      );
+
+      expect(merged['1'], {
+        'text': {'score': 1, 'model': 'human', 'by': 'bob'},
       });
     });
 
@@ -300,6 +378,52 @@ void main() {
       });
       expect(merged['1'], {
         'text': {'score': 10, 'model': 'human', 'by': 'author'},
+      });
+    });
+
+    test('a checked column re-signs; the server decides who keeps it', () {
+      final quality = FactQuality.fromJson({
+        'entries': {
+          '0': {
+            'text': {'score': 10, 'model': 'human', 'by': 'alice'},
+          },
+        },
+      });
+
+      final merged = qaMergedQualityEntries(
+        quality: quality,
+        entries: entries,
+        checkedIndexes: const {0},
+        signer: 'bob',
+      );
+
+      expect(merged['0'], {
+        'text': {'score': 10, 'model': 'human'},
+        'audio': {'score': 10, 'model': 'human'},
+      });
+    });
+
+    test('unchecking withdraws only the signer\'s own sign-offs', () {
+      final quality = FactQuality.fromJson({
+        'entries': {
+          '0': {
+            'text': {'score': 10, 'model': 'human', 'by': 'alice'},
+            'audio': {'score': 10, 'model': 'human', 'by': 'bob'},
+          },
+        },
+      });
+
+      final merged = qaMergedQualityEntries(
+        quality: quality,
+        entries: entries,
+        checkedIndexes: const {},
+        signer: 'bob',
+      );
+
+      expect(merged, {
+        '0': {
+          'text': {'score': 10, 'model': 'human', 'by': 'alice'},
+        },
       });
     });
   });

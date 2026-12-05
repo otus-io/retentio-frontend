@@ -4,13 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:retentio/features/deck_study/deck_study.dart';
 import 'package:retentio/models/card.dart' show CardDetail;
+import 'package:retentio/screen/deck/card_widgets/card_audio.dart';
 import 'package:retentio/screen/deck/card_widgets/card_flip.dart';
 import 'package:retentio/screen/deck/card_widgets/card_flip_controller.dart';
 import 'package:retentio/screen/deck/card_widgets/card_side_content.dart';
 import 'package:retentio/screen/deck/deck_widgets/deck_view_interval_slider_controls.dart';
 
 @visibleForTesting
-const studyCardExitDuration = Duration(milliseconds: 350);
+const studyCardExitDuration = Duration(milliseconds: 500);
 const _kCardEnterDuration = Duration(milliseconds: 220);
 const _kExitRotation = 14 * math.pi / 180;
 
@@ -207,7 +208,10 @@ class _LeavingCard extends StatelessWidget {
         margin: EdgeInsets.zero,
         color: Theme.of(context).colorScheme.surfaceContainerHighest,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        child: CardSideContent(isFront: false, detail: detail),
+        // A fresh player here would flash from loading to ready mid-flight.
+        child: StaticCardAudioScope(
+          child: CardSideContent(isFront: false, detail: detail),
+        ),
       ),
     );
   }

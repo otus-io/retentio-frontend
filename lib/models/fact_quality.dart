@@ -9,11 +9,16 @@ class FactQualityAspect {
   final int score;
   final String model;
 
-  /// Who signed off a human aspect. Echoed on PUT so an untouched sign-off
-  /// keeps its signer; new sign-offs omit it and the server stamps the caller.
+  /// Who signed off a human aspect. Echoed on PUT for scores kept as stored
+  /// (inactive columns, others' sign-offs on unchecked columns). Checked
+  /// columns re-sign without it; the server stamps the caller and keeps
+  /// another reviewer's sign-off that still counts.
   final String? by;
 
   bool get isHuman => model == FactQuality.humanModel;
+
+  /// A human sign-off that counts as verified (`human` / 10).
+  bool get countsAsSignOff => isHuman && score == FactQuality.humanScore;
 
   Map<String, dynamic> toJson() => {
     'score': score,
@@ -144,16 +149,34 @@ List<String> qaScoreableAspects(FactEntry entry) => [
   if (entry.audio.trim().isNotEmpty) FactQuality.aspectAudio,
 ];
 
+/// Active columns whose every scoreable aspect already has a human sign-off
+/// (`human` / [FactQuality.humanScore], the only score that counts).
+Set<int> qaHumanVerifiedIndexes({
+  FactQuality? quality,
+  required List<FactEntry> entries,
+  required Set<int> activeColumnIndexes,
+}) => {
+  for (var i = 0; i < entries.length; i++)
+    if (activeColumnIndexes.contains(i) &&
+        qaScoreableAspects(entries[i]).isNotEmpty &&
+        qaScoreableAspects(entries[i]).every(
+          (aspect) => quality?.aspectsAt(i)[aspect]?.countsAsSignOff ?? false,
+        ))
+      i,
+};
+
 /// `entries` body for the quality PUT (whole record is replaced).
 ///
-/// Checked columns get `human` / [FactQuality.humanScore] on every scoreable
-/// aspect; other prior scores are kept except `human` ones on unchecked columns
-/// (unchecking withdraws a sign-off).
+/// Checked columns get a fresh `human` / [FactQuality.humanScore] on every
+/// scoreable aspect; the server keeps another reviewer's sign-off that still
+/// counts. Other prior scores are kept, except that unchecking a column
+/// withdraws [signer]'s own (or unsigned) sign-offs; others' stay.
 Map<String, dynamic> qaMergedQualityEntries({
   FactQuality? quality,
   required List<FactEntry> entries,
   required Set<int> checkedIndexes,
   Set<int>? activeColumnIndexes,
+  String? signer,
 }) {
   final merged = <String, dynamic>{};
   for (var i = 0; i < entries.length; i++) {
@@ -167,6 +190,7 @@ Map<String, dynamic> qaMergedQualityEntries({
       }
       continue;
     }
+    final stored = quality?.aspectsAt(i) ?? const {};
     final aspects = <String, FactQualityAspect>{};
     if (checkedIndexes.contains(i)) {
       for (final aspect in qaScoreableAspects(entries[i])) {
@@ -176,8 +200,11 @@ Map<String, dynamic> qaMergedQualityEntries({
         );
       }
     }
-    quality?.aspectsAt(i).forEach((aspect, score) {
-      if (aspects.containsKey(aspect) || score.isHuman) return;
+    stored.forEach((aspect, score) {
+      if (aspects.containsKey(aspect)) return;
+      if (score.countsAsSignOff && (score.by == null || score.by == signer)) {
+        return;
+      }
       aspects[aspect] = score;
     });
     if (aspects.isNotEmpty) {

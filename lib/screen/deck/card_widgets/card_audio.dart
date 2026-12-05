@@ -5,6 +5,15 @@ import 'package:retentio/extensions/context_extension.dart';
 import 'package:retentio/screen/deck/providers/audio_player.dart';
 import 'package:retentio/widgets/app_icon_button.dart';
 
+/// Makes every [CardAudio] below it a still, ready-looking control with no
+/// player, e.g. on a card that is animating away.
+class StaticCardAudioScope extends InheritedWidget {
+  const StaticCardAudioScope({super.key, required super.child});
+
+  @override
+  bool updateShouldNotify(StaticCardAudioScope oldWidget) => false;
+}
+
 class CardAudio extends StatefulWidget {
   const CardAudio({
     super.key,
@@ -38,6 +47,10 @@ class _CardAudioState extends State<CardAudio>
   @override
   Widget build(BuildContext context) {
     super.build(context);
+    if (context.dependOnInheritedWidgetOfExactType<StaticCardAudioScope>() !=
+        null) {
+      return _staticControl();
+    }
     final core = Consumer(
       builder: (context, ref, child) => _player(context, ref),
     );
@@ -81,6 +94,28 @@ class _CardAudioState extends State<CardAudio>
             isReady: isReady,
             onPressed: onPlayPause,
           );
+  }
+
+  Widget _staticControl() {
+    final color = widget.color ?? Colors.blue;
+    void noop() {}
+    if (widget.compact) {
+      return _compactControl(color: color, isPlaying: false, onPressed: noop);
+    }
+    return SizedBox(
+      height: _kFullHeight,
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: AppIconButton(
+          icon: LucideIcons.volume2,
+          size: _kFullIconSize,
+          iconSize: _kFullIconSize,
+          padding: const EdgeInsets.all(8),
+          color: color,
+          onPressed: noop,
+        ),
+      ),
+    );
   }
 
   Widget _loadFailure(BuildContext context) {

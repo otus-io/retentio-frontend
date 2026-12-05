@@ -62,6 +62,7 @@ class QaModeScreen extends StatelessWidget {
         deckId: deck.id,
         deckFieldCount: deck.fields.isNotEmpty ? deck.fields.length : 1,
         onSignedOff: onSignedOff,
+        signer: deck.owner.username,
       ),
       child: _QaModeView(deck: deck),
     );
@@ -614,7 +615,11 @@ class _QaFooter extends StatelessWidget {
                   variant: !ready && state.hasPrev
                       ? AppButtonVariant.primary
                       : AppButtonVariant.secondary,
-                  onPressed: state.hasPrev && !ready && !state.busy
+                  // Disabled when Next would sign off or withdraw changed checks.
+                  onPressed:
+                      state.hasPrev &&
+                          (!ready || !state.checksChanged) &&
+                          !state.busy
                       ? cubit.prev
                       : null,
                 ),

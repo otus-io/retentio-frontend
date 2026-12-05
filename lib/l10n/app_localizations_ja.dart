@@ -468,23 +468,22 @@ class AppLocalizationsJa extends AppLocalizations {
   String get addFactSentToAuthor => 'カードを追加し、作成者に送りました';
 
   @override
-  String get addFactSavedUnsent => 'カードを追加しましたが、作成者に送れませんでした。未送信の貢献から再送できます。';
+  String get addFactSavedUnsent => 'カードを追加しましたが、作成者に送れませんでした。「貢献」から再送できます。';
 
   @override
   String get deckTagsSentToAuthor => 'デッキのタグを作成者に送りました';
 
   @override
-  String get deckTagsSavedUnsent =>
-      'デッキのタグを保存しましたが、作成者に送れませんでした。未送信の貢献から再送できます。';
+  String get deckTagsSavedUnsent => 'デッキのタグを保存しましたが、作成者に送れませんでした。「貢献」から再送できます。';
 
   @override
-  String get factEditSavedUnsent => '編集を保存しましたが、作成者に送れませんでした。未送信の貢献から再送できます。';
+  String get factEditSavedUnsent => '編集を保存しましたが、作成者に送れませんでした。「貢献」から再送できます。';
 
   @override
   String get deckDescriptionSentToAuthor => '説明の提案を作成者に送りました';
 
   @override
-  String get deckDescriptionSavedUnsent => '説明の提案を作成者に送れませんでした。未送信の貢献から再送できます。';
+  String get deckDescriptionSavedUnsent => '説明の提案を作成者に送れませんでした。「貢献」から再送できます。';
 
   @override
   String get deckDescriptionProposeHint => 'より良い説明を提案できます。作成者に送られ、確認されます';
@@ -493,7 +492,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get deckFieldNamesSentToAuthor => '列名の提案を作成者に送りました';
 
   @override
-  String get deckFieldNamesSavedUnsent => '列名の提案を作成者に送れませんでした。未送信の貢献から再送できます。';
+  String get deckFieldNamesSavedUnsent => '列名の提案を作成者に送れませんでした。「貢献」から再送できます。';
 
   @override
   String addFactFieldFallback(int number) {
@@ -817,7 +816,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get publishDeckAlreadyPublished => '公開済み';
 
   @override
-  String get publishDeckUpdate => '公開バージョンを更新';
+  String get publishDeckUpdate => '変更を公開';
 
   @override
   String get errorUnknown => '予期しないエラーが発生しました';
@@ -1783,7 +1782,7 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get pendingOutbox => '未送信の貢献';
+  String get pendingOutbox => '貢献';
 
   @override
   String get pendingOutboxHint => '作者に送れるローカル変更と、この端末から送信済みの記録です。';

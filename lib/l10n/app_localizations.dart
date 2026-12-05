@@ -985,7 +985,7 @@ abstract class AppLocalizations {
   /// No description provided for @addFactSavedUnsent.
   ///
   /// In en, this message translates to:
-  /// **'Card added. Couldn\'t send it to the author yet; retry from Unsent contributions.'**
+  /// **'Card added. Couldn\'t send it to the author yet; retry from Contributions.'**
   String get addFactSavedUnsent;
 
   /// No description provided for @deckTagsSentToAuthor.
@@ -997,13 +997,13 @@ abstract class AppLocalizations {
   /// No description provided for @deckTagsSavedUnsent.
   ///
   /// In en, this message translates to:
-  /// **'Deck tags saved. Couldn\'t send them to the author yet; retry from Unsent contributions.'**
+  /// **'Deck tags saved. Couldn\'t send them to the author yet; retry from Contributions.'**
   String get deckTagsSavedUnsent;
 
   /// No description provided for @factEditSavedUnsent.
   ///
   /// In en, this message translates to:
-  /// **'Edit saved. Couldn\'t send it to the author yet; retry from Unsent contributions.'**
+  /// **'Edit saved. Couldn\'t send it to the author yet; retry from Contributions.'**
   String get factEditSavedUnsent;
 
   /// No description provided for @deckDescriptionSentToAuthor.
@@ -1015,7 +1015,7 @@ abstract class AppLocalizations {
   /// No description provided for @deckDescriptionSavedUnsent.
   ///
   /// In en, this message translates to:
-  /// **'Couldn\'t send your description suggestion to the author yet; retry from Unsent contributions.'**
+  /// **'Couldn\'t send your description suggestion to the author yet; retry from Contributions.'**
   String get deckDescriptionSavedUnsent;
 
   /// No description provided for @deckDescriptionProposeHint.
@@ -1033,7 +1033,7 @@ abstract class AppLocalizations {
   /// No description provided for @deckFieldNamesSavedUnsent.
   ///
   /// In en, this message translates to:
-  /// **'Couldn\'t send your field name suggestion to the author yet; retry from Unsent contributions.'**
+  /// **'Couldn\'t send your field name suggestion to the author yet; retry from Contributions.'**
   String get deckFieldNamesSavedUnsent;
 
   /// Default column label when deck has fewer names than rows
@@ -1633,7 +1633,7 @@ abstract class AppLocalizations {
   /// Re-publish to push a new version
   ///
   /// In en, this message translates to:
-  /// **'Update Published Version'**
+  /// **'Publish Changes'**
   String get publishDeckUpdate;
 
   /// Generic fallback error message
@@ -3448,10 +3448,10 @@ abstract class AppLocalizations {
   /// **'Deck {deckId} · Entry {factId}'**
   String tagFactRefLabel(String deckId, String factId);
 
-  /// Importer outbox menu for pending local changes to send
+  /// Importer menu for pending and sent contributions
   ///
   /// In en, this message translates to:
-  /// **'Unsent contributions'**
+  /// **'Contributions'**
   String get pendingOutbox;
 
   /// No description provided for @pendingOutboxHint.

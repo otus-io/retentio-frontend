@@ -578,7 +578,7 @@ void main() {
           find.text(
             addFails
                 ? "Edit saved. Couldn't send it to the author yet; "
-                      'retry from Unsent contributions.'
+                      'retry from Contributions.'
                 : 'Edit sent to the author',
           ),
           findsOneWidget,

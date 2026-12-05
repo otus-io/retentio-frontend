@@ -13,6 +13,7 @@ import 'package:retentio/features/deck_study/domain/usecases/submit_card_review_
 import 'package:retentio/features/deck_study/presentation/bloc/deck_study_bloc.dart';
 import 'package:retentio/features/deck_study/presentation/bloc/deck_study_event.dart';
 import 'package:retentio/models/card.dart';
+import 'package:retentio/screen/deck/card_widgets/card_audio.dart';
 import 'package:retentio/screen/deck/deck_view_screen.dart';
 import 'package:retentio/screen/deck/deck_widgets/deck_study_card_stage.dart';
 import 'package:retentio/screen/deck/deck_widgets/deck_view_interval_slider_controls.dart';
@@ -116,6 +117,13 @@ void main() {
       expect(submitted.intervalSeconds, state.minInterval.round());
       expect(find.byKey(_leaving), findsOneWidget);
       expect(_leavingDx(tester), lessThan(0));
+      expect(
+        find.descendant(
+          of: find.byKey(_leaving),
+          matching: find.byType(StaticCardAudioScope),
+        ),
+        findsOneWidget,
+      );
 
       await tester.pumpAndSettle();
       expect(find.byKey(_leaving), findsNothing);

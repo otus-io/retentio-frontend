@@ -466,22 +466,22 @@ class AppLocalizationsZh extends AppLocalizations {
   String get addFactSentToAuthor => '卡片已添加并发送给作者';
 
   @override
-  String get addFactSavedUnsent => '卡片已添加，但暂未发送给作者，可在未发送贡献中重试。';
+  String get addFactSavedUnsent => '卡片已添加，但暂未发送给作者，可在“贡献”中重试。';
 
   @override
   String get deckTagsSentToAuthor => '卡组标签已发送给作者';
 
   @override
-  String get deckTagsSavedUnsent => '卡组标签已保存，但暂未发送给作者，可在未发送贡献中重试。';
+  String get deckTagsSavedUnsent => '卡组标签已保存，但暂未发送给作者，可在“贡献”中重试。';
 
   @override
-  String get factEditSavedUnsent => '修改已保存，但暂未发送给作者，可在未发送贡献中重试。';
+  String get factEditSavedUnsent => '修改已保存，但暂未发送给作者，可在“贡献”中重试。';
 
   @override
   String get deckDescriptionSentToAuthor => '描述建议已发送给作者';
 
   @override
-  String get deckDescriptionSavedUnsent => '描述建议暂未发送给作者，可在未发送贡献中重试。';
+  String get deckDescriptionSavedUnsent => '描述建议暂未发送给作者，可在“贡献”中重试。';
 
   @override
   String get deckDescriptionProposeHint => '建议更好的描述，将发送给作者审核';
@@ -490,7 +490,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get deckFieldNamesSentToAuthor => '列名建议已发送给作者';
 
   @override
-  String get deckFieldNamesSavedUnsent => '列名建议暂未发送给作者，可在未发送贡献中重试。';
+  String get deckFieldNamesSavedUnsent => '列名建议暂未发送给作者，可在“贡献”中重试。';
 
   @override
   String addFactFieldFallback(int number) {
@@ -814,7 +814,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get publishDeckAlreadyPublished => '已发布';
 
   @override
-  String get publishDeckUpdate => '更新已发布版本';
+  String get publishDeckUpdate => '发布更新';
 
   @override
   String get errorUnknown => '发生意外错误';
@@ -1777,7 +1777,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get pendingOutbox => '未发送贡献';
+  String get pendingOutbox => '贡献';
 
   @override
   String get pendingOutboxHint => '可发给作者的本地修改，以及本设备已发送记录。';
