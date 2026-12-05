@@ -24,7 +24,7 @@ class QaModeState {
     this.mediaVersions = const {},
     this.activeColumnIndexes = const {},
     this.checkedIndexes = const {},
-    this.initialCheckedIndexes = const {},
+    this.withdrawableIndexes = const {},
     this.stats,
     this.editedCount = 0,
     this.busy = false,
@@ -52,8 +52,9 @@ class QaModeState {
   /// Columns signed off when advancing to the next fact.
   final Set<int> checkedIndexes;
 
-  /// Columns that loaded checked because they were already signed off.
-  final Set<int> initialCheckedIndexes;
+  /// Columns that loaded checked with the signer's own (or an unsigned)
+  /// sign-off, which unchecking withdraws.
+  final Set<int> withdrawableIndexes;
 
   /// Deck-wide human verification counters; `null` when unavailable.
   final FactQualityStats? stats;
@@ -101,13 +102,9 @@ class QaModeState {
     return scoreable;
   }
 
-  /// A column that loaded signed off was unchecked: Next withdraws it.
+  /// One of [withdrawableIndexes] was unchecked: Next withdraws it.
   bool get withdrawing =>
-      initialCheckedIndexes.difference(checkedIndexes).isNotEmpty;
-
-  /// Checked columns that were not already signed off when the fact loaded.
-  bool get addsSignOff =>
-      checkedIndexes.difference(initialCheckedIndexes).isNotEmpty;
+      withdrawableIndexes.difference(checkedIndexes).isNotEmpty;
 
   bool get canVerify {
     if (fact == null || busy) return false;
@@ -141,7 +138,7 @@ class QaModeState {
     Map<String, int>? mediaVersions,
     Set<int>? activeColumnIndexes,
     Set<int>? checkedIndexes,
-    Set<int>? initialCheckedIndexes,
+    Set<int>? withdrawableIndexes,
     FactQualityStats? stats,
     int? editedCount,
     bool? busy,
@@ -159,7 +156,7 @@ class QaModeState {
     mediaVersions: mediaVersions ?? this.mediaVersions,
     activeColumnIndexes: activeColumnIndexes ?? this.activeColumnIndexes,
     checkedIndexes: checkedIndexes ?? this.checkedIndexes,
-    initialCheckedIndexes: initialCheckedIndexes ?? this.initialCheckedIndexes,
+    withdrawableIndexes: withdrawableIndexes ?? this.withdrawableIndexes,
     stats: stats ?? this.stats,
     editedCount: editedCount ?? this.editedCount,
     busy: busy ?? this.busy,
@@ -313,7 +310,7 @@ class QaModeCubit extends Cubit<QaModeState> {
         clearQuality: true,
         mediaVersions: const {},
         checkedIndexes: const {},
-        initialCheckedIndexes: const {},
+        withdrawableIndexes: const {},
         loading: true,
         walkComplete: false,
       ),
@@ -323,8 +320,10 @@ class QaModeCubit extends Cubit<QaModeState> {
 
   Future<String?> next() async {
     if (!state.canAdvance) return null;
-    // Columns that loaded signed off and were left alone need no PUT.
-    if ((state.canVerify && state.addsSignOff) || state.withdrawing) {
+    // A fact signed off earlier in this walk needs no second PUT on a revisit.
+    final signs =
+        state.canVerify && !state.signedOffFactIds.contains(state.factId);
+    if (signs || state.withdrawing) {
       final error = await verify();
       if (error != null) return error;
     }
@@ -416,9 +415,11 @@ class QaModeCubit extends Cubit<QaModeState> {
         state.busy) {
       return null;
     }
-    final addsSignOff = state.addsSignOff;
-    final signsOffFact =
-        addsSignOff && state.checkedIndexes.containsAll(state.scoreableIndexes);
+    final signsOff = state.checkedIndexes.isNotEmpty;
+    final withdrawing = state.withdrawing;
+    final signsOffFact = state.checkedIndexes.containsAll(
+      state.scoreableIndexes,
+    );
     emit(state.copyWith(busy: true));
     final online = await _isOnline().catchError((Object _) => true);
     if (isClosed) return null;
@@ -436,10 +437,17 @@ class QaModeCubit extends Cubit<QaModeState> {
       if (!isClosed) emit(state.copyWith(busy: false));
       return rawApiErrorMessage(e);
     }
-    if (addsSignOff) onSignedOff?.call();
+    if (signsOff) onSignedOff?.call();
     if (signsOffFact) {
       emit(
         state.copyWith(signedOffFactIds: {...state.signedOffFactIds, factId}),
+      );
+    } else if (withdrawing) {
+      emit(
+        state.copyWith(
+          signedOffFactIds: {...state.signedOffFactIds}..remove(factId),
+          coveredFactIds: {...state.coveredFactIds}..remove(factId),
+        ),
       );
     }
     FactQuality? quality;
@@ -465,7 +473,7 @@ class QaModeCubit extends Cubit<QaModeState> {
               busy: false,
               quality: quality,
               checkedIndexes: signedOff,
-              initialCheckedIndexes: signedOff,
+              withdrawableIndexes: _withdrawable(quality, signedOff),
             ),
           );
         } else {
@@ -473,7 +481,7 @@ class QaModeCubit extends Cubit<QaModeState> {
             state.copyWith(
               busy: false,
               checkedIndexes: const {},
-              initialCheckedIndexes: const {},
+              withdrawableIndexes: const {},
             ),
           );
         }
@@ -508,7 +516,7 @@ class QaModeCubit extends Cubit<QaModeState> {
         clearFact: true,
         clearQuality: true,
         checkedIndexes: const {},
-        initialCheckedIndexes: const {},
+        withdrawableIndexes: const {},
         signedOffFactIds: {...state.signedOffFactIds}..remove(factId),
         coveredFactIds: {...state.coveredFactIds}..remove(factId),
       ),
@@ -609,10 +617,20 @@ class QaModeCubit extends Cubit<QaModeState> {
         // Columns someone already signed off start checked; unchecking one
         // withdraws the caller's own sign-off on Next.
         checkedIndexes: signedOff,
-        initialCheckedIndexes: signedOff,
+        withdrawableIndexes: _withdrawable(quality, signedOff),
       ),
     );
   }
+
+  /// Columns of [signedOff] holding a sign-off by [signer] or by no one.
+  Set<int> _withdrawable(FactQuality? quality, Set<int> signedOff) => {
+    for (final i in signedOff)
+      if ((quality?.aspectsAt(i) ?? const {}).values.any(
+        (aspect) =>
+            aspect.isHuman && (aspect.by == null || aspect.by == signer),
+      ))
+        i,
+  };
 
   Future<void> _refreshHeader() async {
     if (debugFailNextRefreshHeader) {

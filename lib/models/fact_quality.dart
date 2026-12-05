@@ -9,8 +9,10 @@ class FactQualityAspect {
   final int score;
   final String model;
 
-  /// Who signed off a human aspect. Echoed on PUT so an untouched sign-off
-  /// keeps its signer; new sign-offs omit it and the server stamps the caller.
+  /// Who signed off a human aspect. Echoed on PUT for scores kept as stored
+  /// (inactive columns, others' sign-offs on unchecked columns). Checked
+  /// columns re-sign without it; the server stamps the caller and keeps
+  /// another reviewer's sign-off that still counts.
   final String? by;
 
   bool get isHuman => model == FactQuality.humanModel;

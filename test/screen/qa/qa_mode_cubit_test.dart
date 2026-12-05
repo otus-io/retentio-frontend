@@ -572,7 +572,7 @@ void main() {
       'text': {'score': 10, 'model': 'human', 'by': user},
     };
 
-    test('next leaves an untouched sign-off alone and moves on', () async {
+    test('next re-signs a sign-off the walk still lists', () async {
       buildAdapter(
         factIds: const ['fact-2', 'fact-3'],
         qualityByFactId: {
@@ -593,10 +593,74 @@ void main() {
 
       expect(await cubit.next(), isNull);
 
-      expect(adapter.qualityPuts, isEmpty);
-      expect(signOffs, 0);
-      expect(cubit.state.signedOffFactIds, isEmpty);
+      expect(adapter.qualityPuts, hasLength(1));
+      expect(signOffs, 1);
+      expect(cubit.state.signedOffFactIds, {'fact-2'});
       expect(cubit.state.factId, 'fact-3');
+    });
+
+    test('a revisit of a fact signed off here sends no second PUT', () async {
+      var signOffs = 0;
+      final cubit = QaModeCubit(
+        deckId: 'imp-1',
+        deckFieldCount: 2,
+        isOnline: () async => true,
+        onSignedOff: () => signOffs++,
+      );
+      addTearDown(cubit.close);
+      await startWalk(cubit, columns: {0});
+      cubit.toggleColumn(0);
+      expect(await cubit.next(), isNull);
+      await cubit.prev();
+      expect(cubit.state.checkedIndexes, {0});
+
+      expect(await cubit.next(), isNull);
+
+      expect(adapter.qualityPuts, hasLength(1));
+      expect(signOffs, 1);
+      expect(cubit.state.factId, 'fact-2');
+    });
+
+    test('unchecking someone else\'s sign-off does not allow Next', () async {
+      buildAdapter(
+        factIds: const ['fact-2', 'fact-3'],
+        qualityByFactId: {
+          'fact-2': {'0': signedBy('alice')},
+        },
+      );
+      final cubit = QaModeCubit(
+        deckId: 'imp-1',
+        deckFieldCount: 1,
+        isOnline: () async => true,
+        signer: 'bob',
+      );
+      addTearDown(cubit.close);
+      await startWalk(cubit, columns: {0});
+
+      cubit.toggleColumn(0);
+
+      expect(cubit.state.withdrawing, isFalse);
+      expect(cubit.state.canAdvance, isFalse);
+    });
+
+    test('withdrawing a sign-off made here uncounts the fact', () async {
+      final cubit = QaModeCubit(
+        deckId: 'imp-1',
+        deckFieldCount: 2,
+        isOnline: () async => true,
+      );
+      addTearDown(cubit.close);
+      await startWalk(cubit, columns: {0});
+      cubit.toggleColumn(0);
+      expect(await cubit.next(), isNull);
+      await cubit.prev();
+      expect(cubit.state.signedOffFactIds, {'fact-1'});
+
+      cubit.toggleColumn(0);
+      expect(await cubit.next(), isNull);
+
+      expect(adapter.qualityPuts, hasLength(2));
+      expect(cubit.state.signedOffFactIds, isEmpty);
     });
 
     test('unchecking one lets next withdraw the caller\'s sign-off', () async {
