@@ -643,6 +643,87 @@ void main() {
       expect(cubit.state.canAdvance, isFalse);
     });
 
+    test(
+      'a revisit after the sign-off was cleared elsewhere re-signs',
+      () async {
+        final cubit = QaModeCubit(
+          deckId: 'imp-1',
+          deckFieldCount: 2,
+          isOnline: () async => true,
+        );
+        addTearDown(cubit.close);
+        await startWalk(cubit, columns: {0});
+        cubit.toggleColumn(0);
+        expect(await cubit.next(), isNull);
+        adapter.qualityByFactId['fact-1'] = {};
+
+        await cubit.prev();
+        expect(cubit.state.signedOffFactIds, isEmpty);
+        cubit.toggleColumn(0);
+        expect(await cubit.next(), isNull);
+
+        expect(adapter.qualityPuts, hasLength(2));
+        expect(cubit.state.signedOffFactIds, {'fact-1'});
+      },
+    );
+
+    test('a revisit of a fact covered by someone else sends no PUT', () async {
+      buildAdapter(
+        factIds: const ['fact-1', 'fact-2', 'fact-3'],
+        qualityByFactId: {
+          'fact-2': {'0': signedBy('alice')},
+        },
+      );
+      final cubit = QaModeCubit(
+        deckId: 'imp-1',
+        deckFieldCount: 2,
+        isOnline: () async => true,
+        signer: 'bob',
+      );
+      addTearDown(cubit.close);
+      await startWalk(cubit, columns: {0});
+      adapter.verifiedFactIds.add('fact-2');
+      await cubit.skip();
+      await cubit.prev();
+      expect(cubit.state.factId, 'fact-2');
+
+      expect(await cubit.next(), isNull);
+
+      expect(adapter.qualityPuts, isEmpty);
+      expect(cubit.state.signedOffFactIds, isEmpty);
+    });
+
+    test('a withdrawal is not reported as a sign-off', () async {
+      buildAdapter(
+        qualityByFactId: {
+          'fact-1': {
+            '0': {
+              'text': {'score': 10, 'model': 'human', 'by': 'alice'},
+              'audio': {'score': 10, 'model': 'human', 'by': 'alice'},
+            },
+            '1': signedBy('bob'),
+          },
+        },
+      );
+      var signOffs = 0;
+      final cubit = QaModeCubit(
+        deckId: 'imp-1',
+        deckFieldCount: 2,
+        isOnline: () async => true,
+        onSignedOff: () => signOffs++,
+        signer: 'bob',
+      );
+      addTearDown(cubit.close);
+      await startWalk(cubit);
+
+      cubit.toggleColumn(1);
+      expect(await cubit.next(), isNull);
+
+      expect(adapter.qualityPuts, hasLength(1));
+      expect(signOffs, 0);
+      expect(cubit.state.factId, 'fact-2');
+    });
+
     test('withdrawing a sign-off made here uncounts the fact', () async {
       final cubit = QaModeCubit(
         deckId: 'imp-1',

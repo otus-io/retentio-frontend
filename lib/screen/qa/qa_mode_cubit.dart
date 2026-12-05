@@ -320,9 +320,18 @@ class QaModeCubit extends Cubit<QaModeState> {
 
   Future<String?> next() async {
     if (!state.canAdvance) return null;
-    // A fact signed off earlier in this walk needs no second PUT on a revisit.
+    // A revisit of a fact signed off earlier in this walk (or covered by
+    // someone else) needs no second PUT unless a column was newly checked.
+    final done = {...state.signedOffFactIds, ...state.coveredFactIds};
+    final preChecked = qaHumanVerifiedIndexes(
+      quality: state.quality,
+      entries: state.entries,
+      activeColumnIndexes: state.activeColumnIndexes,
+    );
     final signs =
-        state.canVerify && !state.signedOffFactIds.contains(state.factId);
+        state.canVerify &&
+        (!done.contains(state.factId) ||
+            state.checkedIndexes.difference(preChecked).isNotEmpty);
     if (signs || state.withdrawing) {
       final error = await verify();
       if (error != null) return error;
@@ -415,8 +424,8 @@ class QaModeCubit extends Cubit<QaModeState> {
         state.busy) {
       return null;
     }
-    final signsOff = state.checkedIndexes.isNotEmpty;
     final withdrawing = state.withdrawing;
+    final signsOff = state.checkedIndexes.isNotEmpty && !withdrawing;
     final signsOffFact = state.checkedIndexes.containsAll(
       state.scoreableIndexes,
     );
@@ -617,18 +626,25 @@ class QaModeCubit extends Cubit<QaModeState> {
         // Columns someone already signed off start checked; unchecking one
         // withdraws the caller's own sign-off on Next.
         checkedIndexes: signedOff,
-        withdrawableIndexes: _withdrawable(quality, signedOff),
+        withdrawableIndexes: quality == null
+            ? const {}
+            : _withdrawable(quality, signedOff),
       ),
     );
+    // Edited elsewhere since it was signed off here: it needs a new PUT.
+    _dropClearedSignOff(factId);
   }
 
   /// Columns of [signedOff] holding a sign-off by [signer] or by no one.
-  Set<int> _withdrawable(FactQuality? quality, Set<int> signedOff) => {
+  Set<int> _withdrawable(FactQuality quality, Set<int> signedOff) => {
     for (final i in signedOff)
-      if ((quality?.aspectsAt(i) ?? const {}).values.any(
-        (aspect) =>
-            aspect.isHuman && (aspect.by == null || aspect.by == signer),
-      ))
+      if (quality
+          .aspectsAt(i)
+          .values
+          .any(
+            (aspect) =>
+                aspect.isHuman && (aspect.by == null || aspect.by == signer),
+          ))
         i,
   };
 
