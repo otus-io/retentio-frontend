@@ -125,7 +125,12 @@ class Deck {
   /// Source deck that has at least one published snapshot.
   bool get isPublishedSource => !isImported && publishedVersion > 0;
 
-  Deck copyWith({String? name, String? description}) => Deck(
+  Deck copyWith({
+    String? name,
+    String? description,
+    int? publishedVersion,
+    String? visibility,
+  }) => Deck(
     id: id,
     name: name ?? this.name,
     description: description ?? this.description,
@@ -138,8 +143,8 @@ class Deck {
     maxInterval: maxInterval,
     sourceDeckId: sourceDeckId,
     sourceVersion: sourceVersion,
-    publishedVersion: publishedVersion,
-    visibility: visibility,
+    publishedVersion: publishedVersion ?? this.publishedVersion,
+    visibility: visibility ?? this.visibility,
     qaVerified: qaVerified,
     createdAt: createdAt,
     updatedAt: updatedAt,

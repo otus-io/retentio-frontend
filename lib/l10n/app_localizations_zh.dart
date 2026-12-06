@@ -724,6 +724,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get discoveryFavorite => '收藏';
 
   @override
+  String get shareDeckLink => '分享链接';
+
+  @override
+  String get deckLinkCopied => '链接已复制';
+
+  @override
   String get discoveryUnfavorite => '取消收藏';
 
   @override
@@ -2087,6 +2093,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get verifyEmailTitle => '验证邮箱';
+
+  @override
+  String get verifyEmailContinueOnWeb => '在网页上继续';
 
   @override
   String get verifyEmailSuccess => '邮箱验证成功。';

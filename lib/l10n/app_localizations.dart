@@ -1474,6 +1474,18 @@ abstract class AppLocalizations {
   /// **'Favorite'**
   String get discoveryFavorite;
 
+  /// Share a public deck link (tooltip and menu item)
+  ///
+  /// In en, this message translates to:
+  /// **'Share link'**
+  String get shareDeckLink;
+
+  /// Toast when sharing failed and the deck link was copied instead
+  ///
+  /// In en, this message translates to:
+  /// **'Link copied'**
+  String get deckLinkCopied;
+
   /// Unfavorite tooltip
   ///
   /// In en, this message translates to:
@@ -3939,6 +3951,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Verify email'**
   String get verifyEmailTitle;
+
+  /// Verify email screen link that opens the web login page in the browser
+  ///
+  /// In en, this message translates to:
+  /// **'Continue on the web'**
+  String get verifyEmailContinueOnWeb;
 
   /// Shown after successful email verification
   ///

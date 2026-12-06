@@ -185,6 +185,13 @@ void main() {
         });
         expect(deck.copyWith(name: 'New').description, 'Original');
         expect(deck.copyWith(description: 'Updated').description, 'Updated');
+        final published = deck.copyWith(
+          publishedVersion: 2,
+          visibility: 'public',
+        );
+        expect(published.publishedVersion, 2);
+        expect(published.visibility, 'public');
+        expect(published.copyWith(name: 'x').publishedVersion, 2);
       });
 
       test('parses sharing fields for source and import decks', () {

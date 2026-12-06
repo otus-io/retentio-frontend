@@ -754,6 +754,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get discoveryFavorite => 'Favorite';
 
   @override
+  String get shareDeckLink => 'Share link';
+
+  @override
+  String get deckLinkCopied => 'Link copied';
+
+  @override
   String get discoveryUnfavorite => 'Unfavorite';
 
   @override
@@ -2283,6 +2289,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get verifyEmailTitle => 'Verify email';
+
+  @override
+  String get verifyEmailContinueOnWeb => 'Continue on the web';
 
   @override
   String get verifyEmailSuccess => 'Email verified successfully.';

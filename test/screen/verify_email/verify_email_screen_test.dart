@@ -1,8 +1,10 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:retentio/core/network/network.dart';
 import 'package:retentio/l10n/app_localizations_en.dart';
 import 'package:retentio/screen/verify_email/verify_email_screen.dart';
+import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
 
 import '../../helpers/test_wrapper.dart';
 
@@ -42,6 +44,18 @@ void _reject(
       ),
     ),
   );
+}
+
+class _FakeUrlLauncher extends Fake
+    with MockPlatformInterfaceMixin
+    implements UrlLauncherPlatform {
+  final launched = <(String, PreferredLaunchMode)>[];
+
+  @override
+  Future<bool> launchUrl(String url, LaunchOptions options) async {
+    launched.add((url, options.mode));
+    return true;
+  }
 }
 
 void main() {
@@ -88,6 +102,18 @@ void main() {
 
     expect(find.text(en.verifyEmailSuccess), findsWidgets);
     expect(find.text(en.retry), findsNothing);
+
+    final launcher = _FakeUrlLauncher();
+    final original = UrlLauncherPlatform.instance;
+    UrlLauncherPlatform.instance = launcher;
+    addTearDown(() => UrlLauncherPlatform.instance = original);
+    await tester.tap(find.text(en.verifyEmailContinueOnWeb));
+    expect(launcher.launched, [
+      (
+        'https://www.retentio.app/login',
+        PreferredLaunchMode.externalApplication,
+      ),
+    ]);
     // let the success snack's timer finish
     await tester.pump(const Duration(seconds: 3));
   });

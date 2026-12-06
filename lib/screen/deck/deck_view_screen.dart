@@ -97,7 +97,10 @@ class _DeckViewScreenState extends State<DeckViewScreen> {
               BlocBuilder<DeckStudyContextCubit, DeckStudyContextState>(
                 buildWhen: (previous, current) =>
                     previous.deck.id != current.deck.id ||
-                    previous.deck.name != current.deck.name,
+                    previous.deck.name != current.deck.name ||
+                    previous.deck.publishedVersion !=
+                        current.deck.publishedVersion ||
+                    previous.deck.visibility != current.deck.visibility,
                 builder: (context, state) => DeckMenu(deck: state.deck),
               ),
             ],

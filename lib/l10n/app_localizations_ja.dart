@@ -726,6 +726,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get discoveryFavorite => 'お気に入り';
 
   @override
+  String get shareDeckLink => 'リンクを共有';
+
+  @override
+  String get deckLinkCopied => 'リンクをコピーしました';
+
+  @override
   String get discoveryUnfavorite => 'お気に入り解除';
 
   @override
@@ -2094,6 +2100,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get verifyEmailTitle => 'メールアドレスを確認';
+
+  @override
+  String get verifyEmailContinueOnWeb => 'ウェブで続ける';
 
   @override
   String get verifyEmailSuccess => 'メールアドレスの確認が完了しました。';

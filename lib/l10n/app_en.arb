@@ -906,6 +906,14 @@
   "@discoveryFavorite": {
     "description": "Favorite tooltip"
   },
+  "shareDeckLink": "Share link",
+  "@shareDeckLink": {
+    "description": "Share a public deck link (tooltip and menu item)"
+  },
+  "deckLinkCopied": "Link copied",
+  "@deckLinkCopied": {
+    "description": "Toast when sharing failed and the deck link was copied instead"
+  },
   "discoveryUnfavorite": "Unfavorite",
   "@discoveryUnfavorite": {
     "description": "Unfavorite tooltip"
@@ -2512,6 +2520,10 @@
   "verifyEmailTitle": "Verify email",
   "@verifyEmailTitle": {
     "description": "Verify email screen title"
+  },
+  "verifyEmailContinueOnWeb": "Continue on the web",
+  "@verifyEmailContinueOnWeb": {
+    "description": "Verify email screen link that opens the web login page in the browser"
   },
   "verifyEmailSuccess": "Email verified successfully.",
   "@verifyEmailSuccess": {

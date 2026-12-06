@@ -16,6 +16,7 @@ import 'package:retentio/routers/routers.dart';
 import 'package:retentio/services/apis/deck_service.dart';
 import 'package:retentio/theme/theme_tokens.dart';
 import 'package:retentio/utils/contribution_kinds.dart';
+import 'package:retentio/utils/deck_share_link.dart';
 import 'package:retentio/widgets/app_button.dart';
 import 'package:retentio/widgets/app_icon_button.dart';
 import 'package:retentio/widgets/app_toast.dart';
@@ -147,6 +148,14 @@ class _DiscoveryDetailScreenState extends State<DiscoveryDetailScreen> {
                 ? null
                 : BackButton(onPressed: _backToDiscoveryTab),
             actions: [
+              Builder(
+                builder: (buttonContext) => AppIconButton(
+                  icon: LucideIcons.share2,
+                  tooltip: loc.shareDeckLink,
+                  onPressed: () =>
+                      shareDeckLink(buttonContext, widget.sourceDeckId),
+                ),
+              ),
               BlocBuilder<DiscoveryDetailCubit, DiscoveryDetailState>(
                 buildWhen: (p, c) => p.isFavorite != c.isFavorite,
                 builder: (context, state) {

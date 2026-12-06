@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:go_router/go_router.dart';
@@ -7,8 +8,10 @@ import 'package:retentio/l10n/app_localizations.dart';
 import 'package:retentio/routers/routers.dart';
 import 'package:retentio/services/apis/auth_service.dart';
 import 'package:retentio/theme/theme_tokens.dart';
+import 'package:retentio/utils/deck_share_link.dart';
 import 'package:retentio/utils/util.dart';
 import 'package:retentio/widgets/app_button.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 const _kContentPadding = AppThemeTokens.spaceLg;
 const _kCardMaxWidth = 460.0;
@@ -146,6 +149,18 @@ class VerifyEmailScreen extends HookWidget {
                         fullWidth: true,
                         onPressed: () => context.go(AppRoutes.login.path),
                       ),
+                      if (!kIsWeb) ...[
+                        const SizedBox(height: AppThemeTokens.spaceSm),
+                        AppButton(
+                          label: loc.verifyEmailContinueOnWeb,
+                          variant: AppButtonVariant.ghost,
+                          fullWidth: true,
+                          onPressed: () => launchUrl(
+                            Uri.parse('$kWebBaseUrl${AppRoutes.login.path}'),
+                            mode: LaunchMode.externalApplication,
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),

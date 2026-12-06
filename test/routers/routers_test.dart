@@ -21,6 +21,7 @@ void main() {
 
     test('verify email has correct path', () {
       expect(AppRoutes.verifyEmail.path, '/verify-email');
+      expect(AppRoutes.appVerifyEmail.path, '/app/verify-email');
     });
 
     test('study has correct path', () {
@@ -43,6 +44,7 @@ void main() {
       expect(AppRoutes.isAuthExemptPath('/discovery/deck-123'), isTrue);
       expect(AppRoutes.isAuthExemptPath('/reset-password'), isTrue);
       expect(AppRoutes.isAuthExemptPath('/verify-email'), isTrue);
+      expect(AppRoutes.isAuthExemptPath('/app/verify-email'), isTrue);
     });
 
     test('login return path only allows discovery deck pages', () {
@@ -56,6 +58,26 @@ void main() {
       expect(AppRoutes.loginReturnPath('/login'), isNull);
       expect(AppRoutes.loginReturnPath('/study'), isNull);
       expect(AppRoutes.loginReturnPath('https://evil.test/x'), isNull);
+      expect(
+        AppRoutes.loginReturnPath('/decks/shared/src-1'),
+        '/discovery/src-1',
+      );
+    });
+
+    test('login return path reads from, then the web redirect param', () {
+      expect(
+        AppRoutes.loginReturnPathOf(
+          Uri.parse('/login?redirect=/decks/shared/src-1'),
+        ),
+        '/discovery/src-1',
+      );
+      expect(
+        AppRoutes.loginReturnPathOf(
+          Uri.parse('/login?from=/discovery/a&redirect=/decks/shared/b'),
+        ),
+        '/discovery/a',
+      );
+      expect(AppRoutes.loginReturnPathOf(Uri.parse('/login')), isNull);
     });
 
     test('login return path resolves dot segments before allowlisting', () {
@@ -80,7 +102,7 @@ void main() {
     });
 
     test('all enum values are defined', () {
-      expect(AppRoutes.values.length, 8);
+      expect(AppRoutes.values.length, 10);
       expect(AppRoutes.values, contains(AppRoutes.login));
       expect(AppRoutes.values, contains(AppRoutes.main));
       expect(AppRoutes.values, contains(AppRoutes.register));
@@ -89,6 +111,24 @@ void main() {
       expect(AppRoutes.values, contains(AppRoutes.study));
       expect(AppRoutes.values, contains(AppRoutes.discovery));
       expect(AppRoutes.values, contains(AppRoutes.discoveryDetail));
+      expect(AppRoutes.values, contains(AppRoutes.sharedDeck));
+    });
+
+    test('shared deck links are auth-exempt and map to discovery', () {
+      expect(AppRoutes.sharedDeck.path, '/decks/shared/:id');
+      expect(AppRoutes.isAuthExemptPath('/decks/shared/src-1'), isTrue);
+      expect(AppRoutes.isAuthExemptPath('/decks/shared'), isFalse);
+      expect(
+        AppRoutes.sharedDeckRedirect('/decks/shared/src-1'),
+        '/discovery/src-1',
+      );
+      expect(
+        AppRoutes.sharedDeckRedirect('/decks/shared/src-1/'),
+        '/discovery/src-1',
+      );
+      expect(AppRoutes.sharedDeckRedirect('/decks/shared'), isNull);
+      expect(AppRoutes.sharedDeckRedirect('/decks/other/src-1'), isNull);
+      expect(AppRoutes.sharedDeckRedirect('/discovery/src-1'), isNull);
     });
   });
 }
