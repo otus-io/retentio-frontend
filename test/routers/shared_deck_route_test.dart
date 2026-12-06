@@ -56,12 +56,12 @@ void main() {
     expect(find.text('deck src-1'), findsOneWidget);
   });
 
-  testWidgets('verify-email web link opens the app screen with its token', (
+  testWidgets('app verify-email link opens the app screen with its token', (
     tester,
   ) async {
     final verifyRoute = AppPages.routes.configuration.routes
         .whereType<GoRoute>()
-        .firstWhere((route) => route.path == AppRoutes.verifyEmail.path);
+        .firstWhere((route) => route.path == AppRoutes.appVerifyEmail.path);
     final router = GoRouter(
       routes: [
         GoRoute(path: '/', builder: (context, state) => const Text('home')),
@@ -78,7 +78,7 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.binding.handlePushRoute(
-      'https://www.retentio.app/verify-email?token=tok-1',
+      'https://www.retentio.app/app/verify-email?token=tok-1',
     );
     await tester.pumpAndSettle();
 

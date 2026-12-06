@@ -642,6 +642,7 @@
   "resetPasswordMissingToken": "リセットリンクがないか、無効です。",
   "newPassword": "新しいパスワード",
   "verifyEmailTitle": "メールアドレスを確認",
+  "verifyEmailContinueOnWeb": "ウェブで続ける",
   "verifyEmailSuccess": "メールアドレスの確認が完了しました。",
   "verifyEmailMissingToken": "確認リンクがないか、無効です。",
   "verifyEmailInProgress": "メールアドレスを確認しています…",

@@ -1556,6 +1556,7 @@
   "resetPasswordMissingToken": "重置链接缺失或无效。",
   "newPassword": "新密码",
   "verifyEmailTitle": "验证邮箱",
+  "verifyEmailContinueOnWeb": "在网页上继续",
   "verifyEmailSuccess": "邮箱验证成功。",
   "verifyEmailMissingToken": "验证链接缺失或无效。",
   "verifyEmailInProgress": "正在验证邮箱…",

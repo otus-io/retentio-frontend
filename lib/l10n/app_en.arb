@@ -2521,6 +2521,10 @@
   "@verifyEmailTitle": {
     "description": "Verify email screen title"
   },
+  "verifyEmailContinueOnWeb": "Continue on the web",
+  "@verifyEmailContinueOnWeb": {
+    "description": "Verify email screen link that opens the web login page in the browser"
+  },
   "verifyEmailSuccess": "Email verified successfully.",
   "@verifyEmailSuccess": {
     "description": "Shown after successful email verification"

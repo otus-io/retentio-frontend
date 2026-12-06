@@ -2102,6 +2102,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get verifyEmailTitle => 'メールアドレスを確認';
 
   @override
+  String get verifyEmailContinueOnWeb => 'ウェブで続ける';
+
+  @override
   String get verifyEmailSuccess => 'メールアドレスの確認が完了しました。';
 
   @override

@@ -42,6 +42,9 @@ class AuthService {
     );
   }
 
+  /// Marks requests whose emailed verify link should open the app (`/app/verify-email`).
+  static const _appClient = {'client': 'app'};
+
   static Future<ApiResponse?> register({
     required String email,
     required String username,
@@ -49,7 +52,12 @@ class AuthService {
   }) async {
     return ApiService.post(
       Api.register,
-      body: {'email': email, 'username': username, 'password': password},
+      body: {
+        'email': email,
+        'username': username,
+        'password': password,
+        ..._appClient,
+      },
     );
   }
 
@@ -144,7 +152,7 @@ class AuthService {
   }) {
     return ApiService.patch(
       Api.profileEmail,
-      params: {'email': email, 'password': password},
+      params: {'email': email, 'password': password, ..._appClient},
       extra: {ResponseNormalizeInterceptor.keepSessionOn401: true},
     );
   }
@@ -188,6 +196,9 @@ class AuthService {
   static Future<ApiResponse?> resendVerification({
     required String email,
   }) async {
-    return ApiService.post(Api.resendVerification, body: {'email': email});
+    return ApiService.post(
+      Api.resendVerification,
+      body: {'email': email, ..._appClient},
+    );
   }
 }

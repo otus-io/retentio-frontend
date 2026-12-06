@@ -21,6 +21,7 @@ void main() {
 
     test('verify email has correct path', () {
       expect(AppRoutes.verifyEmail.path, '/verify-email');
+      expect(AppRoutes.appVerifyEmail.path, '/app/verify-email');
     });
 
     test('study has correct path', () {
@@ -43,6 +44,7 @@ void main() {
       expect(AppRoutes.isAuthExemptPath('/discovery/deck-123'), isTrue);
       expect(AppRoutes.isAuthExemptPath('/reset-password'), isTrue);
       expect(AppRoutes.isAuthExemptPath('/verify-email'), isTrue);
+      expect(AppRoutes.isAuthExemptPath('/app/verify-email'), isTrue);
     });
 
     test('login return path only allows discovery deck pages', () {
@@ -100,7 +102,7 @@ void main() {
     });
 
     test('all enum values are defined', () {
-      expect(AppRoutes.values.length, 9);
+      expect(AppRoutes.values.length, 10);
       expect(AppRoutes.values, contains(AppRoutes.login));
       expect(AppRoutes.values, contains(AppRoutes.main));
       expect(AppRoutes.values, contains(AppRoutes.register));

@@ -3952,6 +3952,12 @@ abstract class AppLocalizations {
   /// **'Verify email'**
   String get verifyEmailTitle;
 
+  /// Verify email screen link that opens the web login page in the browser
+  ///
+  /// In en, this message translates to:
+  /// **'Continue on the web'**
+  String get verifyEmailContinueOnWeb;
+
   /// Shown after successful email verification
   ///
   /// In en, this message translates to:

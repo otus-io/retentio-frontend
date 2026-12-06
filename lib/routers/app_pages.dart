@@ -60,11 +60,12 @@ class AppPages {
         builder: (context, state) =>
             ResetPasswordScreen(token: state.uri.queryParameters['token']),
       ),
-      GoRoute(
-        path: AppRoutes.verifyEmail.path,
-        builder: (context, state) =>
-            VerifyEmailScreen(token: state.uri.queryParameters['token']),
-      ),
+      for (final route in [AppRoutes.verifyEmail, AppRoutes.appVerifyEmail])
+        GoRoute(
+          path: route.path,
+          builder: (context, state) =>
+              VerifyEmailScreen(token: state.uri.queryParameters['token']),
+        ),
       GoRoute(
         path: AppRoutes.main.path,
         builder: (context, state) => const MainTabScreen(),

@@ -54,6 +54,7 @@ dependencies:
   dio_http2_adapter: ^2.9.0
   background_downloader: ^9.6.6
   share_plus: ^13.3.1
+  url_launcher: ^6.3.3
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -63,6 +64,8 @@ dev_dependencies:
   build_runner: ^2.10.1
   json_serializable: ^6.11.0
   freezed: ^3.2.3
+  url_launcher_platform_interface: ^2.3.2
+  plugin_platform_interface: ^2.1.8
 
 # path_provider_foundation 2.6.0+ uses package:objective_c (native assets). That can
 # fail on iOS with missing SdkRoot during tooling and missing objective_c.framework in

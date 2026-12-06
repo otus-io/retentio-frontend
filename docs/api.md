@@ -211,6 +211,11 @@ one email per address per 60 s. This keeps register from revealing which emails 
 not log in right after register: show "check your email", then log in after verifying. See
 [signup-verify-before-create.md](signup-verify-before-create.md).
 
+Optional `"client": "app"` (case-insensitive) marks a request from the mobile app. Its email then links to
+`{APP_BASE_URL}/app/verify-email?token=…`, a path the app claims as an app link, so the account is verified in
+the app when it is installed. Without it, the link is `{APP_BASE_URL}/verify-email?token=…` and stays on the
+web. `POST /auth/resend-verification` and `PATCH /api/profile/email` accept the same field.
+
 ### Login
 
 **Endpoint:** `POST /auth/login`
@@ -366,9 +371,12 @@ first, it returns **409** `Username already exists; sign up again with another u
 
 ```json
 {
-  "email": "swagger@example.com"
+  "email": "swagger@example.com",
+  "client": "app"
 }
 ```
+
+`client` is optional; see [Create a User](#create-a-user).
 
 **Response:**
 
@@ -392,9 +400,12 @@ Requires the `Authorization: Bearer <token>` header. Lets a user fix a mistyped 
 ```json
 {
   "email": "new@example.com",
-  "password": "123456"
+  "password": "123456",
+  "client": "app"
 }
 ```
+
+`client` is optional; see [Create a User](#create-a-user).
 
 **Response:**
 
@@ -3575,7 +3586,7 @@ This list does **not** include `count` / `total` — use `total_entries` for the
 
 **`PUT …/facts/{factId}/quality`** sets `last_fact_id` to that fact on success (no separate stats write needed). Optional body `columns` advances those per-column cursors (forward-only). Cursors are kept for older clients; new QA walks use `GET /api/decks/{id}/facts/ids?unverified_columns=0,2` instead, which lists (ascending) only facts with a text/audio aspect in those columns that no trusted signer has verified. Fields another reviewer has already verified and sent to the author (an **open** `qa_review` from someone other than the caller, sent on each sign-off) count as covered too, so a fact drops out of other walks once one reviewer has signed it off; two reviewers on the same fact at the same moment can still both see it. If the author dismisses that request, its facts return to everyone's walk. Column indexes outside the deck's `fields` → **400** `unverified_columns must be deck field indexes`.
 
-**Sign-offs (`by`):** every `model: human` aspect stores its signer in `by`. On PUT, echoing the stored `by` of an unchanged sign-off keeps it; any other human aspect is stamped with the caller. On imported decks the source author's sign-offs survive an importer's PUT. Each fresh human sign-off also stores a server-assigned `fingerprint` of the content the signer saw (client values are ignored); an echoed sign-off keeps its stored one. Accepting a `fact_add` / `fact_edit` contribution signs off (text and audio) what it changed in the author's name; editing a source fact clears the sign-offs of the text/audio it changed.
+**Sign-offs (`by`):** every `model: human` aspect stores its signer in `by`. On PUT, echoing the stored `by` of an unchanged sign-off keeps it; any other human aspect is stamped with the caller. On imported decks the source author's sign-offs survive an importer's PUT. Another signer's sign-off that the body omits or echoes unchanged is always kept; only the caller's own sign-offs are withdrawn by omitting them. When the body re-signs or re-scores it, the author on the source deck wins; an importer wins only if it no longer counts (it is not in that importer's open `qa_review`, or no longer matches the author's content). Each fresh human sign-off also stores a server-assigned `fingerprint` of the content the signer saw (client values are ignored); an echoed sign-off keeps its stored one. Accepting a `fact_add` / `fact_edit` contribution signs off (text and audio) what it changed in the author's name; editing a source fact clears the sign-offs of the text/audio it changed.
 
 | Status | Typical `msg` |
 |--------|----------------|

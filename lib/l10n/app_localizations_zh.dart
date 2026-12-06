@@ -2095,6 +2095,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get verifyEmailTitle => '验证邮箱';
 
   @override
+  String get verifyEmailContinueOnWeb => '在网页上继续';
+
+  @override
   String get verifyEmailSuccess => '邮箱验证成功。';
 
   @override

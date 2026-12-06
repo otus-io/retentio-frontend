@@ -6,6 +6,7 @@ enum AppRoutes {
   register('/register'),
   resetPassword('/reset-password'),
   verifyEmail('/verify-email'),
+  appVerifyEmail('/app/verify-email'),
   study('/study'),
   discovery('/discovery'),
   discoveryDetail('/discovery/:id'),
@@ -20,6 +21,7 @@ enum AppRoutes {
     '/register',
     '/reset-password',
     '/verify-email',
+    '/app/verify-email',
     '/discovery',
   };
 

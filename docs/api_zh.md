@@ -208,6 +208,10 @@
 邮箱已有账号。客户端不应在注册后立即登录：先提示“请查收邮件”，验证后再登录。见
 [signup-verify-before-create.md](signup-verify-before-create.md)。
 
+可选字段 `"client": "app"`（不区分大小写）表示请求来自移动应用。此时邮件链接为
+`{APP_BASE_URL}/app/verify-email?token=…`，该路径由应用声明为应用链接，安装了应用时会在应用内完成验证。不传该字段时，链接为
+`{APP_BASE_URL}/verify-email?token=…`，留在网页。`POST /auth/resend-verification` 和 `PATCH /api/profile/email` 支持同一字段。
+
 ### 登录
 
 **接口:** `POST /auth/login`
@@ -358,9 +362,12 @@ Authorization: Bearer <token>
 
 ```json
 {
-  "email": "swagger@example.com"
+  "email": "swagger@example.com",
+  "client": "app"
 }
 ```
+
+`client` 为可选字段，见 [创建用户](#创建用户)。
 
 **响应:**
 
@@ -384,9 +391,12 @@ Authorization: Bearer <token>
 ```json
 {
   "email": "new@example.com",
-  "password": "123456"
+  "password": "123456",
+  "client": "app"
 }
 ```
+
+`client` 为可选字段，见 [创建用户](#创建用户)。
 
 **响应:**
 
@@ -3548,7 +3558,7 @@ QA 走查使用 `GET /api/decks/{id}/facts/ids?unverified_columns=0,2`：按升�
 
 **`PUT …/facts/{factId}/quality`** 成功时将该词条写入 `last_fact_id`（无需单独写 stats）。可选请求体 `columns` 会前进对应列的续读游标（仅向前）。游标为旧版客户端保留；新的 QA 走查改用上述 `unverified_columns` 列表。
 
-**签署（`by`）：** 每个 `model: human` 方面都在 `by` 中保存签署人。PUT 时，原样回传未变更签署的已存 `by` 会保留它；其他人工方面会记为调用者。导入卡组上，源作者的签署在导入者 PUT 后仍保留。每次新的人工签署还会保存服务端生成的、签署人所见内容的 `fingerprint`（忽略客户端传值）；回传的签署保留已存值。接受 `fact_add` / `fact_edit` 贡献会以作者名义签署其更改的内容（text 与 audio）；编辑源词条会清除其更改的 text/audio 的签署。
+**签署（`by`）：** 每个 `model: human` 方面都在 `by` 中保存签署人。PUT 时，原样回传未变更签署的已存 `by` 会保留它；其他人工方面会记为调用者。导入卡组上，源作者的签署在导入者 PUT 后仍保留。请求体省略或原样回传的他人签署始终保留；省略只会撤回调用者自己的签署。请求体重新签署或重新打分时，源卡组上的作者优先；导入者仅在该签署已失效时优先（不在该导入者未关闭的 `qa_review` 中，或已与作者内容不符）。每次新的人工签署还会保存服务端生成的、签署人所见内容的 `fingerprint`（忽略客户端传值）；回传的签署保留已存值。接受 `fact_add` / `fact_edit` 贡献会以作者名义签署其更改的内容（text 与 audio）；编辑源词条会清除其更改的 text/audio 的签署。
 
 | 状态码 | 典型 `msg` |
 |--------|----------------|

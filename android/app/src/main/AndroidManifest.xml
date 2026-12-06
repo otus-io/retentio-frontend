@@ -41,7 +41,7 @@
                 <category android:name="android.intent.category.BROWSABLE"/>
                 <data android:scheme="https" android:host="www.retentio.app"/>
                 <data android:pathPattern="/decks/shared/..*"/>
-                <data android:path="/verify-email"/>
+                <data android:path="/app/verify-email"/>
             </intent-filter>
             <!-- retentio://open/...: the webapp's intent:// "open in app" links. A custom
                  scheme keeps plain https /login links on the web, since App Link

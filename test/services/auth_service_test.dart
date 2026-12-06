@@ -14,6 +14,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 class _FakeHttpClientAdapter implements HttpClientAdapter {
   RequestOptions? lastDelete;
   RequestOptions? lastPatch;
+  final posts = <String, Object?>{};
 
   @override
   Future<ResponseBody> fetch(
@@ -21,6 +22,21 @@ class _FakeHttpClientAdapter implements HttpClientAdapter {
     Stream<Uint8List>? requestStream,
     Future<void>? cancelFuture,
   ) async {
+    if ((options.path == '/auth/register' ||
+            options.path == '/auth/resend-verification') &&
+        options.method == 'POST') {
+      posts[options.path] = options.data;
+      return ResponseBody.fromString(
+        jsonEncode({
+          'data': {'msg': 'ok'},
+        }),
+        200,
+        headers: {
+          Headers.contentTypeHeader: [Headers.jsonContentType],
+        },
+      );
+    }
+
     if (options.path == '/api/profile' && options.method == 'DELETE') {
       lastDelete = options;
       final ok = (options.data as Map)['password'] == 'valid-password';
@@ -216,6 +232,27 @@ void main() {
       expect(adapter.lastPatch?.data, {
         'email': 'new@example.com',
         'password': 'valid-password',
+        'client': 'app',
+      });
+    });
+
+    test('register and resendVerification ask for app verify links', () async {
+      await AuthService.register(
+        email: 'a@example.com',
+        username: 'alice',
+        password: 'pw-123456',
+      );
+      await AuthService.resendVerification(email: 'a@example.com');
+
+      expect(adapter.posts['/auth/register'], {
+        'email': 'a@example.com',
+        'username': 'alice',
+        'password': 'pw-123456',
+        'client': 'app',
+      });
+      expect(adapter.posts['/auth/resend-verification'], {
+        'email': 'a@example.com',
+        'client': 'app',
       });
     });
 

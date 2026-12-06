@@ -2291,6 +2291,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get verifyEmailTitle => 'Verify email';
 
   @override
+  String get verifyEmailContinueOnWeb => 'Continue on the web';
+
+  @override
   String get verifyEmailSuccess => 'Email verified successfully.';
 
   @override
