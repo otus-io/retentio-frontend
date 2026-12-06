@@ -10,6 +10,7 @@ import 'package:retentio/core/network/network.dart';
 import 'package:retentio/models/deck.dart';
 import 'package:retentio/screen/deck/bloc/deck_study_context_cubit.dart';
 import 'package:retentio/screen/deck/deck_widgets/deck_menu.dart';
+import 'package:retentio/screen/decks/bloc/deck_list_cubit.dart';
 
 import '../../../helpers/share_channel_mock.dart';
 import '../../../helpers/test_wrapper.dart';
@@ -41,7 +42,7 @@ class _PublishAdapter implements HttpClientAdapter {
     jsonEncode({
       'code': 0,
       'msg': 'ok',
-      'data': {'published_version': 1},
+      'data': {'published_version': 4},
     }),
     200,
     headers: {
@@ -51,6 +52,13 @@ class _PublishAdapter implements HttpClientAdapter {
 
   @override
   void close({bool force = false}) {}
+}
+
+class _CountingDeckListCubit extends DeckListCubit {
+  int refreshes = 0;
+
+  @override
+  Future<void> onRefresh() async => refreshes++;
 }
 
 void main() {
@@ -106,10 +114,15 @@ void main() {
       _deck(publishedVersion: 0, visibility: 'private'),
     );
     addTearDown(cubit.close);
+    final deckList = _CountingDeckListCubit();
+    addTearDown(deckList.close);
     await tester.pumpWidget(
       buildTestableWidgetWithOverrides(
-        BlocProvider.value(
-          value: cubit,
+        MultiBlocProvider(
+          providers: [
+            BlocProvider.value(value: cubit),
+            BlocProvider<DeckListCubit>.value(value: deckList),
+          ],
           child: Scaffold(
             body: BlocBuilder<DeckStudyContextCubit, DeckStudyContextState>(
               builder: (context, state) => DeckMenu(deck: state.deck),
@@ -122,14 +135,16 @@ void main() {
     await tester.tap(find.byType(DeckMenu));
     await tester.pumpAndSettle();
     expect(find.text('Share link'), findsNothing);
+    final refreshesBefore = deckList.refreshes;
 
     await tester.tap(find.text('Publish Deck'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Publish'));
     await tester.pumpAndSettle();
 
-    expect(cubit.state.deck.publishedVersion, 1);
+    expect(cubit.state.deck.publishedVersion, 4);
     expect(cubit.state.deck.visibility, 'public');
+    expect(deckList.refreshes, refreshesBefore + 1);
     Navigator.of(tester.element(find.byType(DeckMenu))).pop();
     await tester.pumpAndSettle();
     await tester.tap(find.byType(DeckMenu));

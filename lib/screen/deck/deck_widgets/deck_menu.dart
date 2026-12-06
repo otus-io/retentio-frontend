@@ -179,6 +179,7 @@ class DeckMenu extends StatelessWidget {
               title: loc.publishDeck,
               onTap: () async {
                 final deckContextCubit = context.read<DeckStudyContextCubit>();
+                final deckListCubit = context.read<DeckListCubit>();
                 await _showSheetAfterMenuDismissed(
                   context,
                   showSheet: () {
@@ -188,14 +189,14 @@ class DeckMenu extends StatelessWidget {
                       child: PublishDeckSheet(
                         deck: deck,
                         // Publishing always makes the deck public.
-                        onPublished: () {
-                          final current = deckContextCubit.state.deck;
+                        onPublished: (version) {
                           deckContextCubit.updateDeck(
-                            current.copyWith(
-                              publishedVersion: current.publishedVersion + 1,
+                            deckContextCubit.state.deck.copyWith(
+                              publishedVersion: version,
                               visibility: 'public',
                             ),
                           );
+                          deckListCubit.onRefresh();
                         },
                       ),
                     );

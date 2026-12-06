@@ -18,7 +18,7 @@ class PublishDeckSheet extends ConsumerStatefulWidget {
   const PublishDeckSheet({super.key, required this.deck, this.onPublished});
 
   final Deck deck;
-  final VoidCallback? onPublished;
+  final ValueChanged<int>? onPublished;
 
   @override
   ConsumerState<PublishDeckSheet> createState() => _PublishDeckSheetState();
@@ -71,7 +71,7 @@ class _PublishDeckSheetState extends ConsumerState<PublishDeckSheet> {
         _status = _PublishStatus.success;
         _publishedVersion = result.publishedVersion;
       });
-      widget.onPublished?.call();
+      widget.onPublished?.call(result.publishedVersion);
       ref.read(discoveryRefreshSignalProvider.notifier).increment();
     } catch (e) {
       if (!mounted) return;

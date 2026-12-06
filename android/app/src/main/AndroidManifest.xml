@@ -34,14 +34,21 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
-            <!-- App Links: shared deck and login URLs open in the app. -->
+            <!-- App Links: shared deck URLs open in the app. -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
                 <data android:scheme="https" android:host="web.retentio.app"/>
                 <data android:pathPattern="/decks/shared/..*"/>
-                <data android:path="/login"/>
+            </intent-filter>
+            <!-- Unverified: plain /login links stay on the web; the webapp's
+                 intent:// "log in with the app" link targets this package. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="https" android:host="web.retentio.app" android:path="/login"/>
             </intent-filter>
         </activity>
         <!-- Don't delete the meta-data below.

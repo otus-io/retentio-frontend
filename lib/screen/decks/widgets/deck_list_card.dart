@@ -146,7 +146,7 @@ class DeckListCard extends StatelessWidget {
                           title: loc.publishDeckUpdate,
                           child: PublishDeckSheet(
                             deck: deck,
-                            onPublished: () {
+                            onPublished: (_) {
                               context.read<DeckSharingStatusCubit>().clear(
                                 deck.id,
                               );
