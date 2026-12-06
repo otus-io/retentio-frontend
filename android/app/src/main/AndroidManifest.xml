@@ -34,13 +34,14 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
-            <!-- App Links: shared deck URLs open in the app. -->
+            <!-- App Links: shared deck and email verification URLs open in the app. -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
                 <data android:scheme="https" android:host="www.retentio.app"/>
                 <data android:pathPattern="/decks/shared/..*"/>
+                <data android:path="/verify-email"/>
             </intent-filter>
             <!-- retentio://open/...: the webapp's intent:// "open in app" links. A custom
                  scheme keeps plain https /login links on the web, since App Link
