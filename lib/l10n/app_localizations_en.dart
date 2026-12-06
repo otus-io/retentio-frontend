@@ -757,6 +757,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shareDeckLink => 'Share link';
 
   @override
+  String get deckLinkCopied => 'Link copied';
+
+  @override
   String get discoveryUnfavorite => 'Unfavorite';
 
   @override

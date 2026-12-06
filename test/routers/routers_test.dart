@@ -56,6 +56,26 @@ void main() {
       expect(AppRoutes.loginReturnPath('/login'), isNull);
       expect(AppRoutes.loginReturnPath('/study'), isNull);
       expect(AppRoutes.loginReturnPath('https://evil.test/x'), isNull);
+      expect(
+        AppRoutes.loginReturnPath('/decks/shared/src-1'),
+        '/discovery/src-1',
+      );
+    });
+
+    test('login return path reads from, then the web redirect param', () {
+      expect(
+        AppRoutes.loginReturnPathOf(
+          Uri.parse('/login?redirect=/decks/shared/src-1'),
+        ),
+        '/discovery/src-1',
+      );
+      expect(
+        AppRoutes.loginReturnPathOf(
+          Uri.parse('/login?from=/discovery/a&redirect=/decks/shared/b'),
+        ),
+        '/discovery/a',
+      );
+      expect(AppRoutes.loginReturnPathOf(Uri.parse('/login')), isNull);
     });
 
     test('login return path resolves dot segments before allowlisting', () {

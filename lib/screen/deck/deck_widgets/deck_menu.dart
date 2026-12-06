@@ -178,13 +178,26 @@ class DeckMenu extends StatelessWidget {
             PullDownMenuItem(
               title: loc.publishDeck,
               onTap: () async {
+                final deckContextCubit = context.read<DeckStudyContextCubit>();
                 await _showSheetAfterMenuDismissed(
                   context,
                   showSheet: () {
                     showCommonBottomSheet<void>(
                       context: context,
                       title: loc.publishDeck,
-                      child: PublishDeckSheet(deck: deck),
+                      child: PublishDeckSheet(
+                        deck: deck,
+                        // Publishing always makes the deck public.
+                        onPublished: () {
+                          final current = deckContextCubit.state.deck;
+                          deckContextCubit.updateDeck(
+                            current.copyWith(
+                              publishedVersion: current.publishedVersion + 1,
+                              visibility: 'public',
+                            ),
+                          );
+                        },
+                      ),
                     );
                   },
                 );

@@ -48,11 +48,8 @@ class AppPages {
     routes: [
       GoRoute(
         path: AppRoutes.login.path,
-        builder: (context, state) => LoginScreen(
-          returnTo: AppRoutes.loginReturnPath(
-            state.uri.queryParameters['from'],
-          ),
-        ),
+        builder: (context, state) =>
+            LoginScreen(returnTo: AppRoutes.loginReturnPathOf(state.uri)),
       ),
       GoRoute(
         path: AppRoutes.register.path,
@@ -131,8 +128,7 @@ class AppPages {
         return AppRoutes.login.path;
       }
       if (isLoggedIn && path == AppRoutes.login.path) {
-        return AppRoutes.loginReturnPath(state.uri.queryParameters['from']) ??
-            AppRoutes.main.path;
+        return AppRoutes.loginReturnPathOf(state.uri) ?? AppRoutes.main.path;
       }
       return null;
     },

@@ -727,6 +727,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get shareDeckLink => '分享链接';
 
   @override
+  String get deckLinkCopied => '链接已复制';
+
+  @override
   String get discoveryUnfavorite => '取消收藏';
 
   @override

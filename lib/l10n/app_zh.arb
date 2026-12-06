@@ -248,6 +248,7 @@
   "discoveryImportSuccess": "已添加到你的卡组",
   "discoveryFavorite": "收藏",
   "shareDeckLink": "分享链接",
+  "deckLinkCopied": "链接已复制",
   "discoveryUnfavorite": "取消收藏",
   "discoveryYearsAgo": "{count}年前更新",
   "discoveryMonthsAgo": "{count}个月前更新",

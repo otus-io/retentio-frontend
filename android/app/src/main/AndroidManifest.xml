@@ -40,7 +40,7 @@
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
                 <data android:scheme="https" android:host="web.retentio.app"/>
-                <data android:pathPrefix="/decks/shared/"/>
+                <data android:pathPattern="/decks/shared/..*"/>
                 <data android:path="/login"/>
             </intent-filter>
         </activity>

@@ -903,9 +903,16 @@
     "description": "Import success snackbar"
   },
   "discoveryFavorite": "Favorite",
-  "shareDeckLink": "Share link",
   "@discoveryFavorite": {
     "description": "Favorite tooltip"
+  },
+  "shareDeckLink": "Share link",
+  "@shareDeckLink": {
+    "description": "Share a public deck link (tooltip and menu item)"
+  },
+  "deckLinkCopied": "Link copied",
+  "@deckLinkCopied": {
+    "description": "Toast when sharing failed and the deck link was copied instead"
   },
   "discoveryUnfavorite": "Unfavorite",
   "@discoveryUnfavorite": {

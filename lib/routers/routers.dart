@@ -38,8 +38,14 @@ enum AppRoutes {
   static String? loginReturnPath(String? from) {
     if (from == null) return null;
     final normalized = normalizePath(Uri(path: from).normalizePath().path);
-    return _isDiscoveryDetailPath(normalized) ? normalized : null;
+    if (_isDiscoveryDetailPath(normalized)) return normalized;
+    return sharedDeckRedirect(normalized);
   }
+
+  /// Login return path from the app's `from` or the web login's `redirect`.
+  static String? loginReturnPathOf(Uri uri) => loginReturnPath(
+    uri.queryParameters['from'] ?? uri.queryParameters['redirect'],
+  );
 
   static bool isAuthExemptPath(String path) {
     final normalized = normalizePath(path);

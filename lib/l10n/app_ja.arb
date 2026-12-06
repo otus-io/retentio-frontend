@@ -230,6 +230,7 @@
   "discoveryImportSuccess": "デッキに追加しました",
   "discoveryFavorite": "お気に入り",
   "shareDeckLink": "リンクを共有",
+  "deckLinkCopied": "リンクをコピーしました",
   "discoveryUnfavorite": "お気に入り解除",
   "discoveryYearsAgo": "{count}年前に更新",
   "discoveryMonthsAgo": "{count}か月前に更新",

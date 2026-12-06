@@ -1,6 +1,14 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
+import 'package:dio/io.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:retentio/core/network/network.dart';
 import 'package:retentio/models/deck.dart';
+import 'package:retentio/screen/deck/bloc/deck_study_context_cubit.dart';
 import 'package:retentio/screen/deck/deck_widgets/deck_menu.dart';
 
 import '../../../helpers/share_channel_mock.dart';
@@ -22,6 +30,28 @@ Deck _deck({
   'visibility': visibility,
   if (imported) 'source_deck_id': 'src-1',
 });
+
+class _PublishAdapter implements HttpClientAdapter {
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async => ResponseBody.fromString(
+    jsonEncode({
+      'code': 0,
+      'msg': 'ok',
+      'data': {'published_version': 1},
+    }),
+    200,
+    headers: {
+      Headers.contentTypeHeader: [Headers.jsonContentType],
+    },
+  );
+
+  @override
+  void close({bool force = false}) {}
+}
 
 void main() {
   setUp(setupTestEnvironment);
@@ -59,5 +89,51 @@ void main() {
       await tester.tapAt(Offset.zero);
       await tester.pumpAndSettle();
     }
+  });
+
+  testWidgets('publishing a deck shows the share link right away', (
+    tester,
+  ) async {
+    networkDioClient.configure(
+      baseUrl: 'http://localhost',
+      options: BaseOptions(),
+    );
+    networkDioClient.dio.httpClientAdapter = _PublishAdapter();
+    addTearDown(
+      () => networkDioClient.dio.httpClientAdapter = IOHttpClientAdapter(),
+    );
+    final cubit = DeckStudyContextCubit(
+      _deck(publishedVersion: 0, visibility: 'private'),
+    );
+    addTearDown(cubit.close);
+    await tester.pumpWidget(
+      buildTestableWidgetWithOverrides(
+        BlocProvider.value(
+          value: cubit,
+          child: Scaffold(
+            body: BlocBuilder<DeckStudyContextCubit, DeckStudyContextState>(
+              builder: (context, state) => DeckMenu(deck: state.deck),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(DeckMenu));
+    await tester.pumpAndSettle();
+    expect(find.text('Share link'), findsNothing);
+
+    await tester.tap(find.text('Publish Deck'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Publish'));
+    await tester.pumpAndSettle();
+
+    expect(cubit.state.deck.publishedVersion, 1);
+    expect(cubit.state.deck.visibility, 'public');
+    Navigator.of(tester.element(find.byType(DeckMenu))).pop();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(DeckMenu));
+    await tester.pumpAndSettle();
+    expect(find.text('Share link'), findsOneWidget);
   });
 }
