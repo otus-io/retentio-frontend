@@ -10,11 +10,11 @@ void main() {
   test('sharedDeckUri points at the public web deck page', () {
     expect(
       sharedDeckUri('src-1').toString(),
-      'https://web.retentio.app/decks/shared/src-1',
+      'https://www.retentio.app/decks/shared/src-1',
     );
     expect(
       sharedDeckUri('a/b').toString(),
-      'https://web.retentio.app/decks/shared/a%2Fb',
+      'https://www.retentio.app/decks/shared/a%2Fb',
     );
   });
 
@@ -41,7 +41,7 @@ void main() {
     await shareDeckLink(buttonContext, 'src-1');
 
     expect(calls, hasLength(1));
-    expect(calls.single['uri'], 'https://web.retentio.app/decks/shared/src-1');
+    expect(calls.single['uri'], 'https://www.retentio.app/decks/shared/src-1');
     expect(calls.single['originWidth'], 40);
     expect(calls.single['originHeight'], 30);
   });
@@ -83,7 +83,7 @@ void main() {
     await shareDeckLink(buttonContext, 'src-1');
     await tester.pump();
 
-    expect(copied, 'https://web.retentio.app/decks/shared/src-1');
+    expect(copied, 'https://www.retentio.app/decks/shared/src-1');
     expect(find.text('Link copied'), findsOneWidget);
     await tester.pump(const Duration(seconds: 3));
   });

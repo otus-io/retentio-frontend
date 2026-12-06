@@ -5,7 +5,7 @@ import 'package:retentio/utils/log.dart';
 import 'package:retentio/widgets/app_toast.dart';
 import 'package:share_plus/share_plus.dart';
 
-const String kWebBaseUrl = 'https://web.retentio.app';
+const String kWebBaseUrl = 'https://www.retentio.app';
 
 /// Public web URL of a published deck; Android opens it in the app when installed.
 Uri sharedDeckUri(String sourceDeckId) =>

@@ -81,7 +81,7 @@ void main() {
     await tester.tap(find.text('Share link'));
     await tester.pumpAndSettle();
 
-    expect(calls.single['uri'], 'https://web.retentio.app/decks/shared/deck-1');
+    expect(calls.single['uri'], 'https://www.retentio.app/decks/shared/deck-1');
   });
 
   testWidgets('hides share link for private, unpublished or imported decks', (

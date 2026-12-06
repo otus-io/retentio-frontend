@@ -130,7 +130,7 @@ void main() {
     await tester.tap(find.byTooltip('Share link'));
     await tester.pumpAndSettle();
 
-    expect(calls.single['uri'], 'https://web.retentio.app/decks/shared/src-1');
+    expect(calls.single['uri'], 'https://www.retentio.app/decks/shared/src-1');
   });
 
   testWidgets('shows the QA badge only for verified decks', (tester) async {
