@@ -29,4 +29,29 @@ void main() {
 
     expect(find.text('deck src-1'), findsOneWidget);
   });
+
+  testWidgets('retentio://open deep links route by path', (tester) async {
+    final sharedRoute = AppPages.routes.configuration.routes
+        .whereType<GoRoute>()
+        .firstWhere((route) => route.path == AppRoutes.sharedDeck.path);
+    final router = GoRouter(
+      routes: [
+        GoRoute(path: '/', builder: (context, state) => const Text('home')),
+        sharedRoute,
+        GoRoute(
+          path: AppRoutes.discoveryDetail.path,
+          builder: (context, state) =>
+              Text('deck ${state.pathParameters['id']}'),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    await tester.pumpAndSettle();
+
+    await tester.binding.handlePushRoute('retentio://open/decks/shared/src-1');
+    await tester.pumpAndSettle();
+
+    expect(find.text('deck src-1'), findsOneWidget);
+  });
 }

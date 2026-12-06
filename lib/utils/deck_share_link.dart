@@ -15,13 +15,15 @@ Uri sharedDeckUri(String sourceDeckId) =>
 /// to the clipboard when sharing is unavailable.
 Future<void> shareDeckLink(BuildContext context, String sourceDeckId) async {
   final uri = sharedDeckUri(sourceDeckId);
-  final box = context.findRenderObject()! as RenderBox;
   try {
+    final box = context.findRenderObject()! as RenderBox;
     await SharePlus.instance.share(
       ShareParams(
         uri: uri,
         // Required on iPad, where the share sheet is a popover.
         sharePositionOrigin: box.localToGlobal(Offset.zero) & box.size,
+        // Web: fail into the clipboard fallback instead of opening mailto.
+        mailToFallbackEnabled: false,
       ),
     );
   } catch (e) {

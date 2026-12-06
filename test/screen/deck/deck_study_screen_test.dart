@@ -140,6 +140,24 @@ void main() {
         ),
         findsOneWidget,
       );
+
+      cubit.updateDeck(
+        cubit.state.deck.copyWith(publishedVersion: 2, visibility: 'public'),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      final menuDeck = tester.widget<DeckMenu>(find.byType(DeckMenu)).deck;
+      expect(menuDeck.publishedVersion, 2);
+      expect(menuDeck.visibility, 'public');
+
+      cubit.updateDeck(cubit.state.deck.copyWith(visibility: 'private'));
+      await tester.pump();
+      await tester.pump();
+      expect(
+        tester.widget<DeckMenu>(find.byType(DeckMenu)).deck.visibility,
+        'private',
+      );
     });
 
     testWidgets('asks to go online when the deck is not downloaded', (

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -33,12 +34,20 @@ Deck _deck({
 });
 
 class _PublishAdapter implements HttpClientAdapter {
+  /// When set, responses wait for it to complete.
+  Completer<void>? gate;
+
   @override
   Future<ResponseBody> fetch(
     RequestOptions options,
     Stream<Uint8List>? requestStream,
     Future<void>? cancelFuture,
-  ) async => ResponseBody.fromString(
+  ) async {
+    await gate?.future;
+    return _ok();
+  }
+
+  ResponseBody _ok() => ResponseBody.fromString(
     jsonEncode({
       'code': 0,
       'msg': 'ok',
@@ -99,14 +108,14 @@ void main() {
     }
   });
 
-  testWidgets('publishing a deck shows the share link right away', (
-    tester,
-  ) async {
+  Future<(DeckStudyContextCubit, _CountingDeckListCubit, _PublishAdapter)>
+  pumpUnpublished(WidgetTester tester) async {
+    final adapter = _PublishAdapter();
     networkDioClient.configure(
       baseUrl: 'http://localhost',
       options: BaseOptions(),
     );
-    networkDioClient.dio.httpClientAdapter = _PublishAdapter();
+    networkDioClient.dio.httpClientAdapter = adapter;
     addTearDown(
       () => networkDioClient.dio.httpClientAdapter = IOHttpClientAdapter(),
     );
@@ -135,10 +144,17 @@ void main() {
     await tester.tap(find.byType(DeckMenu));
     await tester.pumpAndSettle();
     expect(find.text('Share link'), findsNothing);
-    final refreshesBefore = deckList.refreshes;
-
     await tester.tap(find.text('Publish Deck'));
     await tester.pumpAndSettle();
+    return (cubit, deckList, adapter);
+  }
+
+  testWidgets('publishing a deck shows the share link right away', (
+    tester,
+  ) async {
+    final (cubit, deckList, _) = await pumpUnpublished(tester);
+    final refreshesBefore = deckList.refreshes;
+
     await tester.tap(find.text('Publish'));
     await tester.pumpAndSettle();
 
@@ -150,5 +166,22 @@ void main() {
     await tester.tap(find.byType(DeckMenu));
     await tester.pumpAndSettle();
     expect(find.text('Share link'), findsOneWidget);
+  });
+
+  testWidgets('dismissing the sheet mid-publish still updates the deck', (
+    tester,
+  ) async {
+    final (cubit, _, adapter) = await pumpUnpublished(tester);
+    adapter.gate = Completer<void>();
+
+    await tester.tap(find.text('Publish'));
+    await tester.pump();
+    Navigator.of(tester.element(find.byType(DeckMenu))).pop();
+    await tester.pumpAndSettle();
+    adapter.gate!.complete();
+    await tester.pumpAndSettle();
+
+    expect(cubit.state.deck.publishedVersion, 4);
+    expect(cubit.state.deck.visibility, 'public');
   });
 }

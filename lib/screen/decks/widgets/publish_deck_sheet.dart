@@ -66,12 +66,13 @@ class _PublishDeckSheetState extends ConsumerState<PublishDeckSheet> {
     });
     try {
       final result = await DeckPublishService.of.publishDeck(widget.deck.id);
+      // Runs even if the sheet was dismissed: the deck is published either way.
+      widget.onPublished?.call(result.publishedVersion);
       if (!mounted) return;
       setState(() {
         _status = _PublishStatus.success;
         _publishedVersion = result.publishedVersion;
       });
-      widget.onPublished?.call(result.publishedVersion);
       ref.read(discoveryRefreshSignalProvider.notifier).increment();
     } catch (e) {
       if (!mounted) return;

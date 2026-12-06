@@ -42,13 +42,16 @@
                 <data android:scheme="https" android:host="www.retentio.app"/>
                 <data android:pathPattern="/decks/shared/..*"/>
             </intent-filter>
-            <!-- Unverified: plain /login links stay on the web; the webapp's
-                 intent:// "log in with the app" link targets this package. -->
+            <!-- retentio://open/...: the webapp's intent:// "open in app" links. A custom
+                 scheme keeps plain https /login links on the web, since App Link
+                 approval covers every https path of the host. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
-                <data android:scheme="https" android:host="www.retentio.app" android:path="/login"/>
+                <data android:scheme="retentio" android:host="open"/>
+                <data android:path="/login"/>
+                <data android:pathPattern="/decks/shared/..*"/>
             </intent-filter>
         </activity>
         <!-- Don't delete the meta-data below.
