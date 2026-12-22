@@ -203,6 +203,19 @@ void main() {
       });
     }
 
+    test('refresh badges a never-published deck with something open', () async {
+      networkDioClient.dio.httpClientAdapter = _SharingStatusAdapter(
+        openTypes: ['shared_suggestion'],
+      );
+      final cubit = DeckSharingStatusCubit(isOnline: () async => true);
+      addTearDown(cubit.close);
+      cubit.setDecks([_source(id: 'draft', publishedVersion: 0)]);
+
+      await cubit.refresh();
+
+      expect(cubit.state.hasOpenContributions('draft'), isTrue);
+    });
+
     test('markDirty ignores empty id', () {
       final cubit = DeckSharingStatusCubit();
       addTearDown(cubit.close);
@@ -431,22 +444,19 @@ void main() {
       expect(cubit.state.shouldFlash('src1'), isFalse);
     });
 
-    test(
-      'refresh skips contribution and publish polls for local drafts',
-      () async {
-        final adapter = _SharingStatusAdapter(openContributions: true);
-        networkDioClient.dio.httpClientAdapter = adapter;
-        final cubit = DeckSharingStatusCubit();
-        addTearDown(cubit.close);
-        cubit.setDecks([_source(id: 'draft1', publishedVersion: 0)]);
+    test('refresh checks only the inbox of a local draft', () async {
+      final adapter = _SharingStatusAdapter(openContributions: true);
+      networkDioClient.dio.httpClientAdapter = adapter;
+      final cubit = DeckSharingStatusCubit();
+      addTearDown(cubit.close);
+      cubit.setDecks([_source(id: 'draft1', publishedVersion: 0)]);
 
-        await cubit.refresh();
+      await cubit.refresh();
 
-        expect(adapter.contributionRequestCount, 0);
-        expect(adapter.publishPreviewRequestCount, 0);
-        expect(cubit.state.hasOpenContributions('draft1'), isFalse);
-        expect(cubit.state.shouldFlash('draft1'), isFalse);
-      },
-    );
+      expect(adapter.contributionRequestCount, 1);
+      expect(adapter.publishPreviewRequestCount, 0);
+      expect(cubit.state.hasOpenContributions('draft1'), isTrue);
+      expect(cubit.state.shouldFlash('draft1'), isFalse);
+    });
   });
 }

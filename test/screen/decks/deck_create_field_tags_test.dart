@@ -33,6 +33,9 @@ class _FakeDeckListCubit extends DeckListCubit {
 class _WriteAdapter implements HttpClientAdapter {
   final bodies = <Map<String, dynamic>>[];
 
+  /// The deck carries one tag, and removing it fails: a save that half works.
+  bool failTagRemoval = false;
+
   @override
   Future<ResponseBody> fetch(
     RequestOptions options,
@@ -43,8 +46,18 @@ class _WriteAdapter implements HttpClientAdapter {
       final data = options.data;
       if (data is Map) bodies.add(Map<String, dynamic>.from(data));
     }
+    // A reply the tag service cannot read is what makes that step throw.
+    final Object tags = options.method == 'DELETE'
+        ? [1]
+        : [
+            {'id': 't1', 'name': 'verbs'},
+          ];
     return ResponseBody.fromString(
-      jsonEncode({'code': 0, 'msg': 'ok', 'data': <String, dynamic>{}}),
+      jsonEncode({
+        'code': 0,
+        'msg': 'ok',
+        'data': failTagRemoval ? {'tags': tags} : <String, dynamic>{},
+      }),
       200,
       headers: {
         Headers.contentTypeHeader: [Headers.jsonContentType],
@@ -270,6 +283,36 @@ void main() {
     expect(find.byType(FieldTagChip), findsNWidgets(2));
     expect(tagOf(tester, 0), 'ja');
     expect(tagOf(tester, 1), 'en');
+  });
+
+  testWidgets('a retry compares tags with what the first save stored', (
+    tester,
+  ) async {
+    adapter.failTagRemoval = true;
+    await pumpEditor(tester, _deck(tags: ['ja', '']));
+    await tester.tap(find.byIcon(Icons.close_rounded));
+    await tester.pumpAndSettle();
+    await pick(tester, 1, 'English');
+    await tapSave(tester);
+    expect(adapter.bodies.last['field_tags'], ['ja', 'en']);
+
+    // Back to the tags the editor opened with: that is now a change.
+    await pick(tester, 1, 'No tag');
+    await tapSave(tester);
+    expect(adapter.bodies.last['field_tags'], ['ja', '']);
+  });
+
+  testWidgets('a disabled chip opens no picker', (tester) async {
+    final controller = TextEditingController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      buildTestableWidget(
+        Scaffold(body: FieldTagChip(controller: controller, enabled: false)),
+      ),
+    );
+    await tester.tap(find.byType(FieldTagChip));
+    await tester.pumpAndSettle();
+    expect(find.text('No tag'), findsNothing);
   });
 
   testWidgets('an imported deck sends no tags', (tester) async {

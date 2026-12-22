@@ -11,7 +11,13 @@ final RegExp _fieldTagPattern = RegExp(r'^[a-z0-9]([a-z0-9-]{0,30}[a-z0-9])?$');
 
 /// A column's match tag, shown beside its name and changed from a short list.
 class FieldTagChip extends StatelessWidget {
-  const FieldTagChip({super.key, required this.controller});
+  const FieldTagChip({
+    super.key,
+    required this.controller,
+    this.enabled = true,
+  });
+
+  final bool enabled;
 
   /// Holds the tag; empty when the column has none.
   final TextEditingController controller;
@@ -38,7 +44,7 @@ class FieldTagChip extends StatelessWidget {
         variant: value.text.isEmpty
             ? AppButtonVariant.ghost
             : AppButtonVariant.secondary,
-        onPressed: () => _pick(context),
+        onPressed: enabled ? () => _pick(context) : null,
       ),
     );
   }

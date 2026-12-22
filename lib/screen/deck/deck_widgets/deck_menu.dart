@@ -235,6 +235,8 @@ class DeckMenu extends StatelessWidget {
                   context,
                   showSheet: () {
                     var sheetDone = false;
+                    // The study screen can be gone when a late accept lands.
+                    final deckList = context.read<DeckListCubit?>();
                     showDeckInboxSheet(
                       context,
                       deckId: deck.id,
@@ -245,9 +247,11 @@ class DeckMenu extends StatelessWidget {
                         // An accept can also land after the sheet closed.
                         if (context.mounted) {
                           requestDeckStudyReloadCurrentCard(context);
-                          if (sheetDone) {
-                            context.read<DeckListCubit>().onRefresh();
-                          }
+                        }
+                        if (sheetDone &&
+                            deckList != null &&
+                            !deckList.isClosed) {
+                          deckList.onRefresh();
                         }
                       },
                     ).whenComplete(() {

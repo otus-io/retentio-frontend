@@ -141,19 +141,6 @@ class DeckSharingStatusCubit extends Cubit<DeckSharingStatusState> {
             return;
           }
 
-          if (!deck.isPublishedSource) return;
-
-          try {
-            final preview = await DeckPublishService.of.getPublishPreview(
-              deck.id,
-            );
-            if (preview.hasUnpublishedChanges) nextFlash.add(deck.id);
-          } catch (_) {
-            if (previousFlash.contains(deck.id)) {
-              nextFlash.add(deck.id);
-            }
-          }
-
           try {
             // Contributions and shared suggestions share the one inbox.
             final page = await DeckCatalogService.of.listContributions(
@@ -165,6 +152,19 @@ class DeckSharingStatusCubit extends Cubit<DeckSharingStatusState> {
           } catch (_) {
             if (previousContrib.contains(deck.id)) {
               nextContrib.add(deck.id);
+            }
+          }
+
+          if (!deck.isPublishedSource) return;
+
+          try {
+            final preview = await DeckPublishService.of.getPublishPreview(
+              deck.id,
+            );
+            if (preview.hasUnpublishedChanges) nextFlash.add(deck.id);
+          } catch (_) {
+            if (previousFlash.contains(deck.id)) {
+              nextFlash.add(deck.id);
             }
           }
         }),

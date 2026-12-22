@@ -263,8 +263,11 @@ class DeckCreateCubit extends Cubit<DeckCreateState> {
         success: true,
         updatedDeckName: name,
         updatedDescription: description,
-        updatedFieldTags: normalizeDeckFieldTags(fieldTags),
-        updatedFields: state.isImported ? null : fields,
+        // The server leaves the columns alone for an empty list.
+        updatedFieldTags: fields.isEmpty
+            ? null
+            : normalizeDeckFieldTags(fieldTags),
+        updatedFields: state.isImported || fields.isEmpty ? null : fields,
       );
     }
 

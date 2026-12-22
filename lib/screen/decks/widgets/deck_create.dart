@@ -60,13 +60,20 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
   /// editor opened earlier cannot overwrite tags saved from another session.
   bool _tagsUnchanged(List<String> tags) {
     final deck = widget.deck;
-    if (deck == null || tags.length != deck.fields.length) return false;
+    final columns = _committedFields?.length ?? deck?.fields.length;
+    if (deck == null || tags.length != columns) return false;
+    final committed = _committedTags ?? deck.fieldTags;
     final saved = [
       for (var i = 0; i < tags.length; i++)
-        i < deck.fieldTags.length ? deck.fieldTags[i] : '',
+        i < committed.length ? committed[i] : '',
     ];
     return listEquals(tags.map((t) => t.trim().toLowerCase()).toList(), saved);
   }
+
+  /// What the last successful PATCH stored: a later step can still fail and
+  /// leave the editor open for another save.
+  List<String>? _committedFields;
+  List<String>? _committedTags;
 
   late final FocusNode _deckNameFocusNode;
 
@@ -540,7 +547,11 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
                             ),
                           ),
                           const SizedBox(width: 8),
-                          FieldTagChip(controller: _fieldTagControllers[i]),
+                          FieldTagChip(
+                            controller: _fieldTagControllers[i],
+                            // The picker would sit where the save pops to.
+                            enabled: !_saving,
+                          ),
                         ],
                       ),
                     ],
@@ -637,6 +648,9 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
 
                   // Sync tags after successful save (diff-based).
                   final deckId = result.newDeckId ?? createCubit.state.deckId;
+                  _committedFields = result.updatedFields ?? _committedFields;
+                  _committedTags = result.updatedFieldTags ?? _committedTags;
+
                   if (deckId.isNotEmpty) {
                     Object? followUpError;
                     try {
@@ -687,8 +701,8 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
                         ? widget.deck!.description
                         : result.updatedDescription!,
                     // Imports send no tags, so theirs stay as they were.
-                    result.updatedFieldTags ?? widget.deck!.fieldTags,
-                    result.updatedFields ?? widget.deck!.fields,
+                    _committedTags ?? widget.deck!.fieldTags,
+                    _committedFields ?? widget.deck!.fields,
                   ));
                 }),
         ),
