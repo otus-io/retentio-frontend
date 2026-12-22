@@ -221,6 +221,21 @@ void main() {
     await endToast(tester);
   });
 
+  testWidgets('a reload gives every clip a new revision', (tester) async {
+    adapter.pages = [
+      _page([_item('f1')]),
+    ];
+    await pumpSheet(tester);
+    String url() => tester
+        .widget<ContributionAudioButton>(find.byType(ContributionAudioButton))
+        .url;
+    final first = url();
+    await tester.tap(find.text('Dismiss'));
+    await tester.pumpAndSettle();
+    expect(url(), isNot(first));
+    await endToast(tester);
+  });
+
   testWidgets('an empty list says so and offers no bulk buttons', (
     tester,
   ) async {

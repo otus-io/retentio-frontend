@@ -44,17 +44,16 @@ class SharedSuggestionService {
   /// carries the whole query (fact, column, side, revision).
   static Future<String> clipCachePath(String url) async {
     final query = Uri.parse(url).query;
-    // 64-bit FNV-1a over the query keeps names short and distinct.
-    var hash = 0xcbf29ce484222325;
+    // Two 32-bit FNV-1a hashes (web-safe integers) keep names short and distinct.
+    var a = 0x811c9dc5;
+    var b = 0x01000193;
     for (final unit in query.codeUnits) {
-      hash = ((hash ^ unit) * 0x100000001b3) & 0x7fffffffffffffff;
+      a = ((a ^ unit) * 0x01000193) & 0xffffffff;
+      b = ((b ^ unit) * 0x811c9dc5) & 0xffffffff;
     }
+    final name = '${a.toRadixString(16)}${b.toRadixString(16)}';
     final dir = await getTemporaryDirectory();
-    return p.join(
-      dir.path,
-      'audio',
-      'suggestion_${hash.toRadixString(16)}.mp3',
-    );
+    return p.join(dir.path, 'audio', 'suggestion_$name.mp3');
   }
 
   Map<String, dynamic> _data(ApiResponse? res) {

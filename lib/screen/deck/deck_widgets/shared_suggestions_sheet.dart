@@ -46,7 +46,8 @@ class _SharedSuggestionsSheetState extends State<SharedSuggestionsSheet> {
       .createAudioController();
 
   /// Keeps a clip cached for an earlier suggestion from playing in its place.
-  final String _rev = DateTime.now().millisecondsSinceEpoch.toString();
+  /// Renewed on every load, since a suggestion's recording can have changed.
+  String _rev = DateTime.now().microsecondsSinceEpoch.toString();
 
   SharedSuggestionService get _service =>
       widget.service ?? SharedSuggestionService.of;
@@ -70,6 +71,7 @@ class _SharedSuggestionsSheetState extends State<SharedSuggestionsSheet> {
 
   Future<void> _load() async {
     unawaited(_audio.stop());
+    _rev = DateTime.now().microsecondsSinceEpoch.toString();
     setState(() => _error = null);
     try {
       final enabled = await _service.getEnabled(widget.deckId);
