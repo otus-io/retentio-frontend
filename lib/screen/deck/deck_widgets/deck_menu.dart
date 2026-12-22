@@ -140,32 +140,37 @@ class DeckMenu extends StatelessWidget {
               final deckListCubit = context.read<DeckListCubit>();
               await Future<void>.delayed(const Duration(milliseconds: 10));
               if (!context.mounted) return;
-              final value = await Navigator.of(context).push<(String, String)?>(
-                MaterialPageRoute(
-                  builder: (_) => MultiBlocProvider(
-                    providers: [
-                      BlocProvider.value(value: deckListCubit),
-                      BlocProvider<DeckCreateCubit>(
-                        create: (_) => DeckCreateCubit(
-                          name: deck.name,
-                          rate: deck.rate,
-                          description: deck.description,
-                          deckId: deck.id,
-                          cardType: DeckCardType.edit,
-                          isImported: deck.isImported,
-                        ),
+              final value = await Navigator.of(context)
+                  .push<(String, String, List<String>)?>(
+                    MaterialPageRoute(
+                      builder: (_) => MultiBlocProvider(
+                        providers: [
+                          BlocProvider.value(value: deckListCubit),
+                          BlocProvider<DeckCreateCubit>(
+                            create: (_) => DeckCreateCubit(
+                              name: deck.name,
+                              rate: deck.rate,
+                              description: deck.description,
+                              deckId: deck.id,
+                              cardType: DeckCardType.edit,
+                              isImported: deck.isImported,
+                            ),
+                          ),
+                          BlocProvider<TagManagerCubit>(
+                            create: (_) => TagManagerCubit(usedOn: 'deck'),
+                          ),
+                        ],
+                        child: _DeckEditScreen(deck: deck),
                       ),
-                      BlocProvider<TagManagerCubit>(
-                        create: (_) => TagManagerCubit(usedOn: 'deck'),
-                      ),
-                    ],
-                    child: _DeckEditScreen(deck: deck),
-                  ),
-                ),
-              );
+                    ),
+                  );
               if (value != null) {
                 deckContextCubit.updateDeck(
-                  deck.copyWith(name: value.$1, description: value.$2),
+                  deck.copyWith(
+                    name: value.$1,
+                    description: value.$2,
+                    fieldTags: value.$3,
+                  ),
                 );
               }
             },

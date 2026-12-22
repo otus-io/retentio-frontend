@@ -2279,7 +2279,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get apiDisplayNameWait => '显示名称每 7 天只能修改一次';
 
   @override
-  String get sharedSuggestionsTitle => '推荐录音';
+  String get sharedSuggestionsTitle => '共享建议';
 
   @override
   String get sharedSuggestionsEnable => '接收可信签署人的录音与文本更正建议';
@@ -2365,7 +2365,25 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get sharedSuggestionsDismissed => '已忽略建议';
+  String sharedSuggestionsWithdrawn(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '有 $count 条建议已被签署人撤回',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String sharedSuggestionsDismissed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已忽略 $count 条建议',
+      zero: '没有可忽略的建议',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get deckFieldTagLabel => '匹配标签（可选）';

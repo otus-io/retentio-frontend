@@ -109,6 +109,29 @@ void main() {
     },
   );
 
+  test('a clip is downloaded to a file named after its query', () async {
+    PathProviderMock.setup();
+    addTearDown(PathProviderMock.teardown);
+    final targets = <String>[];
+    const url =
+        '/api/decks/d1/contributions/shared-d1/shared-suggestions/audio'
+        '?fact_id=f1&label=Word&aspect=audio&side=after&rev=1';
+    final path = await SharedSuggestionService.cacheClip(
+      url,
+      download: (u, to) async {
+        targets.add(to);
+        return null;
+      },
+    );
+    expect(
+      path,
+      isNull,
+      reason: 'a download that yields nothing is unplayable',
+    );
+    expect(targets.single, await SharedSuggestionService.clipCachePath(url));
+    expect(targets.single, isNot(endsWith('/audio.mp3')));
+  });
+
   test('reads and sets the suggestions switch', () async {
     adapter.data = {'suggestions': false};
     expect(await service.getEnabled('d1'), isFalse);

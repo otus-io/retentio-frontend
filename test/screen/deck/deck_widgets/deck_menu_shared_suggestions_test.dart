@@ -96,7 +96,7 @@ void main() {
     'an own deck opens the suggestions sheet and refreshes on close',
     (tester) async {
       final deckList = await openMenu(tester, _deck());
-      await tester.tap(find.text('Suggested recordings'));
+      await tester.tap(find.text('Shared suggestions'));
       await tester.pumpAndSettle();
       expect(find.byType(SharedSuggestionsSheet), findsOneWidget);
       expect(find.text('No open suggestions'), findsOneWidget);
@@ -110,6 +110,6 @@ void main() {
 
   testWidgets('an imported deck has no suggestions item', (tester) async {
     await openMenu(tester, _deck(imported: true));
-    expect(find.text('Suggested recordings'), findsNothing);
+    expect(find.text('Shared suggestions'), findsNothing);
   });
 }

@@ -2296,7 +2296,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get apiDisplayNameWait => '表示名は 7 日に 1 回だけ変更できます';
 
   @override
-  String get sharedSuggestionsTitle => '録音の提案';
+  String get sharedSuggestionsTitle => '共有の提案';
 
   @override
   String get sharedSuggestionsEnable => '信頼できる署名者からの録音と修正を提案する';
@@ -2382,7 +2382,25 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get sharedSuggestionsDismissed => '提案を却下しました';
+  String sharedSuggestionsWithdrawn(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 件の提案は署名者により取り下げられました',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String sharedSuggestionsDismissed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 件の提案を却下しました',
+      zero: '却下する提案はありませんでした',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get deckFieldTagLabel => '一致タグ（任意）';

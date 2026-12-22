@@ -199,7 +199,8 @@ void main() {
       findsNWidgets(3),
     );
 
-    // Remove the first column: its tag goes with it.
+    // Remove the first column: tags stay with their position and data, so the
+    // last one goes, not the first.
     final fields = find.byType(TextField);
     await tester.tap(fields.at(1));
     await tester.pumpAndSettle();
@@ -212,7 +213,8 @@ void main() {
       ),
       findsNWidgets(2),
     );
-    expect(tester.widget<TextField>(tagField(0)).controller!.text, 'en');
+    expect(tester.widget<TextField>(tagField(0)).controller!.text, 'ja');
+    expect(tester.widget<TextField>(tagField(1)).controller!.text, 'en');
   });
 
   testWidgets('an imported deck sends no tags', (tester) async {

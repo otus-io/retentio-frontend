@@ -700,7 +700,7 @@
   "apiDisplayNameLength": "表示名は2〜32文字にしてください",
   "apiDisplayNameInvalid": "表示名は @ で始めたり、改行や見えない文字を含めたりできません",
   "apiDisplayNameWait": "表示名は 7 日に 1 回だけ変更できます",
-  "sharedSuggestionsTitle": "録音の提案",
+  "sharedSuggestionsTitle": "共有の提案",
   "sharedSuggestionsEnable": "信頼できる署名者からの録音と修正を提案する",
   "sharedSuggestionsSummary": "未処理 {open} · 承認 {accepted} · 却下 {dismissed} · 取り下げ {withdrawn}",
   "sharedSuggestionsEmpty": "未処理の提案はありません",
@@ -717,6 +717,7 @@
   "sharedSuggestionsAccepted": "{count, plural, =0{承認する提案はありません} other{{count} 件の提案を承認しました}}",
   "sharedSuggestionsRefreshed": "{count, plural, other{{count} 件の提案は表示後に変更されたため適用されませんでした}}",
   "sharedSuggestionsFailed": "{count, plural, other{{count} 件の提案が失敗しました}}",
-  "sharedSuggestionsDismissed": "提案を却下しました",
+  "sharedSuggestionsWithdrawn": "{count, plural, other{{count} 件の提案は署名者により取り下げられました}}",
+  "sharedSuggestionsDismissed": "{count, plural, =0{却下する提案はありませんでした} other{{count} 件の提案を却下しました}}",
   "deckFieldTagLabel": "一致タグ（任意）"
 }

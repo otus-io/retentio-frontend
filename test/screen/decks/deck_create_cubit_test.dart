@@ -189,6 +189,33 @@ void main() {
       });
     });
 
+    test('edit reports the tags as the server keeps them', () async {
+      final cubit = DeckCreateCubit(
+        name: 'Japanese',
+        rate: 45,
+        deckId: 'deck-1',
+        cardType: DeckCardType.edit,
+      );
+      addTearDown(cubit.close);
+      cubit.descriptionController.text = 'A helpful deck';
+
+      final tagged = await cubit.submit(
+        fieldNames: ['Front', 'Back'],
+        fieldTags: [' JA ', ''],
+      );
+      expect(tagged.updatedFieldTags, ['ja', '']);
+
+      final blank = await cubit.submit(
+        fieldNames: ['Front', 'Back'],
+        fieldTags: [' ', ''],
+      );
+      expect(blank.updatedFieldTags, isEmpty);
+
+      final none = await cubit.submit(fieldNames: ['Front', 'Back']);
+      expect(none.updatedFieldTags, isNull);
+      expect(normalizeDeckFieldTags(null), isNull);
+    });
+
     test('create posts the trimmed column tags', () async {
       final cubit = DeckCreateCubit(
         name: 'Japanese',

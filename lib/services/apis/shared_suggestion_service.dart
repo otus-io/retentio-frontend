@@ -2,7 +2,9 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:retentio/models/api_response.dart';
 import 'package:retentio/models/shared_suggestion.dart';
+import 'package:retentio/screen/deck/deck_widgets/contribution_audio.dart';
 import 'package:retentio/services/apis/api_service.dart';
+import 'package:retentio/utils/audio_cache_utils.dart' show AudioDownloadFn;
 import 'package:retentio/services/index.dart';
 
 /// Suggestions from trusted signers for the cards of a source deck.
@@ -55,6 +57,11 @@ class SharedSuggestionService {
     final dir = await getTemporaryDirectory();
     return p.join(dir.path, 'audio', 'suggestion_$name.mp3');
   }
+
+  /// Downloads a suggestion clip into its own cache file; returns a playable
+  /// path or null. [download] is injectable for tests.
+  static Future<String?> cacheClip(String url, {AudioDownloadFn? download}) =>
+      cacheContributionClip(url, download: download, cachePath: clipCachePath);
 
   Map<String, dynamic> _data(ApiResponse? res) {
     if (res == null || !res.isSuccess || res.data is! Map) {

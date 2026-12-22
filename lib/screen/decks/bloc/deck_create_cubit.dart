@@ -13,6 +13,14 @@ int clampDeckEditorRate(int rate) =>
 List<String> normalizeDeckFieldNames(List<String> fields) =>
     fields.map((s) => s.trim()).toList();
 
+/// The tags the server keeps: trimmed, lowercased, and none at all when every
+/// column is blank. Null when the editor did not send tags.
+List<String>? normalizeDeckFieldTags(List<String>? tags) {
+  if (tags == null) return null;
+  final clean = tags.map((t) => t.trim().toLowerCase()).toList();
+  return clean.every((t) => t.isEmpty) ? const [] : clean;
+}
+
 bool hasBlankDeckFieldNames(List<String> fields) =>
     normalizeDeckFieldNames(fields).any((s) => s.isEmpty);
 
@@ -99,6 +107,7 @@ class DeckCreateResult {
     this.error,
     this.updatedDeckName,
     this.updatedDescription,
+    this.updatedFieldTags,
     this.newDeckId,
   });
 
@@ -109,6 +118,9 @@ class DeckCreateResult {
   final DeckCreateError? error;
   final String? updatedDeckName;
   final String? updatedDescription;
+
+  /// Column tags as the server stores them (trimmed, lowercased; none when all blank).
+  final List<String>? updatedFieldTags;
 
   /// Populated after a successful CREATE; null in edit mode.
   final String? newDeckId;
@@ -247,6 +259,7 @@ class DeckCreateCubit extends Cubit<DeckCreateState> {
         success: true,
         updatedDeckName: name,
         updatedDescription: description,
+        updatedFieldTags: normalizeDeckFieldTags(fieldTags),
       );
     }
 

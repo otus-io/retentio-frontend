@@ -56,6 +56,7 @@ class _Adapter implements HttpClientAdapter {
     'failed': [],
   };
   int listed = 0;
+  int dismissed = 1;
 
   @override
   Future<ResponseBody> fetch(
@@ -79,7 +80,7 @@ class _Adapter implements HttpClientAdapter {
       data = acceptResult;
     } else if (path.endsWith('/dismiss')) {
       if (failWrite) return _fail();
-      data = {'dismissed': 1};
+      data = {'dismissed': dismissed};
     } else {
       if (failList) return _fail();
       final i = listed < pages.length ? listed : pages.length - 1;
@@ -215,9 +216,6 @@ void main() {
     );
     await tester.pump();
 
-    // The test client cannot serve the clip, so it ends unavailable; the
-    // point is that a tap reaches the cache-path override without error.
-    expect(find.byType(ContributionAudioButton), findsOneWidget);
     await endToast(tester);
   });
 
@@ -315,9 +313,44 @@ void main() {
     };
     await tester.tap(find.text('Accept'));
     await tester.pumpAndSettle();
-    expect(find.text('1 suggestion failed'), findsOneWidget);
+    expect(
+      find.text('Accepted 1 suggestion · 1 suggestion failed'),
+      findsOneWidget,
+    );
     await endToast(tester);
   });
+
+  testWidgets(
+    'withdrawn and empty accepts say so, and a dismiss reports its count',
+    (tester) async {
+      adapter.pages = [
+        _page([_item('f1')]),
+      ];
+      adapter.acceptResult = {
+        'withdrawn': [{}],
+      };
+      await pumpSheet(tester);
+      await tester.tap(find.text('Accept'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('1 suggestion was withdrawn by its signer'),
+        findsOneWidget,
+      );
+
+      AppToast.dismiss();
+      adapter.acceptResult = {};
+      await tester.tap(find.text('Accept'));
+      await tester.pumpAndSettle();
+      expect(find.text('Nothing to accept'), findsOneWidget);
+
+      AppToast.dismiss();
+      adapter.dismissed = 0;
+      await tester.tap(find.text('Dismiss'));
+      await tester.pumpAndSettle();
+      expect(find.text('Nothing was dismissed'), findsOneWidget);
+      await endToast(tester);
+    },
+  );
 
   testWidgets('a failed accept or dismiss keeps the list and shows the error', (
     tester,

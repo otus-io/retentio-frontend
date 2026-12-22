@@ -2499,7 +2499,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'You can change your display name once every 7 days';
 
   @override
-  String get sharedSuggestionsTitle => 'Suggested recordings';
+  String get sharedSuggestionsTitle => 'Shared suggestions';
 
   @override
   String get sharedSuggestionsEnable =>
@@ -2590,7 +2590,27 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get sharedSuggestionsDismissed => 'Suggestion dismissed';
+  String sharedSuggestionsWithdrawn(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count suggestions were withdrawn by their signer',
+      one: '1 suggestion was withdrawn by its signer',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String sharedSuggestionsDismissed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count suggestions dismissed',
+      one: 'Suggestion dismissed',
+      zero: 'Nothing was dismissed',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get deckFieldTagLabel => 'Match tag (optional)';

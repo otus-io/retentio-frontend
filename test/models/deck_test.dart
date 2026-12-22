@@ -444,6 +444,7 @@ void main() {
         'field_tags': ['ja', 'en'],
       });
       expect(deck.copyWith(name: 'Other').fieldTags, ['ja', 'en']);
+      expect(deck.copyWith(fieldTags: ['zh', '']).fieldTags, ['zh', '']);
     });
   });
 }

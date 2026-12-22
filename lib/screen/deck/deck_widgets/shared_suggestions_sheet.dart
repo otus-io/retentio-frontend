@@ -11,12 +11,8 @@ import 'package:retentio/services/apis/shared_suggestion_service.dart';
 import 'package:retentio/widgets/app_button.dart';
 import 'package:retentio/widgets/app_toast.dart';
 
-ContributionAudioController _clipController() => ContributionAudioController(
-  fetchClip: (url) => cacheContributionClip(
-    url,
-    cachePath: SharedSuggestionService.clipCachePath,
-  ),
-);
+ContributionAudioController _clipController() =>
+    ContributionAudioController(fetchClip: SharedSuggestionService.cacheClip);
 
 /// Owner's list of recordings and corrections that trusted signers offer for
 /// the deck's own cards. Entries are accepted or dismissed one by one or all
@@ -128,19 +124,22 @@ class _SharedSuggestionsSheetState extends State<SharedSuggestionsSheet> {
     try {
       final result = await _service.accept(widget.deckId, scope);
       if (!mounted) return;
-      if (result.failed > 0) {
-        AppToast.error(context, loc.sharedSuggestionsFailed(result.failed));
-      } else if (result.refreshed > 0) {
-        // Changed since shown: not applied, so the list reloads below.
-        AppToast.warning(
-          context,
+      // One toast: what was applied, then what was not.
+      final notes = [
+        if (result.accepted > 0) loc.sharedSuggestionsAccepted(result.accepted),
+        if (result.failed > 0) loc.sharedSuggestionsFailed(result.failed),
+        if (result.refreshed > 0)
           loc.sharedSuggestionsRefreshed(result.refreshed),
-        );
+        if (result.withdrawn > 0)
+          loc.sharedSuggestionsWithdrawn(result.withdrawn),
+      ];
+      final message = notes.isEmpty
+          ? loc.sharedSuggestionsAccepted(0)
+          : notes.join(' · ');
+      if (result.accepted > 0 && notes.length == 1 || notes.isEmpty) {
+        AppToast.success(context, message);
       } else {
-        AppToast.success(
-          context,
-          loc.sharedSuggestionsAccepted(result.accepted),
-        );
+        AppToast.warning(context, message);
       }
       await _load();
     } catch (e) {
@@ -155,9 +154,9 @@ class _SharedSuggestionsSheetState extends State<SharedSuggestionsSheet> {
     final loc = AppLocalizations.of(context)!;
     setState(() => _busy = true);
     try {
-      await _service.dismiss(widget.deckId, scope);
+      final count = await _service.dismiss(widget.deckId, scope);
       if (!mounted) return;
-      AppToast.success(context, loc.sharedSuggestionsDismissed);
+      AppToast.success(context, loc.sharedSuggestionsDismissed(count));
       await _load();
     } catch (e) {
       if (!mounted) return;
@@ -173,7 +172,12 @@ class _SharedSuggestionsSheetState extends State<SharedSuggestionsSheet> {
       final now = await _service.setEnabled(widget.deckId, enabled);
       if (!mounted) return;
       setState(() => _enabled = now);
-      if (now) await _load();
+      if (now) {
+        await _load();
+      } else {
+        // Hidden buttons can no longer pause a clip that is still playing.
+        unawaited(_audio.stop());
+      }
     } catch (e) {
       if (!mounted) return;
       _toastError(e);

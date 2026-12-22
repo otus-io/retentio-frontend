@@ -640,7 +640,8 @@ void main() {
     group('imported deck description', () {
       /// Opens the editor in a route, types [text] and saves. Returns the
       /// adapter and the value the editor popped.
-      Future<(_DescriptionAdapter, (String, String)?)> editAndSave(
+      Future<(_DescriptionAdapter, (String, String, List<String>)?)>
+      editAndSave(
         WidgetTester tester, {
         required String text,
         bool sendFails = false,
@@ -674,7 +675,7 @@ void main() {
           'fields': fields,
         });
 
-        (String, String)? popped;
+        (String, String, List<String>)? popped;
         await tester.pumpWidget(
           buildDeckCreateHarness(
             Builder(
@@ -684,31 +685,32 @@ void main() {
                     context.read<TagManagerCubit>(),
                     context.read<DeckListCubit>(),
                   );
-                  popped = await Navigator.of(context).push<(String, String)?>(
-                    MaterialPageRoute(
-                      builder: (_) => MultiBlocProvider(
-                        providers: [
-                          BlocProvider.value(value: cubits.$1),
-                          BlocProvider.value(value: cubits.$2),
-                          BlocProvider(
-                            create: (_) => DeckCreateCubit(
-                              name: deck.name,
-                              rate: deck.rate,
-                              description: deck.description,
-                              deckId: deck.id,
-                              cardType: DeckCardType.edit,
-                              isImported: imported,
+                  popped = await Navigator.of(context)
+                      .push<(String, String, List<String>)?>(
+                        MaterialPageRoute(
+                          builder: (_) => MultiBlocProvider(
+                            providers: [
+                              BlocProvider.value(value: cubits.$1),
+                              BlocProvider.value(value: cubits.$2),
+                              BlocProvider(
+                                create: (_) => DeckCreateCubit(
+                                  name: deck.name,
+                                  rate: deck.rate,
+                                  description: deck.description,
+                                  deckId: deck.id,
+                                  cardType: DeckCardType.edit,
+                                  isImported: imported,
+                                ),
+                              ),
+                            ],
+                            child: Scaffold(
+                              body: SingleChildScrollView(
+                                child: DeckCreate(deck: deck),
+                              ),
                             ),
                           ),
-                        ],
-                        child: Scaffold(
-                          body: SingleChildScrollView(
-                            child: DeckCreate(deck: deck),
-                          ),
                         ),
-                      ),
-                    ),
-                  );
+                      );
                 },
                 child: const Text('open'),
               ),
@@ -761,7 +763,9 @@ void main() {
           findsOneWidget,
         );
         // The deck keeps the author's text until they accept.
-        expect(popped, ('Imported deck', 'Author summary'));
+        expect(popped?.$1, 'Imported deck');
+        expect(popped?.$2, 'Author summary');
+        expect(popped?.$3, isEmpty);
         AppToast.dismiss();
         await tester.pumpAndSettle();
       });
@@ -874,7 +878,9 @@ void main() {
         );
 
         expect(adapter.contributionBodies, isEmpty);
-        expect(popped, ('Imported deck', 'Everyday verbs'));
+        expect(popped?.$1, 'Imported deck');
+        expect(popped?.$2, 'Everyday verbs');
+        expect(popped?.$3, isEmpty);
       });
 
       testWidgets('an unchanged or blank description sends nothing', (

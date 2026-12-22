@@ -4303,7 +4303,7 @@ abstract class AppLocalizations {
   /// Menu item and sheet title for recordings and corrections offered by trusted signers
   ///
   /// In en, this message translates to:
-  /// **'Suggested recordings'**
+  /// **'Shared suggestions'**
   String get sharedSuggestionsTitle;
 
   /// Switch that turns shared suggestions on or off for a deck
@@ -4407,11 +4407,17 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 suggestion failed} other{{count} suggestions failed}}'**
   String sharedSuggestionsFailed(int count);
 
+  /// Toast part: suggestions the signer withdrew before they were accepted
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 suggestion was withdrawn by its signer} other{{count} suggestions were withdrawn by their signer}}'**
+  String sharedSuggestionsWithdrawn(int count);
+
   /// Toast after dismissing shared suggestions
   ///
   /// In en, this message translates to:
-  /// **'Suggestion dismissed'**
-  String get sharedSuggestionsDismissed;
+  /// **'{count, plural, =0{Nothing was dismissed} =1{Suggestion dismissed} other{{count} suggestions dismissed}}'**
+  String sharedSuggestionsDismissed(int count);
 
   /// Optional per-column tag, such as ja or en, that keeps look-alike texts apart when sharing recordings
   ///
