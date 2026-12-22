@@ -241,42 +241,38 @@ void main() {
       expect(find.byType(TextField).evaluate().length <= 4, isTrue);
     });
 
-    testWidgets('reorders fields when dragged', (tester) async {
+    testWidgets('columns cannot be reordered by dragging', (tester) async {
       await tester.pumpWidget(buildDeckCreateHarness(const DeckCreate()));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
 
-      // Enter distinct values into the two field TextFields.
       final textFields = find.byType(TextField);
-      // Index 0 is the deck name; 1 and 2 are field names.
       await tester.enterText(textFields.at(1), 'First');
       await tester.enterText(textFields.at(2), 'Second');
       await tester.pump();
 
-      // Drag the second field above the first via delayed-drag listener.
-      final handles = find.byType(ReorderableDelayedDragStartListener);
-      expect(handles, findsNWidgets(2));
+      expect(find.byType(ReorderableListView), findsNothing);
+      expect(find.byType(ReorderableDelayedDragStartListener), findsNothing);
 
-      final handleCenter = tester.getCenter(handles.at(1));
-      final gesture = await tester.startGesture(handleCenter);
+      final gesture = await tester.startGesture(
+        tester.getCenter(textFields.at(2)),
+      );
       await tester.pump(const Duration(milliseconds: 700));
       await gesture.moveBy(const Offset(0, -180));
-      await tester.pump();
       await gesture.up();
       await tester.pumpAndSettle();
 
-      final reorderedTextFields = find.byType(TextField);
-      final firstField = tester.widget<TextField>(reorderedTextFields.at(1));
-      final secondField = tester.widget<TextField>(reorderedTextFields.at(2));
-
-      // After drag, both field values should still be present and bound.
       expect(
-        {firstField.controller!.text, secondField.controller!.text},
-        {'First', 'Second'},
+        tester.widget<TextField>(textFields.at(1)).controller!.text,
+        'First',
+      );
+      expect(
+        tester.widget<TextField>(textFields.at(2)).controller!.text,
+        'Second',
       );
     });
 
-    testWidgets('edit deck exposes reorder list and drag handles', (
+    testWidgets('edit deck has no reorder list or drag handles', (
       tester,
     ) async {
       final deck = Deck.fromJson({
@@ -320,8 +316,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
       await tester.pumpAndSettle();
 
-      expect(find.byType(ReorderableListView), findsOneWidget);
-      expect(find.byType(ReorderableDelayedDragStartListener), findsWidgets);
+      expect(find.byType(ReorderableListView), findsNothing);
+      expect(find.byType(ReorderableDelayedDragStartListener), findsNothing);
     });
 
     testWidgets('edit deck seeds the description field', (tester) async {

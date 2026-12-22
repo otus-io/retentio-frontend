@@ -52,7 +52,7 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
   late List<FocusNode> _fieldFocusNodes;
 
   /// Match tags, one per column by position: a PATCH only relabels columns, so a
-  /// column's tag stays with its position and data when the headers are reordered.
+  /// column's tag stays with its position and data.
   late List<TextEditingController> _fieldTagControllers;
   late final FocusNode _deckNameFocusNode;
 
@@ -153,8 +153,6 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
       _fieldTagControllers.add(TextEditingController());
     });
   }
-
-  int? _draggingFieldIndex;
 
   TagManagerCubit? _maybeTagManager() {
     try {
@@ -424,7 +422,8 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
         ),
         const SizedBox(height: 14),
 
-        // TextFields for deck fields with reordering.
+        // TextFields for deck fields. Columns keep their order: a PATCH only
+        // relabels them, so moving a header would not move its data.
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -455,136 +454,79 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
                 );
               })
             else ...[
-              ReorderableListView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                buildDefaultDragHandles: false,
-                onReorderStart: (index) {
-                  setState(() {
-                    _draggingFieldIndex = index;
-                  });
-                },
-                // ignore: deprecated_member_use
-                onReorder: (oldIndex, newIndex) {
-                  setState(() {
-                    if (oldIndex < newIndex) {
-                      newIndex -= 1;
-                    }
-                    final controller = _fieldControllers.removeAt(oldIndex);
-                    final focusNode = _fieldFocusNodes.removeAt(oldIndex);
-                    _fieldControllers.insert(newIndex, controller);
-                    _fieldFocusNodes.insert(newIndex, focusNode);
-                    _draggingFieldIndex = null;
-                  });
-                },
-                proxyDecorator: (child, index, animation) {
-                  return AnimatedBuilder(
-                    animation: animation,
-                    child: child,
-                    builder: (context, child) {
-                      final scale = 1.0 + 0.05 * animation.value;
-                      return Transform.scale(
-                        scale: scale,
-                        child: Material(
-                          type: MaterialType.transparency,
-                          child: child,
+              ...List.generate(_fieldControllers.length, (i) {
+                return KeyedSubtree(
+                  key: ObjectKey(_fieldControllers[i]),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          4,
+                          _kDeckCreateFieldLabelTopPadding,
+                          4,
+                          _kDeckCreateFieldLabelBottomPadding,
                         ),
-                      );
-                    },
-                  );
-                },
-                itemCount: _fieldControllers.length,
-                itemBuilder: (context, i) {
-                  final isDimmed =
-                      _draggingFieldIndex != null && _draggingFieldIndex != i;
-                  return AnimatedOpacity(
-                    key: ObjectKey(_fieldControllers[i]),
-                    duration: const Duration(milliseconds: 150),
-                    opacity: isDimmed ? 0.25 : 1,
-                    child: Stack(
-                      children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Padding(
-                              padding: const EdgeInsets.fromLTRB(
-                                4,
-                                _kDeckCreateFieldLabelTopPadding,
-                                4,
-                                _kDeckCreateFieldLabelBottomPadding,
-                              ),
-                              child: Text(
-                                '${context.loc.addFactFieldShortLabel} ${i + 1}',
-                                style: DeckTextStyles.fieldLabel(theme),
+                        child: Text(
+                          '${context.loc.addFactFieldShortLabel} ${i + 1}',
+                          style: DeckTextStyles.fieldLabel(theme),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      AppInput(
+                        controller: _fieldControllers[i],
+                        focusNode: _fieldFocusNodes[i],
+                        style: DeckTextStyles.fieldInput(theme),
+                        suffixConstraints: _kDeckCreateSuffixConstraints,
+                        suffixIcon: Padding(
+                          padding: const EdgeInsets.only(right: 6),
+                          child: IgnorePointer(
+                            ignoring: !_fieldFocusNodes[i].hasFocus,
+                            child: AnimatedOpacity(
+                              duration: const Duration(milliseconds: 140),
+                              opacity: _fieldFocusNodes[i].hasFocus ? 1 : 0,
+                              child: AppIconButton(
+                                icon: LucideIcons.trash2,
+                                tooltip: loc.deckEditorRemoveFieldTooltip,
+                                variant: _fieldControllers.length == 2
+                                    ? AppIconButtonVariant.subtle
+                                    : AppIconButtonVariant.danger,
+                                size: 17,
+                                iconSize: 17,
+                                constraints: kIconBtnConstraints,
+                                onPressed: _fieldControllers.length == 2
+                                    ? null
+                                    : () {
+                                        setState(() {
+                                          _fieldControllers
+                                              .removeAt(i)
+                                              .dispose();
+                                          _fieldFocusNodes
+                                              .removeAt(i)
+                                              .dispose();
+                                          // A new deck has no data tied to positions, so the
+                                          // tag leaves with its column. An edit relabels
+                                          // columns only, so tags stay with position and data.
+                                          _fieldTagControllers
+                                              .removeAt(
+                                                widget.deck == null
+                                                    ? i
+                                                    : _fieldTagControllers
+                                                              .length -
+                                                          1,
+                                              )
+                                              .dispose();
+                                        });
+                                      },
                               ),
                             ),
-                            const SizedBox(height: 4),
-                            ReorderableDelayedDragStartListener(
-                              index: i,
-                              child: AppInput(
-                                controller: _fieldControllers[i],
-                                focusNode: _fieldFocusNodes[i],
-                                style: DeckTextStyles.fieldInput(theme),
-                                suffixConstraints:
-                                    _kDeckCreateSuffixConstraints,
-                                suffixIcon: Padding(
-                                  padding: const EdgeInsets.only(right: 6),
-                                  child: IgnorePointer(
-                                    ignoring: !_fieldFocusNodes[i].hasFocus,
-                                    child: AnimatedOpacity(
-                                      duration: const Duration(
-                                        milliseconds: 140,
-                                      ),
-                                      opacity: _fieldFocusNodes[i].hasFocus
-                                          ? 1
-                                          : 0,
-                                      child: AppIconButton(
-                                        icon: LucideIcons.trash2,
-                                        tooltip:
-                                            loc.deckEditorRemoveFieldTooltip,
-                                        variant: _fieldControllers.length == 2
-                                            ? AppIconButtonVariant.subtle
-                                            : AppIconButtonVariant.danger,
-                                        size: 17,
-                                        iconSize: 17,
-                                        constraints: kIconBtnConstraints,
-                                        onPressed: _fieldControllers.length == 2
-                                            ? null
-                                            : () {
-                                                setState(() {
-                                                  _fieldControllers
-                                                      .removeAt(i)
-                                                      .dispose();
-                                                  _fieldFocusNodes
-                                                      .removeAt(i)
-                                                      .dispose();
-                                                  // A new deck has no data tied to positions, so the
-                                                  // tag leaves with its column. An edit relabels
-                                                  // columns only, so tags stay with position and data.
-                                                  _fieldTagControllers
-                                                      .removeAt(
-                                                        widget.deck == null
-                                                            ? i
-                                                            : _fieldTagControllers
-                                                                      .length -
-                                                                  1,
-                                                      )
-                                                      .dispose();
-                                                });
-                                              },
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
+                          ),
                         ),
-                      ],
-                    ),
-                  );
-                },
-              ),
+                      ),
+                    ],
+                  ),
+                );
+              }),
               // Add field button.
               Align(
                 alignment: Alignment.center,
