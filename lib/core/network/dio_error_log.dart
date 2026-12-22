@@ -6,7 +6,7 @@ import 'package:retentio/utils/log.dart';
 /// or non-text bodies never get dumped in full.
 Object loggableResponseData(dynamic data) {
   if (data == null) return 'null';
-  if (data is Map || data is List) return data;
+  if (data is Map || data is List) return _trimForLog(data)!;
   if (data is String) {
     final n = data.length;
     return n > 256 ? 'String(length=$n)' : data;
@@ -15,6 +15,25 @@ Object loggableResponseData(dynamic data) {
     return 'ResponseBody (binary, omitted)';
   }
   return '${data.runtimeType}';
+}
+
+/// Items of a list kept in the log. Printing a deck's every card stalls the app.
+const int _maxLoggedItems = 3;
+
+/// [value] with long lists, at any depth, cut to their first items and a count
+/// of the rest.
+Object? _trimForLog(Object? value) {
+  if (value is Map) {
+    return {for (final e in value.entries) '${e.key}': _trimForLog(e.value)};
+  }
+  if (value is List) {
+    return [
+      for (final item in value.take(_maxLoggedItems)) _trimForLog(item),
+      if (value.length > _maxLoggedItems)
+        '... ${value.length - _maxLoggedItems} more',
+    ];
+  }
+  return value;
 }
 
 /// Builds a compact, scannable error map from a [DioException] that surfaces the
