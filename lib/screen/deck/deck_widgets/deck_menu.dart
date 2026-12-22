@@ -196,12 +196,15 @@ class DeckMenu extends StatelessWidget {
                         deck: deck,
                         // Publishing always makes the deck public.
                         onPublished: (version) {
-                          deckContextCubit.updateDeck(
-                            deckContextCubit.state.deck.copyWith(
-                              publishedVersion: version,
-                              visibility: 'public',
-                            ),
-                          );
+                          // The screen may be gone by the time publishing ends.
+                          if (!deckContextCubit.isClosed) {
+                            deckContextCubit.updateDeck(
+                              deckContextCubit.state.deck.copyWith(
+                                publishedVersion: version,
+                                visibility: 'public',
+                              ),
+                            );
+                          }
                           deckListCubit.onRefresh();
                         },
                       ),

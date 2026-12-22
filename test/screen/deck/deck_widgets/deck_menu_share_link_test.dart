@@ -184,4 +184,22 @@ void main() {
     expect(cubit.state.deck.publishedVersion, 4);
     expect(cubit.state.deck.visibility, 'public');
   });
+
+  testWidgets('a deck screen closed mid-publish still refreshes the list', (
+    tester,
+  ) async {
+    final (cubit, deckList, adapter) = await pumpUnpublished(tester);
+    adapter.gate = Completer<void>();
+
+    await tester.tap(find.text('Publish'));
+    await tester.pump();
+    Navigator.of(tester.element(find.byType(DeckMenu))).pop();
+    await tester.pumpAndSettle();
+    await tester.runAsync(cubit.close);
+    final refreshes = deckList.refreshes;
+    adapter.gate!.complete();
+    await tester.pumpAndSettle();
+
+    expect(deckList.refreshes, refreshes + 1);
+  });
 }
