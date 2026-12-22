@@ -4442,6 +4442,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Changes and reports from people who imported your deck. Accepting a change updates your working copy; publish to share it.'**
   String get inboxLearnersHelp;
+
+  /// No description provided for @fieldTagAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'+ Tag'**
+  String get fieldTagAdd;
+
+  /// No description provided for @fieldTagHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Cards are matched only when both the text and the tag are the same.'**
+  String get fieldTagHelp;
+
+  /// No description provided for @fieldTagNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No tag'**
+  String get fieldTagNone;
+
+  /// No description provided for @fieldTagInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Use letters, digits or hyphens, such as ja or zh-tw.'**
+  String get fieldTagInvalid;
+
+  /// No description provided for @fieldTagSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search languages or type a tag'**
+  String get fieldTagSearch;
+
+  /// No description provided for @fieldTagUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Use tag \"{tag}\"'**
+  String fieldTagUse(String tag);
 }
 
 class _AppLocalizationsDelegate

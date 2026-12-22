@@ -15,6 +15,7 @@ import 'package:retentio/l10n/app_localizations.dart';
 import 'package:retentio/mixins/delayed_init_mixin.dart';
 import 'package:retentio/models/deck.dart';
 import 'package:retentio/models/tag.dart';
+import 'package:retentio/screen/decks/widgets/field_tag_chip.dart';
 import 'package:retentio/screen/decks/bloc/deck_create_cubit.dart';
 import 'package:retentio/screen/decks/bloc/deck_list_cubit.dart';
 import 'package:retentio/screen/decks/deck_text_styles.dart';
@@ -491,46 +492,56 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
                         ),
                       ),
                       const SizedBox(height: 4),
-                      AppInput(
-                        controller: _fieldControllers[i],
-                        focusNode: _fieldFocusNodes[i],
-                        style: DeckTextStyles.fieldInput(theme),
-                        suffixConstraints: _kDeckCreateSuffixConstraints,
-                        suffixIcon: Padding(
-                          padding: const EdgeInsets.only(right: 6),
-                          child: IgnorePointer(
-                            ignoring: !_fieldFocusNodes[i].hasFocus,
-                            child: AnimatedOpacity(
-                              duration: const Duration(milliseconds: 140),
-                              opacity: _fieldFocusNodes[i].hasFocus ? 1 : 0,
-                              child: AppIconButton(
-                                icon: LucideIcons.trash2,
-                                tooltip: loc.deckEditorRemoveFieldTooltip,
-                                variant: canRemove
-                                    ? AppIconButtonVariant.danger
-                                    : AppIconButtonVariant.subtle,
-                                size: 17,
-                                iconSize: 17,
-                                constraints: kIconBtnConstraints,
-                                onPressed: !canRemove
-                                    ? null
-                                    : () {
-                                        setState(() {
-                                          _fieldControllers
-                                              .removeAt(i)
-                                              .dispose();
-                                          _fieldFocusNodes
-                                              .removeAt(i)
-                                              .dispose();
-                                          _fieldTagControllers
-                                              .removeAt(i)
-                                              .dispose();
-                                        });
-                                      },
+                      Row(
+                        children: [
+                          Expanded(
+                            child: AppInput(
+                              controller: _fieldControllers[i],
+                              focusNode: _fieldFocusNodes[i],
+                              style: DeckTextStyles.fieldInput(theme),
+                              suffixConstraints: _kDeckCreateSuffixConstraints,
+                              suffixIcon: Padding(
+                                padding: const EdgeInsets.only(right: 6),
+                                child: IgnorePointer(
+                                  ignoring: !_fieldFocusNodes[i].hasFocus,
+                                  child: AnimatedOpacity(
+                                    duration: const Duration(milliseconds: 140),
+                                    opacity: _fieldFocusNodes[i].hasFocus
+                                        ? 1
+                                        : 0,
+                                    child: AppIconButton(
+                                      icon: LucideIcons.trash2,
+                                      tooltip: loc.deckEditorRemoveFieldTooltip,
+                                      variant: canRemove
+                                          ? AppIconButtonVariant.danger
+                                          : AppIconButtonVariant.subtle,
+                                      size: 17,
+                                      iconSize: 17,
+                                      constraints: kIconBtnConstraints,
+                                      onPressed: !canRemove
+                                          ? null
+                                          : () {
+                                              setState(() {
+                                                _fieldControllers
+                                                    .removeAt(i)
+                                                    .dispose();
+                                                _fieldFocusNodes
+                                                    .removeAt(i)
+                                                    .dispose();
+                                                _fieldTagControllers
+                                                    .removeAt(i)
+                                                    .dispose();
+                                              });
+                                            },
+                                    ),
+                                  ),
+                                ),
                               ),
                             ),
                           ),
-                        ),
+                          const SizedBox(width: 8),
+                          FieldTagChip(controller: _fieldTagControllers[i]),
+                        ],
                       ),
                     ],
                   ),
@@ -545,28 +556,6 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
                   size: AppButtonSize.sm,
                   onPressed: _addField,
                 ),
-              ),
-              // Collapsed: most decks never tag their columns.
-              ExpansionTile(
-                tilePadding: EdgeInsets.zero,
-                shape: const Border(),
-                collapsedShape: const Border(),
-                title: Text(
-                  loc.deckFieldTagLabel,
-                  style: DeckTextStyles.fieldLabel(theme),
-                ),
-                children: [
-                  for (var i = 0; i < _fieldTagControllers.length; i++)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: AppInput(
-                        controller: _fieldTagControllers[i],
-                        label: '${loc.addFactFieldShortLabel} ${i + 1}',
-                        maxLength: 32,
-                        style: DeckTextStyles.fieldInput(theme),
-                      ),
-                    ),
-                ],
               ),
             ],
           ],

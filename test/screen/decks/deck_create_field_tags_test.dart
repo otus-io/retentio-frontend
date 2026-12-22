@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:retentio/core/network/network.dart';
 import 'package:retentio/features/tags/tag_manager_cubit.dart';
 import 'package:retentio/models/deck.dart';
+import 'package:retentio/screen/decks/widgets/field_tag_chip.dart';
 import 'package:retentio/screen/decks/bloc/deck_create_cubit.dart';
 import 'package:retentio/screen/decks/bloc/deck_list_cubit.dart';
 import 'package:retentio/screen/decks/widgets/deck_create.dart';
@@ -123,97 +124,130 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Future<void> openTags(WidgetTester tester) async {
-    await tester.tap(find.text('Match tag (optional)'));
+  Finder chip(int i) => find.byType(FieldTagChip).at(i);
+
+  String tagOf(WidgetTester tester, int i) =>
+      tester.widget<FieldTagChip>(chip(i)).controller.text;
+
+  Future<void> openPicker(WidgetTester tester, int i) async {
+    await tester.ensureVisible(chip(i));
+    await tester.tap(chip(i));
     await tester.pumpAndSettle();
   }
 
-  /// The tag inputs are the ones labelled "Column N" inside the tags tile.
-  Finder tagField(int i) => find
-      .descendant(
-        of: find.byType(ExpansionTile),
-        matching: find.byType(TextField),
-      )
-      .at(i);
+  Future<void> pick(WidgetTester tester, int i, String option) async {
+    await openPicker(tester, i);
+    await tester.tap(find.text(option));
+    await tester.pumpAndSettle();
+  }
 
   final save = find.text('Save');
 
-  testWidgets('the tags stay collapsed until asked for', (tester) async {
-    await pumpEditor(tester, null);
-    expect(find.byType(ExpansionTile), findsOneWidget);
-    expect(
-      find.descendant(
-        of: find.byType(ExpansionTile),
-        matching: find.byType(TextField),
-      ),
-      findsNothing,
-    );
-    await openTags(tester);
-    expect(
-      find.descendant(
-        of: find.byType(ExpansionTile),
-        matching: find.byType(TextField),
-      ),
-      findsNWidgets(2),
-    );
-  });
-
-  testWidgets('an edited deck shows its tags by column', (tester) async {
-    await pumpEditor(tester, _deck(tags: ['ja']));
-    await openTags(tester);
-    expect(tester.widget<TextField>(tagField(0)).controller!.text, 'ja');
-    expect(tester.widget<TextField>(tagField(1)).controller!.text, '');
-  });
-
-  testWidgets('saving sends the tag of every column', (tester) async {
-    await pumpEditor(tester, _deck(tags: ['ja']));
-    await openTags(tester);
-    await tester.enterText(tagField(1), 'en');
+  Future<void> tapSave(WidgetTester tester) async {
+    await tester.ensureVisible(save);
     await tester.tap(save);
     await tester.pumpAndSettle();
+  }
+
+  testWidgets('every column shows its tag on its own row', (tester) async {
+    await pumpEditor(tester, _deck(tags: ['ja']));
+    expect(find.byType(FieldTagChip), findsNWidgets(2));
+    expect(find.descendant(of: chip(0), matching: find.text('ja')), findsOne);
+    expect(
+      find.descendant(of: chip(1), matching: find.text('+ Tag')),
+      findsOne,
+    );
+  });
+
+  testWidgets('saving sends the tag picked for every column', (tester) async {
+    await pumpEditor(tester, _deck(tags: ['ja']));
+    await pick(tester, 1, 'English');
+    await tapSave(tester);
 
     expect(adapter.bodies.single['field_tags'], ['ja', 'en']);
     expect(adapter.bodies.single['fields'], ['Front', 'Back']);
   });
 
+  Future<void> search(WidgetTester tester, String query) async {
+    await tester.enterText(find.byType(TextField).last, query);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('lists the top languages and finds the rest by search', (
+    tester,
+  ) async {
+    await pumpEditor(tester, _deck());
+    await openPicker(tester, 0);
+    expect(find.text('Korean · 한국어'), findsNothing);
+
+    // By English name, then by code, then by native name.
+    for (final query in ['korea', 'ko', '한국']) {
+      await search(tester, query);
+      expect(find.text('Korean · 한국어'), findsOne);
+    }
+    await tester.ensureVisible(find.text('Korean · 한국어'));
+    await tester.tap(find.text('Korean · 한국어'));
+    await tester.pumpAndSettle();
+    expect(tagOf(tester, 0), 'ko');
+
+    // A picked language outside the top ones stays listed.
+    await openPicker(tester, 0);
+    expect(find.widgetWithText(ListTile, 'Korean · 한국어'), findsOne);
+  });
+
+  testWidgets('an unlisted tag can be typed, and a bad one is refused', (
+    tester,
+  ) async {
+    await pumpEditor(tester, _deck());
+    await openPicker(tester, 0);
+    await search(tester, 'ja_example');
+    expect(find.textContaining('Use letters, digits'), findsOne);
+
+    await search(tester, ' Th ');
+    await tester.ensureVisible(find.text('Use tag "th"'));
+    await tester.tap(find.text('Use tag "th"'));
+    await tester.pumpAndSettle();
+    expect(tagOf(tester, 0), 'th');
+
+    await openPicker(tester, 0);
+    expect(find.widgetWithText(ListTile, 'th'), findsOne);
+  });
+
+  testWidgets('closing the picker keeps the tag', (tester) async {
+    await pumpEditor(tester, _deck(tags: ['ja']));
+    await openPicker(tester, 0);
+    Navigator.of(tester.element(find.text('No tag'))).pop();
+    await tester.pumpAndSettle();
+    expect(tagOf(tester, 0), 'ja');
+  });
+
   testWidgets('an untagged deck leaves tags out of the save', (tester) async {
     await pumpEditor(tester, _deck());
-    await tester.tap(save);
-    await tester.pumpAndSettle();
+    await tapSave(tester);
     expect(adapter.bodies.single.containsKey('field_tags'), isFalse);
   });
 
   testWidgets('unchanged tags are left out of the save', (tester) async {
     await pumpEditor(tester, _deck(tags: ['ja', '']));
-    await tester.tap(save);
-    await tester.pumpAndSettle();
+    await tapSave(tester);
     expect(adapter.bodies.single.containsKey('field_tags'), isFalse);
   });
 
   testWidgets('clearing every tag sends the empty vector', (tester) async {
     await pumpEditor(tester, _deck(tags: ['ja', '']));
-    await openTags(tester);
-    await tester.enterText(tagField(0), '');
-    await tester.tap(save);
-    await tester.pumpAndSettle();
+    await pick(tester, 0, 'No tag');
+    await tapSave(tester);
 
     expect(adapter.bodies.single['field_tags'], ['', '']);
   });
 
-  testWidgets('an added column gets a tag input, a removed one loses it', (
+  testWidgets('an added column gets a tag chip, a removed one loses it', (
     tester,
   ) async {
     await pumpEditor(tester, _deck(tags: ['ja', 'en']));
     await tester.tap(find.text('Add a new field'));
     await tester.pumpAndSettle();
-    await openTags(tester);
-    expect(
-      find.descendant(
-        of: find.byType(ExpansionTile),
-        matching: find.byType(TextField),
-      ),
-      findsNWidgets(3),
-    );
+    expect(find.byType(FieldTagChip), findsNWidgets(3));
 
     // An edit only relabels columns, so a column other than the last cannot be
     // removed without mislabelling data.
@@ -222,28 +256,16 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Remove column header').first);
     await tester.pumpAndSettle();
-    expect(
-      find.descendant(
-        of: find.byType(ExpansionTile),
-        matching: find.byType(TextField),
-      ),
-      findsNWidgets(3),
-    );
+    expect(find.byType(FieldTagChip), findsNWidgets(3));
 
     // The last one can go, and the tags of the others stay as they were.
     await tester.tap(fields.at(3));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Remove column header').last);
     await tester.pumpAndSettle();
-    expect(
-      find.descendant(
-        of: find.byType(ExpansionTile),
-        matching: find.byType(TextField),
-      ),
-      findsNWidgets(2),
-    );
-    expect(tester.widget<TextField>(tagField(0)).controller!.text, 'ja');
-    expect(tester.widget<TextField>(tagField(1)).controller!.text, 'en');
+    expect(find.byType(FieldTagChip), findsNWidgets(2));
+    expect(tagOf(tester, 0), 'ja');
+    expect(tagOf(tester, 1), 'en');
   });
 
   testWidgets('an imported deck sends no tags', (tester) async {
@@ -260,17 +282,17 @@ void main() {
     await pumpEditor(tester, null);
     await tester.tap(find.text('Add a new field'));
     await tester.pumpAndSettle();
-    await openTags(tester);
-    await tester.enterText(tagField(0), 'ja');
-    await tester.enterText(tagField(1), 'en');
-    await tester.enterText(tagField(2), 'zh');
+    await pick(tester, 0, 'Japanese · 日本語');
+    await pick(tester, 1, 'English');
+    await pick(tester, 2, 'Hindi · हिन्दी');
 
+    await tester.ensureVisible(find.byType(TextField).at(1));
     await tester.tap(find.byType(TextField).at(1));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Remove column header').first);
     await tester.pumpAndSettle();
 
-    expect(tester.widget<TextField>(tagField(0)).controller!.text, 'en');
-    expect(tester.widget<TextField>(tagField(1)).controller!.text, 'zh');
+    expect(tagOf(tester, 0), 'en');
+    expect(tagOf(tester, 1), 'hi');
   });
 }

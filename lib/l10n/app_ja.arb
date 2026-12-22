@@ -722,5 +722,11 @@
   "deckFieldTagLabel": "一致タグ（任意）",
   "inboxVerifiedHelp": "信頼できる署名者による、あなたのカードに一致する録音と本文の修正です。承認するまで、ここの内容でカードが変わることはありません。",
   "inboxLearnersTitle": "学習者から",
-  "inboxLearnersHelp": "あなたのデッキをインポートした人からの変更と報告です。変更を承認すると作業コピーが更新され、公開すると共有されます。"
+  "inboxLearnersHelp": "あなたのデッキをインポートした人からの変更と報告です。変更を承認すると作業コピーが更新され、公開すると共有されます。",
+  "fieldTagAdd": "+ タグ",
+  "fieldTagHelp": "本文とタグの両方が同じ場合にのみ、カードが一致します。",
+  "fieldTagNone": "タグなし",
+  "fieldTagInvalid": "英数字とハイフンのみ使えます（例: ja、zh-tw）。",
+  "fieldTagSearch": "言語を検索またはタグを入力",
+  "fieldTagUse": "タグ「{tag}」を使う"
 }

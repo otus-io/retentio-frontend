@@ -2625,4 +2625,26 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get inboxLearnersHelp =>
       'Changes and reports from people who imported your deck. Accepting a change updates your working copy; publish to share it.';
+
+  @override
+  String get fieldTagAdd => '+ Tag';
+
+  @override
+  String get fieldTagHelp =>
+      'Cards are matched only when both the text and the tag are the same.';
+
+  @override
+  String get fieldTagNone => 'No tag';
+
+  @override
+  String get fieldTagInvalid =>
+      'Use letters, digits or hyphens, such as ja or zh-tw.';
+
+  @override
+  String get fieldTagSearch => 'Search languages or type a tag';
+
+  @override
+  String fieldTagUse(String tag) {
+    return 'Use tag \"$tag\"';
+  }
 }

@@ -1636,5 +1636,11 @@
   "deckFieldTagLabel": "匹配标签（可选）",
   "inboxVerifiedHelp": "可信签署人提供的、与你的卡片匹配的录音和文本更正。接受之前，这里列出的内容不会改动任何卡片。",
   "inboxLearnersTitle": "来自学习者",
-  "inboxLearnersHelp": "导入你卡组的用户提交的修改和问题反馈。接受修改会更新你的工作副本，发布后其他人才能看到。"
+  "inboxLearnersHelp": "导入你卡组的用户提交的修改和问题反馈。接受修改会更新你的工作副本，发布后其他人才能看到。",
+  "fieldTagAdd": "+ 标签",
+  "fieldTagHelp": "只有文本和标签都相同时，卡片才会匹配。",
+  "fieldTagNone": "无标签",
+  "fieldTagInvalid": "只能使用字母、数字或连字符，例如 ja 或 zh-tw。",
+  "fieldTagSearch": "搜索语言或输入标签",
+  "fieldTagUse": "使用标签“{tag}”"
 }

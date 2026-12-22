@@ -2398,4 +2398,24 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get inboxLearnersHelp =>
       '导入你卡组的用户提交的修改和问题反馈。接受修改会更新你的工作副本，发布后其他人才能看到。';
+
+  @override
+  String get fieldTagAdd => '+ 标签';
+
+  @override
+  String get fieldTagHelp => '只有文本和标签都相同时，卡片才会匹配。';
+
+  @override
+  String get fieldTagNone => '无标签';
+
+  @override
+  String get fieldTagInvalid => '只能使用字母、数字或连字符，例如 ja 或 zh-tw。';
+
+  @override
+  String get fieldTagSearch => '搜索语言或输入标签';
+
+  @override
+  String fieldTagUse(String tag) {
+    return '使用标签“$tag”';
+  }
 }

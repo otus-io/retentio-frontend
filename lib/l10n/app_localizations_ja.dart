@@ -2415,4 +2415,24 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get inboxLearnersHelp =>
       'あなたのデッキをインポートした人からの変更と報告です。変更を承認すると作業コピーが更新され、公開すると共有されます。';
+
+  @override
+  String get fieldTagAdd => '+ タグ';
+
+  @override
+  String get fieldTagHelp => '本文とタグの両方が同じ場合にのみ、カードが一致します。';
+
+  @override
+  String get fieldTagNone => 'タグなし';
+
+  @override
+  String get fieldTagInvalid => '英数字とハイフンのみ使えます（例: ja、zh-tw）。';
+
+  @override
+  String get fieldTagSearch => '言語を検索またはタグを入力';
+
+  @override
+  String fieldTagUse(String tag) {
+    return 'タグ「$tag」を使う';
+  }
 }
