@@ -3687,7 +3687,7 @@ QA 走查使用 `GET /api/decks/{id}/facts/ids?unverified_columns=0,2`：按升�
 | `POST` | `…/shared-suggestions/accept` | 请求体 `{"scope":"entry\|fact\|all","fact_id","label","aspect"}`。响应列出 `accepted`、`refreshed`（展示后已变化，未应用）、`withdrawn`、`failed`。 |
 | `POST` | `…/shared-suggestions/dismiss` | 请求体相同。返回 `{"dismissed": n}`；该部分不会再提供同一内容。 |
 
-预览项：`fact_id`、`label`、`aspect`（`audio` 或 `text`）、`kind`（`add`、`replace` 或 `correct`）、`signer`、`source_deck`、`before`/`after`（`audio`、`text`），`correct` 另含 `translation`（其他列，接受后其签核会被移除）。接受时会把录音复制为本卡组的新媒体，写入带 `copied_from` 的签核人签核，并将卡组标记为已更新（未发布）。复制的签核不会使该卡片成为来源。
+预览项：`fact_id`、`label`、`aspect`（`audio` 或 `text`）、`kind`（`add`、`replace` 或 `correct`）、`signer`、`source_deck`、`source_deck_name`、`before`/`after`（`audio`、`text`），`correct` 另含 `translation`（其他列，接受后其签核会被移除）。接受时会把录音复制为本卡组的新媒体，写入带 `copied_from` 的签核人签核，并将卡组标记为已更新（未发布）。复制的签核不会使该卡片成为来源。
 
 ### HTTP 状态码
 
