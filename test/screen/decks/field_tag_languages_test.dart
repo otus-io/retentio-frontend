@@ -12,6 +12,14 @@ void main() {
     }
   });
 
+  test('knows a language by its code or a full name', () {
+    final ko = kFieldTagLanguages.firstWhere((l) => l.tag == 'ko');
+    for (final name in ['ko', 'korean', '韩语', '한국어']) {
+      expect(ko.isNamed(name), isTrue, reason: name);
+    }
+    expect(ko.isNamed('korea'), isFalse);
+  });
+
   test('labels each language in the app language plus its own', () {
     final ja = kFieldTagLanguages.firstWhere((l) => l.tag == 'ja');
     expect(ja.label('en'), 'Japanese · 日本語');

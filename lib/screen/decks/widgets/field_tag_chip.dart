@@ -93,7 +93,8 @@ class _FieldTagPickerState extends State<_FieldTagPicker> {
         : '';
     final valid = _fieldTagPattern.hasMatch(query);
     // Anything the list does not hold can still be typed.
-    final custom = valid && !kFieldTagLanguages.any((l) => l.tag == query);
+    // A language's own name is not a tag: its listed row already covers it.
+    final custom = valid && !kFieldTagLanguages.any((l) => l.isNamed(query));
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -103,7 +104,11 @@ class _FieldTagPickerState extends State<_FieldTagPicker> {
         AppInput(controller: _query, label: loc.fieldTagSearch, maxLength: 32),
         ConstrainedBox(
           constraints: BoxConstraints(
-            maxHeight: MediaQuery.sizeOf(context).height * 0.4,
+            // Of the height left above the keyboard.
+            maxHeight:
+                (MediaQuery.sizeOf(context).height -
+                    MediaQuery.viewInsetsOf(context).bottom) *
+                0.4,
           ),
           child: ListView(
             shrinkWrap: true,

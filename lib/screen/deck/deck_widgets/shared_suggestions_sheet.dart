@@ -154,6 +154,8 @@ class _SharedSuggestionsSheetState extends State<SharedSuggestionsSheet> {
       }
       await _load();
     } catch (e) {
+      // A timed-out accept may still have been applied on the server.
+      widget.onAccepted?.call();
       if (!mounted) return;
       _toastError(e);
     } finally {

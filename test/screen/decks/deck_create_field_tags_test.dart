@@ -203,6 +203,10 @@ void main() {
     await search(tester, 'ja_example');
     expect(find.textContaining('Use letters, digits'), findsOne);
 
+    // A language's full name is its listed row, not a new tag.
+    await search(tester, 'Korean');
+    expect(find.text('Use tag "korean"'), findsNothing);
+
     await search(tester, ' Th ');
     await tester.ensureVisible(find.text('Use tag "th"'));
     await tester.tap(find.text('Use tag "th"'));

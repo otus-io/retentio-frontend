@@ -234,6 +234,7 @@ class DeckMenu extends StatelessWidget {
                 await _showSheetAfterMenuDismissed(
                   context,
                   showSheet: () {
+                    var sheetDone = false;
                     showDeckInboxSheet(
                       context,
                       deckId: deck.id,
@@ -241,11 +242,16 @@ class DeckMenu extends StatelessWidget {
                       published: deck.isPublishedSource,
                       onSuggestionAccepted: () {
                         // The card on screen may have a new recording or text.
+                        // An accept can also land after the sheet closed.
                         if (context.mounted) {
                           requestDeckStudyReloadCurrentCard(context);
+                          if (sheetDone) {
+                            context.read<DeckListCubit>().onRefresh();
+                          }
                         }
                       },
                     ).whenComplete(() {
+                      sheetDone = true;
                       // Accepts change the deck (facts, QA badge).
                       if (context.mounted) {
                         context.read<DeckListCubit>().onRefresh();

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -35,12 +36,20 @@ class _EmptyAdapter implements HttpClientAdapter {
   /// Whether the queue holds one suggestion to accept.
   bool hasItem = false;
 
+  /// When set, an accept is answered only once this completes.
+  Completer<void>? acceptGate;
+
   @override
   Future<ResponseBody> fetch(
     RequestOptions options,
     Stream<Uint8List>? requestStream,
     Future<void>? cancelFuture,
-  ) async => ResponseBody.fromString(
+  ) async {
+    if (options.path.endsWith('/accept')) await acceptGate?.future;
+    return _answer(options);
+  }
+
+  ResponseBody _answer(RequestOptions options) => ResponseBody.fromString(
     jsonEncode({
       'code': 0,
       'msg': 'ok',
@@ -90,12 +99,15 @@ void main() {
     WidgetTester tester,
     Deck deck, {
     bool hasItem = false,
+    Completer<void>? acceptGate,
   }) async {
     networkDioClient.configure(
       baseUrl: 'http://localhost',
       options: BaseOptions(),
     );
-    networkDioClient.dio.httpClientAdapter = _EmptyAdapter()..hasItem = hasItem;
+    networkDioClient.dio.httpClientAdapter = _EmptyAdapter()
+      ..hasItem = hasItem
+      ..acceptGate = acceptGate;
     addTearDown(
       () => networkDioClient.dio.httpClientAdapter = IOHttpClientAdapter(),
     );
@@ -157,6 +169,34 @@ void main() {
       },
     );
   }
+
+  testWidgets('an accept that lands after closing refreshes the list again', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 4000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final gate = Completer<void>();
+    final deckList = await openMenu(
+      tester,
+      _deck(),
+      hasItem: true,
+      acceptGate: gate,
+    );
+    await tester.tap(find.text('Inbox'));
+    await tester.pumpAndSettle();
+
+    final before = deckList.refreshes;
+    await tester.tap(find.text('Accept'));
+    await tester.pump();
+    Navigator.of(tester.element(find.byType(DeckInboxSheet))).pop();
+    await tester.pumpAndSettle();
+    expect(deckList.refreshes, before + 1);
+
+    gate.complete();
+    await tester.pumpAndSettle();
+    expect(deckList.refreshes, before + 2);
+  });
 
   testWidgets('an imported deck has no inbox item', (tester) async {
     await openMenu(tester, _deck(imported: true));

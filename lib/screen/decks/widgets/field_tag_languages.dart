@@ -21,6 +21,10 @@ class FieldTagLanguage {
     return shown == native ? shown : '$shown · $native';
   }
 
+  /// Whether [query] is the code or one of the names in full.
+  bool isNamed(String query) =>
+      [tag, en, zh, ja, native].any((s) => s.toLowerCase() == query);
+
   /// Whether [query] is part of the code or of any of the names.
   bool matches(String query) {
     final q = query.trim().toLowerCase();

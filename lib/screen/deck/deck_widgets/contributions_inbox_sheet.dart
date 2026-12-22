@@ -86,7 +86,11 @@ class _ContributionsInboxSheetState extends State<ContributionsInboxSheet> {
       context,
       listen: false,
     ).read(cardAudioMicHandoffProvider.notifier);
-    _micHandoffId = _micHandoff.register(_audio.stop);
+    // A verified match above this list may be playing too.
+    _micHandoffId = _micHandoff.register(() async {
+      await _audio.stop();
+      await ContributionAudioController.stopCurrent();
+    });
     _load();
   }
 

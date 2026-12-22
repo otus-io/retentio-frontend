@@ -110,6 +110,28 @@ void main() {
   });
 
   group('ContributionAudioController', () {
+    test('a tap on another controller silences the first', () async {
+      final first = controller();
+      final second = controller();
+      final a = first.toggle('/a');
+      fetch('/a').complete('/tmp/a.m4a');
+      await a;
+      player.emit(playing: true);
+      expect(first.isPlaying('/a'), isTrue);
+
+      final b = second.toggle('/b');
+      expect(first.isPlaying('/a'), isFalse);
+      fetch('/b').complete('/tmp/b.m4a');
+      await b;
+      player.emit(playing: false);
+      player.emit(playing: true);
+
+      await ContributionAudioController.stopCurrent();
+      expect(second.isPlaying('/b'), isFalse);
+      first.dispose();
+      second.dispose();
+    });
+
     test('creates no player until the first tap, then reuses one', () async {
       final c = controller();
       expect(created, 0);

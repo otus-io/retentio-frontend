@@ -67,9 +67,6 @@ class DeckListCard extends StatelessWidget {
     final showContributionBadge = context.select<DeckSharingStatusCubit, bool>(
       (c) => c.state.hasOpenContributions(deck.id),
     );
-    final showSuggestionBadge = context.select<DeckSharingStatusCubit, bool>(
-      (c) => c.state.hasOpenSuggestions(deck.id),
-    );
     final showFeedbackBadge = context.select<DeckSharingStatusCubit, bool>(
       (c) => c.state.hasContributionFeedback(deck.id),
     );
@@ -130,7 +127,7 @@ class DeckListCard extends StatelessWidget {
                 // Own decks: each icon only appears when it has something to
                 // act on; both actions always stay in the deck menu.
                 if (!deck.isImported) ...[
-                  if (showContributionBadge || showSuggestionBadge)
+                  if (showContributionBadge)
                     BadgedAppIconButton(
                       icon: LucideIcons.inbox,
                       tooltip: loc.contributionsInbox,

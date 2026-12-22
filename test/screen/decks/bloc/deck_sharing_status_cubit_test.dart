@@ -177,20 +177,12 @@ void main() {
       expect(cubit.state.openContributionDeckIds, isEmpty);
     });
 
-    for (final (name, types, inbox, suggestions, requests) in [
-      ('only suggestions', ['shared_suggestion'], false, true, 1),
-      ('only contributions', ['edit_fact'], true, false, 1),
-      ('both', ['shared_suggestion', 'edit_fact'], true, true, 1),
-      (
-        'suggestions behind newer contributions',
-        ['edit_fact', 'new_fact', 'edit_fact', 'shared_suggestion'],
-        true,
-        true,
-        2,
-      ),
-      ('many contributions', ['edit_fact', 'new_fact'], true, false, 2),
+    for (final (name, types, open) in [
+      ('a shared suggestion', ['shared_suggestion'], true),
+      ('a contribution', ['edit_fact'], true),
+      ('nothing', <String>[], false),
     ]) {
-      test('refresh badges each destination: $name', () async {
+      test('refresh badges the inbox with one check: $name', () async {
         final adapter = _SharingStatusAdapter(openTypes: types);
         networkDioClient.dio.httpClientAdapter = adapter;
         final cubit = DeckSharingStatusCubit(isOnline: () async => true);
@@ -199,17 +191,15 @@ void main() {
 
         await cubit.refresh();
 
-        expect(cubit.state.hasOpenContributions('src1'), inbox);
-        expect(cubit.state.hasOpenSuggestions('src1'), suggestions);
-        expect(adapter.contributionRequestCount, requests);
+        expect(cubit.state.hasOpenContributions('src1'), open);
+        expect(adapter.contributionRequestCount, 1);
 
-        // A failed poll keeps both badges as they were.
+        // A failed poll keeps the badge as it was.
         networkDioClient.dio.httpClientAdapter = _SharingStatusAdapter(
           failContributions: true,
         );
         await cubit.refresh();
-        expect(cubit.state.hasOpenContributions('src1'), inbox);
-        expect(cubit.state.hasOpenSuggestions('src1'), suggestions);
+        expect(cubit.state.hasOpenContributions('src1'), open);
       });
     }
 
