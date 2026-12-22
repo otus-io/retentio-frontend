@@ -512,11 +512,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deckFieldNamesSentToAuthor =>
-      'Field name suggestion sent to the author';
+      'Column suggestion sent to the author';
 
   @override
   String get deckFieldNamesSavedUnsent =>
-      'Couldn\'t send your field name suggestion to the author yet; retry from Contributions.';
+      'Couldn\'t send your column suggestion to the author yet; retry from Contributions.';
 
   @override
   String addFactFieldFallback(int number) {
@@ -2256,7 +2256,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pendingKindTemplate => 'Template';
 
   @override
-  String get pendingKindFieldRename => 'Field rename';
+  String get pendingKindFieldRename => 'Column change';
 
   @override
   String get pendingKindDescription => 'Deck description';

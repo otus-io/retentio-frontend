@@ -489,10 +489,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get deckDescriptionProposeHint => 'より良い説明を提案できます。作成者に送られ、確認されます';
 
   @override
-  String get deckFieldNamesSentToAuthor => '列名の提案を作成者に送りました';
+  String get deckFieldNamesSentToAuthor => '列の提案を作成者に送りました';
 
   @override
-  String get deckFieldNamesSavedUnsent => '列名の提案を作成者に送れませんでした。「貢献」から再送できます。';
+  String get deckFieldNamesSavedUnsent => '列の提案を作成者に送れませんでした。「貢献」から再送できます。';
 
   @override
   String addFactFieldFallback(int number) {
@@ -2069,7 +2069,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get pendingKindTemplate => 'テンプレート';
 
   @override
-  String get pendingKindFieldRename => '列名の変更';
+  String get pendingKindFieldRename => '列の変更';
 
   @override
   String get pendingKindDescription => 'デッキの説明';

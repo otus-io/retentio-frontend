@@ -51,6 +51,7 @@ class PendingContributionItem {
     this.addTags,
     this.removeTags,
     this.proposedFields,
+    this.proposedFieldTags,
     this.proposedDescription,
     this.message,
   });
@@ -63,6 +64,7 @@ class PendingContributionItem {
   final List<String>? addTags;
   final List<String>? removeTags;
   final List<String>? proposedFields;
+  final List<String>? proposedFieldTags;
   final String? proposedDescription;
   final String? message;
 
@@ -75,6 +77,7 @@ class PendingContributionItem {
     if (addTags != null) 'addTags': addTags,
     if (removeTags != null) 'removeTags': removeTags,
     if (proposedFields != null) 'proposedFields': proposedFields,
+    if (proposedFieldTags != null) 'proposedFieldTags': proposedFieldTags,
     if (proposedDescription != null) 'proposedDescription': proposedDescription,
     if (message != null) 'message': message,
   };
@@ -94,6 +97,7 @@ class PendingContributionItem {
       addTags: _stringList(json['addTags']),
       removeTags: _stringList(json['removeTags']),
       proposedFields: _stringList(json['proposedFields']),
+      proposedFieldTags: _stringList(json['proposedFieldTags']),
       proposedDescription: json['proposedDescription']?.toString(),
       message: json['message']?.toString(),
     );
@@ -216,6 +220,7 @@ class PendingContributionsStore {
     List<String>? addTags,
     List<String>? removeTags,
     List<String>? proposedFields,
+    List<String>? proposedFieldTags,
     String? proposedDescription,
     String? message,
     String? id,
@@ -229,6 +234,7 @@ class PendingContributionsStore {
       addTags: addTags,
       removeTags: removeTags,
       proposedFields: proposedFields,
+      proposedFieldTags: proposedFieldTags,
       proposedDescription: proposedDescription,
       message: message,
       savedAt: DateTime.now().toUtc(),
@@ -259,6 +265,7 @@ class PendingContributionsStore {
       addTags: r.addTags,
       removeTags: r.removeTags,
       proposedFields: r.proposedFields,
+      proposedFieldTags: r.proposedFieldTags,
       proposedDescription: r.proposedDescription,
       message: message,
     );

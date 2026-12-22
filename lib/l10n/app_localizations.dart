@@ -1027,13 +1027,13 @@ abstract class AppLocalizations {
   /// No description provided for @deckFieldNamesSentToAuthor.
   ///
   /// In en, this message translates to:
-  /// **'Field name suggestion sent to the author'**
+  /// **'Column suggestion sent to the author'**
   String get deckFieldNamesSentToAuthor;
 
   /// No description provided for @deckFieldNamesSavedUnsent.
   ///
   /// In en, this message translates to:
-  /// **'Couldn\'t send your field name suggestion to the author yet; retry from Contributions.'**
+  /// **'Couldn\'t send your column suggestion to the author yet; retry from Contributions.'**
   String get deckFieldNamesSavedUnsent;
 
   /// Default column label when deck has fewer names than rows
@@ -3889,7 +3889,7 @@ abstract class AppLocalizations {
   /// No description provided for @pendingKindFieldRename.
   ///
   /// In en, this message translates to:
-  /// **'Field rename'**
+  /// **'Column change'**
   String get pendingKindFieldRename;
 
   /// No description provided for @pendingKindDescription.

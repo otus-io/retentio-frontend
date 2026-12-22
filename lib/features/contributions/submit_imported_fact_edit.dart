@@ -299,6 +299,7 @@ Future<bool> submitImportedDescriptionContribution({
 Future<bool> submitImportedFieldRenameContribution({
   required String importDeckId,
   required List<String> proposedFields,
+  List<String>? proposedFieldTags,
   String? message,
   PendingContributionsStore? store,
   DeckCatalogService? catalog,
@@ -317,12 +318,14 @@ Future<bool> submitImportedFieldRenameContribution({
     kind: PendingContributionKind.fieldRename,
     preview: proposedFields.join(' · '),
     proposedFields: proposedFields,
+    proposedFieldTags: proposedFieldTags,
     message: note,
   );
   try {
     final contributionId = await c.submitFieldRenameContribution(
       importDeckId: importDeckId,
       proposedFields: proposedFields,
+      proposedFieldTags: proposedFieldTags,
       message: note,
     );
     await s.markAsSent(

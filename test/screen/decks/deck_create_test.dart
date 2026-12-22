@@ -6,6 +6,7 @@ import 'package:dio/io.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:retentio/screen/decks/widgets/field_tag_chip.dart';
 import 'package:retentio/core/network/network.dart';
 import 'package:retentio/features/tags/tag_manager_cubit.dart';
 import 'package:retentio/models/deck.dart';
@@ -645,6 +646,7 @@ void main() {
         bool sendFails = false,
         bool imported = true,
         String? firstField,
+        String? firstTag,
         String? note,
         List<String> fields = const ['Front', 'Back'],
         bool doubleTap = false,
@@ -728,6 +730,13 @@ void main() {
             firstField,
           );
         }
+        if (firstTag != null) {
+          tester
+                  .widget<FieldTagChip>(find.byType(FieldTagChip).first)
+                  .controller
+                  .text =
+              firstTag;
+        }
         if (note != null) {
           await tester.enterText(
             find.widgetWithText(TextField, 'Optional message for the author'),
@@ -809,9 +818,26 @@ void main() {
           'proposed_fields': ['Word', 'Back'],
         });
         expect(
-          find.text('Field name suggestion sent to the author'),
+          find.text('Column suggestion sent to the author'),
           findsOneWidget,
         );
+        AppToast.dismiss();
+        await tester.pumpAndSettle();
+      });
+
+      testWidgets('a changed tag alone is suggested to the author', (
+        tester,
+      ) async {
+        final (adapter, _) = await editAndSave(
+          tester,
+          text: 'Author summary',
+          firstTag: 'ja',
+        );
+
+        expect(adapter.renameBodies.single, {
+          'proposed_fields': ['Front', 'Back'],
+          'proposed_field_tags': ['ja', ''],
+        });
         AppToast.dismiss();
         await tester.pumpAndSettle();
       });
@@ -847,7 +873,7 @@ void main() {
         );
 
         expect(
-          find.textContaining("Couldn't send your field name suggestion"),
+          find.textContaining("Couldn't send your column suggestion"),
           findsOneWidget,
         );
         AppToast.dismiss();

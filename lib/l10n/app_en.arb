@@ -640,8 +640,8 @@
   "deckDescriptionSentToAuthor": "Description suggestion sent to the author",
   "deckDescriptionSavedUnsent": "Couldn't send your description suggestion to the author yet; retry from Contributions.",
   "deckDescriptionProposeHint": "Suggest a better description; it's sent to the author for review",
-  "deckFieldNamesSentToAuthor": "Field name suggestion sent to the author",
-  "deckFieldNamesSavedUnsent": "Couldn't send your field name suggestion to the author yet; retry from Contributions.",
+  "deckFieldNamesSentToAuthor": "Column suggestion sent to the author",
+  "deckFieldNamesSavedUnsent": "Couldn't send your column suggestion to the author yet; retry from Contributions.",
   "@addFactSuccess": {
     "description": "Snackbar after a fact was saved to the deck"
   },
@@ -2489,7 +2489,7 @@
   "pendingKindDeckTags": "Deck tags",
   "pendingKindFactTags": "Entry tags",
   "pendingKindTemplate": "Template",
-  "pendingKindFieldRename": "Field rename",
+  "pendingKindFieldRename": "Column change",
   "pendingKindDescription": "Deck description",
   "pendingKindReport": "Report",
   "pendingNotSubmittable": "Can't send from outbox yet",

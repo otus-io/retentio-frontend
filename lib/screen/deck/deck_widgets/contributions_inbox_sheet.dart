@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+import 'package:retentio/screen/decks/widgets/field_tag_languages.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -704,12 +706,23 @@ class _ContributionDiffBlock extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 2),
-            Text(
-              '${c.reportedFields.isEmpty ? '—' : c.reportedFields.join(' · ')}'
-              ' → '
-              '${c.proposedFields.isEmpty ? '—' : c.proposedFields.join(' · ')}',
-              style: theme.textTheme.bodySmall,
-            ),
+            // A suggestion of tags alone repeats the names: show only the tags.
+            if (!listEquals(c.reportedFields, c.proposedFields))
+              Text(
+                '${c.reportedFields.isEmpty ? '—' : c.reportedFields.join(' · ')}'
+                ' → '
+                '${c.proposedFields.isEmpty ? '—' : c.proposedFields.join(' · ')}',
+                style: theme.textTheme.bodySmall,
+              ),
+            for (final (i, tag) in c.proposedFieldTags.indexed)
+              if (i < c.reportedFieldTags.length &&
+                  tag != c.reportedFieldTags[i])
+                Text(
+                  '${i < c.proposedFields.length ? c.proposedFields[i] : ''}: '
+                  '${_tagName(loc, c.reportedFieldTags[i])} → '
+                  '${_tagName(loc, tag)}',
+                  style: theme.textTheme.bodySmall,
+                ),
           ],
           if (c.hasDescriptionEdit) ...[
             if (c.hasEntryDiff || c.hasFieldRename) const SizedBox(height: 8),
@@ -885,3 +898,6 @@ class _ContributionAudioRow extends StatelessWidget {
     );
   }
 }
+
+String _tagName(AppLocalizations loc, String tag) =>
+    tag.isEmpty ? loc.fieldTagNone : fieldTagName(tag, loc.localeName);

@@ -105,7 +105,11 @@ class _PendingContributionsOutboxSheetState
     }
     if (parts.isNotEmpty) return parts.join(' · ');
     if (item.proposedFields != null && item.proposedFields!.isNotEmpty) {
-      return item.proposedFields!.join(' · ');
+      final tags = item.proposedFieldTags ?? const [];
+      return [
+        for (final (i, name) in item.proposedFields!.indexed)
+          i < tags.length && tags[i].isNotEmpty ? '$name (${tags[i]})' : name,
+      ].join(' · ');
     }
     final preview = item.preview?.trim();
     if (preview != null && preview.isNotEmpty) return preview;
@@ -260,6 +264,7 @@ class _PendingContributionsOutboxSheetState
         return DeckCatalogService.of.submitFieldRenameContribution(
           importDeckId: deckId,
           proposedFields: fields,
+          proposedFieldTags: item.proposedFieldTags,
           message: message,
         );
       case PendingContributionKind.description:

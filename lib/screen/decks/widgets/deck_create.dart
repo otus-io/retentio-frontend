@@ -323,15 +323,20 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
   /// Imports can't PATCH field names; renamed labels go to the author instead.
   Future<void> _proposeFieldRename(
     String deckId,
-    List<String> fieldNames, {
+    List<String> fieldNames,
+    List<String> fieldTags, {
     String? note,
   }) async {
     final original = normalizeDeckFieldNames(widget.deck?.fields ?? const []);
     final proposed = normalizeDeckFieldNames(fieldNames);
-    if (listEquals(proposed, original)) return;
+    final tags = _tagsUnchanged(fieldTags)
+        ? null
+        : [for (final t in fieldTags) t.trim().toLowerCase()];
+    if (listEquals(proposed, original) && tags == null) return;
     final sent = await submitImportedFieldRenameContribution(
       importDeckId: deckId,
       proposedFields: proposed,
+      proposedFieldTags: tags,
       message: note,
     );
     if (!mounted) return;
@@ -466,10 +471,22 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
                       ),
                     ),
                     const SizedBox(height: 4),
-                    // Rename only: an import keeps the author's field count/order.
-                    AppInput(
-                      controller: _fieldControllers[i],
-                      style: DeckTextStyles.fieldInput(theme),
+                    // Name and tag only suggest a change; an import keeps the
+                    // author's field count and order.
+                    Row(
+                      children: [
+                        Expanded(
+                          child: AppInput(
+                            controller: _fieldControllers[i],
+                            style: DeckTextStyles.fieldInput(theme),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        FieldTagChip(
+                          controller: _fieldTagControllers[i],
+                          enabled: !_saving,
+                        ),
+                      ],
                     ),
                   ],
                 );
@@ -669,6 +686,7 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
                         await _proposeFieldRename(
                           deckId,
                           fieldNames,
+                          fieldTags,
                           note: note,
                         );
                       } catch (e) {

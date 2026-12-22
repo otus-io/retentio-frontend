@@ -487,10 +487,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get deckDescriptionProposeHint => '建议更好的描述，将发送给作者审核';
 
   @override
-  String get deckFieldNamesSentToAuthor => '列名建议已发送给作者';
+  String get deckFieldNamesSentToAuthor => '列修改建议已发送给作者';
 
   @override
-  String get deckFieldNamesSavedUnsent => '列名建议暂未发送给作者，可在“贡献”中重试。';
+  String get deckFieldNamesSavedUnsent => '列修改建议暂未发送给作者，可在“贡献”中重试。';
 
   @override
   String addFactFieldFallback(int number) {
@@ -2062,7 +2062,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get pendingKindTemplate => '模板';
 
   @override
-  String get pendingKindFieldRename => '列名重命名';
+  String get pendingKindFieldRename => '列修改';
 
   @override
   String get pendingKindDescription => '卡组描述';

@@ -76,3 +76,11 @@ const List<FieldTagLanguage> kFieldTagLanguages = [
   FieldTagLanguage('apc', 'Levantine Arabic', '黎凡特阿拉伯语', 'レバント・アラビア語', 'شامي'),
   FieldTagLanguage('bho', 'Bhojpuri', '博杰普尔语', 'ボージュプリー語', 'भोजपुरी'),
 ];
+
+/// The name of [tag] in [locale], or the tag itself when the list has none.
+String fieldTagName(String tag, String locale) =>
+    kFieldTagLanguages
+        .where((l) => l.tag == tag)
+        .map((l) => l.label(locale))
+        .firstOrNull ??
+    tag;

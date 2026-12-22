@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:retentio/screen/decks/widgets/field_tag_languages.dart';
 import 'package:intl/intl.dart';
 import 'package:retentio/core/network/network.dart';
 import 'package:retentio/features/tags/tag_manager_cubit.dart';
@@ -284,6 +285,39 @@ void main() {
     expect(find.text('After: New summary'), findsOneWidget);
     expect(find.text('Before: —'), findsOneWidget);
     expect(find.text('After: First summary'), findsOneWidget);
+  });
+
+  testWidgets('a column tag suggestion names each changed column', (
+    tester,
+  ) async {
+    adapter = _InboxAdapter(
+      contributions: [
+        {
+          ..._row(id: 'c1', type: 'field_rename'),
+          'reported_fields': ['Front', 'Back'],
+          'proposed_fields': ['Front', 'Back'],
+          'reported_field_tags': ['', 'en'],
+          'proposed_field_tags': ['ja', 'en'],
+        },
+        {
+          ..._row(id: 'c2', type: 'field_rename'),
+          'reported_fields': ['Term'],
+          'proposed_fields': ['Word'],
+          'reported_field_tags': ['ko'],
+          'proposed_field_tags': [''],
+        },
+      ],
+    );
+    networkDioClient.dio.httpClientAdapter = adapter;
+
+    await pumpInbox(tester);
+
+    expect(find.text('Front: No tag → ${fieldTagName('ja', 'en')}'), findsOne);
+    expect(find.text('Word: ${fieldTagName('ko', 'en')} → No tag'), findsOne);
+    expect(find.textContaining('Back:'), findsNothing);
+    // The unchanged names of a tag-only suggestion are not repeated.
+    expect(find.text('Front · Back → Front · Back'), findsNothing);
+    expect(find.text('Term → Word'), findsOne);
   });
 
   testWidgets('audio rows share one player that is only created on tap', (
