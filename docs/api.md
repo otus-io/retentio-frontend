@@ -139,7 +139,7 @@ This guide is the Retentio REST API contract: endpoints, request bodies, and res
 | `/api/decks/{id}/contributions/facts/{factId}/templates` | POST | **(Sharing)** Importer: submit a card template as `template_add`. **201**. |
 | `/api/decks/{id}/contributions/facts/{factId}/report` | POST | **(Sharing)** Importer: message-only `report` (no accept). **201**. |
 | `/api/decks/{id}/contributions/deck-tags`     | POST   | **(Sharing)** Importer: submit deck tag add/remove as `deck_tag_update`. **201**. |
-| `/api/decks/{id}/contributions/fields/rename` | POST   | **(Sharing)** Importer: submit same-length `proposed_fields` as `field_rename`. **201**. |
+| `/api/decks/{id}/contributions/fields/rename` | POST   | **(Sharing)** Importer: submit same-length `proposed_fields`, and optionally `proposed_field_tags`, as `field_rename`. **201**. |
 | `/api/decks/{id}/contributions/description` | POST   | **(Sharing)** Importer: submit `proposed_description` as `description_edit`. **201**. |
 | `/api/decks/{id}/contributions/qa-review`     | POST   | **(Sharing)** Importer: ask the author to adopt their QA sign-offs as `qa_review`. **201**. See [QA review request](#qa-review-request). |
 | `/api/decks/{id}/contributions`               | GET    | **(Sharing)** Author inbox on **source** deck. Query: `status`, `type`, `reporter`, `fact_id`, `media_type`, `limit`, `offset`. |
@@ -1770,7 +1770,7 @@ On accept, the author receives the **same** `fact_id` (no remapping).
 
 **Endpoint:** `POST /api/decks/{importId}/contributions/fields/rename`
 
-`proposed_fields` must be same length as pinned deck `fields` and differ from them.
+`proposed_fields` must be the same length as pinned deck `fields`. `proposed_field_tags` (optional) suggests column tags, one per column (`""` = untagged; same format as `field_tags`); leave it out to suggest no tag change. Names or tags must differ from the pinned ones; for a tag-only suggestion send the current names. A later suggestion from the same importer adds to the open one, column by column. Accepting applies names only if they were changed, and tags only for the columns whose tag was changed.
 
 **Request:**
 
@@ -2055,7 +2055,7 @@ All author routes use the **source** deck id (`srcdeck12345`).
 ```
 
 `reporter_display_name` is the display name the reporter chose (omitted when unset); the PATCH and accept responses
-carry it too. List item fields vary by `type` (e.g. tag contributions include `add_tags` / `remove_tags` / `reported_tags`; field rename includes `proposed_fields` / `reported_fields`).
+carry it too. List item fields vary by `type` (e.g. tag contributions include `add_tags` / `remove_tags` / `reported_tags`; field rename includes `proposed_fields` / `reported_fields`, plus `proposed_field_tags` / `reported_field_tags` when tags were suggested).
 
 ##### Preview contribution media
 

@@ -294,12 +294,21 @@ Future<bool> submitImportedDescriptionContribution({
   }
 }
 
+/// "Word (ja) · Meaning": the suggested names, each with its tag if it has one.
+String fieldSuggestionPreview(List<String> fields, List<String>? tags) => [
+  for (final (i, name) in fields.indexed)
+    tags != null && i < tags.length && tags[i].isNotEmpty
+        ? '$name (${tags[i]})'
+        : name,
+].join(' · ');
+
 /// Stages then sends a `field_rename` proposal for an imported deck.
 /// Returns false when sending failed; the row stays in the outbox for retry.
 Future<bool> submitImportedFieldRenameContribution({
   required String importDeckId,
   required List<String> proposedFields,
   List<String>? proposedFieldTags,
+  bool namesChanged = true,
   String? message,
   PendingContributionsStore? store,
   DeckCatalogService? catalog,
@@ -313,19 +322,28 @@ Future<bool> submitImportedFieldRenameContribution({
         importDeckId,
         PendingContributionKind.fieldRename,
       );
+  // An editor starts from the published columns, so the half this save left
+  // alone keeps what an unsent row already suggests.
+  final unsent = (await s.listPending(
+    importDeckId,
+  )).where((r) => r.kind == PendingContributionKind.fieldRename).firstOrNull;
+  final fields = namesChanged
+      ? proposedFields
+      : unsent?.proposedFields ?? proposedFields;
+  final tags = proposedFieldTags ?? unsent?.proposedFieldTags;
   await s.upsert(
     deckId: importDeckId,
     kind: PendingContributionKind.fieldRename,
-    preview: proposedFields.join(' · '),
-    proposedFields: proposedFields,
-    proposedFieldTags: proposedFieldTags,
+    preview: fieldSuggestionPreview(fields, tags),
+    proposedFields: fields,
+    proposedFieldTags: tags,
     message: note,
   );
   try {
     final contributionId = await c.submitFieldRenameContribution(
       importDeckId: importDeckId,
-      proposedFields: proposedFields,
-      proposedFieldTags: proposedFieldTags,
+      proposedFields: fields,
+      proposedFieldTags: tags,
       message: note,
     );
     await s.markAsSent(

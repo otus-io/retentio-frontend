@@ -332,11 +332,13 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
     final tags = _tagsUnchanged(fieldTags)
         ? null
         : [for (final t in fieldTags) t.trim().toLowerCase()];
-    if (listEquals(proposed, original) && tags == null) return;
+    final namesChanged = !listEquals(proposed, original);
+    if (!namesChanged && tags == null) return;
     final sent = await submitImportedFieldRenameContribution(
       importDeckId: deckId,
       proposedFields: proposed,
       proposedFieldTags: tags,
+      namesChanged: namesChanged,
       message: note,
     );
     if (!mounted) return;
