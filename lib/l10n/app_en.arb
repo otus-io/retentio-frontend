@@ -2723,5 +2723,128 @@
   "apiDisplayNameInvalid": "Display name can't start with @ or contain line breaks or invisible characters",
   "@apiDisplayNameInvalid": {"description": "Server: display name has disallowed characters"},
   "apiDisplayNameWait": "You can change your display name once every 7 days",
-  "@apiDisplayNameWait": {"description": "Server: display name was changed less than 7 days ago"}
+  "@apiDisplayNameWait": {"description": "Server: display name was changed less than 7 days ago"},
+  "sharedSuggestionsTitle": "Suggested recordings",
+  "@sharedSuggestionsTitle": {
+    "description": "Menu item and sheet title for recordings and corrections offered by trusted signers"
+  },
+  "sharedSuggestionsEnable": "Suggest recordings and corrections from trusted signers",
+  "@sharedSuggestionsEnable": {
+    "description": "Switch that turns shared suggestions on or off for a deck"
+  },
+  "sharedSuggestionsSummary": "{open} open · {accepted} accepted · {dismissed} dismissed · {withdrawn} withdrawn",
+  "@sharedSuggestionsSummary": {
+    "description": "Counts of shared suggestions by status",
+    "placeholders": {
+      "open": {
+        "type": "int"
+      },
+      "accepted": {
+        "type": "int"
+      },
+      "dismissed": {
+        "type": "int"
+      },
+      "withdrawn": {
+        "type": "int"
+      }
+    }
+  },
+  "sharedSuggestionsEmpty": "No open suggestions",
+  "@sharedSuggestionsEmpty": {
+    "description": "Empty state of the shared suggestions sheet"
+  },
+  "sharedSuggestionKindAdd": "New recording",
+  "@sharedSuggestionKindAdd": {
+    "description": "Suggestion kind: a recording for a card without one"
+  },
+  "sharedSuggestionKindReplace": "Better recording",
+  "@sharedSuggestionKindReplace": {
+    "description": "Suggestion kind: a signer's recording replaces the card's"
+  },
+  "sharedSuggestionKindCorrect": "Text correction",
+  "@sharedSuggestionKindCorrect": {
+    "description": "Suggestion kind: corrected text"
+  },
+  "sharedSuggestionsBefore": "Now",
+  "@sharedSuggestionsBefore": {
+    "description": "Label of the card's current content"
+  },
+  "sharedSuggestionsAfter": "Suggested",
+  "@sharedSuggestionsAfter": {
+    "description": "Label of the suggested content"
+  },
+  "sharedSuggestionsNoRecording": "No recording",
+  "@sharedSuggestionsNoRecording": {
+    "description": "Shown when one side of a suggestion has no recording"
+  },
+  "sharedSuggestionsUnsigns": "Accepting removes the sign-off of: {columns}",
+  "@sharedSuggestionsUnsigns": {
+    "description": "Warning on a correction: other columns lose their sign-off",
+    "placeholders": {
+      "columns": {
+        "type": "String"
+      }
+    }
+  },
+  "sharedSuggestionsFrom": "Signed off by {signer} in {deck}",
+  "@sharedSuggestionsFrom": {
+    "description": "Who signed the suggested content",
+    "placeholders": {
+      "signer": {
+        "type": "String"
+      },
+      "deck": {
+        "type": "String"
+      }
+    }
+  },
+  "sharedSuggestionsAcceptAll": "Accept all ({count})",
+  "@sharedSuggestionsAcceptAll": {
+    "description": "Accept every open shared suggestion",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sharedSuggestionsDismissAll": "Dismiss all",
+  "@sharedSuggestionsDismissAll": {
+    "description": "Dismiss every open shared suggestion"
+  },
+  "sharedSuggestionsAccepted": "{count, plural, =0{Nothing to accept} =1{Accepted 1 suggestion} other{Accepted {count} suggestions}}",
+  "@sharedSuggestionsAccepted": {
+    "description": "Toast after accepting shared suggestions",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sharedSuggestionsRefreshed": "{count, plural, =1{1 suggestion changed since you saw it and was not applied} other{{count} suggestions changed since you saw them and were not applied}}",
+  "@sharedSuggestionsRefreshed": {
+    "description": "Toast when suggestions changed before they were accepted",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sharedSuggestionsFailed": "{count, plural, =1{1 suggestion failed} other{{count} suggestions failed}}",
+  "@sharedSuggestionsFailed": {
+    "description": "Toast when accepting some suggestions failed",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sharedSuggestionsDismissed": "Suggestion dismissed",
+  "@sharedSuggestionsDismissed": {
+    "description": "Toast after dismissing shared suggestions"
+  },
+  "deckFieldTagLabel": "Match tag (optional)",
+  "@deckFieldTagLabel": {
+    "description": "Optional per-column tag, such as ja or en, that keeps look-alike texts apart when sharing recordings"
+  }
 }
