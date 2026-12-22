@@ -48,6 +48,7 @@ class _Adapter implements HttpClientAdapter {
   List<Map<String, dynamic>> pages = [];
   bool enabled = true;
   bool failList = false;
+  bool failRead = false;
   bool failWrite = false;
   Map<String, dynamic> acceptResult = {
     'accepted': [{}],
@@ -74,6 +75,7 @@ class _Adapter implements HttpClientAdapter {
         if (failWrite) return _fail();
         enabled = (options.data as Map)['suggestions'] == true;
       }
+      if (failRead && options.method == 'GET') return _fail();
       data = {'suggestions': enabled};
     } else if (path.endsWith('/accept')) {
       if (failWrite) return _fail();
@@ -416,6 +418,31 @@ void main() {
     await tester.tap(find.text('Retry'));
     await tester.pumpAndSettle();
     expect(find.text('No open suggestions'), findsOneWidget);
+    await endToast(tester);
+  });
+
+  testWidgets('the switch stays usable when only the queue fails to load', (
+    tester,
+  ) async {
+    adapter.failList = true;
+    await pumpSheet(tester);
+    expect(find.text('boom'), findsOneWidget);
+    expect(find.byType(Switch), findsOneWidget);
+
+    await tester.tap(find.byType(Switch));
+    await tester.pumpAndSettle();
+    expect(adapter.enabled, isFalse);
+    expect(find.text('Retry'), findsOneWidget);
+    await endToast(tester);
+  });
+
+  testWidgets('no switch is shown when the setting itself fails to load', (
+    tester,
+  ) async {
+    adapter.failRead = true;
+    await pumpSheet(tester);
+    expect(find.text('boom'), findsOneWidget);
+    expect(find.byType(Switch), findsNothing);
     await endToast(tester);
   });
 

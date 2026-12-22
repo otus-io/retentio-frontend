@@ -50,6 +50,9 @@ class _SharedSuggestionsSheetState extends State<SharedSuggestionsSheet> {
 
   SharedSuggestionPage? _page;
   bool _enabled = true;
+
+  /// The switch has its own endpoint, so it works even when the queue does not.
+  bool _enabledKnown = false;
   String? _error;
   bool _busy = false;
 
@@ -71,12 +74,14 @@ class _SharedSuggestionsSheetState extends State<SharedSuggestionsSheet> {
     setState(() => _error = null);
     try {
       final enabled = await _service.getEnabled(widget.deckId);
-      final page = await _service.list(widget.deckId);
       if (!mounted) return;
       setState(() {
         _enabled = enabled;
-        _page = page;
+        _enabledKnown = true;
       });
+      final page = await _service.list(widget.deckId);
+      if (!mounted) return;
+      setState(() => _page = page);
     } catch (e) {
       if (!mounted) return;
       setState(() => _error = rawApiErrorMessage(e));
@@ -192,10 +197,18 @@ class _SharedSuggestionsSheetState extends State<SharedSuggestionsSheet> {
     final theme = Theme.of(context);
     final page = _page;
 
+    final intake = SwitchListTile(
+      contentPadding: EdgeInsets.zero,
+      title: Text(loc.sharedSuggestionsEnable),
+      value: _enabled,
+      onChanged: _busy ? null : _toggle,
+    );
+
     if (_error != null) {
       return Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          if (_enabledKnown) intake,
           Text(
             ApiErrorMessages.resolve(_error!, loc),
             textAlign: TextAlign.center,
@@ -212,12 +225,7 @@ class _SharedSuggestionsSheetState extends State<SharedSuggestionsSheet> {
     return ListView(
       shrinkWrap: true,
       children: [
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: Text(loc.sharedSuggestionsEnable),
-          value: _enabled,
-          onChanged: _busy ? null : _toggle,
-        ),
+        intake,
         if (_enabled) ...[
           Text(
             loc.sharedSuggestionsSummary(

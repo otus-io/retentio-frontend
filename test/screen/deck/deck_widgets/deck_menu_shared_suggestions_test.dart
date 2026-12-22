@@ -7,12 +7,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:retentio/core/network/network.dart';
+import 'package:retentio/features/deck_study/domain/repositories/deck_study_repository.dart';
 import 'package:retentio/models/deck.dart';
 import 'package:retentio/screen/deck/bloc/deck_study_context_cubit.dart';
 import 'package:retentio/screen/deck/deck_widgets/deck_menu.dart';
 import 'package:retentio/screen/deck/deck_widgets/shared_suggestions_sheet.dart';
+import 'package:retentio/screen/deck/deck_widgets/deck_view_interval_slider_controls.dart';
 import 'package:retentio/screen/decks/bloc/deck_list_cubit.dart';
 
+import '../../../helpers/card_test_samples.dart';
+import '../../../helpers/fake_deck_study_bloc.dart';
 import '../../../helpers/test_wrapper.dart';
 
 Deck _deck({bool imported = false}) => Deck.fromJson({
@@ -59,6 +63,8 @@ void main() {
   setUp(setupTestEnvironment);
   tearDown(tearDownTestEnvironment);
 
+  late FakeDeckStudyBlocHarness study;
+
   Future<_CountingDeckListCubit> openMenu(
     WidgetTester tester,
     Deck deck,
@@ -75,8 +81,14 @@ void main() {
     addTearDown(cubit.close);
     final deckList = _CountingDeckListCubit();
     addTearDown(deckList.close);
+    study = FakeDeckStudyBlocHarness(
+      deckId: deck.id,
+      loadResults: [DeckStudyLoadResult(cardDetail: sampleCardDetail())],
+    );
+    addTearDown(study.dispose);
     await tester.pumpWidget(
       buildTestableWidgetWithOverrides(
+        overrides: [deckStudyBlocProvider.overrideWithValue(study.bloc)],
         MultiBlocProvider(
           providers: [
             BlocProvider.value(value: cubit),
@@ -102,9 +114,12 @@ void main() {
       expect(find.text('No open suggestions'), findsOneWidget);
 
       final before = deckList.refreshes;
+      final loadsBefore = study.repository.loadCalls;
       Navigator.of(tester.element(find.byType(SharedSuggestionsSheet))).pop();
       await tester.pumpAndSettle();
       expect(deckList.refreshes, before + 1);
+      // The card on screen may have changed too, so study reloads it.
+      expect(study.repository.loadCalls, loadsBefore + 1);
     },
   );
 

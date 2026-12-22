@@ -274,9 +274,11 @@ class DeckMenu extends StatelessWidget {
                       maxChildSize: 0.95,
                       child: SharedSuggestionsSheet(deckId: deck.id),
                     ).whenComplete(() {
-                      // Accepts change the deck (recordings, text, QA badge).
+                      // Accepts change the deck (recordings, text, QA badge) and
+                      // possibly the card on screen.
                       if (context.mounted) {
                         context.read<DeckListCubit>().onRefresh();
+                        requestDeckStudyReloadCurrentCard(context);
                       }
                     });
                   },
