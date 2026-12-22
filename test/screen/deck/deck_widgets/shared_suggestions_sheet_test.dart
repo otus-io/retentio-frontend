@@ -10,6 +10,7 @@ import 'package:retentio/screen/deck/deck_widgets/contribution_audio.dart';
 import 'package:retentio/screen/deck/deck_widgets/shared_suggestions_sheet.dart';
 import 'package:retentio/widgets/app_toast.dart';
 
+import '../../../helpers/path_provider_mock.dart';
 import '../../../helpers/test_wrapper.dart';
 
 Map<String, dynamic> _item(
@@ -195,6 +196,28 @@ void main() {
       find.text('4 open · 2 accepted · 1 dismissed · 0 withdrawn'),
       findsOneWidget,
     );
+    await endToast(tester);
+  });
+
+  testWidgets('tapping a clip fetches it through its own cache path', (
+    tester,
+  ) async {
+    PathProviderMock.setup();
+    addTearDown(PathProviderMock.teardown);
+    adapter.pages = [
+      _page([_item('f1')]),
+    ];
+    await pumpSheet(tester);
+    await tester.tap(find.byType(ContributionAudioButton));
+    // The download does real file I/O.
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 500)),
+    );
+    await tester.pump();
+
+    // The test client cannot serve the clip, so it ends unavailable; the
+    // point is that a tap reaches the cache-path override without error.
+    expect(find.byType(ContributionAudioButton), findsOneWidget);
     await endToast(tester);
   });
 

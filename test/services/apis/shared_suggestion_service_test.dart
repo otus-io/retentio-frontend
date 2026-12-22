@@ -8,6 +8,8 @@ import 'package:retentio/core/network/network.dart';
 import 'package:retentio/models/shared_suggestion.dart';
 import 'package:retentio/services/apis/shared_suggestion_service.dart';
 
+import '../../helpers/path_provider_mock.dart';
+
 class _Call {
   _Call(this.method, this.path, this.query, this.body);
   final String method;
@@ -89,6 +91,23 @@ void main() {
       endsWith('side=before&rev=9'),
     );
   });
+
+  test(
+    'clips with the same path but another query get their own file',
+    () async {
+      PathProviderMock.setup();
+      addTearDown(PathProviderMock.teardown);
+      String u(String fact, String side) =>
+          '/api/decks/d1/contributions/shared-d1/shared-suggestions/audio'
+          '?fact_id=$fact&label=Word&aspect=audio&side=$side&rev=1';
+      final a = await SharedSuggestionService.clipCachePath(u('f1', 'before'));
+      final b = await SharedSuggestionService.clipCachePath(u('f1', 'after'));
+      final c = await SharedSuggestionService.clipCachePath(u('f2', 'before'));
+      expect({a, b, c}, hasLength(3));
+      expect(await SharedSuggestionService.clipCachePath(u('f1', 'before')), a);
+      expect(a, endsWith('.mp3'));
+    },
+  );
 
   test('reads and sets the suggestions switch', () async {
     adapter.data = {'suggestions': false};

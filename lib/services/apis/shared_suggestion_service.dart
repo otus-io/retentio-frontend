@@ -1,3 +1,5 @@
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 import 'package:retentio/models/api_response.dart';
 import 'package:retentio/models/shared_suggestion.dart';
 import 'package:retentio/services/apis/api_service.dart';
@@ -35,6 +37,24 @@ class SharedSuggestionService {
     ).query;
     return '/api/decks/$deckId/contributions/${itemId(deckId)}'
         '/shared-suggestions/audio?$query';
+  }
+
+  /// Cache file of one clip. The shared audio cache names files by URL path
+  /// alone, and every suggestion clip has the same path, so the file name
+  /// carries the whole query (fact, column, side, revision).
+  static Future<String> clipCachePath(String url) async {
+    final query = Uri.parse(url).query;
+    // 64-bit FNV-1a over the query keeps names short and distinct.
+    var hash = 0xcbf29ce484222325;
+    for (final unit in query.codeUnits) {
+      hash = ((hash ^ unit) * 0x100000001b3) & 0x7fffffffffffffff;
+    }
+    final dir = await getTemporaryDirectory();
+    return p.join(
+      dir.path,
+      'audio',
+      'suggestion_${hash.toRadixString(16)}.mp3',
+    );
   }
 
   Map<String, dynamic> _data(ApiResponse? res) {

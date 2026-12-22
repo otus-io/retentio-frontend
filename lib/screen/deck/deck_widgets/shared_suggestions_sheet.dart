@@ -11,6 +11,13 @@ import 'package:retentio/services/apis/shared_suggestion_service.dart';
 import 'package:retentio/widgets/app_button.dart';
 import 'package:retentio/widgets/app_toast.dart';
 
+ContributionAudioController _clipController() => ContributionAudioController(
+  fetchClip: (url) => cacheContributionClip(
+    url,
+    cachePath: SharedSuggestionService.clipCachePath,
+  ),
+);
+
 /// Owner's list of recordings and corrections that trusted signers offer for
 /// the deck's own cards. Entries are accepted or dismissed one by one or all
 /// at once.
@@ -18,7 +25,7 @@ class SharedSuggestionsSheet extends StatefulWidget {
   const SharedSuggestionsSheet({
     super.key,
     required this.deckId,
-    this.createAudioController = ContributionAudioController.new,
+    this.createAudioController = _clipController,
     this.service,
   });
 
