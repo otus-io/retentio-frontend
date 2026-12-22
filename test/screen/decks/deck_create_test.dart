@@ -636,7 +636,9 @@ void main() {
     group('imported deck description', () {
       /// Opens the editor in a route, types [text] and saves. Returns the
       /// adapter and the value the editor popped.
-      Future<(_DescriptionAdapter, (String, String, List<String>)?)>
+      Future<
+        (_DescriptionAdapter, (String, String, List<String>, List<String>)?)
+      >
       editAndSave(
         WidgetTester tester, {
         required String text,
@@ -671,7 +673,7 @@ void main() {
           'fields': fields,
         });
 
-        (String, String, List<String>)? popped;
+        (String, String, List<String>, List<String>)? popped;
         await tester.pumpWidget(
           buildDeckCreateHarness(
             Builder(
@@ -682,7 +684,7 @@ void main() {
                     context.read<DeckListCubit>(),
                   );
                   popped = await Navigator.of(context)
-                      .push<(String, String, List<String>)?>(
+                      .push<(String, String, List<String>, List<String>)?>(
                         MaterialPageRoute(
                           builder: (_) => MultiBlocProvider(
                             providers: [
@@ -762,6 +764,8 @@ void main() {
         expect(popped?.$1, 'Imported deck');
         expect(popped?.$2, 'Author summary');
         expect(popped?.$3, isEmpty);
+        // Imports cannot edit columns, so theirs stay as they were.
+        expect(popped?.$4, ['Front', 'Back']);
         AppToast.dismiss();
         await tester.pumpAndSettle();
       });
@@ -877,6 +881,8 @@ void main() {
         expect(popped?.$1, 'Imported deck');
         expect(popped?.$2, 'Everyday verbs');
         expect(popped?.$3, isEmpty);
+        // Imports cannot edit columns, so theirs stay as they were.
+        expect(popped?.$4, ['Front', 'Back']);
       });
 
       testWidgets('an unchanged or blank description sends nothing', (

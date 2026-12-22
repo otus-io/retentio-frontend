@@ -135,6 +135,7 @@ class Deck {
     int? publishedVersion,
     String? visibility,
     List<String>? fieldTags,
+    List<String>? fields,
   }) => Deck(
     id: id,
     name: name ?? this.name,
@@ -142,7 +143,7 @@ class Deck {
     stats: stats,
     rate: rate,
     owner: owner,
-    fields: fields,
+    fields: fields ?? this.fields,
     fieldTags: fieldTags ?? this.fieldTags,
     minInterval: minInterval,
     defInterval: defInterval,

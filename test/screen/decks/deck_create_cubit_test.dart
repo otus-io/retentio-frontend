@@ -189,6 +189,21 @@ void main() {
       });
     });
 
+    test('an import reports no columns, since it cannot edit them', () async {
+      final cubit = DeckCreateCubit(
+        name: 'Japanese',
+        rate: 45,
+        deckId: 'deck-1',
+        cardType: DeckCardType.edit,
+        isImported: true,
+      );
+      addTearDown(cubit.close);
+
+      final result = await cubit.submit(fieldNames: ['Front', 'Back']);
+      expect(result.success, isTrue);
+      expect(result.updatedFields, isNull);
+    });
+
     test('edit reports the tags as the server keeps them', () async {
       final cubit = DeckCreateCubit(
         name: 'Japanese',
@@ -204,6 +219,7 @@ void main() {
         fieldTags: [' JA ', ''],
       );
       expect(tagged.updatedFieldTags, ['ja', '']);
+      expect(tagged.updatedFields, ['Front', 'Back']);
 
       final blank = await cubit.submit(
         fieldNames: ['Front', 'Back'],

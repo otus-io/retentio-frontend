@@ -105,7 +105,8 @@ class _DeckViewScreenState extends State<DeckViewScreen> {
                     !listEquals(
                       previous.deck.fieldTags,
                       current.deck.fieldTags,
-                    ),
+                    ) ||
+                    !listEquals(previous.deck.fields, current.deck.fields),
                 builder: (context, state) => DeckMenu(deck: state.deck),
               ),
             ],

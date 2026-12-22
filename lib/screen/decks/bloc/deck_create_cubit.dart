@@ -108,6 +108,7 @@ class DeckCreateResult {
     this.updatedDeckName,
     this.updatedDescription,
     this.updatedFieldTags,
+    this.updatedFields,
     this.newDeckId,
   });
 
@@ -121,6 +122,9 @@ class DeckCreateResult {
 
   /// Column tags as the server stores them (trimmed, lowercased; none when all blank).
   final List<String>? updatedFieldTags;
+
+  /// Column names as submitted; null for imports, which cannot edit columns.
+  final List<String>? updatedFields;
 
   /// Populated after a successful CREATE; null in edit mode.
   final String? newDeckId;
@@ -260,6 +264,7 @@ class DeckCreateCubit extends Cubit<DeckCreateState> {
         updatedDeckName: name,
         updatedDescription: description,
         updatedFieldTags: normalizeDeckFieldTags(fieldTags),
+        updatedFields: state.isImported ? null : fields,
       );
     }
 

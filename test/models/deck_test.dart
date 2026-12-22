@@ -445,6 +445,8 @@ void main() {
       });
       expect(deck.copyWith(name: 'Other').fieldTags, ['ja', 'en']);
       expect(deck.copyWith(fieldTags: ['zh', '']).fieldTags, ['zh', '']);
+      expect(deck.copyWith(fields: ['A', 'B', 'C']).fields, ['A', 'B', 'C']);
+      expect(deck.copyWith(name: 'Other').fields, deck.fields);
     });
   });
 }

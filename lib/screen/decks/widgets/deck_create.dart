@@ -688,6 +688,7 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
                         : result.updatedDescription!,
                     // Imports send no tags, so theirs stay as they were.
                     result.updatedFieldTags ?? widget.deck!.fieldTags,
+                    result.updatedFields ?? widget.deck!.fields,
                   ));
                 }),
         ),

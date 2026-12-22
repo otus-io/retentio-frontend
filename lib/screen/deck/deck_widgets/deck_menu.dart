@@ -141,7 +141,7 @@ class DeckMenu extends StatelessWidget {
               await Future<void>.delayed(const Duration(milliseconds: 10));
               if (!context.mounted) return;
               final value = await Navigator.of(context)
-                  .push<(String, String, List<String>)?>(
+                  .push<(String, String, List<String>, List<String>)?>(
                     MaterialPageRoute(
                       builder: (_) => MultiBlocProvider(
                         providers: [
@@ -170,6 +170,7 @@ class DeckMenu extends StatelessWidget {
                     name: value.$1,
                     description: value.$2,
                     fieldTags: value.$3,
+                    fields: value.$4,
                   ),
                 );
               }
