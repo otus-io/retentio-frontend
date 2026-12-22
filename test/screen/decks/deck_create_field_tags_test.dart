@@ -176,8 +176,24 @@ void main() {
     expect(adapter.bodies.single['fields'], ['Front', 'Back']);
   });
 
-  testWidgets('a deck without tags sends empty ones', (tester) async {
+  testWidgets('an untagged deck leaves tags out of the save', (tester) async {
     await pumpEditor(tester, _deck());
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect(adapter.bodies.single.containsKey('field_tags'), isFalse);
+  });
+
+  testWidgets('unchanged tags are left out of the save', (tester) async {
+    await pumpEditor(tester, _deck(tags: ['ja', '']));
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect(adapter.bodies.single.containsKey('field_tags'), isFalse);
+  });
+
+  testWidgets('clearing every tag sends the empty vector', (tester) async {
+    await pumpEditor(tester, _deck(tags: ['ja', '']));
+    await openTags(tester);
+    await tester.enterText(tagField(0), '');
     await tester.tap(save);
     await tester.pumpAndSettle();
 

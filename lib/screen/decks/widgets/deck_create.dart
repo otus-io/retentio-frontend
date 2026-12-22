@@ -54,6 +54,19 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
   /// Match tags, one per column by position: a PATCH only relabels columns, so a
   /// column's tag stays with its position and data.
   late List<TextEditingController> _fieldTagControllers;
+
+  /// An edit that leaves the tags and the column count alone omits them, so an
+  /// editor opened earlier cannot overwrite tags saved from another session.
+  bool _tagsUnchanged(List<String> tags) {
+    final deck = widget.deck;
+    if (deck == null || tags.length != deck.fields.length) return false;
+    final saved = [
+      for (var i = 0; i < tags.length; i++)
+        i < deck.fieldTags.length ? deck.fieldTags[i] : '',
+    ];
+    return listEquals(tags.map((t) => t.trim().toLowerCase()).toList(), saved);
+  }
+
   late final FocusNode _deckNameFocusNode;
 
   // ── tag state ────────────────────────────────────────────
@@ -614,7 +627,9 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
                   setState(() => _submitError = null);
                   final result = await createCubit.submit(
                     fieldNames: fieldNames,
-                    fieldTags: isImported ? null : fieldTags,
+                    fieldTags: isImported || _tagsUnchanged(fieldTags)
+                        ? null
+                        : fieldTags,
                   );
                   if (!mounted) {
                     return;
