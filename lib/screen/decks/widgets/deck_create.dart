@@ -332,13 +332,16 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
     final tags = _tagsUnchanged(fieldTags)
         ? null
         : [for (final t in fieldTags) t.trim().toLowerCase()];
-    final namesChanged = !listEquals(proposed, original);
-    if (!namesChanged && tags == null) return;
+    if (listEquals(proposed, original) && tags == null) return;
     final sent = await submitImportedFieldRenameContribution(
       importDeckId: deckId,
       proposedFields: proposed,
       proposedFieldTags: tags,
-      namesChanged: namesChanged,
+      publishedFields: original,
+      publishedFieldTags: [
+        for (var i = 0; i < original.length; i++)
+          i < widget.deck!.fieldTags.length ? widget.deck!.fieldTags[i] : '',
+      ],
       message: note,
     );
     if (!mounted) return;

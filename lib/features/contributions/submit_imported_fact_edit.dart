@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:retentio/core/error/raw_api_error_message.dart';
 import 'package:retentio/features/contributions/pending_contributions_store.dart';
 import 'package:retentio/services/apis/deck_catalog_service.dart';
@@ -294,6 +295,28 @@ Future<bool> submitImportedDescriptionContribution({
   }
 }
 
+/// [next] with each column it leaves as [published] taken from the unsent row.
+/// The row is ignored once the columns it was made against have changed, and a
+/// null [next] (nothing changed) keeps the row's.
+List<String>? _keepUnsent(
+  List<String>? next,
+  List<String>? published,
+  List<String>? unsent,
+  List<String>? unsentPublished,
+) {
+  if (published == null ||
+      unsent == null ||
+      !listEquals(published, unsentPublished) ||
+      unsent.length != published.length) {
+    return next;
+  }
+  if (next == null) return unsent;
+  return [
+    for (final (i, value) in next.indexed)
+      value == published[i] ? unsent[i] : value,
+  ];
+}
+
 /// "Word (ja) · Meaning": the suggested names, each with its tag if it has one.
 String fieldSuggestionPreview(List<String> fields, List<String>? tags) => [
   for (final (i, name) in fields.indexed)
@@ -308,7 +331,8 @@ Future<bool> submitImportedFieldRenameContribution({
   required String importDeckId,
   required List<String> proposedFields,
   List<String>? proposedFieldTags,
-  bool namesChanged = true,
+  List<String>? publishedFields,
+  List<String>? publishedFieldTags,
   String? message,
   PendingContributionsStore? store,
   DeckCatalogService? catalog,
@@ -322,21 +346,31 @@ Future<bool> submitImportedFieldRenameContribution({
         importDeckId,
         PendingContributionKind.fieldRename,
       );
-  // An editor starts from the published columns, so the half this save left
-  // alone keeps what an unsent row already suggests.
+  // An editor starts from the published columns, so a column this save leaves
+  // as published keeps what an unsent row already suggests for it.
   final unsent = (await s.listPending(
     importDeckId,
   )).where((r) => r.kind == PendingContributionKind.fieldRename).firstOrNull;
-  final fields = namesChanged
-      ? proposedFields
-      : unsent?.proposedFields ?? proposedFields;
-  final tags = proposedFieldTags ?? unsent?.proposedFieldTags;
+  final fields = _keepUnsent(
+    proposedFields,
+    publishedFields,
+    unsent?.proposedFields,
+    unsent?.publishedFields,
+  )!;
+  final tags = _keepUnsent(
+    proposedFieldTags,
+    publishedFieldTags,
+    unsent?.proposedFieldTags,
+    unsent?.publishedFieldTags,
+  );
   await s.upsert(
     deckId: importDeckId,
     kind: PendingContributionKind.fieldRename,
     preview: fieldSuggestionPreview(fields, tags),
     proposedFields: fields,
     proposedFieldTags: tags,
+    publishedFields: publishedFields,
+    publishedFieldTags: publishedFieldTags,
     message: note,
   );
   try {

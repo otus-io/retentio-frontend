@@ -305,35 +305,47 @@ void main() {
   });
 
   group('submitImportedFieldRenameContribution', () {
-    test('an unsent suggestion keeps the half a later save leaves', () async {
-      interceptor.contributionFieldRenameFails = true;
-      Future<PendingContributionItem> save(
-        List<String> fields, {
-        List<String>? tags,
-        bool namesChanged = true,
-      }) async {
-        await submitImportedFieldRenameContribution(
-          importDeckId: 'imp-1',
-          proposedFields: fields,
-          proposedFieldTags: tags,
-          namesChanged: namesChanged,
-        );
-        final rows = await PendingContributionsStore.of.listPending('imp-1');
-        return rows.single;
-      }
+    test(
+      'an unsent suggestion keeps the columns a later save leaves',
+      () async {
+        interceptor.contributionFieldRenameFails = true;
+        var published = const ['Front', 'Back'];
+        Future<PendingContributionItem> save(
+          List<String> fields, {
+          List<String>? tags,
+        }) async {
+          await submitImportedFieldRenameContribution(
+            importDeckId: 'imp-1',
+            proposedFields: fields,
+            proposedFieldTags: tags,
+            publishedFields: published,
+            publishedFieldTags: const ['', ''],
+          );
+          final rows = await PendingContributionsStore.of.listPending('imp-1');
+          return rows.single;
+        }
 
-      await save(const ['Word', 'Back']);
-      final tagged = await save(
-        const ['Front', 'Back'],
-        tags: const ['ja', ''],
-        namesChanged: false,
-      );
-      expect(tagged.proposedFields, ['Word', 'Back']);
-      expect(tagged.preview, 'Word (ja) · Back');
-      final renamed = await save(const ['Term', 'Back']);
-      expect(renamed.proposedFieldTags, ['ja', '']);
-      expect(renamed.preview, 'Term (ja) · Back');
-    });
+        await save(const ['Word', 'Back']);
+        final both = await save(const ['Front', 'Reverse']);
+        expect(both.proposedFields, ['Word', 'Reverse']);
+        await save(const ['Front', 'Back'], tags: const ['ja', '']);
+        final tagged = await save(
+          const ['Front', 'Back'],
+          tags: const ['', 'en'],
+        );
+        expect(tagged.proposedFieldTags, ['ja', 'en']);
+        expect(tagged.preview, 'Word (ja) · Reverse (en)');
+        expect((await save(const ['Term', 'Back'])).proposedFieldTags, [
+          'ja',
+          'en',
+        ]);
+
+        // Names made against columns that have since changed are dropped.
+        published = const ['Question', 'Answer'];
+        final fresh = await save(const ['Question', 'Reply']);
+        expect(fresh.proposedFields, ['Question', 'Reply']);
+      },
+    );
 
     test('sends field_rename and moves the row to sent', () async {
       final ok = await submitImportedFieldRenameContribution(

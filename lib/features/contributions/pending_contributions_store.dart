@@ -52,6 +52,8 @@ class PendingContributionItem {
     this.removeTags,
     this.proposedFields,
     this.proposedFieldTags,
+    this.publishedFields,
+    this.publishedFieldTags,
     this.proposedDescription,
     this.message,
   });
@@ -65,6 +67,10 @@ class PendingContributionItem {
   final List<String>? removeTags;
   final List<String>? proposedFields;
   final List<String>? proposedFieldTags;
+
+  /// The columns a field suggestion was made against.
+  final List<String>? publishedFields;
+  final List<String>? publishedFieldTags;
   final String? proposedDescription;
   final String? message;
 
@@ -78,6 +84,8 @@ class PendingContributionItem {
     if (removeTags != null) 'removeTags': removeTags,
     if (proposedFields != null) 'proposedFields': proposedFields,
     if (proposedFieldTags != null) 'proposedFieldTags': proposedFieldTags,
+    if (publishedFields != null) 'publishedFields': publishedFields,
+    if (publishedFieldTags != null) 'publishedFieldTags': publishedFieldTags,
     if (proposedDescription != null) 'proposedDescription': proposedDescription,
     if (message != null) 'message': message,
   };
@@ -98,6 +106,8 @@ class PendingContributionItem {
       removeTags: _stringList(json['removeTags']),
       proposedFields: _stringList(json['proposedFields']),
       proposedFieldTags: _stringList(json['proposedFieldTags']),
+      publishedFields: _stringList(json['publishedFields']),
+      publishedFieldTags: _stringList(json['publishedFieldTags']),
       proposedDescription: json['proposedDescription']?.toString(),
       message: json['message']?.toString(),
     );
@@ -221,6 +231,8 @@ class PendingContributionsStore {
     List<String>? removeTags,
     List<String>? proposedFields,
     List<String>? proposedFieldTags,
+    List<String>? publishedFields,
+    List<String>? publishedFieldTags,
     String? proposedDescription,
     String? message,
     String? id,
@@ -235,6 +247,8 @@ class PendingContributionsStore {
       removeTags: removeTags,
       proposedFields: proposedFields,
       proposedFieldTags: proposedFieldTags,
+      publishedFields: publishedFields,
+      publishedFieldTags: publishedFieldTags,
       proposedDescription: proposedDescription,
       message: message,
       savedAt: DateTime.now().toUtc(),
@@ -266,6 +280,8 @@ class PendingContributionsStore {
       removeTags: r.removeTags,
       proposedFields: r.proposedFields,
       proposedFieldTags: r.proposedFieldTags,
+      publishedFields: r.publishedFields,
+      publishedFieldTags: r.publishedFieldTags,
       proposedDescription: r.proposedDescription,
       message: message,
     );
