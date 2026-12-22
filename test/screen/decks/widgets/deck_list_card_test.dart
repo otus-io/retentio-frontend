@@ -736,11 +736,11 @@ void main() {
           ),
         ),
       );
-      expect(find.byTooltip('My contributions'), findsNothing);
+      expect(find.byTooltip('Inbox'), findsNothing);
 
       await tester.runAsync(cubit.refresh);
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('My contributions'));
+      await tester.tap(find.byTooltip('Inbox'));
       await tester.pumpAndSettle();
 
       expect(find.byType(ContributionFeedbackSheet), findsOneWidget);
@@ -752,7 +752,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(cubit.state.hasContributionFeedback(deck.id), isFalse);
-      expect(find.byTooltip('My contributions'), findsNothing);
+      expect(find.byTooltip('Inbox'), findsNothing);
     });
 
     testWidgets('a stuck seen mark delays the badge refresh only briefly', (
@@ -795,7 +795,7 @@ void main() {
       );
       await tester.runAsync(cubit.refresh);
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('My contributions'));
+      await tester.tap(find.byTooltip('Inbox'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
 

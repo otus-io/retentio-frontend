@@ -162,13 +162,13 @@ class DeckListCard extends StatelessWidget {
                   if (showFeedbackBadge)
                     BadgedAppIconButton(
                       icon: LucideIcons.inbox,
-                      tooltip: loc.myContributions,
+                      tooltip: loc.contributionsInbox,
                       showBadge: showFeedbackBadge,
                       onPressed: () async {
                         final seen = Completer<void>();
                         await showCommonBottomSheet<void>(
                           context: context,
-                          title: loc.myContributions,
+                          title: loc.contributionsInbox,
                           initialChildSize: 0.6,
                           minChildSize: 0.4,
                           maxChildSize: 0.95,
