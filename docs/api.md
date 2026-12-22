@@ -3714,7 +3714,7 @@ A deck that is not an import gets one grouped inbox item, `type: "shared_suggest
 | `POST` | `…/shared-suggestions/accept` | Body `{"scope":"entry\|fact\|all","fact_id","label","aspect"}`. Response lists `accepted`, `refreshed` (changed since shown, not applied), `withdrawn` and `failed` entries. |
 | `POST` | `…/shared-suggestions/dismiss` | Same body. Returns `{"dismissed": n}`; that content is not offered again for that part. |
 
-Preview items: `fact_id`, `label`, `aspect` (`audio` or `text`), `kind` (`add`, `replace`, or `correct`), `signer`, `source_deck`, `before`/`after` (`audio`, `text`) and, for `correct`, `translation` (the other columns, whose sign-offs accepting removes). Accepting copies the recording into the deck as a new media item, writes the signer's sign-off with `copied_from`, and marks the deck updated (unpublished). A copied sign-off never makes the card a source.
+Preview items: `fact_id`, `label`, `aspect` (`audio` or `text`), `kind` (`add`, `replace`, or `correct`), `signer`, `source_deck`, `source_deck_name`, `before`/`after` (`audio`, `text`) and, for `correct`, `translation` (the other columns, whose sign-offs accepting removes). Accepting copies the recording into the deck as a new media item, writes the signer's sign-off with `copied_from`, and marks the deck updated (unpublished). A copied sign-off never makes the card a source.
 
 ### HTTP status codes
 
