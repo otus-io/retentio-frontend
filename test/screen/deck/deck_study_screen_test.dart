@@ -158,6 +158,15 @@ void main() {
         tester.widget<DeckMenu>(find.byType(DeckMenu)).deck.visibility,
         'private',
       );
+
+      // A tag edit alone reaches the menu, so the next edit starts from it.
+      cubit.updateDeck(cubit.state.deck.copyWith(fieldTags: ['ja', '']));
+      await tester.pump();
+      await tester.pump();
+      expect(tester.widget<DeckMenu>(find.byType(DeckMenu)).deck.fieldTags, [
+        'ja',
+        '',
+      ]);
     });
 
     testWidgets('asks to go online when the deck is not downloaded', (
