@@ -77,6 +77,7 @@ class Deck {
     @JsonKey(defaultValue: 0) required this.minInterval,
     @JsonKey(defaultValue: 0) required this.defInterval,
     @JsonKey(defaultValue: 0) required this.maxInterval,
+    this.fieldTags = const [],
     this.sourceDeckId = '',
     this.sourceVersion = 0,
     this.publishedVersion = 0,
@@ -94,6 +95,9 @@ class Deck {
   @JsonKey(fromJson: _ownerFromJson, toJson: _ownerToJson)
   final DeckOwner owner;
   final List<String> fields;
+
+  /// Optional match tag per column (`''` = untagged), parallel to [fields].
+  final List<String> fieldTags;
   final int minInterval;
   final int defInterval;
   final int maxInterval;
@@ -138,6 +142,7 @@ class Deck {
     rate: rate,
     owner: owner,
     fields: fields,
+    fieldTags: fieldTags,
     minInterval: minInterval,
     defInterval: defInterval,
     maxInterval: maxInterval,

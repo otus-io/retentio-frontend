@@ -50,6 +50,10 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
   static const List<String> _defaultNewDeckFields = ['', ''];
   late List<TextEditingController> _fieldControllers;
   late List<FocusNode> _fieldFocusNodes;
+
+  /// Match tags, one per column by position: a PATCH only relabels columns, so a
+  /// column's tag stays with its position and data when the headers are reordered.
+  late List<TextEditingController> _fieldTagControllers;
   late final FocusNode _deckNameFocusNode;
 
   // ── tag state ────────────────────────────────────────────
@@ -90,6 +94,9 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
       for (var i = 0; i < _defaultNewDeckFields.length; i++)
         _createFieldFocusNode(),
     ];
+    _fieldTagControllers = [
+      for (final _ in _defaultNewDeckFields) TextEditingController(),
+    ];
   }
 
   @override
@@ -101,6 +108,9 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
     }
     for (final n in _fieldFocusNodes) {
       n.dispose();
+    }
+    for (final c in _fieldTagControllers) {
+      c.dispose();
     }
     super.dispose();
   }
@@ -115,7 +125,17 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
     return node;
   }
 
-  void _resetFieldControllers(List<String> texts) {
+  void _resetFieldControllers(
+    List<String> texts, [
+    List<String> tags = const [],
+  ]) {
+    for (final c in _fieldTagControllers) {
+      c.dispose();
+    }
+    _fieldTagControllers = [
+      for (var i = 0; i < texts.length; i++)
+        TextEditingController(text: i < tags.length ? tags[i] : ''),
+    ];
     for (final c in _fieldControllers) {
       c.dispose();
     }
@@ -130,6 +150,7 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
     setState(() {
       _fieldControllers.add(TextEditingController());
       _fieldFocusNodes.add(_createFieldFocusNode());
+      _fieldTagControllers.add(TextEditingController());
     });
   }
 
@@ -155,7 +176,7 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
         deckId: widget.deck!.id,
         isImported: widget.deck!.isImported,
       );
-      _resetFieldControllers(widget.deck!.fields);
+      _resetFieldControllers(widget.deck!.fields, widget.deck!.fieldTags);
       _loadExistingTags(widget.deck!.id);
     } else {
       createCubit.setMode(
@@ -537,6 +558,9 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
                                                   _fieldFocusNodes
                                                       .removeAt(i)
                                                       .dispose();
+                                                  _fieldTagControllers
+                                                      .removeAt(i)
+                                                      .dispose();
                                                 });
                                               },
                                       ),
@@ -561,6 +585,28 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
                   size: AppButtonSize.sm,
                   onPressed: _addField,
                 ),
+              ),
+              // Collapsed: most decks never tag their columns.
+              ExpansionTile(
+                tilePadding: EdgeInsets.zero,
+                shape: const Border(),
+                collapsedShape: const Border(),
+                title: Text(
+                  loc.deckFieldTagLabel,
+                  style: DeckTextStyles.fieldLabel(theme),
+                ),
+                children: [
+                  for (var i = 0; i < _fieldTagControllers.length; i++)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: AppInput(
+                        controller: _fieldTagControllers[i],
+                        label: '${loc.addFactFieldShortLabel} ${i + 1}',
+                        maxLength: 32,
+                        style: DeckTextStyles.fieldInput(theme),
+                      ),
+                    ),
+                ],
               ),
             ],
           ],
@@ -608,12 +654,16 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
                   final fieldNames = _fieldControllers
                       .map((c) => c.text)
                       .toList();
+                  final fieldTags = _fieldTagControllers
+                      .map((c) => c.text)
+                      .toList();
                   final descriptionText =
                       createCubit.descriptionController.text;
                   final note = _note;
                   setState(() => _submitError = null);
                   final result = await createCubit.submit(
                     fieldNames: fieldNames,
+                    fieldTags: isImported ? null : fieldTags,
                   );
                   if (!mounted) {
                     return;

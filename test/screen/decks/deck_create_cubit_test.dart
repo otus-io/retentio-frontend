@@ -100,6 +100,34 @@ void main() {
       },
     );
 
+    test('column match tags are sent with the fields', () {
+      final params = buildDeckEditorSubmitParams(
+        cardType: DeckCardType.edit,
+        isImported: false,
+        rate: 45,
+        name: 'My deck',
+        description: 'A helpful deck',
+        fields: ['field-a', 'field-b'],
+        fieldTags: ['ja', ''],
+      );
+
+      expect(params['field_tags'], ['ja', '']);
+    });
+
+    test('an imported deck never sends tags', () {
+      final params = buildDeckEditorSubmitParams(
+        cardType: DeckCardType.edit,
+        isImported: true,
+        rate: 45,
+        name: 'n',
+        description: 'd',
+        fields: ['a', 'b'],
+        fieldTags: ['ja', ''],
+      );
+
+      expect(params, {'rate': 45});
+    });
+
     test('create deck sends name, description, fields, and rate', () {
       final params = buildDeckEditorSubmitParams(
         cardType: DeckCardType.add,
@@ -159,6 +187,24 @@ void main() {
         'fields': ['Front', 'Back'],
         'rate': kDeckEditorRateDefault,
       });
+    });
+
+    test('create posts the trimmed column tags', () async {
+      final cubit = DeckCreateCubit(
+        name: 'Japanese',
+        rate: kDeckEditorRateDefault,
+        deckId: '',
+        cardType: DeckCardType.add,
+      );
+      addTearDown(cubit.close);
+      cubit.descriptionController.text = 'A helpful deck';
+
+      await cubit.submit(
+        fieldNames: ['Front', 'Back'],
+        fieldTags: [' ja ', ''],
+      );
+
+      expect(adapter.writes.single.body['field_tags'], ['ja', '']);
     });
 
     test('edit patches the trimmed description', () async {

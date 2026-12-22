@@ -23,6 +23,7 @@ Map<String, dynamic> buildDeckEditorSubmitParams({
   required String name,
   required String description,
   required List<String> fields,
+  List<String>? fieldTags,
 }) {
   final clampedRate = clampDeckEditorRate(rate);
   if (cardType == DeckCardType.edit && isImported) {
@@ -32,6 +33,8 @@ Map<String, dynamic> buildDeckEditorSubmitParams({
     'name': name,
     'description': description,
     'fields': fields,
+    // One match tag per column, `''` for none; the server trims and lowercases.
+    'field_tags': ?fieldTags,
     'rate': clampedRate,
   };
 }
@@ -177,7 +180,10 @@ class DeckCreateCubit extends Cubit<DeckCreateState> {
     );
   }
 
-  Future<DeckCreateResult> submit({required List<String> fieldNames}) async {
+  Future<DeckCreateResult> submit({
+    required List<String> fieldNames,
+    List<String>? fieldTags,
+  }) async {
     final name = nameController.text.trim();
     if (name.isEmpty) {
       return const DeckCreateResult(
@@ -210,6 +216,7 @@ class DeckCreateCubit extends Cubit<DeckCreateState> {
       name: name,
       description: description,
       fields: fields,
+      fieldTags: fieldTags?.map((t) => t.trim()).toList(),
     );
 
     emit(state.copyWith(loadingState: DeckCreateLoadingState.loading));

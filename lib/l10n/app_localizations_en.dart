@@ -2497,4 +2497,101 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get apiDisplayNameWait =>
       'You can change your display name once every 7 days';
+
+  @override
+  String get sharedSuggestionsTitle => 'Suggested recordings';
+
+  @override
+  String get sharedSuggestionsEnable =>
+      'Suggest recordings and corrections from trusted signers';
+
+  @override
+  String sharedSuggestionsSummary(
+    int open,
+    int accepted,
+    int dismissed,
+    int withdrawn,
+  ) {
+    return '$open open · $accepted accepted · $dismissed dismissed · $withdrawn withdrawn';
+  }
+
+  @override
+  String get sharedSuggestionsEmpty => 'No open suggestions';
+
+  @override
+  String get sharedSuggestionKindAdd => 'New recording';
+
+  @override
+  String get sharedSuggestionKindReplace => 'Better recording';
+
+  @override
+  String get sharedSuggestionKindCorrect => 'Text correction';
+
+  @override
+  String get sharedSuggestionsBefore => 'Now';
+
+  @override
+  String get sharedSuggestionsAfter => 'Suggested';
+
+  @override
+  String get sharedSuggestionsNoRecording => 'No recording';
+
+  @override
+  String sharedSuggestionsUnsigns(String columns) {
+    return 'Accepting removes the sign-off of: $columns';
+  }
+
+  @override
+  String sharedSuggestionsFrom(String signer, String deck) {
+    return 'Signed off by $signer in $deck';
+  }
+
+  @override
+  String sharedSuggestionsAcceptAll(int count) {
+    return 'Accept all ($count)';
+  }
+
+  @override
+  String get sharedSuggestionsDismissAll => 'Dismiss all';
+
+  @override
+  String sharedSuggestionsAccepted(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Accepted $count suggestions',
+      one: 'Accepted 1 suggestion',
+      zero: 'Nothing to accept',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String sharedSuggestionsRefreshed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count suggestions changed since you saw them and were not applied',
+      one: '1 suggestion changed since you saw it and was not applied',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String sharedSuggestionsFailed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count suggestions failed',
+      one: '1 suggestion failed',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get sharedSuggestionsDismissed => 'Suggestion dismissed';
+
+  @override
+  String get deckFieldTagLabel => 'Match tag (optional)';
 }

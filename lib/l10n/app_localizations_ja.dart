@@ -2294,4 +2294,96 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get apiDisplayNameWait => '表示名は 7 日に 1 回だけ変更できます';
+
+  @override
+  String get sharedSuggestionsTitle => '録音の提案';
+
+  @override
+  String get sharedSuggestionsEnable => '信頼できる署名者からの録音と修正を提案する';
+
+  @override
+  String sharedSuggestionsSummary(
+    int open,
+    int accepted,
+    int dismissed,
+    int withdrawn,
+  ) {
+    return '未処理 $open · 承認 $accepted · 却下 $dismissed · 取り下げ $withdrawn';
+  }
+
+  @override
+  String get sharedSuggestionsEmpty => '未処理の提案はありません';
+
+  @override
+  String get sharedSuggestionKindAdd => '新しい録音';
+
+  @override
+  String get sharedSuggestionKindReplace => 'より良い録音';
+
+  @override
+  String get sharedSuggestionKindCorrect => 'テキストの修正';
+
+  @override
+  String get sharedSuggestionsBefore => '現在';
+
+  @override
+  String get sharedSuggestionsAfter => '提案';
+
+  @override
+  String get sharedSuggestionsNoRecording => '録音なし';
+
+  @override
+  String sharedSuggestionsUnsigns(String columns) {
+    return '承認すると次の列の確認が外れます：$columns';
+  }
+
+  @override
+  String sharedSuggestionsFrom(String signer, String deck) {
+    return '$deck の $signer が確認';
+  }
+
+  @override
+  String sharedSuggestionsAcceptAll(int count) {
+    return 'すべて承認（$count）';
+  }
+
+  @override
+  String get sharedSuggestionsDismissAll => 'すべて却下';
+
+  @override
+  String sharedSuggestionsAccepted(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 件の提案を承認しました',
+      zero: '承認する提案はありません',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String sharedSuggestionsRefreshed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 件の提案は表示後に変更されたため適用されませんでした',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String sharedSuggestionsFailed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 件の提案が失敗しました',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get sharedSuggestionsDismissed => '提案を却下しました';
+
+  @override
+  String get deckFieldTagLabel => '一致タグ（任意）';
 }

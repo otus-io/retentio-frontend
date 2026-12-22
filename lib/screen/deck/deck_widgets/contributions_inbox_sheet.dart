@@ -46,6 +46,10 @@ class ContributionsInboxSheet extends StatefulWidget {
 
 bool contributionCanAccept(DeckContribution c) => c.type != 'report';
 
+/// The deck's shared-suggestion item has its own sheet; the generic accept and
+/// PATCH refuse it.
+bool contributionIsShared(DeckContribution c) => c.type == 'shared_suggestion';
+
 /// Reports cannot be accepted; the author fixes the fact directly instead.
 bool contributionCanEditFact(DeckContribution c) =>
     c.type == 'report' && c.factId.isNotEmpty;
@@ -56,6 +60,9 @@ class _ContributionsInboxSheetState extends State<ContributionsInboxSheet> {
   bool _loading = true;
   bool _loadingMore = false;
   bool _hasMore = false;
+
+  /// Rows the server has sent, including any left out of [_items].
+  int _served = 0;
   int _acceptAllDone = 0;
   int _acceptAllTotal = 0;
   bool _acceptingAll = false;
@@ -103,7 +110,7 @@ class _ContributionsInboxSheetState extends State<ContributionsInboxSheet> {
       });
     }
     try {
-      final offset = append ? (_items?.length ?? 0) : 0;
+      final offset = append ? _served : 0;
       final page = await DeckCatalogService.of.listContributions(
         widget.sourceDeckId,
         status: 'open',
@@ -112,10 +119,14 @@ class _ContributionsInboxSheetState extends State<ContributionsInboxSheet> {
       );
       if (!mounted) return;
       setState(() {
+        final shown = page.contributions
+            .where((c) => !contributionIsShared(c))
+            .toList();
+        _served = (append ? _served : 0) + page.contributions.length;
         if (append) {
-          _items = [...?_items, ...page.contributions];
+          _items = [...?_items, ...shown];
         } else {
-          _items = page.contributions;
+          _items = shown;
         }
         _hasMore = page.hasMore;
       });

@@ -39,6 +39,9 @@ class _InboxAdapter implements HttpClientAdapter {
   Map<String, dynamic>? preview;
   final List<String> acceptedIds = [];
 
+  /// `offset` query of each `GET …/contributions` list request.
+  final List<String?> listOffsets = [];
+
   /// Bodies of `PATCH …/contributions/{id}` requests.
   final List<Object?> patchBodies = [];
 
@@ -62,6 +65,7 @@ class _InboxAdapter implements HttpClientAdapter {
     }
 
     if (method == 'GET' && path.contains('/contributions')) {
+      listOffsets.add(options.uri.queryParameters['offset']);
       // After accepts, return only remaining open rows.
       final open = contributions
           .where((c) => !acceptedIds.contains(c['contribution_id']))
@@ -208,6 +212,35 @@ void main() {
       reason: 'no date when unparsable',
     );
   });
+
+  testWidgets(
+    'the shared-suggestion row has its own sheet, and paging counts it',
+    (tester) async {
+      adapter = _InboxAdapter(
+        contributions: [
+          _row(id: 'shared-src-1', type: 'shared_suggestion'),
+          for (var i = 0; i < 50; i++) _row(id: 'c$i', type: 'report'),
+        ],
+      );
+      networkDioClient.dio.httpClientAdapter = adapter;
+
+      await pumpInbox(tester);
+
+      expect(find.textContaining('shared suggestion'), findsNothing);
+      // 51 rows sent for a page of 50: one of them is the hidden shared row.
+      await tester.dragUntilVisible(
+        find.text('Load more'),
+        find.byType(SingleChildScrollView),
+        const Offset(0, -300),
+      );
+      await tester.tap(find.text('Load more'));
+      await tester.pumpAndSettle();
+      expect(adapter.listOffsets, [
+        '0',
+        '50',
+      ], reason: 'the next page starts after every row the server sent');
+    },
+  );
 
   testWidgets('cards name the reporter by display name', (tester) async {
     adapter = _InboxAdapter(

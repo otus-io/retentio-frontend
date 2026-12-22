@@ -2277,4 +2277,96 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get apiDisplayNameWait => '显示名称每 7 天只能修改一次';
+
+  @override
+  String get sharedSuggestionsTitle => '推荐录音';
+
+  @override
+  String get sharedSuggestionsEnable => '接收可信签署人的录音与文本更正建议';
+
+  @override
+  String sharedSuggestionsSummary(
+    int open,
+    int accepted,
+    int dismissed,
+    int withdrawn,
+  ) {
+    return '待处理 $open · 已接受 $accepted · 已忽略 $dismissed · 已撤回 $withdrawn';
+  }
+
+  @override
+  String get sharedSuggestionsEmpty => '没有待处理的建议';
+
+  @override
+  String get sharedSuggestionKindAdd => '新增录音';
+
+  @override
+  String get sharedSuggestionKindReplace => '更好的录音';
+
+  @override
+  String get sharedSuggestionKindCorrect => '文本更正';
+
+  @override
+  String get sharedSuggestionsBefore => '当前';
+
+  @override
+  String get sharedSuggestionsAfter => '建议';
+
+  @override
+  String get sharedSuggestionsNoRecording => '无录音';
+
+  @override
+  String sharedSuggestionsUnsigns(String columns) {
+    return '接受后将移除这些列的确认：$columns';
+  }
+
+  @override
+  String sharedSuggestionsFrom(String signer, String deck) {
+    return '由 $signer 在 $deck 中确认';
+  }
+
+  @override
+  String sharedSuggestionsAcceptAll(int count) {
+    return '全部接受（$count）';
+  }
+
+  @override
+  String get sharedSuggestionsDismissAll => '全部忽略';
+
+  @override
+  String sharedSuggestionsAccepted(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已接受 $count 条建议',
+      zero: '没有可接受的建议',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String sharedSuggestionsRefreshed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '有 $count 条建议在你查看后已变化，未应用',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String sharedSuggestionsFailed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 条建议失败',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get sharedSuggestionsDismissed => '已忽略建议';
+
+  @override
+  String get deckFieldTagLabel => '匹配标签（可选）';
 }
