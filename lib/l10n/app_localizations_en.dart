@@ -1596,13 +1596,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deckCheckUpdates => 'Check updates';
 
   @override
-  String get deckSyncNow => 'Sync now';
+  String get deckSyncNow => 'Update deck';
 
   @override
   String get deckUpToDate => 'Already up to date';
 
   @override
-  String get deckSyncSuccess => 'Deck synced';
+  String get deckSyncSuccess => 'Deck updated';
 
   @override
   String deckUpdatesVersion(int source, int latest) {

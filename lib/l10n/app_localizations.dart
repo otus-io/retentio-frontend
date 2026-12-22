@@ -2941,7 +2941,7 @@ abstract class AppLocalizations {
   /// Action label to sync imported deck
   ///
   /// In en, this message translates to:
-  /// **'Sync now'**
+  /// **'Update deck'**
   String get deckSyncNow;
 
   /// Shown when imported deck has no updates
@@ -2953,7 +2953,7 @@ abstract class AppLocalizations {
   /// Toast after imported deck sync succeeds
   ///
   /// In en, this message translates to:
-  /// **'Deck synced'**
+  /// **'Deck updated'**
   String get deckSyncSuccess;
 
   /// Version comparison for imported deck updates

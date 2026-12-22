@@ -1081,7 +1081,7 @@
   "@deckCheckUpdates": {
     "description": "Menu action to check imported deck updates"
   },
-  "deckSyncNow": "立即同步",
+  "deckSyncNow": "更新卡组",
   "@deckSyncNow": {
     "description": "Action label to sync imported deck"
   },
@@ -1089,7 +1089,7 @@
   "@deckUpToDate": {
     "description": "Shown when imported deck has no updates"
   },
-  "deckSyncSuccess": "卡组已同步",
+  "deckSyncSuccess": "卡组已更新",
   "@deckSyncSuccess": {
     "description": "Toast after imported deck sync succeeds"
   },

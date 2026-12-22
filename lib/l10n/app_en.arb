@@ -1950,7 +1950,7 @@
   "@deckCheckUpdates": {
     "description": "Menu action to check imported deck updates"
   },
-  "deckSyncNow": "Sync now",
+  "deckSyncNow": "Update deck",
   "@deckSyncNow": {
     "description": "Action label to sync imported deck"
   },
@@ -1958,7 +1958,7 @@
   "@deckUpToDate": {
     "description": "Shown when imported deck has no updates"
   },
-  "deckSyncSuccess": "Deck synced",
+  "deckSyncSuccess": "Deck updated",
   "@deckSyncSuccess": {
     "description": "Toast after imported deck sync succeeds"
   },

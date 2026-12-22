@@ -1480,13 +1480,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get deckCheckUpdates => '检查更新';
 
   @override
-  String get deckSyncNow => '立即同步';
+  String get deckSyncNow => '更新卡组';
 
   @override
   String get deckUpToDate => '已是最新版本';
 
   @override
-  String get deckSyncSuccess => '卡组已同步';
+  String get deckSyncSuccess => '卡组已更新';
 
   @override
   String deckUpdatesVersion(int source, int latest) {

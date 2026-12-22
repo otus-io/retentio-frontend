@@ -1484,13 +1484,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get deckCheckUpdates => '更新を確認';
 
   @override
-  String get deckSyncNow => '今すぐ同期';
+  String get deckSyncNow => 'デッキを更新';
 
   @override
   String get deckUpToDate => '最新です';
 
   @override
-  String get deckSyncSuccess => 'デッキを同期しました';
+  String get deckSyncSuccess => 'デッキを更新しました';
 
   @override
   String deckUpdatesVersion(int source, int latest) {
