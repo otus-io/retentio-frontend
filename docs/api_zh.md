@@ -3684,7 +3684,7 @@ QA 走查使用 `GET /api/decks/{id}/facts/ids?unverified_columns=0,2`：按升�
 | `GET` / `PUT` | `/api/decks/{id}/shared-fields` | 读取或设置 `{"suggestions": bool}`（默认 `true`）。`false` 时不再产生新条目并隐藏该条目。 |
 | `GET` | `/api/decks/{id}/contributions/{cid}/shared-suggestions?cursor=&limit=` | 分页返回未处理条目（默认 20，最大 50），含 `summary`（`open`、`accepted`、`dismissed`、`withdrawn`）与 `next_cursor`。签核人不再受信任的条目不显示。 |
 | `GET` | `…/shared-suggestions/audio?fact_id=&label=&aspect=audio&side=before\|after` | 以流方式返回卡片当前录音或源卡组已发布的录音。 |
-| `POST` | `…/shared-suggestions/accept` | 请求体 `{"scope":"entry\|fact\|all","fact_id","label","aspect"}`。响应列出 `accepted`、`refreshed`（展示后已变化，未应用）、`withdrawn`、`failed`。 |
+| `POST` | `…/shared-suggestions/accept` | 请求体按 scope：`{"scope":"entry","fact_id":"f1","label":"Word","aspect":"audio"}`（三项必填）、`{"scope":"fact","fact_id":"f1"}` 或 `{"scope":"all"}`。响应列出 `accepted`、`refreshed`（展示后已变化，未应用）、`withdrawn`、`failed`。 |
 | `POST` | `…/shared-suggestions/dismiss` | 请求体相同。返回 `{"dismissed": n}`；该部分不会再提供同一内容。 |
 
 预览项：`fact_id`、`label`、`aspect`（`audio` 或 `text`）、`kind`（`add`、`replace` 或 `correct`）、`signer`、`source_deck`、`source_deck_name`、`before`/`after`（`audio`、`text`），`correct` 另含 `translation`（其他列，接受后其签核会被移除）。接受时会把录音复制为本卡组的新媒体，写入带 `copied_from` 的签核人签核，并将卡组标记为已更新（未发布）。复制的签核不会使该卡片成为来源。
