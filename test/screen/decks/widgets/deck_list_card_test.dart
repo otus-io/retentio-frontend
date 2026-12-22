@@ -12,12 +12,14 @@ import 'package:retentio/core/network/network.dart';
 import 'package:retentio/features/offline_learning/data/offline_package_downloader.dart';
 import 'package:retentio/models/deck.dart';
 import 'package:retentio/screen/deck/deck_widgets/contributions_inbox_sheet.dart';
+import 'package:retentio/screen/deck/deck_widgets/shared_suggestions_sheet.dart';
 import 'package:retentio/screen/decks/bloc/deck_list_cubit.dart';
 import 'package:retentio/screen/decks/bloc/deck_sharing_status_cubit.dart';
 import 'package:retentio/screen/decks/widgets/badged_app_icon_button.dart';
 import 'package:retentio/screen/decks/widgets/contribution_feedback_sheet.dart';
 import 'package:retentio/screen/decks/widgets/deck_list_card.dart';
 import 'package:retentio/services/apis/api_service.dart';
+import 'package:retentio/widgets/app_toast.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../helpers/fake_my_contributions_adapter.dart';
@@ -97,6 +99,56 @@ class _ProgressDownloader implements OfflinePackageDownloader {
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _SuggestionsOnlyAdapter implements HttpClientAdapter {
+  bool open = true;
+  bool withContribution = false;
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    return ResponseBody.fromString(
+      jsonEncode({
+        'code': 0,
+        'msg': 'ok',
+        'data': {
+          if (options.path.endsWith('/shared-suggestions'))
+            'items': [
+              {
+                'fact_id': 'f1',
+                'label': 'Front',
+                'aspect': 'audio',
+                'kind': 'add',
+                'before': {'audio': false},
+                'after': {'audio': true},
+              },
+            ],
+          if (options.path.endsWith('/accept')) 'accepted': [{}],
+          'contributions': [
+            if (open && options.path.endsWith('/contributions'))
+              {
+                'contribution_id': 'shared-s1',
+                'type': 'shared_suggestion',
+                'status': 'open',
+              },
+            if (withContribution && options.path.endsWith('/contributions'))
+              {'contribution_id': 'c1', 'type': 'edit_fact', 'status': 'open'},
+          ],
+        },
+      }),
+      200,
+      headers: {
+        Headers.contentTypeHeader: [Headers.jsonContentType],
+      },
+    );
+  }
+
+  @override
+  void close({bool force = false}) {}
 }
 
 Widget _wrapCard(Deck deck, {DeckSharingStatusCubit? cubit}) {
@@ -238,7 +290,7 @@ void main() {
         await tester.pumpWidget(_wrapCard(deck));
 
         expect(find.byTooltip('Publish Deck'), findsNothing);
-        expect(find.byTooltip('Contributions'), findsNothing);
+        expect(find.byTooltip('Inbox'), findsNothing);
         // The sync button only shows once the original deck has an update.
         expect(find.byTooltip('Check updates'), findsNothing);
 
@@ -331,13 +383,13 @@ void main() {
 
       // Up to date, no contributions: nothing to act on.
       expect(find.byTooltip('Publish Changes'), findsNothing);
-      expect(find.byTooltip('Contributions'), findsNothing);
+      expect(find.byTooltip('Inbox'), findsNothing);
 
       cubit.markDirty(deck.id);
       await tester.pump();
 
       expect(find.byTooltip('Publish Changes'), findsOneWidget);
-      expect(find.byTooltip('Contributions'), findsNothing);
+      expect(find.byTooltip('Inbox'), findsNothing);
       expect(find.byTooltip('Check updates'), findsNothing);
       await cubit.close();
     });
@@ -484,7 +536,7 @@ void main() {
         ),
       );
 
-      await tester.tap(find.byTooltip('Contributions'));
+      await tester.tap(find.byTooltip('Inbox'));
       await tester.pumpAndSettle();
 
       expect(find.text('No open contributions'), findsOneWidget);
@@ -498,7 +550,152 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(cubit.state.hasOpenContributions(deck.id), isFalse);
-      expect(find.byTooltip('Contributions'), findsNothing);
+      expect(find.byTooltip('Inbox'), findsNothing);
+    });
+
+    testWidgets('a suggestions badge opens the suggestions sheet', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({});
+      await ApiService.clearToken();
+      networkDioClient.configure(
+        baseUrl: 'http://localhost',
+        options: BaseOptions(),
+      );
+      final adapter = _SuggestionsOnlyAdapter();
+      networkDioClient.dio.httpClientAdapter = adapter;
+      final deck = Deck.fromJson({
+        'id': 's1',
+        'name': 'Suggested',
+        'published_version': 1,
+        'fields': ['Front', 'Back'],
+      });
+      final cubit = DeckSharingStatusCubit(isOnline: () async => true)
+        ..setDecks([deck]);
+      addTearDown(cubit.close);
+      await tester.runAsync(cubit.refresh);
+      final decks = _CountingDeckListCubit();
+      addTearDown(decks.close);
+
+      await tester.pumpWidget(
+        buildTestableWidgetWithoutProvider(
+          MultiBlocProvider(
+            providers: [
+              BlocProvider<DeckSharingStatusCubit>.value(value: cubit),
+              BlocProvider<DeckListCubit>.value(value: decks),
+            ],
+            child: Scaffold(body: DeckListCard(deck: deck)),
+          ),
+        ),
+      );
+      await tester.tap(find.byTooltip('Inbox'));
+      await tester.pumpAndSettle();
+      expect(find.byType(SharedSuggestionsSheet), findsOneWidget);
+
+      final refreshesBefore = decks.refreshes;
+      adapter.open = false;
+      await tester.tapAt(const Offset(8, 8));
+      await tester.pumpAndSettle();
+
+      // Nothing was accepted, so the deck list is not reloaded.
+      expect(decks.refreshes, refreshesBefore);
+      expect(find.byTooltip('Inbox'), findsNothing);
+    });
+
+    testWidgets('accepting from the suggestions badge reloads the list', (
+      tester,
+    ) async {
+      // Tall enough to show the Accept button.
+      tester.view.physicalSize = const Size(800, 4000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      SharedPreferences.setMockInitialValues({});
+      await ApiService.clearToken();
+      networkDioClient.configure(
+        baseUrl: 'http://localhost',
+        options: BaseOptions(),
+      );
+      final adapter = _SuggestionsOnlyAdapter();
+      networkDioClient.dio.httpClientAdapter = adapter;
+      final deck = Deck.fromJson({
+        'id': 's1',
+        'name': 'Suggested',
+        'published_version': 1,
+        'fields': ['Front', 'Back'],
+      });
+      final cubit = DeckSharingStatusCubit(isOnline: () async => true)
+        ..setDecks([deck]);
+      addTearDown(cubit.close);
+      await tester.runAsync(cubit.refresh);
+      final decks = _CountingDeckListCubit();
+      addTearDown(decks.close);
+
+      await tester.pumpWidget(
+        buildTestableWidgetWithoutProvider(
+          MultiBlocProvider(
+            providers: [
+              BlocProvider<DeckSharingStatusCubit>.value(value: cubit),
+              BlocProvider<DeckListCubit>.value(value: decks),
+            ],
+            child: Scaffold(body: DeckListCard(deck: deck)),
+          ),
+        ),
+      );
+      await tester.tap(find.byTooltip('Inbox'));
+      await tester.pumpAndSettle();
+      expect(find.byType(SharedSuggestionsSheet), findsOneWidget);
+
+      final refreshesBefore = decks.refreshes;
+      await tester.tap(find.text('Accept'));
+      await tester.pumpAndSettle();
+      AppToast.dismiss();
+      await tester.pump();
+      adapter.open = false;
+      await tester.tapAt(const Offset(8, 8));
+      await tester.pumpAndSettle();
+
+      expect(decks.refreshes, refreshesBefore + 1);
+      expect(find.byTooltip('Inbox'), findsNothing);
+    });
+
+    testWidgets('one inbox icon opens one screen with both sections', (
+      tester,
+    ) async {
+      await ApiService.clearToken();
+      networkDioClient.configure(
+        baseUrl: 'http://localhost',
+        options: BaseOptions(),
+      );
+      final adapter = _SuggestionsOnlyAdapter()..withContribution = true;
+      networkDioClient.dio.httpClientAdapter = adapter;
+      final deck = Deck.fromJson({
+        'id': 's1',
+        'name': 'Both',
+        'published_version': 1,
+        'fields': ['Front', 'Back'],
+      });
+      final cubit = DeckSharingStatusCubit(isOnline: () async => true)
+        ..setDecks([deck]);
+      addTearDown(cubit.close);
+      await tester.runAsync(cubit.refresh);
+
+      await tester.pumpWidget(
+        buildTestableWidgetWithoutProvider(
+          BlocProvider.value(
+            value: cubit,
+            child: Scaffold(body: DeckListCard(deck: deck)),
+          ),
+        ),
+      );
+      expect(find.byIcon(LucideIcons.inbox), findsOneWidget);
+
+      await tester.tap(find.byIcon(LucideIcons.inbox));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SharedSuggestionsSheet), findsOneWidget);
+      expect(find.byType(ContributionsInboxSheet), findsOneWidget);
+      expect(find.text('Verified matches'), findsOneWidget);
+      expect(find.text('From learners'), findsOneWidget);
     });
 
     testWidgets('an imported deck shows its contributions box only for news', (

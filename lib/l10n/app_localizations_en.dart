@@ -1772,7 +1772,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get contributeOptionalMessageHint => 'Optional message for the author';
 
   @override
-  String get contributionsInbox => 'Contributions';
+  String get contributionsInbox => 'Inbox';
 
   @override
   String get contributionsEmpty => 'No open contributions';
@@ -2499,7 +2499,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'You can change your display name once every 7 days';
 
   @override
-  String get sharedSuggestionsTitle => 'Shared suggestions';
+  String get sharedSuggestionsTitle => 'Verified matches';
 
   @override
   String get sharedSuggestionsEnable =>
@@ -2614,4 +2614,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deckFieldTagLabel => 'Match tag (optional)';
+
+  @override
+  String get inboxVerifiedHelp =>
+      'Recordings and text corrections from trusted signers that match your cards. Nothing listed here changes a card until you accept it.';
+
+  @override
+  String get inboxLearnersTitle => 'From learners';
+
+  @override
+  String get inboxLearnersHelp =>
+      'Changes and reports from people who imported your deck. Accepting a change updates your working copy; publish to share it.';
 }

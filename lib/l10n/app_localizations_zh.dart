@@ -1620,7 +1620,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get contributeOptionalMessageHint => '给作者的可选留言';
 
   @override
-  String get contributionsInbox => '贡献收件箱';
+  String get contributionsInbox => '收件箱';
 
   @override
   String get contributionsEmpty => '暂无待处理贡献';
@@ -2279,7 +2279,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get apiDisplayNameWait => '显示名称每 7 天只能修改一次';
 
   @override
-  String get sharedSuggestionsTitle => '共享建议';
+  String get sharedSuggestionsTitle => '已验证匹配';
 
   @override
   String get sharedSuggestionsEnable => '接收可信签署人的录音与文本更正建议';
@@ -2387,4 +2387,15 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get deckFieldTagLabel => '匹配标签（可选）';
+
+  @override
+  String get inboxVerifiedHelp =>
+      '可信签署人提供的、与你的卡片匹配的录音和文本更正。接受之前，这里列出的内容不会改动任何卡片。';
+
+  @override
+  String get inboxLearnersTitle => '来自学习者';
+
+  @override
+  String get inboxLearnersHelp =>
+      '导入你卡组的用户提交的修改和问题反馈。接受修改会更新你的工作副本，发布后其他人才能看到。';
 }

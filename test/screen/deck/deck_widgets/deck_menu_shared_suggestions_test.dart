@@ -10,10 +10,11 @@ import 'package:retentio/core/network/network.dart';
 import 'package:retentio/features/deck_study/domain/repositories/deck_study_repository.dart';
 import 'package:retentio/models/deck.dart';
 import 'package:retentio/screen/deck/bloc/deck_study_context_cubit.dart';
+import 'package:retentio/screen/deck/deck_widgets/deck_inbox_sheet.dart';
 import 'package:retentio/screen/deck/deck_widgets/deck_menu.dart';
-import 'package:retentio/screen/deck/deck_widgets/shared_suggestions_sheet.dart';
 import 'package:retentio/screen/deck/deck_widgets/deck_view_interval_slider_controls.dart';
 import 'package:retentio/screen/decks/bloc/deck_list_cubit.dart';
+import 'package:retentio/widgets/app_toast.dart';
 
 import '../../../helpers/card_test_samples.dart';
 import '../../../helpers/fake_deck_study_bloc.dart';
@@ -31,6 +32,9 @@ Deck _deck({bool imported = false}) => Deck.fromJson({
 });
 
 class _EmptyAdapter implements HttpClientAdapter {
+  /// Whether the queue holds one suggestion to accept.
+  bool hasItem = false;
+
   @override
   Future<ResponseBody> fetch(
     RequestOptions options,
@@ -40,7 +44,24 @@ class _EmptyAdapter implements HttpClientAdapter {
     jsonEncode({
       'code': 0,
       'msg': 'ok',
-      'data': {'suggestions': true, 'items': []},
+      'data': options.path.endsWith('/accept')
+          ? {
+              'accepted': [{}],
+            }
+          : {
+              'suggestions': true,
+              'items': [
+                if (hasItem)
+                  {
+                    'fact_id': 'f1',
+                    'label': 'Front',
+                    'aspect': 'audio',
+                    'kind': 'add',
+                    'before': {'audio': false},
+                    'after': {'audio': true},
+                  },
+              ],
+            },
     }),
     200,
     headers: {
@@ -67,13 +88,14 @@ void main() {
 
   Future<_CountingDeckListCubit> openMenu(
     WidgetTester tester,
-    Deck deck,
-  ) async {
+    Deck deck, {
+    bool hasItem = false,
+  }) async {
     networkDioClient.configure(
       baseUrl: 'http://localhost',
       options: BaseOptions(),
     );
-    networkDioClient.dio.httpClientAdapter = _EmptyAdapter();
+    networkDioClient.dio.httpClientAdapter = _EmptyAdapter()..hasItem = hasItem;
     addTearDown(
       () => networkDioClient.dio.httpClientAdapter = IOHttpClientAdapter(),
     );
@@ -104,27 +126,40 @@ void main() {
     return deckList;
   }
 
-  testWidgets(
-    'an own deck opens the suggestions sheet and refreshes on close',
-    (tester) async {
-      final deckList = await openMenu(tester, _deck());
-      await tester.tap(find.text('Shared suggestions'));
-      await tester.pumpAndSettle();
-      expect(find.byType(SharedSuggestionsSheet), findsOneWidget);
-      expect(find.text('No open suggestions'), findsOneWidget);
+  for (final accepts in [false, true]) {
+    testWidgets(
+      'closing the inbox reloads study only after an accept: $accepts',
+      (tester) async {
+        // Tall enough to show the Accept button.
+        tester.view.physicalSize = const Size(800, 4000);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final deckList = await openMenu(tester, _deck(), hasItem: accepts);
+        await tester.tap(find.text('Inbox'));
+        await tester.pumpAndSettle();
+        expect(find.byType(DeckInboxSheet), findsOneWidget);
 
-      final before = deckList.refreshes;
-      final loadsBefore = study.repository.loadCalls;
-      Navigator.of(tester.element(find.byType(SharedSuggestionsSheet))).pop();
-      await tester.pumpAndSettle();
-      expect(deckList.refreshes, before + 1);
-      // The card on screen may have changed too, so study reloads it.
-      expect(study.repository.loadCalls, loadsBefore + 1);
-    },
-  );
+        final before = deckList.refreshes;
+        final loadsBefore = study.repository.loadCalls;
+        if (accepts) {
+          await tester.tap(find.text('Accept'));
+          await tester.pumpAndSettle();
+          AppToast.dismiss();
+          await tester.pump();
+        }
+        Navigator.of(tester.element(find.byType(DeckInboxSheet))).pop();
+        await tester.pumpAndSettle();
 
-  testWidgets('an imported deck has no suggestions item', (tester) async {
+        // The list badges may have changed; the study card, which re-downloads
+        // the offline copy, only after an accept.
+        expect(deckList.refreshes, before + 1);
+        expect(study.repository.loadCalls, loadsBefore + (accepts ? 1 : 0));
+      },
+    );
+  }
+
+  testWidgets('an imported deck has no inbox item', (tester) async {
     await openMenu(tester, _deck(imported: true));
-    expect(find.text('Shared suggestions'), findsNothing);
+    expect(find.text('Inbox'), findsNothing);
   });
 }

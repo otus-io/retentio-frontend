@@ -23,6 +23,7 @@ class SharedSuggestionsSheet extends StatefulWidget {
     required this.deckId,
     this.createAudioController = _clipController,
     this.service,
+    this.onAccepted,
   });
 
   final String deckId;
@@ -32,6 +33,9 @@ class SharedSuggestionsSheet extends StatefulWidget {
 
   /// Tests inject a fake; defaults to [SharedSuggestionService.of].
   final SharedSuggestionService? service;
+
+  /// Called after an accept that applied at least one suggestion.
+  final VoidCallback? onAccepted;
 
   @override
   State<SharedSuggestionsSheet> createState() => _SharedSuggestionsSheetState();
@@ -128,6 +132,8 @@ class _SharedSuggestionsSheetState extends State<SharedSuggestionsSheet> {
     setState(() => _busy = true);
     try {
       final result = await _service.accept(widget.deckId, scope);
+      // Before the mounted check: the deck changed even if the sheet is gone.
+      if (result.accepted > 0) widget.onAccepted?.call();
       if (!mounted) return;
       // One toast: what was applied, then what was not.
       final notes = [
@@ -222,8 +228,10 @@ class _SharedSuggestionsSheetState extends State<SharedSuggestionsSheet> {
       return const Center(child: CircularProgressIndicator());
     }
 
+    // The inbox sheet around it does the scrolling.
     return ListView(
       shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
       children: [
         intake,
         if (_enabled) ...[

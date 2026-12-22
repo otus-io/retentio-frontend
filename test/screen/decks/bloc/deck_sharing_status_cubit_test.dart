@@ -43,7 +43,11 @@ class _SharingStatusAdapter implements HttpClientAdapter {
     this.failContributions = false,
     this.unseenByDeck = const {},
     this.failMine = false,
+    this.openTypes,
   });
+
+  /// Types of the open inbox rows, newest first; overrides [openContributions].
+  final List<String>? openTypes;
 
   final bool unpublished;
   final bool hasUpdates;
@@ -87,6 +91,18 @@ class _SharingStatusAdapter implements HttpClientAdapter {
     if (path.contains('/contributions')) {
       contributionRequestCount++;
       if (failContributions) return _error('contributions failed');
+      final types = openTypes;
+      if (types != null) {
+        final type = options.queryParameters['type'];
+        final limit = options.queryParameters['limit'] as int;
+        return _ok({
+          'contributions': [
+            for (final (i, t) in types.indexed)
+              if (type == null || t == type)
+                {'contribution_id': 'c$i', 'type': t, 'status': 'open'},
+          ].take(limit).toList(),
+        });
+      }
       return _ok({
         'contributions': openContributions
             ? [
@@ -160,6 +176,42 @@ void main() {
       cubit.clearOpenContributions('');
       expect(cubit.state.openContributionDeckIds, isEmpty);
     });
+
+    for (final (name, types, inbox, suggestions, requests) in [
+      ('only suggestions', ['shared_suggestion'], false, true, 1),
+      ('only contributions', ['edit_fact'], true, false, 1),
+      ('both', ['shared_suggestion', 'edit_fact'], true, true, 1),
+      (
+        'suggestions behind newer contributions',
+        ['edit_fact', 'new_fact', 'edit_fact', 'shared_suggestion'],
+        true,
+        true,
+        2,
+      ),
+      ('many contributions', ['edit_fact', 'new_fact'], true, false, 2),
+    ]) {
+      test('refresh badges each destination: $name', () async {
+        final adapter = _SharingStatusAdapter(openTypes: types);
+        networkDioClient.dio.httpClientAdapter = adapter;
+        final cubit = DeckSharingStatusCubit(isOnline: () async => true);
+        addTearDown(cubit.close);
+        cubit.setDecks([_source(id: 'src1')]);
+
+        await cubit.refresh();
+
+        expect(cubit.state.hasOpenContributions('src1'), inbox);
+        expect(cubit.state.hasOpenSuggestions('src1'), suggestions);
+        expect(adapter.contributionRequestCount, requests);
+
+        // A failed poll keeps both badges as they were.
+        networkDioClient.dio.httpClientAdapter = _SharingStatusAdapter(
+          failContributions: true,
+        );
+        await cubit.refresh();
+        expect(cubit.state.hasOpenContributions('src1'), inbox);
+        expect(cubit.state.hasOpenSuggestions('src1'), suggestions);
+      });
+    }
 
     test('markDirty ignores empty id', () {
       final cubit = DeckSharingStatusCubit();

@@ -2149,7 +2149,7 @@
   "contributeFactTagsSuccess": "Tag changes submitted",
   "contributeNoTagChanges": "Change tags before submitting",
   "contributeOptionalMessageHint": "Optional message for the author",
-  "contributionsInbox": "Contributions",
+  "contributionsInbox": "Inbox",
   "@contributionsInbox": {
     "description": "Author inbox menu for source decks"
   },
@@ -2724,7 +2724,7 @@
   "@apiDisplayNameInvalid": {"description": "Server: display name has disallowed characters"},
   "apiDisplayNameWait": "You can change your display name once every 7 days",
   "@apiDisplayNameWait": {"description": "Server: display name was changed less than 7 days ago"},
-  "sharedSuggestionsTitle": "Shared suggestions",
+  "sharedSuggestionsTitle": "Verified matches",
   "@sharedSuggestionsTitle": {
     "description": "Menu item and sheet title for recordings and corrections offered by trusted signers"
   },
@@ -2860,5 +2860,8 @@
   "deckFieldTagLabel": "Match tag (optional)",
   "@deckFieldTagLabel": {
     "description": "Optional per-column tag, such as ja or en, that keeps look-alike texts apart when sharing recordings"
-  }
+  },
+  "inboxVerifiedHelp": "Recordings and text corrections from trusted signers that match your cards. Nothing listed here changes a card until you accept it.",
+  "inboxLearnersTitle": "From learners",
+  "inboxLearnersHelp": "Changes and reports from people who imported your deck. Accepting a change updates your working copy; publish to share it."
 }

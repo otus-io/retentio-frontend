@@ -8,7 +8,7 @@ import 'package:retentio/features/offline_learning/data/offline_package_download
 import 'package:retentio/features/offline_learning/presentation/deck_offline_status.dart';
 import 'package:retentio/l10n/app_localizations.dart';
 import 'package:retentio/models/deck.dart';
-import 'package:retentio/screen/deck/deck_widgets/contributions_inbox_sheet.dart';
+import 'package:retentio/screen/deck/deck_widgets/deck_inbox_sheet.dart';
 import 'package:retentio/screen/deck/deck_widgets/import_updates_sheet.dart';
 import 'package:retentio/screen/decks/bloc/deck_list_cubit.dart';
 import 'package:retentio/screen/decks/bloc/deck_sharing_status_cubit.dart';
@@ -35,6 +35,20 @@ class DeckListCard extends StatelessWidget {
     this.downloader,
   });
 
+  Future<void> _openInbox(BuildContext context) async {
+    await showDeckInboxSheet(
+      context,
+      deckId: deck.id,
+      fields: deck.fields,
+      published: deck.isPublishedSource,
+      onSuggestionAccepted: () {
+        if (context.mounted) context.read<DeckListCubit>().onRefresh();
+      },
+    );
+    if (!context.mounted) return;
+    await context.read<DeckSharingStatusCubit>().refresh();
+  }
+
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
@@ -52,6 +66,9 @@ class DeckListCard extends StatelessWidget {
     );
     final showContributionBadge = context.select<DeckSharingStatusCubit, bool>(
       (c) => c.state.hasOpenContributions(deck.id),
+    );
+    final showSuggestionBadge = context.select<DeckSharingStatusCubit, bool>(
+      (c) => c.state.hasOpenSuggestions(deck.id),
     );
     final showFeedbackBadge = context.select<DeckSharingStatusCubit, bool>(
       (c) => c.state.hasContributionFeedback(deck.id),
@@ -113,26 +130,12 @@ class DeckListCard extends StatelessWidget {
                 // Own decks: each icon only appears when it has something to
                 // act on; both actions always stay in the deck menu.
                 if (!deck.isImported) ...[
-                  if (showContributionBadge)
+                  if (showContributionBadge || showSuggestionBadge)
                     BadgedAppIconButton(
                       icon: LucideIcons.inbox,
                       tooltip: loc.contributionsInbox,
-                      showBadge: showContributionBadge,
-                      onPressed: () async {
-                        await showCommonBottomSheet<void>(
-                          context: context,
-                          title: loc.contributionsInbox,
-                          initialChildSize: 0.7,
-                          minChildSize: 0.4,
-                          maxChildSize: 0.95,
-                          child: ContributionsInboxSheet(
-                            sourceDeckId: deck.id,
-                            fields: deck.fields,
-                          ),
-                        );
-                        if (!context.mounted) return;
-                        await context.read<DeckSharingStatusCubit>().refresh();
-                      },
+                      showBadge: true,
+                      onPressed: () => _openInbox(context),
                     ),
                   // A first publish has no update to flag: menu only.
                   if (deck.isPublishedSource && showBadge)

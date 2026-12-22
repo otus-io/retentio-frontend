@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -7,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:retentio/core/network/network.dart';
 import 'package:retentio/screen/deck/deck_widgets/contribution_audio.dart';
+import 'package:retentio/screen/deck/deck_widgets/deck_inbox_sheet.dart';
 import 'package:retentio/screen/deck/deck_widgets/shared_suggestions_sheet.dart';
 import 'package:retentio/widgets/app_toast.dart';
 
@@ -50,6 +52,9 @@ class _Adapter implements HttpClientAdapter {
   bool failList = false;
   bool failRead = false;
   bool failWrite = false;
+
+  /// Holds the accept response back until completed.
+  Completer<void>? acceptGate;
   Map<String, dynamic> acceptResult = {
     'accepted': [{}],
     'refreshed': [],
@@ -79,6 +84,7 @@ class _Adapter implements HttpClientAdapter {
       data = {'suggestions': enabled};
     } else if (path.endsWith('/accept')) {
       if (failWrite) return _fail();
+      await acceptGate?.future;
       data = acceptResult;
     } else if (path.endsWith('/dismiss')) {
       if (failWrite) return _fail();
@@ -244,6 +250,50 @@ void main() {
     expect(find.text('No open suggestions'), findsOneWidget);
     expect(find.text('Dismiss all'), findsNothing);
     await endToast(tester);
+  });
+
+  testWidgets('an accept that lands after closing still reports the change', (
+    tester,
+  ) async {
+    // Tall enough to show the Accept button.
+    tester.view.physicalSize = const Size(800, 4000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    adapter
+      ..pages = [
+        _page([_item('f1')]),
+      ]
+      ..acceptGate = Completer<void>();
+    var changes = 0;
+    await tester.pumpWidget(
+      buildTestableWidgetWithoutProvider(
+        Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showDeckInboxSheet(
+                context,
+                deckId: 'd1',
+                fields: const ['Word'],
+                published: false,
+                onSuggestionAccepted: () => changes++,
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Accept'));
+    await tester.pump();
+    Navigator.of(tester.element(find.byType(SharedSuggestionsSheet))).pop();
+    await tester.pumpAndSettle();
+    expect(changes, 0);
+
+    adapter.acceptGate!.complete();
+    await tester.pumpAndSettle();
+    expect(changes, 1);
   });
 
   testWidgets('accepts one entry and reloads', (tester) async {

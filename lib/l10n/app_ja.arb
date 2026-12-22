@@ -515,7 +515,7 @@
   "contributeFactTagsSuccess": "タグ変更を提出しました",
   "contributeNoTagChanges": "提出する前にタグを変更してください",
   "contributeOptionalMessageHint": "作者への任意メッセージ",
-  "contributionsInbox": "貢献受信箱",
+  "contributionsInbox": "受信箱",
   "contributionsEmpty": "未処理の貢献はありません",
   "contributionsAccept": "承認",
   "contributionsAcceptAll": "すべて承認（{count}）",
@@ -700,7 +700,7 @@
   "apiDisplayNameLength": "表示名は2〜32文字にしてください",
   "apiDisplayNameInvalid": "表示名は @ で始めたり、改行や見えない文字を含めたりできません",
   "apiDisplayNameWait": "表示名は 7 日に 1 回だけ変更できます",
-  "sharedSuggestionsTitle": "共有の提案",
+  "sharedSuggestionsTitle": "確認済みの一致",
   "sharedSuggestionsEnable": "信頼できる署名者からの録音と修正を提案する",
   "sharedSuggestionsSummary": "未処理 {open} · 承認 {accepted} · 却下 {dismissed} · 取り下げ {withdrawn}",
   "sharedSuggestionsEmpty": "未処理の提案はありません",
@@ -719,5 +719,8 @@
   "sharedSuggestionsFailed": "{count, plural, other{{count} 件の提案が失敗しました}}",
   "sharedSuggestionsWithdrawn": "{count, plural, other{{count} 件の提案は署名者により取り下げられました}}",
   "sharedSuggestionsDismissed": "{count, plural, =0{却下する提案はありませんでした} other{{count} 件の提案を却下しました}}",
-  "deckFieldTagLabel": "一致タグ（任意）"
+  "deckFieldTagLabel": "一致タグ（任意）",
+  "inboxVerifiedHelp": "信頼できる署名者による、あなたのカードに一致する録音と本文の修正です。承認するまで、ここの内容でカードが変わることはありません。",
+  "inboxLearnersTitle": "学習者から",
+  "inboxLearnersHelp": "あなたのデッキをインポートした人からの変更と報告です。変更を承認すると作業コピーが更新され、公開すると共有されます。"
 }

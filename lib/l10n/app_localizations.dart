@@ -3193,7 +3193,7 @@ abstract class AppLocalizations {
   /// Author inbox menu for source decks
   ///
   /// In en, this message translates to:
-  /// **'Contributions'**
+  /// **'Inbox'**
   String get contributionsInbox;
 
   /// No description provided for @contributionsEmpty.
@@ -4303,7 +4303,7 @@ abstract class AppLocalizations {
   /// Menu item and sheet title for recordings and corrections offered by trusted signers
   ///
   /// In en, this message translates to:
-  /// **'Shared suggestions'**
+  /// **'Verified matches'**
   String get sharedSuggestionsTitle;
 
   /// Switch that turns shared suggestions on or off for a deck
@@ -4424,6 +4424,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Match tag (optional)'**
   String get deckFieldTagLabel;
+
+  /// No description provided for @inboxVerifiedHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Recordings and text corrections from trusted signers that match your cards. Nothing listed here changes a card until you accept it.'**
+  String get inboxVerifiedHelp;
+
+  /// No description provided for @inboxLearnersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'From learners'**
+  String get inboxLearnersTitle;
+
+  /// No description provided for @inboxLearnersHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes and reports from people who imported your deck. Accepting a change updates your working copy; publish to share it.'**
+  String get inboxLearnersHelp;
 }
 
 class _AppLocalizationsDelegate

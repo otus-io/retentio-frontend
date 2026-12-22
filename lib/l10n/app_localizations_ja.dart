@@ -1624,7 +1624,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get contributeOptionalMessageHint => '作者への任意メッセージ';
 
   @override
-  String get contributionsInbox => '貢献受信箱';
+  String get contributionsInbox => '受信箱';
 
   @override
   String get contributionsEmpty => '未処理の貢献はありません';
@@ -2296,7 +2296,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get apiDisplayNameWait => '表示名は 7 日に 1 回だけ変更できます';
 
   @override
-  String get sharedSuggestionsTitle => '共有の提案';
+  String get sharedSuggestionsTitle => '確認済みの一致';
 
   @override
   String get sharedSuggestionsEnable => '信頼できる署名者からの録音と修正を提案する';
@@ -2404,4 +2404,15 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get deckFieldTagLabel => '一致タグ（任意）';
+
+  @override
+  String get inboxVerifiedHelp =>
+      '信頼できる署名者による、あなたのカードに一致する録音と本文の修正です。承認するまで、ここの内容でカードが変わることはありません。';
+
+  @override
+  String get inboxLearnersTitle => '学習者から';
+
+  @override
+  String get inboxLearnersHelp =>
+      'あなたのデッキをインポートした人からの変更と報告です。変更を承認すると作業コピーが更新され、公開すると共有されます。';
 }

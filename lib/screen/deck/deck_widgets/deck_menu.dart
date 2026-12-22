@@ -26,8 +26,7 @@ import 'package:retentio/widgets/common_bottom_sheet.dart';
 
 import 'deck_font_sheet.dart';
 import 'import_updates_sheet.dart';
-import 'contributions_inbox_sheet.dart';
-import 'shared_suggestions_sheet.dart';
+import 'deck_inbox_sheet.dart';
 import 'pending_contributions_outbox_sheet.dart';
 
 class DeckMenu extends StatelessWidget {
@@ -235,16 +234,17 @@ class DeckMenu extends StatelessWidget {
                 await _showSheetAfterMenuDismissed(
                   context,
                   showSheet: () {
-                    showCommonBottomSheet<void>(
-                      context: context,
-                      title: loc.contributionsInbox,
-                      initialChildSize: 0.7,
-                      minChildSize: 0.4,
-                      maxChildSize: 0.95,
-                      child: ContributionsInboxSheet(
-                        sourceDeckId: deck.id,
-                        fields: deck.fields,
-                      ),
+                    showDeckInboxSheet(
+                      context,
+                      deckId: deck.id,
+                      fields: deck.fields,
+                      published: deck.isPublishedSource,
+                      onSuggestionAccepted: () {
+                        // The card on screen may have a new recording or text.
+                        if (context.mounted) {
+                          requestDeckStudyReloadCurrentCard(context);
+                        }
+                      },
                     ).whenComplete(() {
                       // Accepts change the deck (facts, QA badge).
                       if (context.mounted) {
@@ -255,36 +255,6 @@ class DeckMenu extends StatelessWidget {
                 );
               },
               icon: LucideIcons.inbox,
-              itemTheme: PullDownMenuItemTheme(
-                textStyle: menuItemStyle(scheme.onSurface),
-                onPressedBackgroundColor: scheme.surfaceContainerHighest,
-              ),
-            ),
-            PullDownMenuItem(
-              title: loc.sharedSuggestionsTitle,
-              onTap: () async {
-                await _showSheetAfterMenuDismissed(
-                  context,
-                  showSheet: () {
-                    showCommonBottomSheet<void>(
-                      context: context,
-                      title: loc.sharedSuggestionsTitle,
-                      initialChildSize: 0.7,
-                      minChildSize: 0.4,
-                      maxChildSize: 0.95,
-                      child: SharedSuggestionsSheet(deckId: deck.id),
-                    ).whenComplete(() {
-                      // Accepts change the deck (recordings, text, QA badge) and
-                      // possibly the card on screen.
-                      if (context.mounted) {
-                        context.read<DeckListCubit>().onRefresh();
-                        requestDeckStudyReloadCurrentCard(context);
-                      }
-                    });
-                  },
-                );
-              },
-              icon: LucideIcons.mic,
               itemTheme: PullDownMenuItemTheme(
                 textStyle: menuItemStyle(scheme.onSurface),
                 onPressedBackgroundColor: scheme.surfaceContainerHighest,

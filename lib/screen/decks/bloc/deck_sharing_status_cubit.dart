@@ -14,10 +14,14 @@ class DeckSharingStatusState {
     this.flashingDeckIds = const {},
     this.openContributionDeckIds = const {},
     this.contributionFeedbackDeckIds = const {},
+    this.openSuggestionDeckIds = const {},
   });
 
   final Set<String> flashingDeckIds;
   final Set<String> openContributionDeckIds;
+
+  /// Source deck ids with an open shared-suggestions item, which has its own sheet.
+  final Set<String> openSuggestionDeckIds;
 
   /// Import deck ids whose source author acted on the user's contributions.
   final Set<String> contributionFeedbackDeckIds;
@@ -27,6 +31,9 @@ class DeckSharingStatusState {
   bool hasOpenContributions(String deckId) =>
       openContributionDeckIds.contains(deckId);
 
+  bool hasOpenSuggestions(String deckId) =>
+      openSuggestionDeckIds.contains(deckId);
+
   bool hasContributionFeedback(String deckId) =>
       contributionFeedbackDeckIds.contains(deckId);
 
@@ -34,6 +41,7 @@ class DeckSharingStatusState {
     Set<String>? flashingDeckIds,
     Set<String>? openContributionDeckIds,
     Set<String>? contributionFeedbackDeckIds,
+    Set<String>? openSuggestionDeckIds,
   }) {
     return DeckSharingStatusState(
       flashingDeckIds: flashingDeckIds ?? this.flashingDeckIds,
@@ -41,6 +49,8 @@ class DeckSharingStatusState {
           openContributionDeckIds ?? this.openContributionDeckIds,
       contributionFeedbackDeckIds:
           contributionFeedbackDeckIds ?? this.contributionFeedbackDeckIds,
+      openSuggestionDeckIds:
+          openSuggestionDeckIds ?? this.openSuggestionDeckIds,
     );
   }
 }
@@ -108,9 +118,11 @@ class DeckSharingStatusCubit extends Cubit<DeckSharingStatusState> {
     _refreshing = true;
     final previousFlash = state.flashingDeckIds;
     final previousContrib = state.openContributionDeckIds;
+    final previousSuggest = state.openSuggestionDeckIds;
     try {
       final nextFlash = <String>{};
       final nextContrib = <String>{};
+      final nextSuggest = <String>{};
       if (_decks.isNotEmpty &&
           !await _isOnline().catchError((Object _) => true)) {
         if (!_disposed) {
@@ -119,6 +131,7 @@ class DeckSharingStatusCubit extends Cubit<DeckSharingStatusState> {
               flashingDeckIds: nextFlash,
               openContributionDeckIds: nextContrib,
               contributionFeedbackDeckIds: const {},
+              openSuggestionDeckIds: const {},
             ),
           );
         }
@@ -155,17 +168,15 @@ class DeckSharingStatusCubit extends Cubit<DeckSharingStatusState> {
           }
 
           try {
-            final page = await DeckCatalogService.of.listContributions(
-              deck.id,
-              status: 'open',
-              limit: 1,
-            );
-            if (page.contributions.isNotEmpty) {
-              nextContrib.add(deck.id);
-            }
+            final open = await _openInbox(deck.id);
+            if (open.contributions) nextContrib.add(deck.id);
+            if (open.suggestions) nextSuggest.add(deck.id);
           } catch (_) {
             if (previousContrib.contains(deck.id)) {
               nextContrib.add(deck.id);
+            }
+            if (previousSuggest.contains(deck.id)) {
+              nextSuggest.add(deck.id);
             }
           }
         }),
@@ -177,11 +188,41 @@ class DeckSharingStatusCubit extends Cubit<DeckSharingStatusState> {
           flashingDeckIds: nextFlash,
           openContributionDeckIds: nextContrib,
           contributionFeedbackDeckIds: feedback,
+          openSuggestionDeckIds: nextSuggest,
         ),
       );
     } finally {
       _refreshing = false;
     }
+  }
+
+  /// What is open on a source deck. A deck has at most one shared-suggestions
+  /// item, so two rows settle the inbox badge; the item is looked up by type
+  /// only when newer contributions may have pushed it past them.
+  Future<({bool contributions, bool suggestions})> _openInbox(
+    String deckId,
+  ) async {
+    const shared = 'shared_suggestion';
+    final page = await DeckCatalogService.of.listContributions(
+      deckId,
+      status: 'open',
+      limit: 2,
+    );
+    final rows = page.contributions;
+    var suggestions = rows.any((c) => c.type == shared);
+    if (!suggestions && rows.length == 2) {
+      final item = await DeckCatalogService.of.listContributions(
+        deckId,
+        status: 'open',
+        type: shared,
+        limit: 1,
+      );
+      suggestions = item.contributions.isNotEmpty;
+    }
+    return (
+      contributions: rows.any((c) => c.type != shared),
+      suggestions: suggestions,
+    );
   }
 
   /// Import decks with unseen author feedback: one request covers every deck.
