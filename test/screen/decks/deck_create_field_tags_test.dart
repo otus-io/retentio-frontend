@@ -224,4 +224,24 @@ void main() {
 
     expect(adapter.bodies.single, {'rate': 20});
   });
+
+  testWidgets('on a new deck a removed column takes its own tag', (
+    tester,
+  ) async {
+    await pumpEditor(tester, null);
+    await tester.tap(find.text('Add a new field'));
+    await tester.pumpAndSettle();
+    await openTags(tester);
+    await tester.enterText(tagField(0), 'ja');
+    await tester.enterText(tagField(1), 'en');
+    await tester.enterText(tagField(2), 'zh');
+
+    await tester.tap(find.byType(TextField).at(1));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Remove column header').first);
+    await tester.pumpAndSettle();
+
+    expect(tester.widget<TextField>(tagField(0)).controller!.text, 'en');
+    expect(tester.widget<TextField>(tagField(1)).controller!.text, 'zh');
+  });
 }

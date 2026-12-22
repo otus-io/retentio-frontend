@@ -558,10 +558,17 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
                                                   _fieldFocusNodes
                                                       .removeAt(i)
                                                       .dispose();
-                                                  // Tags stay with their position and data: a
-                                                  // PATCH relabels columns, it does not move entries.
+                                                  // A new deck has no data tied to positions, so the
+                                                  // tag leaves with its column. An edit relabels
+                                                  // columns only, so tags stay with position and data.
                                                   _fieldTagControllers
-                                                      .removeLast()
+                                                      .removeAt(
+                                                        widget.deck == null
+                                                            ? i
+                                                            : _fieldTagControllers
+                                                                      .length -
+                                                                  1,
+                                                      )
                                                       .dispose();
                                                 });
                                               },
