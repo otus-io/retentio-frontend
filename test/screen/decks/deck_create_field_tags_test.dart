@@ -215,12 +215,25 @@ void main() {
       findsNWidgets(3),
     );
 
-    // Remove the first column: tags stay with their position and data, so the
-    // last one goes, not the first.
+    // An edit only relabels columns, so a column other than the last cannot be
+    // removed without mislabelling data.
     final fields = find.byType(TextField);
     await tester.tap(fields.at(1));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Remove column header').first);
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.byType(ExpansionTile),
+        matching: find.byType(TextField),
+      ),
+      findsNWidgets(3),
+    );
+
+    // The last one can go, and the tags of the others stay as they were.
+    await tester.tap(fields.at(3));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Remove column header').last);
     await tester.pumpAndSettle();
     expect(
       find.descendant(

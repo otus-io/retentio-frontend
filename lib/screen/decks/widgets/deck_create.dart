@@ -468,6 +468,11 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
               })
             else ...[
               ...List.generate(_fieldControllers.length, (i) {
+                // An edit only relabels columns and leaves every fact's entries where
+                // they are, so only the last column can go without mislabelling data.
+                final canRemove =
+                    _fieldControllers.length > 2 &&
+                    (widget.deck == null || i == _fieldControllers.length - 1);
                 return KeyedSubtree(
                   key: ObjectKey(_fieldControllers[i]),
                   child: Column(
@@ -501,13 +506,13 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
                               child: AppIconButton(
                                 icon: LucideIcons.trash2,
                                 tooltip: loc.deckEditorRemoveFieldTooltip,
-                                variant: _fieldControllers.length == 2
-                                    ? AppIconButtonVariant.subtle
-                                    : AppIconButtonVariant.danger,
+                                variant: canRemove
+                                    ? AppIconButtonVariant.danger
+                                    : AppIconButtonVariant.subtle,
                                 size: 17,
                                 iconSize: 17,
                                 constraints: kIconBtnConstraints,
-                                onPressed: _fieldControllers.length == 2
+                                onPressed: !canRemove
                                     ? null
                                     : () {
                                         setState(() {
@@ -517,17 +522,8 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
                                           _fieldFocusNodes
                                               .removeAt(i)
                                               .dispose();
-                                          // A new deck has no data tied to positions, so the
-                                          // tag leaves with its column. An edit relabels
-                                          // columns only, so tags stay with position and data.
                                           _fieldTagControllers
-                                              .removeAt(
-                                                widget.deck == null
-                                                    ? i
-                                                    : _fieldTagControllers
-                                                              .length -
-                                                          1,
-                                              )
+                                              .removeAt(i)
                                               .dispose();
                                         });
                                       },
