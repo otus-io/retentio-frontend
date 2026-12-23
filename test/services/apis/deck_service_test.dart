@@ -32,16 +32,19 @@ void main() {
     NetworkDioClient.instance.dio.httpClientAdapter = _OfflineAdapter();
   });
 
-  test('getDeckDetail reports a failed request as the connection error', () {
-    expect(
-      DeckService.of.getDeckDetail('deck-1'),
-      throwsA(
-        isA<DioException>().having(
-          (e) => e.type,
-          'type',
-          DioExceptionType.connectionError,
+  test(
+    'getDeckDetail reports a failed request as the connection error',
+    () async {
+      await expectLater(
+        DeckService.of.getDeckDetail('deck-1'),
+        throwsA(
+          isA<DioException>().having(
+            (e) => e.type,
+            'type',
+            DioExceptionType.connectionError,
+          ),
         ),
-      ),
-    );
-  });
+      );
+    },
+  );
 }
