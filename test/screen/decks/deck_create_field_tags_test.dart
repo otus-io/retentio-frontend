@@ -33,6 +33,10 @@ class _FakeDeckListCubit extends DeckListCubit {
 class _WriteAdapter implements HttpClientAdapter {
   final bodies = <Map<String, dynamic>>[];
 
+  /// Answer and query of each facts request.
+  List<Object> facts = [];
+  final factQueries = <Map<String, String>>[];
+
   /// The deck carries one tag, and removing it fails: a save that half works.
   bool failTagRemoval = false;
 
@@ -45,6 +49,20 @@ class _WriteAdapter implements HttpClientAdapter {
     if (options.method == 'PATCH' || options.method == 'POST') {
       final data = options.data;
       if (data is Map) bodies.add(Map<String, dynamic>.from(data));
+    }
+    if (options.uri.path.endsWith('/facts')) {
+      factQueries.add(options.uri.queryParameters);
+      return ResponseBody.fromString(
+        jsonEncode({
+          'code': 0,
+          'msg': 'ok',
+          'data': {'facts': facts},
+        }),
+        200,
+        headers: {
+          Headers.contentTypeHeader: [Headers.jsonContentType],
+        },
+      );
     }
     // A reply the tag service cannot read is what makes that step throw.
     final Object tags = options.method == 'DELETE'
@@ -162,6 +180,43 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('an existing deck previews its first two facts', (tester) async {
+    adapter.facts = [
+      for (final word in ['one', 'two'])
+        {
+          'id': word,
+          'entries': [
+            {'text': word},
+            {'text': '$word back'},
+          ],
+        },
+    ];
+    await pumpEditor(tester, _deck());
+
+    expect(adapter.factQueries.single, {
+      'limit': '2',
+      'sort': 'created_at',
+      'preview': 'true',
+    });
+    for (final text in ['one', 'one back', 'two', 'two back']) {
+      expect(find.text(text), findsOne);
+    }
+    expect(find.text('- - -'), findsNothing);
+  });
+
+  testWidgets('unreadable facts leave the preview blank', (tester) async {
+    adapter.facts = [1];
+    await pumpEditor(tester, _deck());
+    expect(tester.takeException(), isNull);
+    expect(find.text('- - -'), findsNWidgets(4));
+  });
+
+  testWidgets('a new deck asks for no facts', (tester) async {
+    await pumpEditor(tester, null);
+    expect(adapter.factQueries, isEmpty);
+    expect(find.text('- - -'), findsNWidgets(4));
+  });
+
   testWidgets('every column shows its tag on its own row', (tester) async {
     await pumpEditor(tester, _deck(tags: ['ja']));
     expect(find.byType(FieldTagChip), findsNWidgets(2));
@@ -262,7 +317,7 @@ void main() {
     tester,
   ) async {
     await pumpEditor(tester, _deck(tags: ['ja', 'en']));
-    await tester.tap(find.text('Add a new field'));
+    await tester.tap(find.text('Add a column'));
     await tester.pumpAndSettle();
     expect(find.byType(FieldTagChip), findsNWidgets(3));
 
@@ -327,7 +382,7 @@ void main() {
     tester,
   ) async {
     await pumpEditor(tester, null);
-    await tester.tap(find.text('Add a new field'));
+    await tester.tap(find.text('Add a column'));
     await tester.pumpAndSettle();
     await pick(tester, 0, 'Japanese · 日本語');
     await pick(tester, 1, 'English');

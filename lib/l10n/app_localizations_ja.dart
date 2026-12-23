@@ -289,7 +289,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get deckEditorAddFieldTooltip => '列見出しを追加';
 
   @override
-  String get deckCreateAddField => 'フィールドを追加';
+  String get deckEditorPreview => 'プレビュー';
+
+  @override
+  String get deckCreateAddField => '列を追加';
 
   @override
   String get deckEditorRemoveFieldTooltip => '列見出しを削除';
@@ -383,7 +386,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get addFactRemoveRow => '行を削除';
 
   @override
-  String get addFactFieldNameHint => 'フィールド名（任意）';
+  String get addFactFieldNameHint => '列名（任意）';
 
   @override
   String get addFactContentHint => 'テキスト（メディアを追加する場合は省略可）';
@@ -424,10 +427,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get addFactRecordAudioTooltip => 'マイクで録音。もう一度タップで停止して添付。録音中に長押しで破棄。';
 
   @override
-  String get addFactStopRecordingTooltip => '録音を停止してこのフィールドに音声を添付';
+  String get addFactStopRecordingTooltip => '録音を停止してこの列に音声を添付';
 
   @override
-  String get addFactRecordingTargetHint => 'このフィールドに録音中…';
+  String get addFactRecordingTargetHint => '録音中…';
 
   @override
   String get addFactMicPermissionDenied => '録音にはマイクへのアクセスが必要です。';
@@ -496,11 +499,11 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String addFactFieldFallback(int number) {
-    return 'フィールド $number';
+    return '列 $number';
   }
 
   @override
-  String get addFactFieldShortLabel => 'フィールド';
+  String get addFactFieldShortLabel => '列';
 
   @override
   String get addFactPasteFromClipboard => 'クリップボードから貼り付け';
@@ -870,7 +873,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get errorCannotModifyImportedDeck => 'インポートしたデッキは変更できません';
 
   @override
-  String get discoveryDetailFields => 'フィールド';
+  String get discoveryDetailFields => '列名';
 
   @override
   String get discoveryDetailDescription => '説明';
@@ -1054,7 +1057,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get apiCannotChangeVisibilityImported => 'インポートしたデッキの公開設定は変更できません';
 
   @override
-  String get apiCannotChangeFieldsImported => 'インポートしたデッキのフィールドは変更できません';
+  String get apiCannotChangeFieldsImported => 'インポートしたデッキの列は変更できません';
 
   @override
   String get apiCannotChangeNameImported => 'インポートしたデッキの名前は変更できません';
@@ -1938,7 +1941,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String qaReviewSummary(int facts, int aspects) {
-    return '$facts件の項目を確認（$aspectsフィールド）';
+    return '$facts件の項目を確認（確認$aspects件）';
   }
 
   @override
@@ -1946,27 +1949,26 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String qaReviewSent(int aspects) {
-    return '確認済みの$aspectsフィールドを作成者に送りました';
+    return '$aspects件の確認を作成者に送りました';
   }
 
   @override
-  String get qaReviewNothingToSend =>
-      'まだ送れる内容がありません。作成者の現在の内容と一致する確認済みフィールドだけを送れます。';
+  String get qaReviewNothingToSend => 'まだ送れる内容がありません。作成者の現在の内容と一致する確認だけを送れます。';
 
   @override
   String get qaReviewOwnDeck => '自分のデッキなので、あなたの確認はすでに有効です。';
 
   @override
   String qaReviewAccepted(int signed) {
-    return '$signedフィールドを承認しました';
+    return '$signed件の確認を承認しました';
   }
 
   @override
-  String get qaReviewViewFields => 'フィールドを確認';
+  String get qaReviewViewFields => '確認内容を見る';
 
   @override
   String qaReviewPreviewSummary(int ready, int total) {
-    return '$totalフィールド中$ready件が承認可能';
+    return '確認$total件中$ready件が承認可能';
   }
 
   @override
@@ -1988,7 +1990,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get qaReviewAspectAudio => '音声';
 
   @override
-  String get qaReviewNoFields => 'このリクエストにフィールドはありません。';
+  String get qaReviewNoFields => 'このリクエストに確認はありません。';
 
   @override
   String get qaVerifyConfirmTitle => '確認を送信';

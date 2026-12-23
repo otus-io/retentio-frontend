@@ -1024,24 +1024,24 @@ void main() {
 
         await pumpInbox(tester);
         expect(find.text('QA review'), findsOneWidget);
-        expect(find.text('Verified 2 entries (4 fields)'), findsOneWidget);
+        expect(find.text('Verified 2 entries (4 checks)'), findsOneWidget);
 
         await tester.tap(find.text('Accept'));
         await tester.pumpAndSettle();
         expect(adapter.acceptedIds, ['qa1']);
-        expect(find.text('Signed off 3 fields'), findsOneWidget);
+        expect(find.text('Signed off 3 checks'), findsOneWidget);
         AppToast.dismiss();
       });
 
-      testWidgets('Review fields lists each field status', (tester) async {
+      testWidgets('Review checks lists each field status', (tester) async {
         adapter = _InboxAdapter(contributions: [qaRow()], preview: previewData);
         networkDioClient.dio.httpClientAdapter = adapter;
 
         await pumpInbox(tester);
-        await tester.tap(find.text('Review fields'));
+        await tester.tap(find.text('Review checks'));
         await tester.pumpAndSettle();
 
-        expect(find.text('1 of 3 fields ready to sign off'), findsOneWidget);
+        expect(find.text('1 of 3 checks ready to sign off'), findsOneWidget);
         expect(find.text('Apple'), findsOneWidget);
         expect(find.text('Front · text — Ready'), findsOneWidget);
         expect(find.text('#2 · audio — Changed since'), findsOneWidget);
@@ -1054,7 +1054,7 @@ void main() {
         networkDioClient.dio.httpClientAdapter = adapter;
 
         await pumpInbox(tester);
-        await tester.tap(find.text('Review fields'));
+        await tester.tap(find.text('Review checks'));
         await tester.pumpAndSettle();
         expect(find.text('Retry'), findsOneWidget);
 
@@ -1072,7 +1072,7 @@ void main() {
         };
         await tester.tap(find.text('Retry'));
         await tester.pumpAndSettle();
-        expect(find.text('0 of 2 fields ready to sign off'), findsOneWidget);
+        expect(find.text('0 of 2 checks ready to sign off'), findsOneWidget);
         expect(find.text('Front · text — Already verified'), findsOneWidget);
       });
 
@@ -1084,9 +1084,9 @@ void main() {
         networkDioClient.dio.httpClientAdapter = adapter;
 
         await pumpInbox(tester);
-        await tester.tap(find.text('Review fields'));
+        await tester.tap(find.text('Review checks'));
         await tester.pumpAndSettle();
-        expect(find.text('No fields in this request.'), findsOneWidget);
+        expect(find.text('No checks in this request.'), findsOneWidget);
       });
     });
   });

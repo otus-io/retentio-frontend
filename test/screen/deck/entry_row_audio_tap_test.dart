@@ -248,7 +248,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Recording for this field…'), findsOneWidget);
+    expect(find.text('Recording…'), findsOneWidget);
     expect(find.byIcon(LucideIcons.mic), findsOneWidget);
   });
 
@@ -289,7 +289,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Recording for this field…'), findsNothing);
+    expect(find.text('Recording…'), findsNothing);
     final box = tester.widget<Container>(
       find.descendant(
         of: find.byType(AddFactEntryRow),

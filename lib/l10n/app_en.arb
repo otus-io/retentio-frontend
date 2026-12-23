@@ -388,7 +388,11 @@
   "@deckEditorAddFieldTooltip": {
     "description": "Tooltip for button that adds another deck column header row"
   },
-  "deckCreateAddField": "Add a new field",
+  "deckEditorPreview": "Preview",
+  "@deckEditorPreview": {
+    "description": "Label above the example table in the deck editor"
+  },
+  "deckCreateAddField": "Add a column",
   "@deckCreateAddField": {
     "description": "Text button to add a new deck field in create-deck sheet"
   },
@@ -520,7 +524,7 @@
   "@addFactRemoveRow": {
     "description": "Semantics label for removing an entry row"
   },
-  "addFactFieldNameHint": "Field name (optional)",
+  "addFactFieldNameHint": "Column name (optional)",
   "@addFactFieldNameHint": {
     "description": "Hint for optional column label"
   },
@@ -577,11 +581,11 @@
   "@addFactRecordAudioTooltip": {
     "description": "Add-fact toolbar: start voice recording"
   },
-  "addFactStopRecordingTooltip": "Stop recording and attach audio to this field",
+  "addFactStopRecordingTooltip": "Stop recording and attach audio to this column",
   "@addFactStopRecordingTooltip": {
     "description": "Add-fact toolbar: finish voice recording"
   },
-  "addFactRecordingTargetHint": "Recording for this field…",
+  "addFactRecordingTargetHint": "Recording…",
   "@addFactRecordingTargetHint": {
     "description": "Shown on the entry row that will receive the in-progress mic recording"
   },
@@ -645,7 +649,7 @@
   "@addFactSuccess": {
     "description": "Snackbar after a fact was saved to the deck"
   },
-  "addFactFieldFallback": "Field {number}",
+  "addFactFieldFallback": "Column {number}",
   "@addFactFieldFallback": {
     "description": "Default column label when deck has fewer names than rows",
     "placeholders": {
@@ -655,7 +659,7 @@
       }
     }
   },
-  "addFactFieldShortLabel": "Field",
+  "addFactFieldShortLabel": "Column",
   "@addFactFieldShortLabel": {
     "description": "Compact label for column name; tap to edit on add-fact form"
   },
@@ -1118,7 +1122,7 @@
   "@errorCannotModifyImportedDeck": {
     "description": "403 when editing facts on an imported deck"
   },
-  "discoveryDetailFields": "Fields",
+  "discoveryDetailFields": "Columns",
   "@discoveryDetailFields": {
     "description": "Section label for deck fields in discovery detail"
   },
@@ -1370,7 +1374,7 @@
   "@apiCannotChangeVisibilityImported": {
     "description": "API error: apiCannotChangeVisibilityImported"
   },
-  "apiCannotChangeFieldsImported": "Cannot change fields on an imported deck",
+  "apiCannotChangeFieldsImported": "Cannot change columns on an imported deck",
   "@apiCannotChangeFieldsImported": {
     "description": "API error: apiCannotChangeFieldsImported"
   },
@@ -1814,7 +1818,7 @@
   "@apiProposedEntriesContent": {
     "description": "API error: apiProposedEntriesContent"
   },
-  "apiProposedEntriesLength": "Proposed entries must match the card's fields",
+  "apiProposedEntriesLength": "Proposed entries must match the card's columns",
   "@apiProposedEntriesLength": {
     "description": "API error: apiProposedEntriesLength"
   },
@@ -2308,7 +2312,7 @@
   },
   "contributionsProposed": "Proposed",
   "contributionsReported": "Reported",
-  "contributionsFields": "Fields",
+  "contributionsFields": "Columns",
   "contributionsDescription": "Description",
   "contributionsTags": "Tags",
   "contributionsPlayBefore": "Original",
@@ -2427,23 +2431,23 @@
   "qaModeFactHidden": "Card hidden",
   "qaReviewType": "QA review",
   "@qaReviewType": { "description": "Inbox label for a contribution asking the author to adopt an importer's QA sign-offs" },
-  "qaReviewSummary": "{facts, plural, =1{Verified 1 entry} other{Verified {facts} entries}} ({aspects, plural, =1{1 field} other{{aspects} fields}})",
+  "qaReviewSummary": "{facts, plural, =1{Verified 1 entry} other{Verified {facts} entries}} ({aspects, plural, =1{1 check} other{{aspects} checks}})",
   "@qaReviewSummary": {
     "placeholders": { "facts": { "type": "int" }, "aspects": { "type": "int" } }
   },
   "qaReviewSharedNotice": "Your sign-offs are shared with the deck author when you leave Quality Check.",
-  "qaReviewSent": "{aspects, plural, =1{Sent 1 verified field to the author} other{Sent {aspects} verified fields to the author}}",
+  "qaReviewSent": "{aspects, plural, =1{Sent 1 check to the author} other{Sent {aspects} checks to the author}}",
   "@qaReviewSent": {
     "placeholders": { "aspects": { "type": "int" } }
   },
-  "qaReviewNothingToSend": "Nothing to send yet. Only fields you verified that still match the author's version can be sent.",
+  "qaReviewNothingToSend": "Nothing to send yet. Only checks that still match the author's version can be sent.",
   "qaReviewOwnDeck": "This is your own deck, so your sign-offs already count.",
-  "qaReviewAccepted": "{signed, plural, =1{Signed off 1 field} other{Signed off {signed} fields}}",
+  "qaReviewAccepted": "{signed, plural, =1{Signed off 1 check} other{Signed off {signed} checks}}",
   "@qaReviewAccepted": {
     "placeholders": { "signed": { "type": "int" } }
   },
-  "qaReviewViewFields": "Review fields",
-  "qaReviewPreviewSummary": "{ready} of {total} fields ready to sign off",
+  "qaReviewViewFields": "Review checks",
+  "qaReviewPreviewSummary": "{ready} of {total} checks ready to sign off",
   "@qaReviewPreviewSummary": {
     "placeholders": { "ready": { "type": "int" }, "total": { "type": "int" } }
   },
@@ -2453,7 +2457,7 @@
   "qaReviewStatusRemoved": "Entry removed",
   "qaReviewAspectText": "text",
   "qaReviewAspectAudio": "audio",
-  "qaReviewNoFields": "No fields in this request.",
+  "qaReviewNoFields": "No checks in this request.",
   "qaVerifyConfirmTitle": "Send verification",
   "qaVerifyConfirmFields": "Signing off: {fields}",
   "@qaVerifyConfirmFields": {

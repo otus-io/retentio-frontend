@@ -3,6 +3,7 @@ import 'package:retentio/services/index.dart';
 import '../../models/api_response.dart';
 import 'api_service.dart';
 import '../../models/deck.dart';
+import '../../models/fact.dart';
 
 class DeckService {
   static final DeckService of = DeckService._();
@@ -45,6 +46,21 @@ class DeckService {
     } catch (e) {
       rethrow;
     }
+  }
+
+  /// The [limit] oldest facts of a deck; empty when the request fails.
+  Future<List<Fact>> getFirstFacts(String deckId, {required int limit}) async {
+    final res = await ApiService.get(
+      Api.facts,
+      pathParams: {'id': deckId},
+      // `preview` spares the server from sorting the whole deck; older servers
+      // ignore it and use `sort`.
+      queryParams: {'limit': limit, 'sort': 'created_at', 'preview': true},
+    );
+    final data = res?.data;
+    final facts = data is Map ? data['facts'] : null;
+    if (facts is! List) return const [];
+    return [for (final f in facts) Fact.fromJson(f as Map<String, dynamic>)];
   }
 
   /// 创建 deck

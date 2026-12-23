@@ -203,10 +203,7 @@ void main() {
 
         expect(adapter.qualityPuts, hasLength(1));
         expect(adapter.qaReviewPosts, 1);
-        expect(
-          find.text('Sent 1 verified field to the author'),
-          findsOneWidget,
-        );
+        expect(find.text('Sent 1 check to the author'), findsOneWidget);
         AppToast.dismiss();
         await tester.pumpAndSettle();
       });
@@ -282,10 +279,7 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 100));
         expect(adapter.qaReviewPosts, 1);
-        expect(
-          find.text('Sent 1 verified field to the author'),
-          findsOneWidget,
-        );
+        expect(find.text('Sent 1 check to the author'), findsOneWidget);
         AppToast.dismiss();
         await tester.pumpAndSettle();
       });

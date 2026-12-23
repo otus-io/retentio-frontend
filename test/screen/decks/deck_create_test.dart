@@ -13,6 +13,7 @@ import 'package:retentio/models/deck.dart';
 import 'package:retentio/models/tag.dart';
 import 'package:retentio/screen/decks/bloc/deck_create_cubit.dart';
 import 'package:retentio/screen/decks/bloc/deck_list_cubit.dart';
+import 'package:retentio/screen/decks/widgets/deck_columns_preview.dart';
 import 'package:retentio/screen/decks/widgets/deck_create.dart';
 import 'package:retentio/widgets/app_toast.dart';
 import 'package:retentio/widgets/number_picker.dart';
@@ -219,7 +220,7 @@ void main() {
 
       // Add one more field so that delete is enabled.
       // Use the localized English text from deckCreateAddField.
-      final addFieldButton = find.text('Add a new field');
+      final addFieldButton = find.text('Add a column');
       expect(addFieldButton, findsOneWidget);
       await tester.tap(addFieldButton);
       await tester.pumpAndSettle();
@@ -240,6 +241,34 @@ void main() {
 
       // Back to 1 name + 2 field + 1 description TextField (or fewer visible).
       expect(find.byType(TextField).evaluate().length <= 4, isTrue);
+    });
+
+    testWidgets('previews the column names under the inputs', (tester) async {
+      await tester.pumpWidget(buildDeckCreateHarness(const DeckCreate()));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      Finder inPreview(String text) => find.descendant(
+        of: find.byType(DeckColumnsPreview),
+        matching: find.text(text),
+      );
+      expect(find.text('e.g. English'), findsOneWidget);
+      expect(find.text('e.g. Japanese'), findsOneWidget);
+      expect(inPreview('Column 1'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField).at(1), 'Word');
+      await tester.pump();
+      expect(inPreview('Word'), findsOneWidget);
+      expect(inPreview('Column 1'), findsNothing);
+
+      await tester.ensureVisible(find.text('Add a column'));
+      await tester.tap(find.text('Add a column'));
+      await tester.pumpAndSettle();
+      expect(inPreview('Column 3'), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.byType(DeckColumnsPreview)).dy,
+        greaterThan(tester.getBottomLeft(find.text('Add a column')).dy),
+      );
     });
 
     testWidgets('columns cannot be reordered by dragging', (tester) async {

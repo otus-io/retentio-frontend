@@ -490,8 +490,8 @@ void main() {
         }),
       );
 
-      expect(find.text('Field 1'), findsOneWidget);
-      expect(find.text('Field 2'), findsOneWidget);
+      expect(find.text('Column 1'), findsOneWidget);
+      expect(find.text('Column 2'), findsOneWidget);
     });
 
     testWidgets('column picker shows completion percent for every column', (

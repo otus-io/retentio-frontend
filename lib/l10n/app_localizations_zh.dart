@@ -287,7 +287,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get deckEditorAddFieldTooltip => '添加列标题';
 
   @override
-  String get deckCreateAddField => '新增一个字段';
+  String get deckEditorPreview => '预览';
+
+  @override
+  String get deckCreateAddField => '添加一列';
 
   @override
   String get deckEditorRemoveFieldTooltip => '移除此列标题';
@@ -381,7 +384,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get addFactRemoveRow => '删除该行';
 
   @override
-  String get addFactFieldNameHint => '字段名（可选）';
+  String get addFactFieldNameHint => '列名（可选）';
 
   @override
   String get addFactContentHint => '文本（若已添加媒体可留空）';
@@ -422,10 +425,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get addFactRecordAudioTooltip => '使用麦克风录音；再次点击结束并附加。录音时长按可放弃。';
 
   @override
-  String get addFactStopRecordingTooltip => '停止录音并将音频附加到该字段';
+  String get addFactStopRecordingTooltip => '停止录音并将音频附加到此列';
 
   @override
-  String get addFactRecordingTargetHint => '正在录制到此字段…';
+  String get addFactRecordingTargetHint => '正在录音…';
 
   @override
   String get addFactMicPermissionDenied => '录音需要麦克风权限。';
@@ -494,11 +497,11 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String addFactFieldFallback(int number) {
-    return '字段 $number';
+    return '第 $number 列';
   }
 
   @override
-  String get addFactFieldShortLabel => '字段';
+  String get addFactFieldShortLabel => '列';
 
   @override
   String get addFactPasteFromClipboard => '从剪贴板粘贴';
@@ -868,7 +871,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get errorCannotModifyImportedDeck => '导入的卡组不能修改';
 
   @override
-  String get discoveryDetailFields => '字段';
+  String get discoveryDetailFields => '列名';
 
   @override
   String get discoveryDetailDescription => '简介';
@@ -1052,7 +1055,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get apiCannotChangeVisibilityImported => '导入的卡组不能更改可见性';
 
   @override
-  String get apiCannotChangeFieldsImported => '导入的卡组不能更改字段';
+  String get apiCannotChangeFieldsImported => '导入的卡组不能更改列';
 
   @override
   String get apiCannotChangeNameImported => '导入的卡组不能更改名称';
@@ -1901,7 +1904,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get qaModeVerify => '已核验';
 
   @override
-  String get qaModeWalkComplete => '这些栏目已核验完成，谢谢。';
+  String get qaModeWalkComplete => '这些列已核验完成，谢谢。';
 
   @override
   String get qaModeDeleteFact => '删除卡片';
@@ -1932,7 +1935,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String qaReviewSummary(int facts, int aspects) {
-    return '已校验 $facts 个词条（$aspects 个字段）';
+    return '已校验 $facts 个词条（$aspects 项校验）';
   }
 
   @override
@@ -1940,26 +1943,26 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String qaReviewSent(int aspects) {
-    return '已向作者发送 $aspects 个已校验字段';
+    return '已向作者发送 $aspects 项校验';
   }
 
   @override
-  String get qaReviewNothingToSend => '暂无可发送的内容。只有与作者当前版本一致的已校验字段才能发送。';
+  String get qaReviewNothingToSend => '暂无可发送的内容。只有与作者当前版本一致的校验才能发送。';
 
   @override
   String get qaReviewOwnDeck => '这是你自己的卡组，你的校验已经生效。';
 
   @override
   String qaReviewAccepted(int signed) {
-    return '已签署 $signed 个字段';
+    return '已签署 $signed 项校验';
   }
 
   @override
-  String get qaReviewViewFields => '查看字段';
+  String get qaReviewViewFields => '查看校验';
 
   @override
   String qaReviewPreviewSummary(int ready, int total) {
-    return '$total 个字段中有 $ready 个可签署';
+    return '$total 项校验中有 $ready 项可签署';
   }
 
   @override
@@ -1981,7 +1984,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get qaReviewAspectAudio => '音频';
 
   @override
-  String get qaReviewNoFields => '此请求中没有字段。';
+  String get qaReviewNoFields => '此请求中没有校验。';
 
   @override
   String get qaVerifyConfirmTitle => '发送核验';

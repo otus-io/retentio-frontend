@@ -14,11 +14,14 @@ import 'package:retentio/features/tags/widgets/tag_picker_sheet.dart';
 import 'package:retentio/l10n/app_localizations.dart';
 import 'package:retentio/mixins/delayed_init_mixin.dart';
 import 'package:retentio/models/deck.dart';
+import 'package:retentio/models/fact.dart';
 import 'package:retentio/models/tag.dart';
+import 'package:retentio/screen/decks/widgets/deck_columns_preview.dart';
 import 'package:retentio/screen/decks/widgets/field_tag_chip.dart';
 import 'package:retentio/screen/decks/bloc/deck_create_cubit.dart';
 import 'package:retentio/screen/decks/bloc/deck_list_cubit.dart';
 import 'package:retentio/screen/decks/deck_text_styles.dart';
+import 'package:retentio/services/apis/deck_service.dart';
 import 'package:retentio/services/apis/tag_service.dart';
 import 'package:retentio/widgets/app_button.dart';
 import 'package:retentio/widgets/app_icon_button.dart';
@@ -87,6 +90,9 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
   /// Full Tag objects for the selected IDs (for display).
   List<Tag> _selectedTags = [];
   String? _submitError;
+
+  /// The deck's first facts, shown in the preview (edit mode only).
+  List<Fact> _previewFacts = const [];
 
   /// True from a Save tap until its save and import suggestions finish.
   bool _saving = false;
@@ -197,6 +203,7 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
       );
       _resetFieldControllers(widget.deck!.fields, widget.deck!.fieldTags);
       _loadExistingTags(widget.deck!.id);
+      _loadPreviewFacts(widget.deck!.id);
     } else {
       createCubit.setMode(
         name: '',
@@ -231,6 +238,19 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
       });
     } catch (_) {
       // Non-fatal: tag section will just start empty.
+    }
+  }
+
+  Future<void> _loadPreviewFacts(String deckId) async {
+    try {
+      final facts = await DeckService.of.getFirstFacts(
+        deckId,
+        limit: DeckColumnsPreview.rowCount,
+      );
+      if (!mounted) return;
+      setState(() => _previewFacts = facts);
+    } catch (_) {
+      // Non-fatal: the preview keeps its blank rows.
     }
   }
 
@@ -471,7 +491,7 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
                         _kDeckCreateFieldLabelBottomPadding,
                       ),
                       child: Text(
-                        '${context.loc.addFactFieldShortLabel} ${i + 1}',
+                        loc.addFactFieldFallback(i + 1),
                         style: DeckTextStyles.fieldLabel(theme),
                       ),
                     ),
@@ -516,7 +536,7 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
                           _kDeckCreateFieldLabelBottomPadding,
                         ),
                         child: Text(
-                          '${context.loc.addFactFieldShortLabel} ${i + 1}',
+                          loc.addFactFieldFallback(i + 1),
                           style: DeckTextStyles.fieldLabel(theme),
                         ),
                       ),
@@ -527,6 +547,11 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
                             child: AppInput(
                               controller: _fieldControllers[i],
                               focusNode: _fieldFocusNodes[i],
+                              hint: switch (i) {
+                                0 => loc.deckEditorFieldHint,
+                                1 => loc.deckEditorFieldHintSecond,
+                                _ => null,
+                              },
                               style: DeckTextStyles.fieldInput(theme),
                               suffixConstraints: _kDeckCreateSuffixConstraints,
                               suffixIcon: Padding(
@@ -591,6 +616,11 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
                 ),
               ),
             ],
+            const SizedBox(height: 8),
+            DeckColumnsPreview(
+              nameControllers: _fieldControllers,
+              facts: _previewFacts,
+            ),
           ],
         ),
         const SizedBox(height: 14),
