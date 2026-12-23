@@ -11,6 +11,7 @@ import 'package:retentio/features/deck_study/presentation/bloc/deck_study_event.
 import 'package:retentio/features/deck_study/presentation/bloc/deck_study_state.dart';
 import 'package:retentio/models/card.dart';
 import 'package:retentio/utils/audio_cache_utils.dart';
+import 'package:retentio/utils/log.dart';
 
 class DeckStudyBloc extends Cubit<DeckStudyState> {
   DeckStudyBloc({
@@ -253,10 +254,17 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
       ),
     );
 
-    final result = await _getNextDueCardUseCase(
-      deckId: state.deckId,
-      tagId: state.activeTagId,
-    );
+    DeckStudyLoadResult result;
+    try {
+      result = await _getNextDueCardUseCase(
+        deckId: state.deckId,
+        tagId: state.activeTagId,
+      );
+    } catch (e, s) {
+      // A downloaded deck's local store can throw; don't leave the spinner up.
+      logger.e('card load failed: $e', stackTrace: s);
+      result = const DeckStudyLoadResult(cardDetail: null, loadFailed: true);
+    }
     final detail = result.cardDetail;
 
     if (detail != null) {

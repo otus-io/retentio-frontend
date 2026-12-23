@@ -364,6 +364,20 @@ void main() {
       expect(result.nextCardDetail?.urgency, 0.5);
     });
 
+    test('throws when the card cannot be parsed', () async {
+      networkDioClient.dio.httpClientAdapter = _FakeNextCardHttpClientAdapter({
+        'bad-card': {
+          'card': {'id': 'c1'},
+          'urgency': 'high',
+        },
+      });
+
+      await expectLater(
+        CardService.getNextDueCard('bad-card'),
+        throwsA(isA<TypeError>()),
+      );
+    });
+
     test('throws when the request fails', () async {
       await expectLater(
         CardService.getNextDueCard('missing-deck'),

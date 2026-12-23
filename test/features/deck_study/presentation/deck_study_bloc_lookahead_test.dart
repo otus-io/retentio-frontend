@@ -290,6 +290,21 @@ void main() {
       expect(harness.bloc.state.sessionDueTarget, 4);
     });
 
+    test('a load that throws ends in the failed state', () async {
+      final harness = FakeDeckStudyBlocHarness(
+        deckId: 'deck-1',
+        startImmediately: false,
+      );
+      addTearDown(harness.dispose);
+      harness.repository.loadError = StateError('local store');
+
+      harness.bloc.add(const DeckStudyStarted());
+      await pumpEventQueue();
+
+      expect(harness.bloc.state.loadFailed, isTrue);
+      expect(harness.bloc.state.isLoading, isFalse);
+    });
+
     for (final (name, resynced, error, loads) in [
       ('redraws after the local copy resyncs', true, null, 3),
       ('keeps the card when nothing was resynced', false, null, 2),
