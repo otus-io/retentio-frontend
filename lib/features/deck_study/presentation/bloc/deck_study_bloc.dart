@@ -121,7 +121,7 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
 
   Future<void> _handleReload() async {
     // Caught-up/empty sessions reset counters so newly added cards show.
-    final wasCaughtUp = state.cardDetail == null;
+    final wasCaughtUp = state.cardDetail == null && !state.loadFailed;
     if (wasCaughtUp) {
       _emit(
         state.copyWith(

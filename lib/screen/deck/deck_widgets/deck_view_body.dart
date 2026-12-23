@@ -160,11 +160,25 @@ class DeckViewBody extends StatelessWidget {
                       icon: LucideIcons.circleAlert,
                       title: loc.studyLoadFailed,
                       theme: theme,
-                      action: AppButton(
-                        label: loc.retry,
-                        onPressed: () => context.read<DeckStudyBloc>().add(
-                          const DeckStudyStarted(),
-                        ),
+                      action: Column(
+                        children: [
+                          AppButton(
+                            label: loc.retry,
+                            onPressed: () => context.read<DeckStudyBloc>().add(
+                              const DeckStudyStarted(),
+                            ),
+                          ),
+                          // The tag itself can be why loading keeps failing.
+                          if (state.activeTagId != null) ...[
+                            const SizedBox(height: _kMessageButtonTopSpacing),
+                            AppButton(
+                              label: loc.clearTagFilter,
+                              onPressed: () {
+                                requestDeckStudyTagFilterChanged(context, null);
+                              },
+                            ),
+                          ],
+                        ],
                       ),
                     )
                   : state.activeTagId != null

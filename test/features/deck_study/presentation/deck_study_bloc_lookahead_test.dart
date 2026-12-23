@@ -267,6 +267,29 @@ void main() {
       expect(harness.repository.resynced, ['deck-1']);
     });
 
+    test('reload after a failed load keeps the session progress', () async {
+      final harness = FakeDeckStudyBlocHarness(
+        deckId: 'deck-1',
+        loadResults: [
+          DeckStudyLoadResult(
+            cardDetail: sampleCardDetail(id: 'card-a'),
+            refreshedDueCardsCount: 4,
+          ),
+          const DeckStudyLoadResult(cardDetail: null, loadFailed: true),
+        ],
+      );
+      addTearDown(harness.dispose);
+      await pumpEventQueue();
+      harness.bloc.add(const DeckStudyNextCardRequested());
+      await pumpEventQueue();
+
+      harness.bloc.add(const DeckStudyReloadRequested());
+      await pumpEventQueue();
+
+      expect(harness.bloc.state.cardsStudied, 1);
+      expect(harness.bloc.state.sessionDueTarget, 4);
+    });
+
     for (final (name, resynced, error, loads) in [
       ('redraws after the local copy resyncs', true, null, 3),
       ('keeps the card when nothing was resynced', false, null, 2),
