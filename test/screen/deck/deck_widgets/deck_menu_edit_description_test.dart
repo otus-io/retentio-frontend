@@ -113,11 +113,14 @@ void main() {
     expect(find.text('Edit Deck'), findsNothing);
   });
 
-  testWidgets('edit save keeps the new rate in study context', (tester) async {
+  testWidgets('reopening the editor shows the saved rate and description', (
+    tester,
+  ) async {
     await pumpMenu(tester);
     await openEditor(tester);
 
     await tester.tap(find.byTooltip('Increase'));
+    await tester.enterText(find.byType(TextField).last, 'New blurb');
     await tester.pump();
     final save = find.widgetWithText(FilledButton, 'Save');
     await tester.ensureVisible(save);
@@ -126,6 +129,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(contextCubit.state.deck.rate, 31);
+
+    // The deck screen does not rebuild its menu for these two.
+    await openEditor(tester);
+    expect(find.text('31'), findsOneWidget);
+    expect(find.text('New blurb'), findsOneWidget);
   });
 
   testWidgets('leaving the editor keeps the previous description', (

@@ -136,6 +136,8 @@ class DeckMenu extends StatelessWidget {
             title: loc.editDeck,
             onTap: () async {
               final deckContextCubit = context.read<DeckStudyContextCubit>();
+              // This menu is not rebuilt for every change, such as a new rate.
+              final deck = deckContextCubit.state.deck;
               final deckListCubit = context.read<DeckListCubit>();
               await Future<void>.delayed(const Duration(milliseconds: 10));
               if (!context.mounted) return;
