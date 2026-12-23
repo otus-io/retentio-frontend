@@ -119,9 +119,12 @@ void main() {
     await pumpMenu(tester);
     await openEditor(tester);
 
-    await tester.tap(find.byType(BackButton));
+    // The same sheet as Create Deck: centered title and a close button.
+    expect(tester.getCenter(find.text('Edit Deck')).dx, 400);
+    await tester.tap(find.byKey(const Key('sheet_close_button')));
     await tester.pumpAndSettle();
 
+    expect(find.text('Edit Deck'), findsNothing);
     expect(contextCubit.state.deck.description, 'Old blurb');
   });
 }

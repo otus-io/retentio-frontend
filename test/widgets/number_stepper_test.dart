@@ -97,6 +97,36 @@ void main() {
     expect(value(), cancelled);
   });
 
+  testWidgets('holding both buttons leaves nothing running', (tester) async {
+    final value = await pump(tester, 500);
+    final plus = await tester.startGesture(
+      tester.getCenter(find.byIcon(LucideIcons.plus)),
+    );
+    await tester.pump(const Duration(milliseconds: 600));
+    final minus = await tester.startGesture(
+      tester.getCenter(find.byIcon(LucideIcons.minus)),
+      pointer: 9,
+    );
+    await tester.pump(const Duration(milliseconds: 600));
+    await plus.up();
+    await minus.up();
+    await tester.pump();
+    final released = value();
+    await tester.pump(const Duration(seconds: 1));
+    expect(value(), released);
+  });
+
+  testWidgets('a screen reader long press moves one step', (tester) async {
+    final value = await pump(tester, 30);
+    tester
+        .widget<IconButton>(find.widgetWithIcon(IconButton, LucideIcons.plus))
+        .onLongPress!();
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(value(), 31);
+  });
+
   testWidgets('a typed number counts at once and is kept in range', (
     tester,
   ) async {

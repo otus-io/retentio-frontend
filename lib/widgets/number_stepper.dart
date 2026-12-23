@@ -34,6 +34,7 @@ class _NumberStepperState extends State<NumberStepper> {
   late final _controller = TextEditingController(text: '${widget.value}');
   final _focusNode = FocusNode();
   Timer? _repeat;
+  bool _touching = false;
 
   /// What an emptied box goes back to: deleting "20" passes through "2".
   late int _fallback = widget.value;
@@ -73,8 +74,16 @@ class _NumberStepperState extends State<NumberStepper> {
     widget.onChanged(next);
   }
 
+  void _stopRepeat() {
+    _touching = false;
+    _repeat?.cancel();
+  }
+
   void _startRepeat(int direction) {
+    _repeat?.cancel();
     _step(direction);
+    // A screen reader's long press has no touch whose end could stop it.
+    if (!_touching) return;
     _repeat = Timer.periodic(_kRepeatInterval, (timer) {
       _step(direction * (timer.tick > _kRepeatsBeforeFast ? _kFastStep : 1));
     });
@@ -83,8 +92,9 @@ class _NumberStepperState extends State<NumberStepper> {
   Widget _button(IconData icon, String tooltip, int direction) {
     final atEnd = widget.value == (direction < 0 ? widget.min : widget.max);
     return Listener(
-      onPointerUp: (_) => _repeat?.cancel(),
-      onPointerCancel: (_) => _repeat?.cancel(),
+      onPointerDown: (_) => _touching = true,
+      onPointerUp: (_) => _stopRepeat(),
+      onPointerCancel: (_) => _stopRepeat(),
       child: AppIconButton(
         icon: icon,
         tooltip: tooltip,
