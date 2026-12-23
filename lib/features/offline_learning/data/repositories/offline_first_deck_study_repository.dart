@@ -54,10 +54,15 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
       final deck = await store?.getDeck(deckId);
       return deck != null && deck.isReady ? deck : null;
     });
-    final deck = await lookup;
-    // Not ready yet: look again next time, so a finished download is used.
-    if (deck == null && identical(_localDecks[deckId], lookup)) {
-      _localDecks.remove(deckId);
+    OfflineDeck? deck;
+    try {
+      deck = await lookup;
+    } finally {
+      // Not ready yet, or the lookup failed: look again next time, so a
+      // finished download is used and a retry can succeed.
+      if (deck == null && identical(_localDecks[deckId], lookup)) {
+        _localDecks.remove(deckId);
+      }
     }
     return deck;
   }

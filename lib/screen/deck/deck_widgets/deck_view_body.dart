@@ -331,22 +331,29 @@ class _DeckStudyMessageColumn extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(icon, size: _kMessageIconSize, color: theme.colorScheme.primary),
-          const SizedBox(height: _kMessageTitleTopSpacing),
-          Text(
-            title,
-            style: theme.textTheme.headlineSmall?.copyWith(
-              fontWeight: FontWeight.bold,
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              icon,
+              size: _kMessageIconSize,
+              color: theme.colorScheme.primary,
             ),
-          ),
-          if (action case final action?) ...[
-            const SizedBox(height: _kMessageButtonTopSpacing),
-            action,
+            const SizedBox(height: _kMessageTitleTopSpacing),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.headlineSmall?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            if (action case final action?) ...[
+              const SizedBox(height: _kMessageButtonTopSpacing),
+              action,
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

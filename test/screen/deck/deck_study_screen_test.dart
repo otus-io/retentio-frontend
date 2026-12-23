@@ -299,9 +299,14 @@ void main() {
     testWidgets('a failed load under a tag filter can clear the filter', (
       tester,
     ) async {
+      // A phone in landscape: the message must scroll instead of overflowing.
+      tester.view.physicalSize = const Size(667, 375);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
       await setupTestEnvironment();
       final harness = FakeDeckStudyBlocHarness(
         deckId: emptySessionDeck.id,
+        deckTags: const [Tag(id: 'tag-1', name: 'Grammar', description: '')],
         loadResults: const [
           DeckStudyLoadResult(cardDetail: null),
           DeckStudyLoadResult(cardDetail: null, loadFailed: true),
@@ -327,7 +332,9 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 200));
 
-      await tester.tap(find.widgetWithText(AppButton, 'Clear filter'));
+      final clearFilter = find.widgetWithText(AppButton, 'Clear filter');
+      await tester.ensureVisible(clearFilter);
+      await tester.tap(clearFilter);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 200));
 

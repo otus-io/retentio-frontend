@@ -9,6 +9,7 @@ import 'package:retentio/features/offline_learning/domain/entities/offline_card.
 import 'package:retentio/features/offline_learning/domain/entities/offline_deck.dart';
 import 'package:retentio/features/offline_learning/domain/entities/offline_fact.dart';
 import 'package:retentio/features/offline_learning/domain/entities/study_sync_operation.dart';
+import 'package:retentio/features/offline_learning/domain/repositories/offline_learning_store.dart';
 import 'package:retentio/models/fact.dart';
 import 'package:retentio/models/tag.dart';
 
@@ -47,6 +48,17 @@ class _FakeRemote implements DeckStudyRepository {
   }) async => deleteResult;
 }
 
+/// Fails the first deck lookup, then has no downloaded deck.
+class _FlakyStore extends Fake implements OfflineLearningStore {
+  int lookups = 0;
+
+  @override
+  Future<OfflineDeck?> getDeck(String id) async {
+    if (++lookups == 1) throw StateError('read failed');
+    return null;
+  }
+}
+
 const _now = 1000;
 
 OfflineCard _card(String id, String factId, {int last = 0, int due = 2000}) =>
@@ -70,7 +82,7 @@ void main() {
   late bool online;
 
   OfflineFirstDeckStudyRepository repo({
-    Future<HiveOfflineLearningStore?>? s,
+    Future<OfflineLearningStore?>? s,
     Future<void> Function(String deckId)? refreshLocalCopy,
   }) => OfflineFirstDeckStudyRepository(
     store: s ?? Future.value(store),
@@ -128,6 +140,18 @@ void main() {
   tearDown(() async {
     await Hive.deleteFromDisk();
     dir.deleteSync(recursive: true);
+  });
+
+  test('a failed deck lookup is tried again on the next load', () async {
+    final repository = repo(s: Future.value(_FlakyStore()));
+
+    await expectLater(
+      repository.loadNextDueCard(deckId: 'd1'),
+      throwsStateError,
+    );
+    await repository.loadNextDueCard(deckId: 'd1');
+
+    expect(remote.loads, 1);
   });
 
   test('falls back to remote when the deck is not downloaded', () async {
