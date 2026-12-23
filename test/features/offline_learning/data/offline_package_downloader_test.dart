@@ -2131,6 +2131,24 @@ void main() {
       expect(store.staged, isEmpty);
     });
 
+    test('drops the media of a fact deleted during the refresh', () async {
+      final downloader = build(
+        pages: [
+          [
+            fact('f1', 'new'),
+            _fact('f2', entries: const [FactEntry(audio: 'aud')]),
+          ],
+        ],
+        factIds: ['f1'],
+      );
+
+      expect(await downloader.download('d1', fresh: true), isTrue);
+
+      expect(downloadedUrls, ['/api/media/aud']);
+      expect(texts(), {'f1': 'new'});
+      expect(store.media, isEmpty);
+    });
+
     test('a paused refresh keeps the old copy and resumes', () async {
       final foreground = ValueNotifier(true);
       final offsets = <int>[];

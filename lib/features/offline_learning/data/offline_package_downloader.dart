@@ -423,6 +423,8 @@ class OfflinePackageDownloader {
       complete: mediaComplete && factsComplete,
     );
     try {
+      // Staged rows count as media users, also of facts deleted meanwhile.
+      await _store.deleteStagedFacts(deckId);
       await pruneUnusedMedia(_store);
     } catch (e) {
       logger.w('Offline media cleanup of deck=$deckId failed: $e');
