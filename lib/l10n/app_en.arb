@@ -420,9 +420,17 @@
   "@rate": {
     "description": "Rate label"
   },
-  "cardsPerDay": "cards per day",
+  "cardsPerDay": "New cards per day",
   "@cardsPerDay": {
-    "description": "Suffix next to deck new-card rate picker (number shown in picker only)"
+    "description": "Label beside the deck's new-card rate stepper"
+  },
+  "increase": "Increase",
+  "@increase": {
+    "description": "Tooltip on the + button of a number stepper"
+  },
+  "decrease": "Decrease",
+  "@decrease": {
+    "description": "Tooltip on the - button of a number stepper"
   },
   "slow": "Slow",
   "@slow": {

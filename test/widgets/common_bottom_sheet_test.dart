@@ -234,6 +234,9 @@ void main() {
         await tester.tap(find.text('Open'));
         await tester.pumpAndSettle();
         expect(find.text('Composer body'), findsOneWidget);
+        if (title != null) {
+          expect(tester.getCenter(find.text(title)).dx, 200);
+        }
 
         await tester.tap(find.byKey(const Key('sheet_close_button')));
         await tester.pumpAndSettle();

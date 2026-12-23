@@ -320,7 +320,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rate => 'Rate';
 
   @override
-  String get cardsPerDay => 'cards per day';
+  String get cardsPerDay => 'New cards per day';
+
+  @override
+  String get increase => 'Increase';
+
+  @override
+  String get decrease => 'Decrease';
 
   @override
   String get slow => 'Slow';

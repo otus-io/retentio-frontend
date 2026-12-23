@@ -208,20 +208,31 @@ Widget _fullScreenSheetLayout({
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       if (resolvedShowHandle) handle,
-                      Row(
+                      Stack(
+                        alignment: Alignment.center,
                         children: [
-                          Expanded(
-                            child: title != null && title.isNotEmpty
-                                ? Text(title, style: titleStyle)
-                                : const SizedBox.shrink(),
-                          ),
-                          AppIconButton(
-                            key: const Key('sheet_close_button'),
-                            icon: LucideIcons.x,
-                            tooltip: MaterialLocalizations.of(
-                              context,
-                            ).closeButtonTooltip,
-                            onPressed: () => Navigator.of(context).maybePop(),
+                          if (title != null && title.isNotEmpty)
+                            Padding(
+                              // Keeps a long title clear of the close button.
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: kMinInteractiveDimension,
+                              ),
+                              child: Text(
+                                title,
+                                textAlign: TextAlign.center,
+                                style: titleStyle,
+                              ),
+                            ),
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: AppIconButton(
+                              key: const Key('sheet_close_button'),
+                              icon: LucideIcons.x,
+                              tooltip: MaterialLocalizations.of(
+                                context,
+                              ).closeButtonTooltip,
+                              onPressed: () => Navigator.of(context).maybePop(),
+                            ),
                           ),
                         ],
                       ),

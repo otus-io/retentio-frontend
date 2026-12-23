@@ -313,7 +313,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get rate => 'ペース';
 
   @override
-  String get cardsPerDay => '枚の新規カード/日';
+  String get cardsPerDay => '1日の新規カード数';
+
+  @override
+  String get increase => '増やす';
+
+  @override
+  String get decrease => '減らす';
 
   @override
   String get slow => '遅い';

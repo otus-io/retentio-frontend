@@ -311,7 +311,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get rate => '速率';
 
   @override
-  String get cardsPerDay => '张新卡片/天';
+  String get cardsPerDay => '每日新卡数';
+
+  @override
+  String get increase => '增加';
+
+  @override
+  String get decrease => '减少';
 
   @override
   String get slow => '慢';

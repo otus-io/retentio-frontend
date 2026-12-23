@@ -79,9 +79,9 @@ void main() {
 
       final textFields = find.byType(TextField);
       await tester.enterText(textFields.at(0), 'My new deck');
-      await tester.enterText(textFields.at(1), 'Front');
-      await tester.enterText(textFields.at(2), 'Back');
-      await tester.enterText(textFields.at(3), 'A study collection');
+      await tester.enterText(textFields.at(2), 'Front');
+      await tester.enterText(textFields.at(3), 'Back');
+      await tester.enterText(textFields.at(4), 'A study collection');
       await tester.pump();
 
       final saveButton = find.widgetWithText(FilledButton, 'Save');

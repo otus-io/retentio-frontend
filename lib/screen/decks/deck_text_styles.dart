@@ -27,13 +27,6 @@ class DeckTextStyles {
       .labelMedium
       ?.copyWith(color: theme.colorScheme.onSurface.withValues(alpha: 0.7));
 
-  static TextStyle? rateValue(ThemeData theme) => theme.textTheme.bodyMedium;
-
-  static TextStyle? selectedRateValue(ThemeData theme) => theme
-      .textTheme
-      .titleLarge
-      ?.copyWith(color: theme.colorScheme.primary, fontWeight: FontWeight.w700);
-
   static TextStyle? rateLabel(ThemeData theme) => theme.textTheme.bodyMedium;
 
   static TextStyle? rateHint(ThemeData theme) => theme.textTheme.bodySmall

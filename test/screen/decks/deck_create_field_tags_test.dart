@@ -324,14 +324,14 @@ void main() {
     // An edit only relabels columns, so a column other than the last cannot be
     // removed without mislabelling data.
     final fields = find.byType(TextField);
-    await tester.tap(fields.at(1));
+    await tester.tap(fields.at(2));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Remove column header').first);
     await tester.pumpAndSettle();
     expect(find.byType(FieldTagChip), findsNWidgets(3));
 
     // The last one can go, and the tags of the others stay as they were.
-    await tester.tap(fields.at(3));
+    await tester.tap(fields.at(4));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Remove column header').last);
     await tester.pumpAndSettle();
@@ -388,8 +388,8 @@ void main() {
     await pick(tester, 1, 'English');
     await pick(tester, 2, 'Hindi · हिन्दी');
 
-    await tester.ensureVisible(find.byType(TextField).at(1));
-    await tester.tap(find.byType(TextField).at(1));
+    await tester.ensureVisible(find.byType(TextField).at(2));
+    await tester.tap(find.byType(TextField).at(2));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Remove column header').first);
     await tester.pumpAndSettle();

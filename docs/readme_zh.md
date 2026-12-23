@@ -162,7 +162,7 @@ flutter run
 
 ### 共享 UI 与工具
 
-- **`widgets/`** — 可复用组件（`buttons_tab_bar`、`common_refresher`、`common_bottom_sheet`、`number_picker` 等）。
+- **`widgets/`** — 可复用组件（`buttons_tab_bar`、`common_refresher`、`common_bottom_sheet`、`number_stepper` 等）。
 - **`video_player/`** — 基于官方 `video_player` 插件的自研播放 UI（内嵌与全屏、控件与设置等）。
 - **`utils/`** — 日志、防抖、小工具。
 - **`extensions/`** — `BuildContext`、`Widget`、`Map` 等扩展。

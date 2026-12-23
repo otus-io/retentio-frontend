@@ -26,11 +26,9 @@ import 'package:retentio/services/apis/tag_service.dart';
 import 'package:retentio/widgets/app_button.dart';
 import 'package:retentio/widgets/app_icon_button.dart';
 import 'package:retentio/widgets/app_input.dart';
-import 'package:retentio/widgets/number_picker.dart';
+import 'package:retentio/widgets/number_stepper.dart';
 import 'deck_loading_state.dart';
 
-const double _kDeckCreateNumberPickerSize = 44;
-const double _kDeckCreateNumberPickerRadius = 14;
 const double _kDeckCreateFieldLabelTopPadding = 8;
 const double _kDeckCreateFieldLabelBottomPadding = 4;
 const BoxConstraints _kDeckCreateSuffixConstraints = BoxConstraints(
@@ -396,61 +394,12 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SizedBox(
-          width: double.infinity,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Icon(LucideIcons.activity, size: 24, color: scheme.primary),
-                  const SizedBox(width: 16),
-                  NumberPicker(
-                    minValue: kDeckEditorRateMin,
-                    maxValue: kDeckEditorRateMax,
-                    itemWidth: _kDeckCreateNumberPickerSize,
-                    itemHeight: _kDeckCreateNumberPickerSize,
-                    step: 1,
-                    axis: Axis.vertical,
-                    value: rate,
-                    textStyle: DeckTextStyles.rateValue(theme),
-                    selectedTextStyle: DeckTextStyles.selectedRateValue(theme),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(
-                        _kDeckCreateNumberPickerRadius,
-                      ),
-                      border: Border.all(
-                        color: scheme.outline.withValues(alpha: 0.8),
-                      ),
-                      color: scheme.surfaceContainerHighest,
-                    ),
-                    onChanged: (value) {
-                      createCubit.changeRate(value);
-                    },
-                  ),
-                  const SizedBox(width: 16),
-                  Text(loc.cardsPerDay, style: DeckTextStyles.rateLabel(theme)),
-                ],
-              ),
-              const SizedBox(height: 6),
-              Text(
-                loc.newCardEveryMinutes(((86400 / rate) / 60).toInt()),
-                textAlign: TextAlign.center,
-                style: DeckTextStyles.rateHint(theme),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 14),
-
         // AppInput for deck name.
         AppInput(
           controller: createCubit.nameController,
           focusNode: _deckNameFocusNode,
-          label: context.loc.createInputDeckName,
+          hint: context.loc.createInputDeckName,
+          textAlign: TextAlign.center,
           enabled: !isImported,
           onChanged: (_) {
             if (_submitError != null) {
@@ -470,6 +419,31 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
             });
           },
           onPickTags: _openTagPicker,
+        ),
+        const SizedBox(height: 14),
+
+        Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(loc.cardsPerDay, style: DeckTextStyles.rateLabel(theme)),
+                  Text(
+                    loc.newCardEveryMinutes(((86400 / rate) / 60).toInt()),
+                    style: DeckTextStyles.rateHint(theme),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            NumberStepper(
+              value: rate,
+              min: kDeckEditorRateMin,
+              max: kDeckEditorRateMax,
+              onChanged: createCubit.changeRate,
+            ),
+          ],
         ),
         const SizedBox(height: 14),
 
@@ -788,37 +762,21 @@ class _TagsSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return Row(
       children: [
-        Row(
-          children: [
-            Icon(LucideIcons.tag, size: 14, color: scheme.onSurfaceVariant),
-            const SizedBox(width: 6),
-            Text(
-              loc.tagLabel,
-              style: theme.textTheme.labelMedium?.copyWith(
-                color: scheme.onSurfaceVariant,
-              ),
-            ),
-            const Spacer(),
-            TextButton.icon(
-              onPressed: onPickTags,
-              icon: const Icon(LucideIcons.plus, size: 14),
-              label: Text(loc.addTag),
-              style: TextButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                visualDensity: VisualDensity.compact,
-              ),
-            ),
-          ],
+        Flexible(
+          child: TagChipRow(tags: selectedTags, onRemove: onRemove),
         ),
-        const SizedBox(height: 6),
-        if (selectedTags.isNotEmpty)
-          TagChipRow(tags: selectedTags, onRemove: onRemove),
+        TextButton.icon(
+          onPressed: onPickTags,
+          icon: const Icon(LucideIcons.plus, size: 14),
+          label: Text(loc.tagLabel),
+          style: TextButton.styleFrom(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            visualDensity: VisualDensity.compact,
+          ),
+        ),
       ],
     );
   }

@@ -688,11 +688,23 @@ abstract class AppLocalizations {
   /// **'Rate'**
   String get rate;
 
-  /// Suffix next to deck new-card rate picker (number shown in picker only)
+  /// Label beside the deck's new-card rate stepper
   ///
   /// In en, this message translates to:
-  /// **'cards per day'**
+  /// **'New cards per day'**
   String get cardsPerDay;
+
+  /// Tooltip on the + button of a number stepper
+  ///
+  /// In en, this message translates to:
+  /// **'Increase'**
+  String get increase;
+
+  /// Tooltip on the - button of a number stepper
+  ///
+  /// In en, this message translates to:
+  /// **'Decrease'**
+  String get decrease;
 
   /// Slow speed label
   ///
