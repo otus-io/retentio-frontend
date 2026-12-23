@@ -4042,6 +4042,12 @@ abstract class AppLocalizations {
   /// **'Connect to the internet to download this deck for offline study'**
   String get offlineDeckNeedsDownload;
 
+  /// Shown on the study screen when loading the next card fails
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the next card'**
+  String get studyLoadFailed;
+
   /// Sync status: device offline
   ///
   /// In en, this message translates to:

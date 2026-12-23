@@ -2345,6 +2345,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Connect to the internet to download this deck for offline study';
 
   @override
+  String get studyLoadFailed => 'Could not load the next card';
+
+  @override
   String get offlineSyncOffline => 'Offline';
 
   @override

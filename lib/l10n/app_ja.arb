@@ -657,6 +657,7 @@
   "apiServerValidateVerifyToken": "確認トークンを検証できませんでした。もう一度お試しください。",
   "apiServerVerifyEmail": "メールを確認できませんでした。もう一度お試しください。",
   "offlineDeckNeedsDownload": "オフライン学習するには、ネットに接続してこのデッキをダウンロードしてください",
+  "studyLoadFailed": "次のカードを読み込めませんでした",
   "offlineSyncOffline": "オフライン",
   "offlineSyncPending": "同期待ち",
   "offlineSyncSyncing": "同期中",

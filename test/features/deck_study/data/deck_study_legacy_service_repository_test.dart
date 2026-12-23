@@ -163,6 +163,18 @@ void main() {
       },
     );
 
+    test('loadNextDueCard marks a failed load', () async {
+      final repository = DeckStudyLegacyServiceRepository(
+        loadNextDueCardFn: (_, {tagId}) async =>
+            throw StateError('request failed'),
+      );
+
+      final result = await repository.loadNextDueCard(deckId: 'deck-1');
+
+      expect(result.loadFailed, isTrue);
+      expect(result.cardDetail, isNull);
+    });
+
     test('loadDeckTags uses injected loader', () async {
       const tags = [Tag(id: 'tag-1', name: 'Grammar', description: '')];
       final repository = DeckStudyLegacyServiceRepository(

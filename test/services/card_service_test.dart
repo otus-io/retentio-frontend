@@ -364,11 +364,11 @@ void main() {
       expect(result.nextCardDetail?.urgency, 0.5);
     });
 
-    test('returns no cards when the request fails', () async {
-      final result = await CardService.getNextDueCard('missing-deck');
-
-      expect(result.cardDetail, isNull);
-      expect(result.nextCardDetail, isNull);
+    test('throws when the request fails', () async {
+      await expectLater(
+        CardService.getNextDueCard('missing-deck'),
+        throwsA(isA<DioException>()),
+      );
     });
   });
 

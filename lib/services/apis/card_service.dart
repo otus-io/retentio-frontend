@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:retentio/models/card.dart';
 import 'package:retentio/models/fact.dart';
 import 'package:retentio/models/api_response.dart';
@@ -104,7 +105,7 @@ class CardService {
     return stats?.totalCards;
   }
 
-  /// 获取下一张需要学习的卡片（含服务端返回的次紧急卡片 `next_card`），可选 tagId 筛选
+  /// 获取下一张需要学习的卡片（含服务端返回的次紧急卡片 `next_card`），可选 tagId 筛选；请求失败时抛出异常
   static Future<NextDueCardResult> getNextDueCard(
     String deckId, {
     String? tagId,
@@ -115,6 +116,8 @@ class CardService {
         pathParams: {'id': deckId},
         queryParams: tagId != null ? {'tag_id': tagId} : null,
       );
+      final error = res?.exception;
+      if (error != null) throw error;
 
       final data = res?.data;
       if (data == null) {
@@ -127,6 +130,8 @@ class CardService {
             ? CardDetail.tryFromNextCardData(data['next_card'])
             : null,
       );
+    } on DioException {
+      rethrow;
     } catch (e) {
       logger.e(e);
       return const NextDueCardResult();

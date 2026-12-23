@@ -249,6 +249,7 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
             cardsStudiedOverride ?? (resetProgress ? 0 : state.cardsStudied),
         clearErrorMessage: true,
         needsDownload: false,
+        loadFailed: false,
       ),
     );
 
@@ -275,6 +276,7 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
       _withRefreshedCounts(state, result).copyWith(
         resetCardDetail: true,
         needsDownload: result.needsDownload,
+        loadFailed: result.loadFailed,
         clearPrefetchedCard: true,
         isLoading: false,
         isHide: false,

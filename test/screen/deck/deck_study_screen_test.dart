@@ -256,6 +256,45 @@ void main() {
       expect(find.text('No cards in this deck'), findsOneWidget);
     });
 
+    testWidgets('retry reloads after the next card failed to load', (
+      tester,
+    ) async {
+      await setupTestEnvironment();
+      final harness = FakeDeckStudyBlocHarness(
+        deckId: emptySessionDeck.id,
+        loadResults: const [
+          DeckStudyLoadResult(cardDetail: null, loadFailed: true),
+          DeckStudyLoadResult(cardDetail: null),
+        ],
+      );
+      addTearDown(() async {
+        await harness.dispose();
+        tearDownTestEnvironment();
+      });
+
+      await tester.pumpWidget(
+        buildTestableWidgetWithOverrides(
+          DeckViewScreen(deck: emptySessionDeck),
+          overrides: [
+            currentDeckProvider.overrideWithValue(emptySessionDeck),
+            deckStudyBlocProvider.overrideWithValue(harness.bloc),
+          ],
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+
+      expect(find.text('Could not load the next card'), findsOneWidget);
+      expect(find.text('No cards in this deck'), findsNothing);
+
+      await tester.tap(find.widgetWithText(AppButton, 'Retry'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+
+      expect(find.text('Could not load the next card'), findsNothing);
+      expect(find.text('No cards in this deck'), findsOneWidget);
+    });
+
     testWidgets(
       'shows the same empty message when a stocked deck can serve no card',
       (tester) async {

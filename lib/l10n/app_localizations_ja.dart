@@ -2150,6 +2150,9 @@ class AppLocalizationsJa extends AppLocalizations {
       'オフライン学習するには、ネットに接続してこのデッキをダウンロードしてください';
 
   @override
+  String get studyLoadFailed => '次のカードを読み込めませんでした';
+
+  @override
   String get offlineSyncOffline => 'オフライン';
 
   @override

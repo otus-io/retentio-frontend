@@ -155,6 +155,18 @@ class DeckViewBody extends StatelessWidget {
                         ),
                       ),
                     )
+                  : state.loadFailed
+                  ? _DeckStudyMessageColumn(
+                      icon: LucideIcons.circleAlert,
+                      title: loc.studyLoadFailed,
+                      theme: theme,
+                      action: AppButton(
+                        label: loc.retry,
+                        onPressed: () => context.read<DeckStudyBloc>().add(
+                          const DeckStudyStarted(),
+                        ),
+                      ),
+                    )
                   : state.activeTagId != null
                   ? _TagFilterEmptyColumn(
                       loc: loc,

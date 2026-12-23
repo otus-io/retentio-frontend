@@ -56,6 +56,7 @@ class DeckStudyLoadResult {
     this.refreshedCardsCount,
     this.refreshedDueCardsCount,
     this.needsDownload = false,
+    this.loadFailed = false,
   });
 
   final CardDetail? cardDetail;
@@ -73,6 +74,9 @@ class DeckStudyLoadResult {
 
   /// The deck is not downloaded for offline study and the device is offline.
   final bool needsDownload;
+
+  /// The next card could not be loaded, so the queue is unknown, not empty.
+  final bool loadFailed;
 
   bool get hasCard => cardDetail != null;
 }
