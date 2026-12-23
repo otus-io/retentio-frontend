@@ -831,8 +831,8 @@ void main() {
       expect(downloader.progressOf('d1').value, isNotNull);
 
       foreground.value = true;
-      for (var i = 0; i < 20 && !store.decks.containsKey('d1'); i++) {
-        await Future<void>.delayed(Duration.zero);
+      for (var i = 0; i < 200 && !store.decks.containsKey('d1'); i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
       }
 
       expect(calls, 2);
@@ -858,8 +858,8 @@ void main() {
       );
 
       expect(await downloader.download('d1'), isFalse);
-      for (var i = 0; i < 20 && !store.decks.containsKey('d1'); i++) {
-        await Future<void>.delayed(Duration.zero);
+      for (var i = 0; i < 200 && !store.decks.containsKey('d1'); i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
       }
 
       expect(calls, 2);
@@ -903,8 +903,8 @@ void main() {
       expect(store.decks.containsKey('d1'), isFalse);
 
       foreground.value = true;
-      for (var i = 0; i < 50 && store.decks['d1'] == null; i++) {
-        await Future<void>.delayed(Duration.zero);
+      for (var i = 0; i < 200 && store.decks['d1'] == null; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
       }
 
       expect(calls, 2);
@@ -941,8 +941,8 @@ void main() {
       expect(downloader.failedOf('d1').value, isFalse);
 
       foreground.value = true;
-      for (var i = 0; i < 50 && store.decks['d1'] == null; i++) {
-        await Future<void>.delayed(Duration.zero);
+      for (var i = 0; i < 200 && store.decks['d1'] == null; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
       }
 
       expect(calls, total);

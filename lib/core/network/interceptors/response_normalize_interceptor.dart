@@ -23,10 +23,18 @@ class ResponseNormalizeInterceptor extends Interceptor {
     logDioError('ResponseNormalizeInterceptor.onError', err);
 
     if (err.response?.statusCode == 401 &&
-        err.requestOptions.extra[keepSessionOn401] != true) {
+        err.requestOptions.extra[keepSessionOn401] != true &&
+        !_sentWithOldLogin(err.requestOptions)) {
       ApiService.handle401Unauthorized();
     }
 
     handler.next(err);
+  }
+
+  /// True when the login changed while the request was under way: its
+  /// rejection says nothing about the current session.
+  bool _sentWithOldLogin(RequestOptions options) {
+    final sent = options.headers['Authorization'];
+    return sent != null && sent != 'Bearer ${ApiService.authorization}';
   }
 }
