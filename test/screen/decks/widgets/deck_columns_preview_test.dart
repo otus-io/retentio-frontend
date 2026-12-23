@@ -35,6 +35,18 @@ void main() {
     expect(find.text('Column 2'), findsNothing);
   });
 
+  testWidgets('a deck without columns shows no preview', (tester) async {
+    await tester.pumpWidget(
+      buildTestableWidget(
+        const Material(child: DeckColumnsPreview(nameControllers: [])),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('Preview'), findsNothing);
+  });
+
   testWidgets('puts the names in one row above blank rows', (tester) async {
     final controllers = [for (var i = 0; i < 3; i++) TextEditingController()];
     addTearDown(() {

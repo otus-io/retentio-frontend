@@ -151,6 +151,28 @@ void main() {
     expect(find.text('New blurb'), findsOneWidget);
   });
 
+  testWidgets('a save keeps a publish that finished meanwhile', (tester) async {
+    await pumpMenu(tester);
+    await openEditor(tester);
+    contextCubit.updateDeck(
+      contextCubit.state.deck.copyWith(
+        publishedVersion: 3,
+        visibility: 'public',
+      ),
+    );
+    await tester.tap(find.byTooltip('Increase'));
+    await tester.pump();
+    final save = find.widgetWithText(FilledButton, 'Save');
+    await tester.ensureVisible(save);
+    await tester.pumpAndSettle();
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+
+    final deck = contextCubit.state.deck;
+    expect((deck.rate, deck.publishedVersion), (31, 3));
+    expect(deck.visibility, 'public');
+  });
+
   testWidgets('leaving the editor keeps the previous description', (
     tester,
   ) async {

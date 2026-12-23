@@ -27,6 +27,8 @@ class DeckColumnsPreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // A table needs at least one column.
+    if (nameControllers.isEmpty) return const SizedBox.shrink();
     final loc = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;

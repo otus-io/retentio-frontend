@@ -171,7 +171,8 @@ class DeckMenu extends StatelessWidget {
                   );
               if (value != null) {
                 deckContextCubit.updateDeck(
-                  deck.copyWith(
+                  // Not the opening copy: a publish may have finished since.
+                  deckContextCubit.state.deck.copyWith(
                     name: value.$1,
                     description: value.$2,
                     fieldTags: value.$3,
