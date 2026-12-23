@@ -286,6 +286,7 @@ void main() {
 
   test('study repository re-downloads after a fact edit', () async {
     var downloads = 0;
+    var deckFails = false;
     final store = await HiveOfflineLearningStore.open(accountId: 'alice');
     final session = OfflineLearningSession(
       accountId: 'alice',
@@ -296,6 +297,7 @@ void main() {
         mediaRootDir: '${dir.path}/media',
         fetchDeck: (id) async {
           downloads++;
+          if (deckFails) throw StateError('deck fetch failed');
           return Deck.fromJson({'id': id, 'name': 'Deck'});
         },
         fetchFactsPage: (_, _, _) async =>
@@ -319,9 +321,28 @@ void main() {
       isOnline: () async => true,
     );
 
-    await repo.resyncLocalCopy('d1');
-
+    expect(await repo.resyncLocalCopy('d1'), isTrue);
     expect(downloads, 1);
+
+    deckFails = true;
+    expect(await repo.resyncLocalCopy('d1'), isFalse);
+    expect(downloads, 2);
+  });
+
+  test('a re-sync whose session is gone is not reported as fresh', () async {
+    final session = (await OfflineLearningSessions(
+      readUsername: () async => 'alice',
+    ).current())!;
+    await session.store.putDeck(
+      const OfflineDeck(id: 'd1', name: 'N5', fields: ['W'], downloadedAt: 1),
+    );
+    final repo = offlineFirstStudyRepository(
+      _SessionThenNull(session),
+      remote: DeckStudyLegacyServiceRepository(),
+      isOnline: () async => true,
+    );
+
+    expect(await repo.resyncLocalCopy('d1'), isFalse);
   });
 
   test('a failed open is retried on the next call', () async {

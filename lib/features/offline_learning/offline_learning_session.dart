@@ -91,21 +91,30 @@ DeckStudyRepository offlineFirstStudyRepository(
     (s) => s.sync.flush(),
     'offline sync after review',
   ),
-  refreshLocalCopy: (deckId) => _runSessionTask(
-    session,
-    (s) => s.downloader.download(deckId, fresh: true),
-    'offline refresh after edit',
-  ),
+  refreshLocalCopy: (deckId) async =>
+      await _runSessionTask(
+        session,
+        (s) => s.downloader.download(deckId, fresh: true),
+        'offline refresh after edit',
+      ) ??
+      false,
   isOnline: isOnline,
 );
 
-Future<void> _runSessionTask(
+/// Null without a session or when [task] throws, which is only logged.
+Future<T?> _runSessionTask<T>(
   Future<OfflineLearningSession?> session,
-  Future<Object?> Function(OfflineLearningSession session) task,
+  Future<T> Function(OfflineLearningSession session) task,
   String label,
-) => session
-    .then<void>((s) => s == null ? null : task(s))
-    .then<void>((_) {}, onError: (Object e) => logger.w('$label: $e'));
+) async {
+  try {
+    final s = await session;
+    return s == null ? null : await task(s);
+  } catch (e) {
+    logger.w('$label: $e');
+    return null;
+  }
+}
 
 /// Resolves the [OfflineLearningSession] of the logged-in account, or null
 /// when the account cannot be identified (never logged in since the username

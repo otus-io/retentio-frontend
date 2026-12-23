@@ -25,6 +25,7 @@ class _FakeStore implements OfflineLearningStore {
   final decks = <String, OfflineDeck>{};
   final cards = <String, OfflineCard>{};
   final facts = <String, OfflineFact>{};
+  final staged = <String, OfflineFact>{};
   final media = <String, String>{};
   final ops = <StudySyncOperation>[];
   final checkpoints = <String, String>{};
@@ -71,7 +72,23 @@ class _FakeStore implements OfflineLearningStore {
   Future<List<OfflineFact>> getFacts(String deckId) async =>
       facts.values.where((f) => f.deckId == deckId).toList();
   @override
-  Future<List<OfflineFact>> getAllFacts() async => facts.values.toList();
+  Future<List<OfflineFact>> getAllFacts() async => [
+    ...facts.values,
+    ...staged.values,
+  ];
+  @override
+  Future<List<OfflineFact>> getStagedFacts(String deckId) async =>
+      staged.values.where((f) => f.deckId == deckId).toList();
+  @override
+  Future<void> putStagedFacts(List<OfflineFact> list) async {
+    for (final f in list) {
+      staged[f.id] = f;
+    }
+  }
+
+  @override
+  Future<void> deleteStagedFacts(String deckId) async =>
+      staged.removeWhere((_, f) => f.deckId == deckId);
   @override
   Future<void> putFacts(List<OfflineFact> list) async {
     for (final f in list) {
@@ -2040,6 +2057,110 @@ void main() {
       expect(store.cards.keys, unorderedEquals(['c1', 'dirty', 'queued']));
     },
   );
+
+  group('refreshing a study-ready deck', () {
+    OfflineFact fact(String id, String text) =>
+        _fact(id, entries: [FactEntry(text: text)]);
+    Map<String, String> texts() => {
+      for (final f in store.facts.values) f.id: f.entries.single.text,
+    };
+
+    setUp(() {
+      store.decks['d1'] = const OfflineDeck(
+        id: 'd1',
+        name: 'Old',
+        fields: ['Old'],
+        downloadedAt: 1,
+      );
+      for (final id in ['f1', 'gone']) {
+        store.facts[id] = fact(id, 'old');
+      }
+      store.cards['c1'] = _card('c1', dueDate: 5);
+    });
+
+    void expectOldCopy() {
+      expect(texts(), {'f1': 'old', 'gone': 'old'});
+      expect(store.decks['d1']!.fields, ['Old']);
+      expect(store.cards['c1']!.dueDate, 5);
+    }
+
+    OfflinePackageDownloader refresher({
+      bool Function()? pageFails,
+      bool cardsFail = false,
+      List<int>? offsets,
+      ValueListenable<bool>? foreground,
+    }) => build(
+      fetchFactsPage: (_, _, offset) async {
+        offsets?.add(offset);
+        if (offset == 0) {
+          return OfflineFactsPage(facts: [fact('f1', 'new')], hasMore: true);
+        }
+        if (pageFails?.call() ?? false) throw StateError('page failed');
+        return OfflineFactsPage(facts: [fact('f2', 'new')], hasMore: false);
+      },
+      factIds: ['f1', 'f2'],
+      cardsError: cardsFail ? StateError('cards failed') : null,
+      remoteCards: [_card('c1', dueDate: 9)],
+      foreground: foreground,
+    );
+
+    test('replaces the old copy once everything is fetched', () async {
+      expect(await refresher().download('d1', fresh: true), isTrue);
+
+      expect(texts(), {'f1': 'new', 'f2': 'new'});
+      expect(store.decks['d1']!.fields, ['Front', 'Back']);
+      expect(store.cards['c1']!.dueDate, 9);
+      expect(store.staged, isEmpty);
+    });
+
+    test('a failure on a later page keeps the old copy', () async {
+      final downloader = refresher(pageFails: () => true);
+
+      expect(await downloader.download('d1', fresh: true), isFalse);
+
+      expectOldCopy();
+      expect(store.staged, isEmpty);
+    });
+
+    test('a failure on the cards keeps the old copy', () async {
+      final downloader = refresher(cardsFail: true);
+
+      expect(await downloader.download('d1', fresh: true), isFalse);
+
+      expectOldCopy();
+      expect(store.staged, isEmpty);
+    });
+
+    test('a paused refresh keeps the old copy and resumes', () async {
+      final foreground = ValueNotifier(true);
+      final offsets = <int>[];
+      var paused = false;
+      final downloader = refresher(
+        offsets: offsets,
+        foreground: foreground,
+        pageFails: () {
+          if (paused) return false;
+          paused = true;
+          foreground.value = false;
+          return true;
+        },
+      );
+
+      expect(await downloader.download('d1', fresh: true), isFalse);
+      expectOldCopy();
+      expect(store.staged.keys, ['f1']);
+
+      foreground.value = true;
+      for (var i = 0; i < 50; i++) {
+        await Future<void>.delayed(Duration.zero);
+      }
+
+      expect(offsets, [0, 1, 1]);
+      expect(texts(), {'f1': 'new', 'f2': 'new'});
+      expect(store.decks['d1']!.fields, ['Front', 'Back']);
+      expect(store.staged, isEmpty);
+    });
+  });
 
   test('keeps a fact the paging skipped but the id list has', () async {
     store.facts['skipped'] = _fact('skipped');

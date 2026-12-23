@@ -63,6 +63,7 @@ class HiveOfflineLearningStore implements OfflineLearningStore {
   String get _seqKey => '$accountId:seq';
   String _deckKey(String deckId) => '$accountId:deck:$deckId';
   String _factPrefix(String deckId) => '$accountId:fact:$deckId:';
+  String _stagedFactPrefix(String deckId) => '$accountId:staged_fact:$deckId:';
   String _cardPrefix(String deckId) => '$accountId:card:$deckId:';
   String _cardKey(OfflineCard c) => '${_cardPrefix(c.deckId)}${c.id}';
   String get _syncPrefix => '$accountId:sync:';
@@ -124,8 +125,10 @@ class HiveOfflineLearningStore implements OfflineLearningStore {
       _rows(_facts, _factPrefix(deckId)).map(OfflineFact.fromJson).toList();
 
   @override
-  Future<List<OfflineFact>> getAllFacts() async =>
-      _rows(_facts, '$accountId:fact:').map(OfflineFact.fromJson).toList();
+  Future<List<OfflineFact>> getAllFacts() async => [
+    for (final prefix in ['$accountId:fact:', '$accountId:staged_fact:'])
+      ..._rows(_facts, prefix).map(OfflineFact.fromJson),
+  ];
 
   @override
   Future<void> putFacts(List<OfflineFact> facts) => _facts.putAll({
@@ -135,6 +138,21 @@ class HiveOfflineLearningStore implements OfflineLearningStore {
   @override
   Future<void> deleteFacts(String deckId, Iterable<String> factIds) =>
       _facts.deleteAll([for (final id in factIds) '${_factPrefix(deckId)}$id']);
+
+  @override
+  Future<List<OfflineFact>> getStagedFacts(String deckId) async => _rows(
+    _facts,
+    _stagedFactPrefix(deckId),
+  ).map(OfflineFact.fromJson).toList();
+
+  @override
+  Future<void> putStagedFacts(List<OfflineFact> facts) => _facts.putAll({
+    for (final f in facts) '${_stagedFactPrefix(f.deckId)}${f.id}': f.toJson(),
+  });
+
+  @override
+  Future<void> deleteStagedFacts(String deckId) =>
+      _facts.deleteAll(_keys(_facts, _stagedFactPrefix(deckId)));
 
   @override
   Future<String?> getMediaPath(String mediaId) async =>
@@ -177,6 +195,7 @@ class HiveOfflineLearningStore implements OfflineLearningStore {
     await deleteDownloadCheckpoint(deckId);
     await _decks.delete(_deckKey(deckId));
     await _facts.deleteAll(_keys(_facts, _factPrefix(deckId)));
+    await deleteStagedFacts(deckId);
     final ops = [
       for (final op in await getOperations())
         if (op.deckId == deckId) _syncKey(op.operationId),

@@ -35,6 +35,14 @@ class _FakeStore implements OfflineLearningStore {
 
   @override
   Future<List<OfflineFact>> getAllFacts() => throw UnimplementedError();
+  @override
+  Future<List<OfflineFact>> getStagedFacts(String deckId) =>
+      throw UnimplementedError();
+  @override
+  Future<void> putStagedFacts(List<OfflineFact> facts) =>
+      throw UnimplementedError();
+  @override
+  Future<void> deleteStagedFacts(String deckId) => throw UnimplementedError();
 
   @override
   Future<void> putCards(List<OfflineCard> list) async {

@@ -83,7 +83,7 @@ void main() {
 
   OfflineFirstDeckStudyRepository repo({
     Future<OfflineLearningStore?>? s,
-    Future<void> Function(String deckId)? refreshLocalCopy,
+    Future<bool> Function(String deckId)? refreshLocalCopy,
   }) => OfflineFirstDeckStudyRepository(
     store: s ?? Future.value(store),
     remote: remote,
@@ -251,6 +251,7 @@ void main() {
             ],
           ),
         ]);
+        return true;
       },
     );
     await r.loadNextDueCard(deckId: 'd1');
@@ -265,9 +266,20 @@ void main() {
     expect(remote.loads, 0);
   });
 
+  test('a refresh that did not complete is not reported as fresh', () async {
+    await seedReadyDeck();
+
+    final r = repo(refreshLocalCopy: (_) async => false);
+
+    expect(await r.resyncLocalCopy('d1'), isFalse);
+  });
+
   test('skips the re-sync offline or for a deck served remotely', () async {
     final refreshed = <String>[];
-    Future<void> refresh(String deckId) async => refreshed.add(deckId);
+    Future<bool> refresh(String deckId) async {
+      refreshed.add(deckId);
+      return true;
+    }
 
     expect(await repo().resyncLocalCopy('d1'), isFalse);
     expect(

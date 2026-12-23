@@ -21,12 +21,18 @@ abstract class OfflineLearningStore {
   Future<List<OfflineFact>> getFacts(String deckId);
 
   /// Facts of every deck, also of decks whose first download has not finished
-  /// (no deck row yet).
+  /// (no deck row yet), and staged facts.
   Future<List<OfflineFact>> getAllFacts();
 
   /// Upserts by fact id.
   Future<void> putFacts(List<OfflineFact> facts);
   Future<void> deleteFacts(String deckId, Iterable<String> factIds);
+
+  /// Facts fetched by an unfinished refresh of a study-ready deck, kept apart
+  /// from [getFacts] so study never reads them.
+  Future<List<OfflineFact>> getStagedFacts(String deckId);
+  Future<void> putStagedFacts(List<OfflineFact> facts);
+  Future<void> deleteStagedFacts(String deckId);
 
   /// Absolute path of a downloaded media file, or null when not cached.
   Future<String?> getMediaPath(String mediaId);
@@ -45,7 +51,7 @@ abstract class OfflineLearningStore {
   );
   Future<void> deleteDownloadCheckpoint(String deckId);
 
-  /// Deletes the deck with its facts, cards, queued operations and download
+  /// Deletes the deck with its facts (also staged), cards, queued operations and download
   /// checkpoint.
   Future<void> removeDeck(String deckId);
 
