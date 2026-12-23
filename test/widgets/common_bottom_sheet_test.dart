@@ -266,6 +266,14 @@ void main() {
                       child: const SizedBox(
                         key: Key('long_body'),
                         height: 3000,
+                        child: Align(
+                          alignment: Alignment.topLeft,
+                          child: SingleChildScrollView(
+                            key: Key('wide_table'),
+                            scrollDirection: Axis.horizontal,
+                            child: SizedBox(width: 2000, height: 100),
+                          ),
+                        ),
                       ),
                     ),
                     child: const Text('Open'),
@@ -312,6 +320,20 @@ void main() {
         await openLongSheet(tester);
 
         await tester.dragFrom(const Offset(200, 300), const Offset(0, 60));
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(const Key('long_body')), findsOneWidget);
+      });
+
+      testWidgets('swiping a wide table sideways keeps the sheet open', (
+        tester,
+      ) async {
+        await openLongSheet(tester);
+
+        await tester.drag(
+          find.byKey(const Key('wide_table')),
+          const Offset(350, 0),
+        );
         await tester.pumpAndSettle();
 
         expect(find.byKey(const Key('long_body')), findsOneWidget);

@@ -276,6 +276,7 @@ bool _popOnPullDownPastTop(
 ) {
   final pulledPastTop =
       notification.dragDetails != null &&
+      notification.metrics.axis == Axis.vertical &&
       notification.metrics.pixels < -_kSheetPullToDismissDistance;
   // isCurrent guards against popping the page underneath on later updates.
   if (pulledPastTop && (ModalRoute.of(context)?.isCurrent ?? false)) {
