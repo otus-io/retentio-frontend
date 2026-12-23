@@ -783,7 +783,10 @@ void main() {
       /// Opens the editor in a route, types [text] and saves. Returns the
       /// adapter and the value the editor popped.
       Future<
-        (_DescriptionAdapter, (String, String, List<String>, List<String>)?)
+        (
+          _DescriptionAdapter,
+          (String, String, List<String>, List<String>, int)?,
+        )
       >
       editAndSave(
         WidgetTester tester, {
@@ -820,7 +823,7 @@ void main() {
           'fields': fields,
         });
 
-        (String, String, List<String>, List<String>)? popped;
+        (String, String, List<String>, List<String>, int)? popped;
         await tester.pumpWidget(
           buildDeckCreateHarness(
             Builder(
@@ -831,7 +834,7 @@ void main() {
                     context.read<DeckListCubit>(),
                   );
                   popped = await Navigator.of(context)
-                      .push<(String, String, List<String>, List<String>)?>(
+                      .push<(String, String, List<String>, List<String>, int)?>(
                         MaterialPageRoute(
                           builder: (_) => MultiBlocProvider(
                             providers: [

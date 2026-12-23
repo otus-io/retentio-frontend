@@ -141,7 +141,7 @@ class DeckMenu extends StatelessWidget {
               if (!context.mounted) return;
               final value =
                   await showCommonBottomSheet<
-                    (String, String, List<String>, List<String>)
+                    (String, String, List<String>, List<String>, int)
                   >(
                     context: context,
                     title: loc.editDeck,
@@ -173,6 +173,7 @@ class DeckMenu extends StatelessWidget {
                     description: value.$2,
                     fieldTags: value.$3,
                     fields: value.$4,
+                    rate: value.$5,
                   ),
                 );
               }

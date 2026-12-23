@@ -113,6 +113,21 @@ void main() {
     expect(find.text('Edit Deck'), findsNothing);
   });
 
+  testWidgets('edit save keeps the new rate in study context', (tester) async {
+    await pumpMenu(tester);
+    await openEditor(tester);
+
+    await tester.tap(find.byTooltip('Increase'));
+    await tester.pump();
+    final save = find.widgetWithText(FilledButton, 'Save');
+    await tester.ensureVisible(save);
+    await tester.pumpAndSettle();
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+
+    expect(contextCubit.state.deck.rate, 31);
+  });
+
   testWidgets('leaving the editor keeps the previous description', (
     tester,
   ) async {

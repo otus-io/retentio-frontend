@@ -130,6 +130,7 @@ class Deck {
   bool get isPublishedSource => !isImported && publishedVersion > 0;
 
   Deck copyWith({
+    int? rate,
     String? name,
     String? description,
     int? publishedVersion,
@@ -141,7 +142,7 @@ class Deck {
     name: name ?? this.name,
     description: description ?? this.description,
     stats: stats,
-    rate: rate,
+    rate: rate ?? this.rate,
     owner: owner,
     fields: fields ?? this.fields,
     fieldTags: fieldTags ?? this.fieldTags,

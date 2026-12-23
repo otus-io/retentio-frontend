@@ -646,6 +646,7 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
                   final descriptionText =
                       createCubit.descriptionController.text;
                   final note = _note;
+                  final rate = createCubit.state.rate;
                   setState(() => _submitError = null);
                   final result = await createCubit.submit(
                     fieldNames: fieldNames,
@@ -730,6 +731,7 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
                     // Imports send no tags, so theirs stay as they were.
                     _committedTags ?? widget.deck!.fieldTags,
                     _committedFields ?? widget.deck!.fields,
+                    rate,
                   ));
                 }),
         ),
