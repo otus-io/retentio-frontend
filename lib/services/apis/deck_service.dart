@@ -33,6 +33,8 @@ class DeckService {
   Future<Deck> getDeckDetail(String deckId) async {
     try {
       final res = await ApiService.get(Api.deck, pathParams: {'id': deckId});
+      final error = res?.exception;
+      if (error != null) throw error;
       final raw = res?.data;
       if (raw is! Map) {
         throw StateError(
