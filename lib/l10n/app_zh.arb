@@ -211,7 +211,6 @@
   "statisticsDailyChartSemantics": "UTC 每日复习活动：{details}",
   "statisticsWeekdayChartSemantics": "按 UTC 星期统计的复习次数：{details}",
   "tagLabel": "标签",
-  "addTag": "添加标签",
   "createTag": "创建标签",
   "editTag": "编辑标签",
   "deleteTag": "删除标签",

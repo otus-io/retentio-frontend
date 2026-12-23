@@ -9,7 +9,7 @@ import 'package:retentio/extensions/context_extension.dart';
 import 'package:retentio/features/contributions/submit_imported_fact_edit.dart';
 import 'package:retentio/widgets/app_toast.dart';
 import 'package:retentio/features/tags/tag_manager_cubit.dart';
-import 'package:retentio/features/tags/widgets/tag_chip.dart';
+import 'package:retentio/features/tags/widgets/tag_edit_row.dart';
 import 'package:retentio/features/tags/widgets/tag_picker_sheet.dart';
 import 'package:retentio/l10n/app_localizations.dart';
 import 'package:retentio/mixins/delayed_init_mixin.dart';
@@ -29,6 +29,8 @@ import 'package:retentio/widgets/app_input.dart';
 import 'package:retentio/widgets/number_stepper.dart';
 import 'deck_loading_state.dart';
 
+/// Where the rate sits in [_DeckCreateState._form].
+const int _kRateInForm = 2;
 const double _kDeckCreateFieldLabelTopPadding = 8;
 const double _kDeckCreateFieldLabelBottomPadding = 4;
 const BoxConstraints _kDeckCreateSuffixConstraints = BoxConstraints(
@@ -97,6 +99,11 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
 
   /// The form as it opened, to tell whether closing would lose changes.
   List<String>? _initialForm;
+
+  /// Set once the deck itself is stored, even if a later step then fails, with
+  /// what closing hands back.
+  bool _stored = false;
+  (String, String, List<String>, List<String>, int)? _storedDeck;
 
   /// Optional note sent with an import's suggestions to the author.
   final _noteController = TextEditingController();
@@ -278,6 +285,7 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
   Future<void> _close() async {
     if (_saving) return;
     final navigator = Navigator.of(context);
+    final deckListCubit = context.read<DeckListCubit>();
     if (_hasChanges) {
       final loc = AppLocalizations.of(context)!;
       final discard = await showDialog<bool>(
@@ -300,7 +308,8 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
       );
       if (discard != true || !mounted) return;
     }
-    navigator.pop();
+    if (_stored) deckListCubit.onRefresh();
+    navigator.pop(_storedDeck);
   }
 
   /// Opens the tag picker and applies the returned selection.
@@ -466,7 +475,7 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
           const SizedBox(height: 14),
 
           // ── Tags section ──────────────────────────────────
-          _TagsSection(
+          TagEditRow(
             selectedTags: _selectedTags,
             onRemove: (tagId) {
               setState(() {
@@ -711,6 +720,7 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
                         createCubit.descriptionController.text;
                     final note = _note;
                     final rate = createCubit.state.rate;
+                    final form = _form();
                     setState(() => _submitError = null);
                     final result = await createCubit.submit(
                       fieldNames: fieldNames,
@@ -741,6 +751,26 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
                     final deckId = result.newDeckId ?? createCubit.state.deckId;
                     _committedFields = result.updatedFields ?? _committedFields;
                     _committedTags = result.updatedFieldTags ?? _committedTags;
+                    _stored = true;
+                    // Of an import only the rate is stored so far.
+                    _initialForm = isImported
+                        ? ([...?_initialForm]
+                            ..[_kRateInForm] = form[_kRateInForm])
+                        : form;
+                    final updatedName = result.updatedDeckName;
+                    if (updatedName != null) {
+                      _storedDeck = (
+                        updatedName,
+                        // An import keeps the author's description until they accept.
+                        isImported
+                            ? widget.deck!.description
+                            : result.updatedDescription!,
+                        // Imports send no tags, so theirs stay as they were.
+                        _committedTags ?? widget.deck!.fieldTags,
+                        _committedFields ?? widget.deck!.fields,
+                        rate,
+                      );
+                    }
 
                     if (deckId.isNotEmpty) {
                       Object? followUpError;
@@ -781,22 +811,7 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
                     if (!mounted) {
                       return;
                     }
-                    final updatedName = result.updatedDeckName;
-                    if (updatedName == null) {
-                      navigator.pop();
-                      return;
-                    }
-                    // An import keeps the author's description until they accept.
-                    navigator.pop((
-                      updatedName,
-                      isImported
-                          ? widget.deck!.description
-                          : result.updatedDescription!,
-                      // Imports send no tags, so theirs stay as they were.
-                      _committedTags ?? widget.deck!.fieldTags,
-                      _committedFields ?? widget.deck!.fields,
-                      rate,
-                    ));
+                    navigator.pop(_storedDeck);
                   }),
           ),
           if (_submitError != null)
@@ -809,42 +824,6 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
             ),
         ],
       ),
-    );
-  }
-}
-
-// ── Tags section widget ───────────────────────────────────────────────────────
-
-class _TagsSection extends StatelessWidget {
-  const _TagsSection({
-    required this.selectedTags,
-    required this.onRemove,
-    required this.onPickTags,
-  });
-
-  final List<Tag> selectedTags;
-  final void Function(String tagId) onRemove;
-  final VoidCallback onPickTags;
-
-  @override
-  Widget build(BuildContext context) {
-    final loc = AppLocalizations.of(context)!;
-
-    return Row(
-      children: [
-        Flexible(
-          child: TagChipRow(tags: selectedTags, onRemove: onRemove),
-        ),
-        TextButton.icon(
-          onPressed: onPickTags,
-          icon: const Icon(LucideIcons.plus, size: 14),
-          label: Text(loc.tagLabel),
-          style: TextButton.styleFrom(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            visualDensity: VisualDensity.compact,
-          ),
-        ),
-      ],
     );
   }
 }

@@ -1258,12 +1258,6 @@ abstract class AppLocalizations {
   /// **'Tag'**
   String get tagLabel;
 
-  /// Button/tooltip to add a tag
-  ///
-  /// In en, this message translates to:
-  /// **'Add tag'**
-  String get addTag;
-
   /// Button to create a new tag
   ///
   /// In en, this message translates to:

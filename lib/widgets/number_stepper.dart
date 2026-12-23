@@ -63,7 +63,12 @@ class _NumberStepperState extends State<NumberStepper> {
   }
 
   void _type(String text) {
-    final typed = int.tryParse(text) ?? _fallback;
+    // Japanese and Arabic keyboards can type their own digits.
+    final ascii = text.replaceAllMapped(
+      RegExp('[\uFF10-\uFF19\u0660-\u0669]'),
+      (m) => '${m[0]!.codeUnitAt(0) & 0xF}',
+    );
+    final typed = int.tryParse(ascii) ?? _fallback;
     widget.onChanged(typed.clamp(widget.min, widget.max));
   }
 

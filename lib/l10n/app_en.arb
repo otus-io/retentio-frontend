@@ -757,10 +757,6 @@
   "@tagLabel": {
     "description": "Single tag label"
   },
-  "addTag": "Add tag",
-  "@addTag": {
-    "description": "Button/tooltip to add a tag"
-  },
   "createTag": "Create tag",
   "@createTag": {
     "description": "Button to create a new tag"

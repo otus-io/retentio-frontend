@@ -616,9 +616,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get tagLabel => 'タグ';
 
   @override
-  String get addTag => 'タグを追加';
-
-  @override
   String get createTag => 'タグを作成';
 
   @override

@@ -10,6 +10,7 @@ import 'package:go_router/go_router.dart';
 import 'package:retentio/features/contributions/pending_contributions_store.dart';
 import 'package:retentio/features/deck_study/domain/repositories/deck_study_repository.dart';
 import 'package:retentio/features/tags/tag_manager_cubit.dart';
+import 'package:retentio/features/tags/widgets/tag_chip.dart';
 import 'package:retentio/l10n/app_localizations.dart';
 import 'package:retentio/screen/deck/card_widgets/card_audio.dart';
 import 'package:retentio/screen/deck/bloc/fact_submit_guard_cubit.dart';
@@ -748,6 +749,11 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('vocab'), findsOneWidget);
+      // The same line as on a deck: the button right after the tags.
+      expect(
+        tester.getTopLeft(find.widgetWithText(TextButton, 'Tag')).dx,
+        tester.getTopRight(find.byType(TagChipRow)).dx,
+      );
       await tester.tap(find.byIcon(Icons.close_rounded));
       await tester.pump();
       await tester.tap(find.byType(AppButton));

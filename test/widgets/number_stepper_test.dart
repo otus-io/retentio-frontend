@@ -133,6 +133,10 @@ void main() {
     final value = await pump(tester, 20);
     await tester.enterText(find.byType(TextField), '250');
     expect(value(), 250);
+    await tester.enterText(find.byType(TextField), '\uFF12\uFF10');
+    expect(value(), 20);
+    await tester.enterText(find.byType(TextField), '\u0663\u0660');
+    expect(value(), 30);
     await tester.enterText(find.byType(TextField), '5000');
     expect(value(), 1000);
     await leaveBox(tester);

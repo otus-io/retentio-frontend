@@ -193,7 +193,6 @@
   "statisticsDailyChartSemantics": "UTC の日別復習活動：{details}",
   "statisticsWeekdayChartSemantics": "UTC の曜日別復習回数：{details}",
   "tagLabel": "タグ",
-  "addTag": "タグを追加",
   "createTag": "タグを作成",
   "editTag": "タグを編集",
   "deleteTag": "タグを削除",

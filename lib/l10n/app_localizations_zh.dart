@@ -614,9 +614,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get tagLabel => '标签';
 
   @override
-  String get addTag => '添加标签';
-
-  @override
   String get createTag => '创建标签';
 
   @override

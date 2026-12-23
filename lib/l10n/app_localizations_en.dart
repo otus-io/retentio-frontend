@@ -642,9 +642,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tagLabel => 'Tag';
 
   @override
-  String get addTag => 'Add tag';
-
-  @override
   String get createTag => 'Create tag';
 
   @override

@@ -19,6 +19,9 @@ class _OkAdapter implements HttpClientAdapter {
   /// When set, a save waits for it.
   Completer<void>? saveGate;
 
+  /// The deck has one tag, and removing it fails.
+  bool tagStuck = false;
+
   @override
   Future<ResponseBody> fetch(
     RequestOptions options,
@@ -31,12 +34,18 @@ class _OkAdapter implements HttpClientAdapter {
       await saveGate?.future;
       data = {'deck_id': 'deck-1'};
     } else if (path.contains('tags')) {
-      data = {'tags': <Object>[]};
+      data = {
+        'tags': [
+          if (tagStuck) {'id': 't1', 'name': 'Verbs', 'description': ''},
+        ],
+      };
     } else {
       data = {'decks': <Object>[]};
     }
+    final failed = tagStuck && options.method == 'DELETE';
     return ResponseBody.fromString(
-      jsonEncode({'code': 0, 'msg': 'ok', 'data': data}),
+      // Not a map, which throws.
+      jsonEncode(failed ? ['x'] : {'code': 0, 'msg': 'ok', 'data': data}),
       200,
       headers: {
         Headers.contentTypeHeader: [Headers.jsonContentType],
@@ -217,5 +226,39 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Edit Deck'), findsNothing);
     expect(contextCubit.state.deck.description, 'New blurb');
+  });
+
+  testWidgets('closing after a half-failed save keeps what was stored', (
+    tester,
+  ) async {
+    adapter.tagStuck = true;
+    await pumpMenu(tester);
+    await openEditor(tester);
+    await tester.tap(find.byTooltip('Increase'));
+    await tester.tap(find.byIcon(Icons.close_rounded));
+    await tester.pump();
+    final save = find.widgetWithText(FilledButton, 'Save');
+    await tester.ensureVisible(save);
+    await tester.pumpAndSettle();
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect(find.text('Edit Deck'), findsOneWidget);
+
+    // Put the tag back: the stored rate is then no unsaved change.
+    final addTag = find.widgetWithText(TextButton, 'Tag');
+    await tester.ensureVisible(addTag);
+    await tester.pumpAndSettle();
+    await tester.tap(addTag);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Verbs'));
+    await tester.pump();
+    await tester.tap(find.textContaining('Done'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('sheet_close_button')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Discard changes?'), findsNothing);
+    expect(find.text('Edit Deck'), findsNothing);
+    expect(contextCubit.state.deck.rate, 31);
   });
 }
