@@ -123,7 +123,7 @@
 | `/api/decks`                                  | POST   | 创建卡组。请求体：`name`、**`fields`**（≥1 列名，必填）、**`rate`**（必填，1–1000）、可选 **`tags`**。                                                    |
 | `/api/decks`                                  | GET    | 获取所有卡组                                                                                                                                         |
 | `/api/decks/{id}`                             | GET    | 获取卡组详情。源卡组含 `visibility`、`published_version`；导入卡组含 `source_deck_id`、`source_version`、`imported_at`。                             |
-| `/api/decks/{id}`                             | PATCH  | 更新卡组。源卡组：首次发布前可改 `visibility`。导入卡组：**仅可改 `rate`**（不可改 `name`、`fields`、`visibility`）。                              |
+| `/api/decks/{id}`                             | PATCH  | 更新卡组。源卡组：首次发布前可改 `visibility`。导入卡组：**仅可改 `rate`**（不可改 `name`、`fields`、`field_tags`、`visibility`）。                              |
 | `/api/decks/{id}`                             | DELETE | 删除卡组。源卡组若 `published_version > 0` → **409**。导入卡组删除时撤销媒体授权。                                                                 |
 | `/api/decks/import`                           | POST   | **（共享）** 从已发布的公开源卡组创建导入学习副本。请求体：`source_deck_id`。**201**。                                                               |
 | `/api/decks/catalog`                          | GET    | **（共享）** 列出可导入的公开已发布源卡组。**无需登录。** 查询：`limit`、`offset`，可选 `query`（名称、描述、所有者、卡组标签名）。按最新发布时间排序。`POST /api/decks/import` 导入仍需 JWT。 |
@@ -624,8 +624,9 @@ Authorization: Bearer <token>
 
 > 📝 保存 `deck_id` - 后续步骤需要用到。
 > **`fields`：** 必填 — 至少一个列名（与学习时 `entries` 下标顺序一致）。空数组 → **400** `fields must contain at least one column name`。
+> **`field_tags`：** 可选 — 每列一个匹配标签，顺序与 `fields` 一致（如 `["ja", "en"]`）。只有文本与标签都相同的单元才共享已验证音频，因此可用标签区分看起来相同的文本，例如语言（`ja`、`zh-tw`）或方言。空字符串表示该列不标注；未标注的列之间仍按原方式匹配，且不会匹配已标注的列。标签会去除空白并转为小写，必须为空或由 1–32 个字母、数字或中间连字符组成。长度与 `fields` 不一致或标签无效 → **400**。与卡组、词条的 `tags` 不同，它们是没有 ID 的普通字符串，拼写错误会让匹配悄悄失效。
 > **`rate`：** 必填 — 整数 1–1000。省略 → **400**。
-> 之后在**源卡组**上重命名列名请用 **`PATCH /api/decks/{id}`** 传非空 `fields` 数组（**整体替换**）。
+> 之后在**源卡组**上重命名列名请用 **`PATCH /api/decks/{id}`** 传非空 `fields` 数组（**整体替换**）。PATCH 只改列名：词条的 `entries` 不变，因此列的标签跟随其位置和数据。省略 `field_tags` 则标签不变；要修改标签请发送 `field_tags`。
 > **为什么卡组没有 template？** 模板不存储在卡组上。添加词条时可传入可选参数 `template`（详见下方 [添加词条](#添加词条)）。默认每词条**一张卡**（正面第一条、背面其余）。若要生成**兄弟卡**（同一词条的多张卡），需传入三维 template，见下文。
 
 ---
@@ -793,6 +794,7 @@ Authorization: Bearer <token>
 > **源卡组：** 除 `name` 外，其余键均为可选。**`description`** 可设置或清空（`""`）；最多 **500** 字符。仅修改描述后需再次 **`POST /publish`** 才会出现在目录快照中。**每次请求 `name` 必填。**
 > **`visibility`**（`private` \| `public`）仅适用于**源卡组**，且仅在 `published_version == 0` 时可改。首次成功发布后可见性**不可变**（省略或传当前值；传不同值 → **400**）。
 > 在**源卡组**上，若 **`fields`** 以**非空**数组发送，则**整体替换**列名列表（长度 ≥ 1 即可）。省略 `fields` 或传空数组则列名不变。
+> **`field_tags`**（仅源卡组）设置各列的匹配标签，每列一个。省略则保留原标签；传 `[]` 清除。已有标签的卡组若 `fields` 长度变化，须在同一请求中同时发送 `field_tags`，否则 → **400** `field_tags must have one entry per column`。重新标注会把该卡组的单元移动到共享内容索引中的新键；之后请再 **`POST /publish`**，让已发布快照带上新标签。
 > 提供 **`rate`** 时须在 1–1000 之间。
 >
 > **导入卡组**（已设置 `source_deck_id`）：仅 **`rate`** 可改。**每次 PATCH 必须带 `rate`**（例如仅 `{ "rate": 30 }`）。**不得**发送 **`name`**、**`description`** 或 **`fields`**（即使与当前值相同）→ **400** `cannot change name on an imported deck` / `cannot change description on an imported deck` / `cannot change fields on an imported deck`。非空 **`visibility`** → **400**。卡组标题、描述与列结构来自钉住的快照，并在 [同步](#同步导入卡组) 时从作者侧刷新。
@@ -3558,7 +3560,7 @@ QA 走查使用 `GET /api/decks/{id}/facts/ids?unverified_columns=0,2`：按升�
 
 **`PUT …/facts/{factId}/quality`** 成功时将该词条写入 `last_fact_id`（无需单独写 stats）。可选请求体 `columns` 会前进对应列的续读游标（仅向前）。游标为旧版客户端保留；新的 QA 走查改用上述 `unverified_columns` 列表。
 
-**签署（`by`）：** 每个 `model: human` 方面都在 `by` 中保存签署人。PUT 时，原样回传未变更签署的已存 `by` 会保留它；其他人工方面会记为调用者。导入卡组上，源作者的签署在导入者 PUT 后仍保留。请求体省略或原样回传的他人签署始终保留；省略只会撤回调用者自己的签署。请求体重新签署或重新打分时，源卡组上的作者优先；导入者仅在该签署已失效时优先（不在该导入者未关闭的 `qa_review` 中，或已与作者内容不符）。每次新的人工签署还会保存服务端生成的、签署人所见内容的 `fingerprint`（忽略客户端传值）；回传的签署保留已存值。接受 `fact_add` / `fact_edit` 贡献会以作者名义签署其更改的内容（text 与 audio）；编辑源词条会清除其更改的 text/audio 的签署。
+**签署（`by`）：** 每个 `model: human` 方面都在 `by` 中保存签署人。PUT 时，原样回传未变更签署的已存 `by` 会保留它；其他人工方面会记为调用者。导入卡组上，源作者的签署在导入者 PUT 后仍保留。请求体省略或原样回传的他人签署始终保留；省略只会撤回调用者自己的签署。请求体重新签署或重新打分时，源卡组上的作者优先；导入者仅在该签署已失效时优先（不在该导入者未关闭的 `qa_review` 中，或已与作者内容不符）。每次新的人工签署还会保存服务端生成的、签署人所见内容的 `fingerprint`（忽略客户端传值）；回传的签署保留已存值。接受 `fact_add` / `fact_edit` 贡献或 `qa_review` 会以**贡献者**的用户名（`by`）签署其更改的内容，并在服务端生成的 `accepted_by` 中记录接受的作者（两者相同时省略；忽略客户端传值）；`by` 或 `accepted_by` 为卡组所有者时，该签署对其计入；编辑源词条会清除其更改的 text/audio 的签署。
 
 | 状态码 | 典型 `msg` |
 |--------|----------------|
@@ -3672,6 +3674,20 @@ QA 走查使用 `GET /api/decks/{id}/facts/ids?unverified_columns=0,2`：按升�
 
 > **权威来源：** `retentio-backend/api/`（`auth/`、`deck/`）中的 handler。本节反映当前后端；服务端变更时请对照 `helpers.Msg("…")` 与 `RespondWithException` 调用更新文档。
 > **`msg` 为英文：** 后端返回的 `msg` 字符串均为英文（如下表所示）。客户端可直接展示或自行映射为中文 UI 文案。
+
+### 共享建议
+
+非导入卡组在平台签核人已验证的录音或更正后的句子与某张卡片匹配时，会得到一个合并的收件箱条目 `type: "shared_suggestion"`（id 为 `shared-{deckId}`，没有 `reporter`）。所有路由仅限卡组所有者，使用**源**卡组 id，导入卡组会被拒绝。`{cid}` 必须是 `shared-{deckId}`。通用的 `POST …/{cid}/accept` 与 `PATCH …/{cid}` 对该类型返回 `400`。
+
+| 方法 | 路径 | 用途 |
+|------|------|------|
+| `GET` / `PUT` | `/api/decks/{id}/shared-fields` | 读取或设置 `{"suggestions": bool}`（默认 `true`）。`false` 时不再产生新条目并隐藏该条目。 |
+| `GET` | `/api/decks/{id}/contributions/{cid}/shared-suggestions?cursor=&limit=` | 分页返回未处理条目（默认 20，最大 50），含 `summary`（`open`、`accepted`、`dismissed`、`withdrawn`）与 `next_cursor`。签核人不再受信任的条目不显示。 |
+| `GET` | `…/shared-suggestions/audio?fact_id=&label=&aspect=audio&side=before\|after` | 以流方式返回卡片当前录音或源卡组已发布的录音。 |
+| `POST` | `…/shared-suggestions/accept` | 请求体按 scope：`{"scope":"entry","fact_id":"f1","label":"Word","aspect":"audio"}`（三项必填）、`{"scope":"fact","fact_id":"f1"}` 或 `{"scope":"all"}`。响应列出 `accepted`、`refreshed`（展示后已变化，未应用）、`withdrawn`、`failed`。 |
+| `POST` | `…/shared-suggestions/dismiss` | 请求体相同。返回 `{"dismissed": n}`；该部分不会再提供同一内容。 |
+
+预览项：`fact_id`、`label`、`aspect`（`audio` 或 `text`）、`kind`（`add`、`replace` 或 `correct`）、`signer`、`source_deck`、`source_deck_name`、`before`/`after`（`audio`、`text`），`correct` 另含 `translation`（其他列，接受后其签核会被移除）。接受时会把录音复制为本卡组的新媒体，写入带 `copied_from` 的签核人签核，并将卡组标记为已更新（未发布）。复制的签核不会使该卡片成为来源。
 
 ### HTTP 状态码
 

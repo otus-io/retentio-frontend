@@ -1027,13 +1027,13 @@ abstract class AppLocalizations {
   /// No description provided for @deckFieldNamesSentToAuthor.
   ///
   /// In en, this message translates to:
-  /// **'Field name suggestion sent to the author'**
+  /// **'Column suggestion sent to the author'**
   String get deckFieldNamesSentToAuthor;
 
   /// No description provided for @deckFieldNamesSavedUnsent.
   ///
   /// In en, this message translates to:
-  /// **'Couldn\'t send your field name suggestion to the author yet; retry from Contributions.'**
+  /// **'Couldn\'t send your column suggestion to the author yet; retry from Contributions.'**
   String get deckFieldNamesSavedUnsent;
 
   /// Default column label when deck has fewer names than rows
@@ -2941,7 +2941,7 @@ abstract class AppLocalizations {
   /// Action label to sync imported deck
   ///
   /// In en, this message translates to:
-  /// **'Sync now'**
+  /// **'Update deck'**
   String get deckSyncNow;
 
   /// Shown when imported deck has no updates
@@ -2953,7 +2953,7 @@ abstract class AppLocalizations {
   /// Toast after imported deck sync succeeds
   ///
   /// In en, this message translates to:
-  /// **'Deck synced'**
+  /// **'Deck updated'**
   String get deckSyncSuccess;
 
   /// Version comparison for imported deck updates
@@ -3193,7 +3193,7 @@ abstract class AppLocalizations {
   /// Author inbox menu for source decks
   ///
   /// In en, this message translates to:
-  /// **'Contributions'**
+  /// **'Inbox'**
   String get contributionsInbox;
 
   /// No description provided for @contributionsEmpty.
@@ -3889,7 +3889,7 @@ abstract class AppLocalizations {
   /// No description provided for @pendingKindFieldRename.
   ///
   /// In en, this message translates to:
-  /// **'Field rename'**
+  /// **'Column change'**
   String get pendingKindFieldRename;
 
   /// No description provided for @pendingKindDescription.
@@ -4299,6 +4299,185 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You can change your display name once every 7 days'**
   String get apiDisplayNameWait;
+
+  /// Menu item and sheet title for recordings and corrections offered by trusted signers
+  ///
+  /// In en, this message translates to:
+  /// **'Verified matches'**
+  String get sharedSuggestionsTitle;
+
+  /// Switch that turns shared suggestions on or off for a deck
+  ///
+  /// In en, this message translates to:
+  /// **'Suggest recordings and corrections from trusted signers'**
+  String get sharedSuggestionsEnable;
+
+  /// Counts of shared suggestions by status
+  ///
+  /// In en, this message translates to:
+  /// **'{open} open · {accepted} accepted · {dismissed} dismissed · {withdrawn} withdrawn'**
+  String sharedSuggestionsSummary(
+    int open,
+    int accepted,
+    int dismissed,
+    int withdrawn,
+  );
+
+  /// Empty state of the shared suggestions sheet
+  ///
+  /// In en, this message translates to:
+  /// **'No open suggestions'**
+  String get sharedSuggestionsEmpty;
+
+  /// Suggestion kind: a recording for a card without one
+  ///
+  /// In en, this message translates to:
+  /// **'New recording'**
+  String get sharedSuggestionKindAdd;
+
+  /// Suggestion kind: a signer's recording replaces the card's
+  ///
+  /// In en, this message translates to:
+  /// **'Better recording'**
+  String get sharedSuggestionKindReplace;
+
+  /// Suggestion kind: corrected text
+  ///
+  /// In en, this message translates to:
+  /// **'Text correction'**
+  String get sharedSuggestionKindCorrect;
+
+  /// Label of the card's current content
+  ///
+  /// In en, this message translates to:
+  /// **'Now'**
+  String get sharedSuggestionsBefore;
+
+  /// Label of the suggested content
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested'**
+  String get sharedSuggestionsAfter;
+
+  /// Shown when one side of a suggestion has no recording
+  ///
+  /// In en, this message translates to:
+  /// **'No recording'**
+  String get sharedSuggestionsNoRecording;
+
+  /// Warning on a correction: other columns lose their sign-off
+  ///
+  /// In en, this message translates to:
+  /// **'Accepting removes the sign-off of: {columns}'**
+  String sharedSuggestionsUnsigns(String columns);
+
+  /// Who signed the suggested content
+  ///
+  /// In en, this message translates to:
+  /// **'Signed off by {signer} in {deck}'**
+  String sharedSuggestionsFrom(String signer, String deck);
+
+  /// Accept every open shared suggestion
+  ///
+  /// In en, this message translates to:
+  /// **'Accept all ({count})'**
+  String sharedSuggestionsAcceptAll(int count);
+
+  /// Dismiss every open shared suggestion
+  ///
+  /// In en, this message translates to:
+  /// **'Dismiss all'**
+  String get sharedSuggestionsDismissAll;
+
+  /// Toast after accepting shared suggestions
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Nothing to accept} =1{Accepted 1 suggestion} other{Accepted {count} suggestions}}'**
+  String sharedSuggestionsAccepted(int count);
+
+  /// Toast when suggestions changed before they were accepted
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 suggestion changed since you saw it and was not applied} other{{count} suggestions changed since you saw them and were not applied}}'**
+  String sharedSuggestionsRefreshed(int count);
+
+  /// Toast when accepting some suggestions failed
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 suggestion failed} other{{count} suggestions failed}}'**
+  String sharedSuggestionsFailed(int count);
+
+  /// Toast part: suggestions the signer withdrew before they were accepted
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 suggestion was withdrawn by its signer} other{{count} suggestions were withdrawn by their signer}}'**
+  String sharedSuggestionsWithdrawn(int count);
+
+  /// Toast after dismissing shared suggestions
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Nothing was dismissed} =1{Suggestion dismissed} other{{count} suggestions dismissed}}'**
+  String sharedSuggestionsDismissed(int count);
+
+  /// Optional per-column tag, such as ja or en, that keeps look-alike texts apart when sharing recordings
+  ///
+  /// In en, this message translates to:
+  /// **'Match tag (optional)'**
+  String get deckFieldTagLabel;
+
+  /// No description provided for @inboxVerifiedHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Recordings and text corrections from trusted signers that match your cards. Nothing listed here changes a card until you accept it.'**
+  String get inboxVerifiedHelp;
+
+  /// No description provided for @inboxLearnersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'From learners'**
+  String get inboxLearnersTitle;
+
+  /// No description provided for @inboxLearnersHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes and reports from people who imported your deck. Accepting a change updates your working copy; publish to share it.'**
+  String get inboxLearnersHelp;
+
+  /// No description provided for @fieldTagAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'+ Tag'**
+  String get fieldTagAdd;
+
+  /// No description provided for @fieldTagHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Cards are matched only when both the text and the tag are the same.'**
+  String get fieldTagHelp;
+
+  /// No description provided for @fieldTagNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No tag'**
+  String get fieldTagNone;
+
+  /// No description provided for @fieldTagInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Use letters, digits or hyphens, such as ja or zh-tw.'**
+  String get fieldTagInvalid;
+
+  /// No description provided for @fieldTagSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search languages or type a tag'**
+  String get fieldTagSearch;
+
+  /// No description provided for @fieldTagUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Use tag \"{tag}\"'**
+  String fieldTagUse(String tag);
 }
 
 class _AppLocalizationsDelegate

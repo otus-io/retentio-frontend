@@ -59,6 +59,11 @@ Deck _$DeckFromJson(Map<String, dynamic> json) => Deck(
   minInterval: (json['min_interval'] as num?)?.toInt() ?? 0,
   defInterval: (json['def_interval'] as num?)?.toInt() ?? 0,
   maxInterval: (json['max_interval'] as num?)?.toInt() ?? 0,
+  fieldTags:
+      (json['field_tags'] as List<dynamic>?)
+          ?.map((e) => e as String)
+          .toList() ??
+      const [],
   sourceDeckId: json['source_deck_id'] as String? ?? '',
   sourceVersion: (json['source_version'] as num?)?.toInt() ?? 0,
   publishedVersion: (json['published_version'] as num?)?.toInt() ?? 0,
@@ -80,6 +85,7 @@ Map<String, dynamic> _$DeckToJson(Deck instance) => <String, dynamic>{
   'rate': instance.rate,
   'owner': _ownerToJson(instance.owner),
   'fields': instance.fields,
+  'field_tags': instance.fieldTags,
   'min_interval': instance.minInterval,
   'def_interval': instance.defInterval,
   'max_interval': instance.maxInterval,

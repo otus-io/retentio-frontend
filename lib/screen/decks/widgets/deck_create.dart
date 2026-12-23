@@ -15,6 +15,7 @@ import 'package:retentio/l10n/app_localizations.dart';
 import 'package:retentio/mixins/delayed_init_mixin.dart';
 import 'package:retentio/models/deck.dart';
 import 'package:retentio/models/tag.dart';
+import 'package:retentio/screen/decks/widgets/field_tag_chip.dart';
 import 'package:retentio/screen/decks/bloc/deck_create_cubit.dart';
 import 'package:retentio/screen/decks/bloc/deck_list_cubit.dart';
 import 'package:retentio/screen/decks/deck_text_styles.dart';
@@ -50,6 +51,30 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
   static const List<String> _defaultNewDeckFields = ['', ''];
   late List<TextEditingController> _fieldControllers;
   late List<FocusNode> _fieldFocusNodes;
+
+  /// Match tags, one per column by position: a PATCH only relabels columns, so a
+  /// column's tag stays with its position and data.
+  late List<TextEditingController> _fieldTagControllers;
+
+  /// An edit that leaves the tags and the column count alone omits them, so an
+  /// editor opened earlier cannot overwrite tags saved from another session.
+  bool _tagsUnchanged(List<String> tags) {
+    final deck = widget.deck;
+    final columns = _committedFields?.length ?? deck?.fields.length;
+    if (deck == null || tags.length != columns) return false;
+    final committed = _committedTags ?? deck.fieldTags;
+    final saved = [
+      for (var i = 0; i < tags.length; i++)
+        i < committed.length ? committed[i] : '',
+    ];
+    return listEquals(tags.map((t) => t.trim().toLowerCase()).toList(), saved);
+  }
+
+  /// What the last successful PATCH stored: a later step can still fail and
+  /// leave the editor open for another save.
+  List<String>? _committedFields;
+  List<String>? _committedTags;
+
   late final FocusNode _deckNameFocusNode;
 
   // ── tag state ────────────────────────────────────────────
@@ -90,6 +115,9 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
       for (var i = 0; i < _defaultNewDeckFields.length; i++)
         _createFieldFocusNode(),
     ];
+    _fieldTagControllers = [
+      for (final _ in _defaultNewDeckFields) TextEditingController(),
+    ];
   }
 
   @override
@@ -101,6 +129,9 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
     }
     for (final n in _fieldFocusNodes) {
       n.dispose();
+    }
+    for (final c in _fieldTagControllers) {
+      c.dispose();
     }
     super.dispose();
   }
@@ -115,7 +146,17 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
     return node;
   }
 
-  void _resetFieldControllers(List<String> texts) {
+  void _resetFieldControllers(
+    List<String> texts, [
+    List<String> tags = const [],
+  ]) {
+    for (final c in _fieldTagControllers) {
+      c.dispose();
+    }
+    _fieldTagControllers = [
+      for (var i = 0; i < texts.length; i++)
+        TextEditingController(text: i < tags.length ? tags[i] : ''),
+    ];
     for (final c in _fieldControllers) {
       c.dispose();
     }
@@ -130,10 +171,9 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
     setState(() {
       _fieldControllers.add(TextEditingController());
       _fieldFocusNodes.add(_createFieldFocusNode());
+      _fieldTagControllers.add(TextEditingController());
     });
   }
-
-  int? _draggingFieldIndex;
 
   TagManagerCubit? _maybeTagManager() {
     try {
@@ -155,7 +195,7 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
         deckId: widget.deck!.id,
         isImported: widget.deck!.isImported,
       );
-      _resetFieldControllers(widget.deck!.fields);
+      _resetFieldControllers(widget.deck!.fields, widget.deck!.fieldTags);
       _loadExistingTags(widget.deck!.id);
     } else {
       createCubit.setMode(
@@ -283,15 +323,25 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
   /// Imports can't PATCH field names; renamed labels go to the author instead.
   Future<void> _proposeFieldRename(
     String deckId,
-    List<String> fieldNames, {
+    List<String> fieldNames,
+    List<String> fieldTags, {
     String? note,
   }) async {
     final original = normalizeDeckFieldNames(widget.deck?.fields ?? const []);
     final proposed = normalizeDeckFieldNames(fieldNames);
-    if (listEquals(proposed, original)) return;
+    final tags = _tagsUnchanged(fieldTags)
+        ? null
+        : [for (final t in fieldTags) t.trim().toLowerCase()];
+    if (listEquals(proposed, original) && tags == null) return;
     final sent = await submitImportedFieldRenameContribution(
       importDeckId: deckId,
       proposedFields: proposed,
+      proposedFieldTags: tags,
+      publishedFields: original,
+      publishedFieldTags: [
+        for (var i = 0; i < original.length; i++)
+          i < widget.deck!.fieldTags.length ? widget.deck!.fieldTags[i] : '',
+      ],
       message: note,
     );
     if (!mounted) return;
@@ -403,7 +453,8 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
         ),
         const SizedBox(height: 14),
 
-        // TextFields for deck fields with reordering.
+        // TextFields for deck fields. Columns keep their order: a PATCH only
+        // relabels them, so moving a header would not move its data.
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -425,133 +476,110 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
                       ),
                     ),
                     const SizedBox(height: 4),
-                    // Rename only: an import keeps the author's field count/order.
-                    AppInput(
-                      controller: _fieldControllers[i],
-                      style: DeckTextStyles.fieldInput(theme),
+                    // Name and tag only suggest a change; an import keeps the
+                    // author's field count and order.
+                    Row(
+                      children: [
+                        Expanded(
+                          child: AppInput(
+                            controller: _fieldControllers[i],
+                            style: DeckTextStyles.fieldInput(theme),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        FieldTagChip(
+                          controller: _fieldTagControllers[i],
+                          enabled: !_saving,
+                        ),
+                      ],
                     ),
                   ],
                 );
               })
             else ...[
-              ReorderableListView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                buildDefaultDragHandles: false,
-                onReorderStart: (index) {
-                  setState(() {
-                    _draggingFieldIndex = index;
-                  });
-                },
-                // ignore: deprecated_member_use
-                onReorder: (oldIndex, newIndex) {
-                  setState(() {
-                    if (oldIndex < newIndex) {
-                      newIndex -= 1;
-                    }
-                    final controller = _fieldControllers.removeAt(oldIndex);
-                    final focusNode = _fieldFocusNodes.removeAt(oldIndex);
-                    _fieldControllers.insert(newIndex, controller);
-                    _fieldFocusNodes.insert(newIndex, focusNode);
-                    _draggingFieldIndex = null;
-                  });
-                },
-                proxyDecorator: (child, index, animation) {
-                  return AnimatedBuilder(
-                    animation: animation,
-                    child: child,
-                    builder: (context, child) {
-                      final scale = 1.0 + 0.05 * animation.value;
-                      return Transform.scale(
-                        scale: scale,
-                        child: Material(
-                          type: MaterialType.transparency,
-                          child: child,
+              ...List.generate(_fieldControllers.length, (i) {
+                // An edit only relabels columns and leaves every fact's entries where
+                // they are, so only the last column can go without mislabelling data.
+                final canRemove =
+                    _fieldControllers.length > 2 &&
+                    (widget.deck == null || i == _fieldControllers.length - 1);
+                return KeyedSubtree(
+                  key: ObjectKey(_fieldControllers[i]),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          4,
+                          _kDeckCreateFieldLabelTopPadding,
+                          4,
+                          _kDeckCreateFieldLabelBottomPadding,
                         ),
-                      );
-                    },
-                  );
-                },
-                itemCount: _fieldControllers.length,
-                itemBuilder: (context, i) {
-                  final isDimmed =
-                      _draggingFieldIndex != null && _draggingFieldIndex != i;
-                  return AnimatedOpacity(
-                    key: ObjectKey(_fieldControllers[i]),
-                    duration: const Duration(milliseconds: 150),
-                    opacity: isDimmed ? 0.25 : 1,
-                    child: Stack(
-                      children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Padding(
-                              padding: const EdgeInsets.fromLTRB(
-                                4,
-                                _kDeckCreateFieldLabelTopPadding,
-                                4,
-                                _kDeckCreateFieldLabelBottomPadding,
-                              ),
-                              child: Text(
-                                '${context.loc.addFactFieldShortLabel} ${i + 1}',
-                                style: DeckTextStyles.fieldLabel(theme),
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            ReorderableDelayedDragStartListener(
-                              index: i,
-                              child: AppInput(
-                                controller: _fieldControllers[i],
-                                focusNode: _fieldFocusNodes[i],
-                                style: DeckTextStyles.fieldInput(theme),
-                                suffixConstraints:
-                                    _kDeckCreateSuffixConstraints,
-                                suffixIcon: Padding(
-                                  padding: const EdgeInsets.only(right: 6),
-                                  child: IgnorePointer(
-                                    ignoring: !_fieldFocusNodes[i].hasFocus,
-                                    child: AnimatedOpacity(
-                                      duration: const Duration(
-                                        milliseconds: 140,
-                                      ),
-                                      opacity: _fieldFocusNodes[i].hasFocus
-                                          ? 1
-                                          : 0,
-                                      child: AppIconButton(
-                                        icon: LucideIcons.trash2,
-                                        tooltip:
-                                            loc.deckEditorRemoveFieldTooltip,
-                                        variant: _fieldControllers.length == 2
-                                            ? AppIconButtonVariant.subtle
-                                            : AppIconButtonVariant.danger,
-                                        size: 17,
-                                        iconSize: 17,
-                                        constraints: kIconBtnConstraints,
-                                        onPressed: _fieldControllers.length == 2
-                                            ? null
-                                            : () {
-                                                setState(() {
-                                                  _fieldControllers
-                                                      .removeAt(i)
-                                                      .dispose();
-                                                  _fieldFocusNodes
-                                                      .removeAt(i)
-                                                      .dispose();
-                                                });
-                                              },
-                                      ),
+                        child: Text(
+                          '${context.loc.addFactFieldShortLabel} ${i + 1}',
+                          style: DeckTextStyles.fieldLabel(theme),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: AppInput(
+                              controller: _fieldControllers[i],
+                              focusNode: _fieldFocusNodes[i],
+                              style: DeckTextStyles.fieldInput(theme),
+                              suffixConstraints: _kDeckCreateSuffixConstraints,
+                              suffixIcon: Padding(
+                                padding: const EdgeInsets.only(right: 6),
+                                child: IgnorePointer(
+                                  ignoring: !_fieldFocusNodes[i].hasFocus,
+                                  child: AnimatedOpacity(
+                                    duration: const Duration(milliseconds: 140),
+                                    opacity: _fieldFocusNodes[i].hasFocus
+                                        ? 1
+                                        : 0,
+                                    child: AppIconButton(
+                                      icon: LucideIcons.trash2,
+                                      tooltip: loc.deckEditorRemoveFieldTooltip,
+                                      variant: canRemove
+                                          ? AppIconButtonVariant.danger
+                                          : AppIconButtonVariant.subtle,
+                                      size: 17,
+                                      iconSize: 17,
+                                      constraints: kIconBtnConstraints,
+                                      onPressed: !canRemove
+                                          ? null
+                                          : () {
+                                              setState(() {
+                                                _fieldControllers
+                                                    .removeAt(i)
+                                                    .dispose();
+                                                _fieldFocusNodes
+                                                    .removeAt(i)
+                                                    .dispose();
+                                                _fieldTagControllers
+                                                    .removeAt(i)
+                                                    .dispose();
+                                              });
+                                            },
                                     ),
                                   ),
                                 ),
                               ),
                             ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  );
-                },
-              ),
+                          ),
+                          const SizedBox(width: 8),
+                          FieldTagChip(
+                            controller: _fieldTagControllers[i],
+                            // The picker would sit where the save pops to.
+                            enabled: !_saving,
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                );
+              }),
               // Add field button.
               Align(
                 alignment: Alignment.center,
@@ -608,12 +636,18 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
                   final fieldNames = _fieldControllers
                       .map((c) => c.text)
                       .toList();
+                  final fieldTags = _fieldTagControllers
+                      .map((c) => c.text)
+                      .toList();
                   final descriptionText =
                       createCubit.descriptionController.text;
                   final note = _note;
                   setState(() => _submitError = null);
                   final result = await createCubit.submit(
                     fieldNames: fieldNames,
+                    fieldTags: isImported || _tagsUnchanged(fieldTags)
+                        ? null
+                        : fieldTags,
                   );
                   if (!mounted) {
                     return;
@@ -636,6 +670,9 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
 
                   // Sync tags after successful save (diff-based).
                   final deckId = result.newDeckId ?? createCubit.state.deckId;
+                  _committedFields = result.updatedFields ?? _committedFields;
+                  _committedTags = result.updatedFieldTags ?? _committedTags;
+
                   if (deckId.isNotEmpty) {
                     Object? followUpError;
                     try {
@@ -654,6 +691,7 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
                         await _proposeFieldRename(
                           deckId,
                           fieldNames,
+                          fieldTags,
                           note: note,
                         );
                       } catch (e) {
@@ -685,6 +723,9 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
                     isImported
                         ? widget.deck!.description
                         : result.updatedDescription!,
+                    // Imports send no tags, so theirs stay as they were.
+                    _committedTags ?? widget.deck!.fieldTags,
+                    _committedFields ?? widget.deck!.fields,
                   ));
                 }),
         ),

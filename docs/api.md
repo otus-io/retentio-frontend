@@ -124,7 +124,7 @@ This guide is the Retentio REST API contract: endpoints, request bodies, and res
 | `/api/decks`                                  | POST   | Create deck. Body: `name`, **`fields`** (≥1 column name, required), **`rate`** (required, 1–1000), optional **`tags`**.                                                                         |
 | `/api/decks`                                  | GET    | List all decks                                                                                                                                                                                  |
 | `/api/decks/{id}`                             | GET    | Get deck details. Source decks include `visibility`, `published_version`. Import decks include `source_deck_id`, `source_version`, `imported_at`.              |
-| `/api/decks/{id}`                             | PATCH  | Update deck. Source: optional `visibility` before first publish. Import: **`rate` only** (not `name`, `fields`, or `visibility`).                                                              |
+| `/api/decks/{id}`                             | PATCH  | Update deck. Source: optional `visibility` before first publish. Import: **`rate` only** (not `name`, `fields`, `field_tags`, or `visibility`).                                                              |
 | `/api/decks/{id}`                             | DELETE | Delete deck. **409** if source deck has `published_version > 0`. Import decks revoke media grants on delete.                                                                                    |
 | `/api/decks/import`                           | POST   | **(Sharing)** Create an import study copy from a published public source deck. Body: `source_deck_id`. **201**.                                                  |
 | `/api/decks/catalog`                          | GET    | **(Sharing)** List public published source decks (importable catalog). **No login required.** Query: `limit`, `offset`, optional `query` (name, description, owner, deck tag names). Newest publish first. Import via `POST /api/decks/import` requires JWT. |
@@ -139,7 +139,7 @@ This guide is the Retentio REST API contract: endpoints, request bodies, and res
 | `/api/decks/{id}/contributions/facts/{factId}/templates` | POST | **(Sharing)** Importer: submit a card template as `template_add`. **201**. |
 | `/api/decks/{id}/contributions/facts/{factId}/report` | POST | **(Sharing)** Importer: message-only `report` (no accept). **201**. |
 | `/api/decks/{id}/contributions/deck-tags`     | POST   | **(Sharing)** Importer: submit deck tag add/remove as `deck_tag_update`. **201**. |
-| `/api/decks/{id}/contributions/fields/rename` | POST   | **(Sharing)** Importer: submit same-length `proposed_fields` as `field_rename`. **201**. |
+| `/api/decks/{id}/contributions/fields/rename` | POST   | **(Sharing)** Importer: submit same-length `proposed_fields`, and optionally `proposed_field_tags`, as `field_rename`. **201**. |
 | `/api/decks/{id}/contributions/description` | POST   | **(Sharing)** Importer: submit `proposed_description` as `description_edit`. **201**. |
 | `/api/decks/{id}/contributions/qa-review`     | POST   | **(Sharing)** Importer: ask the author to adopt their QA sign-offs as `qa_review`. **201**. See [QA review request](#qa-review-request). |
 | `/api/decks/{id}/contributions`               | GET    | **(Sharing)** Author inbox on **source** deck. Query: `status`, `type`, `reporter`, `fact_id`, `media_type`, `limit`, `offset`. |
@@ -637,8 +637,9 @@ Omit both fields or use `[]` for an untagged deck. Sending **`tags` and `tag_ids
 
 > 📝 Save the `deck_id` - you'll need it for the next steps.
 > **`fields`:** Required — at least one column name (same order as `entries` indices when studying). Empty array → **400** `fields must contain at least one column name`.
+> **`field_tags`:** Optional — one match tag per column, in the same order as `fields` (for example `["ja", "en"]`). Two cells share verified audio only when their text and their tag are identical, so use a tag to keep apart texts that look alike, such as a language (`ja`, `zh-tw`) or a dialect. An empty string leaves that column untagged; untagged columns match each other as before, and never match a tagged one. Tags are trimmed and lowercased; each must be empty or 1–32 letters, digits, or inner hyphens. A length other than `fields` or an invalid tag → **400**. Unlike deck and fact `tags`, these are plain strings with no IDs, and a misspelled tag silently stops matches.
 > **`rate`:** Required — integer 1–1000. Omitted → **400**.
-> To rename columns on a **source** deck later, **`PATCH /api/decks/{id}`** with a non-empty `fields` array that **replaces** the list.
+> To rename columns on a **source** deck later, **`PATCH /api/decks/{id}`** with a non-empty `fields` array that **replaces** the list. A PATCH only relabels columns: facts keep their `entries`, so a column's tag stays with its position and its data. Omitting `field_tags` keeps the tags; send `field_tags` to change them.
 > **Why no template on deck?** Templates are not stored on the deck. When you add facts, you can pass an optional `template` (see [Add Facts](#add-facts)). By default you get **one card per fact** (front = first entry, back = rest). To get **sibling cards** (multiple cards from the same fact), send a 3D template—see below.
 
 ---
@@ -808,6 +809,7 @@ Omit both fields or use `[]` for an untagged deck. Sending **`tags` and `tag_ids
 > **Source decks:** all keys except `name` are optional. **`description`** may be set or cleared (`""`); max **500** characters. Changing only the description requires a subsequent **`POST /publish`** to appear in the catalog snapshot. **`name`** is required on every request.
 > **`visibility`** (`private` \| `public`) applies to **source decks only**, and only while `published_version == 0`. After the first successful publish, visibility is **immutable** (omit the field or repeat the current value → **400** if you send a different value).
 > If **`fields`** is sent as a **non-empty** array on a source deck, it **replaces** the deck’s column-name list (any length ≥ 1). Omit `fields` or send an empty array to leave column names unchanged.
+> **`field_tags`** (source decks only) sets the column match tags, one per column. Omit it to keep the tags; send `[]` to clear them. If `fields` changes length on a tagged deck, send `field_tags` in the same request, otherwise → **400** `field_tags must have one entry per column`. Retagging moves the deck's cells to their new keys in the shared-content index; send **`POST /publish`** afterwards so published snapshots carry the new tags.
 > **`rate`** must be between 1 and 1000 when provided.
 >
 > **Imported decks** (`source_deck_id` set): only **`rate`** may change. **`rate`** is **required** on every PATCH (e.g. `{ "rate": 30 }` only). Do **not** send **`name`**, **`description`**, or **`fields`** (even unchanged values) → **400** `cannot change name on an imported deck` / `cannot change description on an imported deck` / `cannot change fields on an imported deck`. Non-empty **`visibility`** → **400**. Deck title, description, and column schema follow the pinned snapshot and are refreshed from the author on [sync](#sync-an-imported-deck).
@@ -1768,7 +1770,7 @@ On accept, the author receives the **same** `fact_id` (no remapping).
 
 **Endpoint:** `POST /api/decks/{importId}/contributions/fields/rename`
 
-`proposed_fields` must be same length as pinned deck `fields` and differ from them.
+`proposed_fields` must be the same length as pinned deck `fields`. `proposed_field_tags` (optional) suggests column tags, one per column (`""` = untagged; same format as `field_tags`); leave it out to suggest no tag change. Names or tags must differ from the pinned ones; for a tag-only suggestion send the current names. A later suggestion from the same importer adds to the open one, column by column. Accepting applies names only if they were changed, and tags only for the columns whose tag was changed.
 
 **Request:**
 
@@ -2053,7 +2055,7 @@ All author routes use the **source** deck id (`srcdeck12345`).
 ```
 
 `reporter_display_name` is the display name the reporter chose (omitted when unset); the PATCH and accept responses
-carry it too. List item fields vary by `type` (e.g. tag contributions include `add_tags` / `remove_tags` / `reported_tags`; field rename includes `proposed_fields` / `reported_fields`).
+carry it too. List item fields vary by `type` (e.g. tag contributions include `add_tags` / `remove_tags` / `reported_tags`; field rename includes `proposed_fields` / `reported_fields`, plus `proposed_field_tags` / `reported_field_tags` when tags were suggested).
 
 ##### Preview contribution media
 
@@ -3586,7 +3588,7 @@ This list does **not** include `count` / `total` — use `total_entries` for the
 
 **`PUT …/facts/{factId}/quality`** sets `last_fact_id` to that fact on success (no separate stats write needed). Optional body `columns` advances those per-column cursors (forward-only). Cursors are kept for older clients; new QA walks use `GET /api/decks/{id}/facts/ids?unverified_columns=0,2` instead, which lists (ascending) only facts with a text/audio aspect in those columns that no trusted signer has verified. Fields another reviewer has already verified and sent to the author (an **open** `qa_review` from someone other than the caller, sent on each sign-off) count as covered too, so a fact drops out of other walks once one reviewer has signed it off; two reviewers on the same fact at the same moment can still both see it. If the author dismisses that request, its facts return to everyone's walk. Column indexes outside the deck's `fields` → **400** `unverified_columns must be deck field indexes`.
 
-**Sign-offs (`by`):** every `model: human` aspect stores its signer in `by`. On PUT, echoing the stored `by` of an unchanged sign-off keeps it; any other human aspect is stamped with the caller. On imported decks the source author's sign-offs survive an importer's PUT. Another signer's sign-off that the body omits or echoes unchanged is always kept; only the caller's own sign-offs are withdrawn by omitting them. When the body re-signs or re-scores it, the author on the source deck wins; an importer wins only if it no longer counts (it is not in that importer's open `qa_review`, or no longer matches the author's content). Each fresh human sign-off also stores a server-assigned `fingerprint` of the content the signer saw (client values are ignored); an echoed sign-off keeps its stored one. Accepting a `fact_add` / `fact_edit` contribution signs off (text and audio) what it changed in the author's name; editing a source fact clears the sign-offs of the text/audio it changed.
+**Sign-offs (`by`):** every `model: human` aspect stores its signer in `by`. On PUT, echoing the stored `by` of an unchanged sign-off keeps it; any other human aspect is stamped with the caller. On imported decks the source author's sign-offs survive an importer's PUT. Another signer's sign-off that the body omits or echoes unchanged is always kept; only the caller's own sign-offs are withdrawn by omitting them. When the body re-signs or re-scores it, the author on the source deck wins; an importer wins only if it no longer counts (it is not in that importer's open `qa_review`, or no longer matches the author's content). Each fresh human sign-off also stores a server-assigned `fingerprint` of the content the signer saw (client values are ignored); an echoed sign-off keeps its stored one. Accepting a `fact_add` / `fact_edit` contribution or a `qa_review` signs off what it changed in the **contributor's** username (`by`), and records the accepting author in a server-assigned `accepted_by` (omitted when they are the same person; client values are ignored). A sign-off counts for a deck's owner when either name is the owner; editing a source fact clears the sign-offs of the text/audio it changed.
 
 | Status | Typical `msg` |
 |--------|----------------|
@@ -3699,6 +3701,20 @@ string `code` for clients to branch on (see [Email verification required](#email
 Success responses use `{ "data": …, "meta": … }` instead (see [Response examples reference](#response-examples-reference)).
 
 > **Source of truth:** Handlers in `retentio-backend/api/` (`auth/`, `deck/`). This section reflects the current backend; regenerate or diff against `helpers.Msg("…")` and `RespondWithException` calls when the server changes.
+
+### Shared suggestions
+
+A deck that is not an import gets one grouped inbox item, `type: "shared_suggestion"` (id `shared-{deckId}`, no `reporter`), when a platform signer's verified recording or corrected sentence matches a card. All routes are owner-only, use the **source** deck id, and refuse imports. `{cid}` must be `shared-{deckId}`. The generic `POST …/{cid}/accept` and `PATCH …/{cid}` return `400` for this type.
+
+| Method | Path | Purpose |
+|--------|------|---------|
+| `GET` / `PUT` | `/api/decks/{id}/shared-fields` | Read or set `{"suggestions": bool}` (default `true`). `false` stops new entries and hides the item. |
+| `GET` | `/api/decks/{id}/contributions/{cid}/shared-suggestions?cursor=&limit=` | Page of open entries (default 20, max 50) with `summary` (`open`, `accepted`, `dismissed`, `withdrawn`) and `next_cursor`. Entries of a signer who is no longer trusted are left out. |
+| `GET` | `…/shared-suggestions/audio?fact_id=&label=&aspect=audio&side=before\|after` | Streams the card's current recording or the source's published one. |
+| `POST` | `…/shared-suggestions/accept` | Body by scope: `{"scope":"entry","fact_id":"f1","label":"Word","aspect":"audio"}` (all three required), `{"scope":"fact","fact_id":"f1"}`, or `{"scope":"all"}`. Response lists `accepted`, `refreshed` (changed since shown, not applied), `withdrawn` and `failed` entries. |
+| `POST` | `…/shared-suggestions/dismiss` | Same body. Returns `{"dismissed": n}`; that content is not offered again for that part. |
+
+Preview items: `fact_id`, `label`, `aspect` (`audio` or `text`), `kind` (`add`, `replace`, or `correct`), `signer`, `source_deck`, `source_deck_name`, `before`/`after` (`audio`, `text`) and, for `correct`, `translation` (the other columns, whose sign-offs accepting removes). Accepting copies the recording into the deck as a new media item, writes the signer's sign-off with `copied_from`, and marks the deck updated (unpublished). A copied sign-off never makes the card a source.
 
 ### HTTP status codes
 

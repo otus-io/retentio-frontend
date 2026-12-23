@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -100,7 +101,12 @@ class _DeckViewScreenState extends State<DeckViewScreen> {
                     previous.deck.name != current.deck.name ||
                     previous.deck.publishedVersion !=
                         current.deck.publishedVersion ||
-                    previous.deck.visibility != current.deck.visibility,
+                    previous.deck.visibility != current.deck.visibility ||
+                    !listEquals(
+                      previous.deck.fieldTags,
+                      current.deck.fieldTags,
+                    ) ||
+                    !listEquals(previous.deck.fields, current.deck.fields),
                 builder: (context, state) => DeckMenu(deck: state.deck),
               ),
             ],

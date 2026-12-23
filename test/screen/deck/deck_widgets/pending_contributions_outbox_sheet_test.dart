@@ -907,6 +907,7 @@ void _fieldRenameProposalTests() {
     Future<AppLocalizations> pumpOutbox(
       WidgetTester tester, {
       List<String>? fields,
+      List<String>? tags,
     }) async {
       await tester.runAsync(
         () => PendingContributionsStore.of.upsert(
@@ -914,6 +915,7 @@ void _fieldRenameProposalTests() {
           kind: PendingContributionKind.fieldRename,
           preview: 'Word · Meaning',
           proposedFields: fields,
+          proposedFieldTags: tags,
         ),
       );
       await tester.pumpWidget(
@@ -945,6 +947,26 @@ void _fieldRenameProposalTests() {
       expect(api.bodies.single, {
         'proposed_fields': ['Word', 'Meaning'],
         'message': 'clearer',
+      });
+    });
+
+    testWidgets('suggested tags are shown and sent with the names', (
+      tester,
+    ) async {
+      final loc = await pumpOutbox(
+        tester,
+        fields: ['Word', 'Meaning'],
+        tags: ['ja', ''],
+      );
+
+      await tester.tap(find.text('Word (ja) · Meaning'));
+      await tester.pump();
+      await tester.tap(find.text(loc.pendingSendSelectedCount(1)));
+      await tester.pumpAndSettle();
+
+      expect(api.bodies.single, {
+        'proposed_fields': ['Word', 'Meaning'],
+        'proposed_field_tags': ['ja', ''],
       });
     });
 

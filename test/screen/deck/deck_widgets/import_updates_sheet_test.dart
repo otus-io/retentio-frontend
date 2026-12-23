@@ -83,7 +83,7 @@ void main() {
           );
     await tester.pumpWidget(buildTestableWidget(Scaffold(body: sheet)));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Sync now'));
+    await tester.tap(find.text('Update deck'));
     await tester.pumpAndSettle();
   }
 
@@ -96,7 +96,7 @@ void main() {
 
     expect(refreshed, ['d1']);
     expect(synced, 1);
-    expect(find.text('Deck synced'), findsOneWidget);
+    expect(find.text('Deck updated'), findsOneWidget);
     await outlastToast(tester);
   });
 
@@ -106,7 +106,7 @@ void main() {
     await syncNow(tester, refreshOffline: (_) async => throw StateError('x'));
 
     expect(synced, 1);
-    expect(find.text('Deck synced'), findsOneWidget);
+    expect(find.text('Deck updated'), findsOneWidget);
     await outlastToast(tester);
   });
 
@@ -126,7 +126,7 @@ void main() {
     await syncNow(tester);
 
     expect(synced, 1);
-    expect(find.text('Deck synced'), findsOneWidget);
+    expect(find.text('Deck updated'), findsOneWidget);
     await outlastToast(tester);
   });
 

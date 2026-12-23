@@ -419,4 +419,34 @@ void main() {
       });
     });
   });
+
+  group('Deck field tags', () {
+    final base = {
+      'id': 'd1',
+      'name': 'N',
+      'fields': ['A', 'B'],
+      'rate': 20,
+    };
+
+    test('fromJson reads one tag per column', () {
+      final deck = Deck.fromJson({
+        ...base,
+        'field_tags': ['ja', ''],
+      });
+      expect(deck.fieldTags, ['ja', '']);
+      expect(deck.toJson()['field_tags'], ['ja', '']);
+    });
+
+    test('a deck without tags has none, and copyWith keeps them', () {
+      expect(Deck.fromJson(base).fieldTags, isEmpty);
+      final deck = Deck.fromJson({
+        ...base,
+        'field_tags': ['ja', 'en'],
+      });
+      expect(deck.copyWith(name: 'Other').fieldTags, ['ja', 'en']);
+      expect(deck.copyWith(fieldTags: ['zh', '']).fieldTags, ['zh', '']);
+      expect(deck.copyWith(fields: ['A', 'B', 'C']).fields, ['A', 'B', 'C']);
+      expect(deck.copyWith(name: 'Other').fields, deck.fields);
+    });
+  });
 }

@@ -49,6 +49,12 @@ class ContributionAudioController extends ChangeNotifier {
   final AudioPlayer Function() _createPlayer;
   final Future<String?> Function(String url) _fetchClip;
 
+  /// The controller tapped last. A screen can hold two, and only one may sound.
+  static ContributionAudioController? _current;
+
+  /// Stops whichever clip is playing, for any sheet.
+  static Future<void> stopCurrent() async => _current?.stop();
+
   AudioPlayer? _player;
   StreamSubscription<PlayerState>? _stateSub;
   String? _activeUrl;
@@ -102,6 +108,9 @@ class ContributionAudioController extends ChangeNotifier {
 
   /// Plays [url], pauses it when it is playing, or switches from another clip.
   Future<void> toggle(String url) async {
+    final other = _current;
+    _current = this;
+    if (other != null && other != this) unawaited(other.stop());
     final player = _ensurePlayer;
     if (_activeUrl == url) {
       if (_loading) return;
@@ -163,6 +172,7 @@ class ContributionAudioController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    if (_current == this) _current = null;
     unawaited(_stateSub?.cancel());
     unawaited(_player?.dispose());
     super.dispose();

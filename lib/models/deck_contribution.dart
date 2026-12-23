@@ -111,6 +111,8 @@ class DeckContribution {
     this.reportedTags = const [],
     this.reportedFields = const [],
     this.proposedFields = const [],
+    this.reportedFieldTags = const [],
+    this.proposedFieldTags = const [],
     this.reportedDescription = '',
     this.proposedDescription = '',
     this.reportedFact,
@@ -146,6 +148,10 @@ class DeckContribution {
   final List<String> reportedTags;
   final List<String> reportedFields;
   final List<String> proposedFields;
+
+  /// Column tags, one per column; both empty when no tag change is suggested.
+  final List<String> reportedFieldTags;
+  final List<String> proposedFieldTags;
   final String reportedDescription;
   final String proposedDescription;
 
@@ -286,6 +292,8 @@ class DeckContribution {
       reportedTags: stringList(json['reported_tags']),
       reportedFields: stringList(json['reported_fields']),
       proposedFields: stringList(json['proposed_fields']),
+      reportedFieldTags: stringList(json['reported_field_tags']),
+      proposedFieldTags: stringList(json['proposed_field_tags']),
       reportedDescription: json['reported_description']?.toString() ?? '',
       proposedDescription: json['proposed_description']?.toString() ?? '',
       reportedFact: parseReportedFact(json['reported_fact']),

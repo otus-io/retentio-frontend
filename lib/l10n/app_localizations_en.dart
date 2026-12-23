@@ -512,11 +512,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deckFieldNamesSentToAuthor =>
-      'Field name suggestion sent to the author';
+      'Column suggestion sent to the author';
 
   @override
   String get deckFieldNamesSavedUnsent =>
-      'Couldn\'t send your field name suggestion to the author yet; retry from Contributions.';
+      'Couldn\'t send your column suggestion to the author yet; retry from Contributions.';
 
   @override
   String addFactFieldFallback(int number) {
@@ -1596,13 +1596,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deckCheckUpdates => 'Check updates';
 
   @override
-  String get deckSyncNow => 'Sync now';
+  String get deckSyncNow => 'Update deck';
 
   @override
   String get deckUpToDate => 'Already up to date';
 
   @override
-  String get deckSyncSuccess => 'Deck synced';
+  String get deckSyncSuccess => 'Deck updated';
 
   @override
   String deckUpdatesVersion(int source, int latest) {
@@ -1772,7 +1772,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get contributeOptionalMessageHint => 'Optional message for the author';
 
   @override
-  String get contributionsInbox => 'Contributions';
+  String get contributionsInbox => 'Inbox';
 
   @override
   String get contributionsEmpty => 'No open contributions';
@@ -2256,7 +2256,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pendingKindTemplate => 'Template';
 
   @override
-  String get pendingKindFieldRename => 'Field rename';
+  String get pendingKindFieldRename => 'Column change';
 
   @override
   String get pendingKindDescription => 'Deck description';
@@ -2497,4 +2497,154 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get apiDisplayNameWait =>
       'You can change your display name once every 7 days';
+
+  @override
+  String get sharedSuggestionsTitle => 'Verified matches';
+
+  @override
+  String get sharedSuggestionsEnable =>
+      'Suggest recordings and corrections from trusted signers';
+
+  @override
+  String sharedSuggestionsSummary(
+    int open,
+    int accepted,
+    int dismissed,
+    int withdrawn,
+  ) {
+    return '$open open · $accepted accepted · $dismissed dismissed · $withdrawn withdrawn';
+  }
+
+  @override
+  String get sharedSuggestionsEmpty => 'No open suggestions';
+
+  @override
+  String get sharedSuggestionKindAdd => 'New recording';
+
+  @override
+  String get sharedSuggestionKindReplace => 'Better recording';
+
+  @override
+  String get sharedSuggestionKindCorrect => 'Text correction';
+
+  @override
+  String get sharedSuggestionsBefore => 'Now';
+
+  @override
+  String get sharedSuggestionsAfter => 'Suggested';
+
+  @override
+  String get sharedSuggestionsNoRecording => 'No recording';
+
+  @override
+  String sharedSuggestionsUnsigns(String columns) {
+    return 'Accepting removes the sign-off of: $columns';
+  }
+
+  @override
+  String sharedSuggestionsFrom(String signer, String deck) {
+    return 'Signed off by $signer in $deck';
+  }
+
+  @override
+  String sharedSuggestionsAcceptAll(int count) {
+    return 'Accept all ($count)';
+  }
+
+  @override
+  String get sharedSuggestionsDismissAll => 'Dismiss all';
+
+  @override
+  String sharedSuggestionsAccepted(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Accepted $count suggestions',
+      one: 'Accepted 1 suggestion',
+      zero: 'Nothing to accept',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String sharedSuggestionsRefreshed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count suggestions changed since you saw them and were not applied',
+      one: '1 suggestion changed since you saw it and was not applied',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String sharedSuggestionsFailed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count suggestions failed',
+      one: '1 suggestion failed',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String sharedSuggestionsWithdrawn(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count suggestions were withdrawn by their signer',
+      one: '1 suggestion was withdrawn by its signer',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String sharedSuggestionsDismissed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count suggestions dismissed',
+      one: 'Suggestion dismissed',
+      zero: 'Nothing was dismissed',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get deckFieldTagLabel => 'Match tag (optional)';
+
+  @override
+  String get inboxVerifiedHelp =>
+      'Recordings and text corrections from trusted signers that match your cards. Nothing listed here changes a card until you accept it.';
+
+  @override
+  String get inboxLearnersTitle => 'From learners';
+
+  @override
+  String get inboxLearnersHelp =>
+      'Changes and reports from people who imported your deck. Accepting a change updates your working copy; publish to share it.';
+
+  @override
+  String get fieldTagAdd => '+ Tag';
+
+  @override
+  String get fieldTagHelp =>
+      'Cards are matched only when both the text and the tag are the same.';
+
+  @override
+  String get fieldTagNone => 'No tag';
+
+  @override
+  String get fieldTagInvalid =>
+      'Use letters, digits or hyphens, such as ja or zh-tw.';
+
+  @override
+  String get fieldTagSearch => 'Search languages or type a tag';
+
+  @override
+  String fieldTagUse(String tag) {
+    return 'Use tag \"$tag\"';
+  }
 }

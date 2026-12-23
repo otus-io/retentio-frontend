@@ -13,6 +13,14 @@ int clampDeckEditorRate(int rate) =>
 List<String> normalizeDeckFieldNames(List<String> fields) =>
     fields.map((s) => s.trim()).toList();
 
+/// The tags the server keeps: trimmed, lowercased, and none at all when every
+/// column is blank. Null when the editor did not send tags.
+List<String>? normalizeDeckFieldTags(List<String>? tags) {
+  if (tags == null) return null;
+  final clean = tags.map((t) => t.trim().toLowerCase()).toList();
+  return clean.every((t) => t.isEmpty) ? const [] : clean;
+}
+
 bool hasBlankDeckFieldNames(List<String> fields) =>
     normalizeDeckFieldNames(fields).any((s) => s.isEmpty);
 
@@ -23,6 +31,7 @@ Map<String, dynamic> buildDeckEditorSubmitParams({
   required String name,
   required String description,
   required List<String> fields,
+  List<String>? fieldTags,
 }) {
   final clampedRate = clampDeckEditorRate(rate);
   if (cardType == DeckCardType.edit && isImported) {
@@ -32,6 +41,8 @@ Map<String, dynamic> buildDeckEditorSubmitParams({
     'name': name,
     'description': description,
     'fields': fields,
+    // One match tag per column, `''` for none; the server trims and lowercases.
+    'field_tags': ?fieldTags,
     'rate': clampedRate,
   };
 }
@@ -96,6 +107,8 @@ class DeckCreateResult {
     this.error,
     this.updatedDeckName,
     this.updatedDescription,
+    this.updatedFieldTags,
+    this.updatedFields,
     this.newDeckId,
   });
 
@@ -106,6 +119,12 @@ class DeckCreateResult {
   final DeckCreateError? error;
   final String? updatedDeckName;
   final String? updatedDescription;
+
+  /// Column tags as the server stores them (trimmed, lowercased; none when all blank).
+  final List<String>? updatedFieldTags;
+
+  /// Column names as submitted; null for imports, which cannot edit columns.
+  final List<String>? updatedFields;
 
   /// Populated after a successful CREATE; null in edit mode.
   final String? newDeckId;
@@ -177,7 +196,10 @@ class DeckCreateCubit extends Cubit<DeckCreateState> {
     );
   }
 
-  Future<DeckCreateResult> submit({required List<String> fieldNames}) async {
+  Future<DeckCreateResult> submit({
+    required List<String> fieldNames,
+    List<String>? fieldTags,
+  }) async {
     final name = nameController.text.trim();
     if (name.isEmpty) {
       return const DeckCreateResult(
@@ -210,6 +232,7 @@ class DeckCreateCubit extends Cubit<DeckCreateState> {
       name: name,
       description: description,
       fields: fields,
+      fieldTags: fieldTags?.map((t) => t.trim()).toList(),
     );
 
     emit(state.copyWith(loadingState: DeckCreateLoadingState.loading));
@@ -240,6 +263,11 @@ class DeckCreateCubit extends Cubit<DeckCreateState> {
         success: true,
         updatedDeckName: name,
         updatedDescription: description,
+        // The server leaves the columns alone for an empty list.
+        updatedFieldTags: fields.isEmpty
+            ? null
+            : normalizeDeckFieldTags(fieldTags),
+        updatedFields: state.isImported || fields.isEmpty ? null : fields,
       );
     }
 

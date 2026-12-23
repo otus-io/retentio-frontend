@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+import 'package:retentio/screen/decks/widgets/field_tag_languages.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -46,6 +48,10 @@ class ContributionsInboxSheet extends StatefulWidget {
 
 bool contributionCanAccept(DeckContribution c) => c.type != 'report';
 
+/// The deck's shared-suggestion item has its own sheet; the generic accept and
+/// PATCH refuse it.
+bool contributionIsShared(DeckContribution c) => c.type == 'shared_suggestion';
+
 /// Reports cannot be accepted; the author fixes the fact directly instead.
 bool contributionCanEditFact(DeckContribution c) =>
     c.type == 'report' && c.factId.isNotEmpty;
@@ -56,6 +62,9 @@ class _ContributionsInboxSheetState extends State<ContributionsInboxSheet> {
   bool _loading = true;
   bool _loadingMore = false;
   bool _hasMore = false;
+
+  /// Rows the server has sent, including any left out of [_items].
+  int _served = 0;
   int _acceptAllDone = 0;
   int _acceptAllTotal = 0;
   bool _acceptingAll = false;
@@ -79,7 +88,11 @@ class _ContributionsInboxSheetState extends State<ContributionsInboxSheet> {
       context,
       listen: false,
     ).read(cardAudioMicHandoffProvider.notifier);
-    _micHandoffId = _micHandoff.register(_audio.stop);
+    // A verified match above this list may be playing too.
+    _micHandoffId = _micHandoff.register(() async {
+      await _audio.stop();
+      await ContributionAudioController.stopCurrent();
+    });
     _load();
   }
 
@@ -103,7 +116,7 @@ class _ContributionsInboxSheetState extends State<ContributionsInboxSheet> {
       });
     }
     try {
-      final offset = append ? (_items?.length ?? 0) : 0;
+      final offset = append ? _served : 0;
       final page = await DeckCatalogService.of.listContributions(
         widget.sourceDeckId,
         status: 'open',
@@ -112,10 +125,14 @@ class _ContributionsInboxSheetState extends State<ContributionsInboxSheet> {
       );
       if (!mounted) return;
       setState(() {
+        final shown = page.contributions
+            .where((c) => !contributionIsShared(c))
+            .toList();
+        _served = (append ? _served : 0) + page.contributions.length;
         if (append) {
-          _items = [...?_items, ...page.contributions];
+          _items = [...?_items, ...shown];
         } else {
-          _items = page.contributions;
+          _items = shown;
         }
         _hasMore = page.hasMore;
       });
@@ -689,12 +706,23 @@ class _ContributionDiffBlock extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 2),
-            Text(
-              '${c.reportedFields.isEmpty ? '—' : c.reportedFields.join(' · ')}'
-              ' → '
-              '${c.proposedFields.isEmpty ? '—' : c.proposedFields.join(' · ')}',
-              style: theme.textTheme.bodySmall,
-            ),
+            // A suggestion of tags alone repeats the names: show only the tags.
+            if (!listEquals(c.reportedFields, c.proposedFields))
+              Text(
+                '${c.reportedFields.isEmpty ? '—' : c.reportedFields.join(' · ')}'
+                ' → '
+                '${c.proposedFields.isEmpty ? '—' : c.proposedFields.join(' · ')}',
+                style: theme.textTheme.bodySmall,
+              ),
+            for (final (i, tag) in c.proposedFieldTags.indexed)
+              if (i < c.reportedFieldTags.length &&
+                  tag != c.reportedFieldTags[i])
+                Text(
+                  '${i < c.proposedFields.length ? c.proposedFields[i] : ''}: '
+                  '${_tagName(loc, c.reportedFieldTags[i])} → '
+                  '${_tagName(loc, tag)}',
+                  style: theme.textTheme.bodySmall,
+                ),
           ],
           if (c.hasDescriptionEdit) ...[
             if (c.hasEntryDiff || c.hasFieldRename) const SizedBox(height: 8),
@@ -870,3 +898,6 @@ class _ContributionAudioRow extends StatelessWidget {
     );
   }
 }
+
+String _tagName(AppLocalizations loc, String tag) =>
+    tag.isEmpty ? loc.fieldTagNone : fieldTagName(tag, loc.localeName);

@@ -252,6 +252,7 @@ class DeckCatalogService {
   Future<String?> submitFieldRenameContribution({
     required String importDeckId,
     required List<String> proposedFields,
+    List<String>? proposedFieldTags,
     String? message,
   }) {
     return _submitContribution(
@@ -259,6 +260,7 @@ class DeckCatalogService {
       pathParams: {'id': importDeckId},
       body: {
         'proposed_fields': proposedFields,
+        'proposed_field_tags': ?proposedFieldTags,
         if (message != null && message.trim().isNotEmpty)
           'message': message.trim(),
       },

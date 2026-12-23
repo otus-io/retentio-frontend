@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:retentio/screen/decks/widgets/field_tag_languages.dart';
 import 'package:intl/intl.dart';
 import 'package:retentio/core/network/network.dart';
 import 'package:retentio/features/tags/tag_manager_cubit.dart';
@@ -39,6 +40,9 @@ class _InboxAdapter implements HttpClientAdapter {
   Map<String, dynamic>? preview;
   final List<String> acceptedIds = [];
 
+  /// `offset` query of each `GET …/contributions` list request.
+  final List<String?> listOffsets = [];
+
   /// Bodies of `PATCH …/contributions/{id}` requests.
   final List<Object?> patchBodies = [];
 
@@ -62,6 +66,7 @@ class _InboxAdapter implements HttpClientAdapter {
     }
 
     if (method == 'GET' && path.contains('/contributions')) {
+      listOffsets.add(options.uri.queryParameters['offset']);
       // After accepts, return only remaining open rows.
       final open = contributions
           .where((c) => !acceptedIds.contains(c['contribution_id']))
@@ -209,6 +214,35 @@ void main() {
     );
   });
 
+  testWidgets(
+    'the shared-suggestion row has its own sheet, and paging counts it',
+    (tester) async {
+      adapter = _InboxAdapter(
+        contributions: [
+          _row(id: 'shared-src-1', type: 'shared_suggestion'),
+          for (var i = 0; i < 50; i++) _row(id: 'c$i', type: 'report'),
+        ],
+      );
+      networkDioClient.dio.httpClientAdapter = adapter;
+
+      await pumpInbox(tester);
+
+      expect(find.textContaining('shared suggestion'), findsNothing);
+      // 51 rows sent for a page of 50: one of them is the hidden shared row.
+      await tester.dragUntilVisible(
+        find.text('Load more'),
+        find.byType(SingleChildScrollView),
+        const Offset(0, -300),
+      );
+      await tester.tap(find.text('Load more'));
+      await tester.pumpAndSettle();
+      expect(adapter.listOffsets, [
+        '0',
+        '50',
+      ], reason: 'the next page starts after every row the server sent');
+    },
+  );
+
   testWidgets('cards name the reporter by display name', (tester) async {
     adapter = _InboxAdapter(
       contributions: [
@@ -251,6 +285,39 @@ void main() {
     expect(find.text('After: New summary'), findsOneWidget);
     expect(find.text('Before: —'), findsOneWidget);
     expect(find.text('After: First summary'), findsOneWidget);
+  });
+
+  testWidgets('a column tag suggestion names each changed column', (
+    tester,
+  ) async {
+    adapter = _InboxAdapter(
+      contributions: [
+        {
+          ..._row(id: 'c1', type: 'field_rename'),
+          'reported_fields': ['Front', 'Back'],
+          'proposed_fields': ['Front', 'Back'],
+          'reported_field_tags': ['', 'en'],
+          'proposed_field_tags': ['ja', 'en'],
+        },
+        {
+          ..._row(id: 'c2', type: 'field_rename'),
+          'reported_fields': ['Term'],
+          'proposed_fields': ['Word'],
+          'reported_field_tags': ['ko'],
+          'proposed_field_tags': [''],
+        },
+      ],
+    );
+    networkDioClient.dio.httpClientAdapter = adapter;
+
+    await pumpInbox(tester);
+
+    expect(find.text('Front: No tag → ${fieldTagName('ja', 'en')}'), findsOne);
+    expect(find.text('Word: ${fieldTagName('ko', 'en')} → No tag'), findsOne);
+    expect(find.textContaining('Back:'), findsNothing);
+    // The unchanged names of a tag-only suggestion are not repeated.
+    expect(find.text('Front · Back → Front · Back'), findsNothing);
+    expect(find.text('Term → Word'), findsOne);
   });
 
   testWidgets('audio rows share one player that is only created on tap', (

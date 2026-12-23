@@ -43,7 +43,11 @@ class _SharingStatusAdapter implements HttpClientAdapter {
     this.failContributions = false,
     this.unseenByDeck = const {},
     this.failMine = false,
+    this.openTypes,
   });
+
+  /// Types of the open inbox rows, newest first; overrides [openContributions].
+  final List<String>? openTypes;
 
   final bool unpublished;
   final bool hasUpdates;
@@ -87,6 +91,18 @@ class _SharingStatusAdapter implements HttpClientAdapter {
     if (path.contains('/contributions')) {
       contributionRequestCount++;
       if (failContributions) return _error('contributions failed');
+      final types = openTypes;
+      if (types != null) {
+        final type = options.queryParameters['type'];
+        final limit = options.queryParameters['limit'] as int;
+        return _ok({
+          'contributions': [
+            for (final (i, t) in types.indexed)
+              if (type == null || t == type)
+                {'contribution_id': 'c$i', 'type': t, 'status': 'open'},
+          ].take(limit).toList(),
+        });
+      }
       return _ok({
         'contributions': openContributions
             ? [
@@ -159,6 +175,45 @@ void main() {
       expect(cubit.state.hasOpenContributions('d1'), isFalse);
       cubit.clearOpenContributions('');
       expect(cubit.state.openContributionDeckIds, isEmpty);
+    });
+
+    for (final (name, types, open) in [
+      ('a shared suggestion', ['shared_suggestion'], true),
+      ('a contribution', ['edit_fact'], true),
+      ('nothing', <String>[], false),
+    ]) {
+      test('refresh badges the inbox with one check: $name', () async {
+        final adapter = _SharingStatusAdapter(openTypes: types);
+        networkDioClient.dio.httpClientAdapter = adapter;
+        final cubit = DeckSharingStatusCubit(isOnline: () async => true);
+        addTearDown(cubit.close);
+        cubit.setDecks([_source(id: 'src1')]);
+
+        await cubit.refresh();
+
+        expect(cubit.state.hasOpenContributions('src1'), open);
+        expect(adapter.contributionRequestCount, 1);
+
+        // A failed poll keeps the badge as it was.
+        networkDioClient.dio.httpClientAdapter = _SharingStatusAdapter(
+          failContributions: true,
+        );
+        await cubit.refresh();
+        expect(cubit.state.hasOpenContributions('src1'), open);
+      });
+    }
+
+    test('refresh badges a never-published deck with something open', () async {
+      networkDioClient.dio.httpClientAdapter = _SharingStatusAdapter(
+        openTypes: ['shared_suggestion'],
+      );
+      final cubit = DeckSharingStatusCubit(isOnline: () async => true);
+      addTearDown(cubit.close);
+      cubit.setDecks([_source(id: 'draft', publishedVersion: 0)]);
+
+      await cubit.refresh();
+
+      expect(cubit.state.hasOpenContributions('draft'), isTrue);
     });
 
     test('markDirty ignores empty id', () {
@@ -389,22 +444,19 @@ void main() {
       expect(cubit.state.shouldFlash('src1'), isFalse);
     });
 
-    test(
-      'refresh skips contribution and publish polls for local drafts',
-      () async {
-        final adapter = _SharingStatusAdapter(openContributions: true);
-        networkDioClient.dio.httpClientAdapter = adapter;
-        final cubit = DeckSharingStatusCubit();
-        addTearDown(cubit.close);
-        cubit.setDecks([_source(id: 'draft1', publishedVersion: 0)]);
+    test('refresh checks only the inbox of a local draft', () async {
+      final adapter = _SharingStatusAdapter(openContributions: true);
+      networkDioClient.dio.httpClientAdapter = adapter;
+      final cubit = DeckSharingStatusCubit();
+      addTearDown(cubit.close);
+      cubit.setDecks([_source(id: 'draft1', publishedVersion: 0)]);
 
-        await cubit.refresh();
+      await cubit.refresh();
 
-        expect(adapter.contributionRequestCount, 0);
-        expect(adapter.publishPreviewRequestCount, 0);
-        expect(cubit.state.hasOpenContributions('draft1'), isFalse);
-        expect(cubit.state.shouldFlash('draft1'), isFalse);
-      },
-    );
+      expect(adapter.contributionRequestCount, 1);
+      expect(adapter.publishPreviewRequestCount, 0);
+      expect(cubit.state.hasOpenContributions('draft1'), isTrue);
+      expect(cubit.state.shouldFlash('draft1'), isFalse);
+    });
   });
 }

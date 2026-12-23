@@ -487,10 +487,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get deckDescriptionProposeHint => '建议更好的描述，将发送给作者审核';
 
   @override
-  String get deckFieldNamesSentToAuthor => '列名建议已发送给作者';
+  String get deckFieldNamesSentToAuthor => '列修改建议已发送给作者';
 
   @override
-  String get deckFieldNamesSavedUnsent => '列名建议暂未发送给作者，可在“贡献”中重试。';
+  String get deckFieldNamesSavedUnsent => '列修改建议暂未发送给作者，可在“贡献”中重试。';
 
   @override
   String addFactFieldFallback(int number) {
@@ -1480,13 +1480,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get deckCheckUpdates => '检查更新';
 
   @override
-  String get deckSyncNow => '立即同步';
+  String get deckSyncNow => '更新卡组';
 
   @override
   String get deckUpToDate => '已是最新版本';
 
   @override
-  String get deckSyncSuccess => '卡组已同步';
+  String get deckSyncSuccess => '卡组已更新';
 
   @override
   String deckUpdatesVersion(int source, int latest) {
@@ -1620,7 +1620,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get contributeOptionalMessageHint => '给作者的可选留言';
 
   @override
-  String get contributionsInbox => '贡献收件箱';
+  String get contributionsInbox => '收件箱';
 
   @override
   String get contributionsEmpty => '暂无待处理贡献';
@@ -2062,7 +2062,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get pendingKindTemplate => '模板';
 
   @override
-  String get pendingKindFieldRename => '列名重命名';
+  String get pendingKindFieldRename => '列修改';
 
   @override
   String get pendingKindDescription => '卡组描述';
@@ -2277,4 +2277,145 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get apiDisplayNameWait => '显示名称每 7 天只能修改一次';
+
+  @override
+  String get sharedSuggestionsTitle => '已验证匹配';
+
+  @override
+  String get sharedSuggestionsEnable => '接收可信签署人的录音与文本更正建议';
+
+  @override
+  String sharedSuggestionsSummary(
+    int open,
+    int accepted,
+    int dismissed,
+    int withdrawn,
+  ) {
+    return '待处理 $open · 已接受 $accepted · 已忽略 $dismissed · 已撤回 $withdrawn';
+  }
+
+  @override
+  String get sharedSuggestionsEmpty => '没有待处理的建议';
+
+  @override
+  String get sharedSuggestionKindAdd => '新增录音';
+
+  @override
+  String get sharedSuggestionKindReplace => '更好的录音';
+
+  @override
+  String get sharedSuggestionKindCorrect => '文本更正';
+
+  @override
+  String get sharedSuggestionsBefore => '当前';
+
+  @override
+  String get sharedSuggestionsAfter => '建议';
+
+  @override
+  String get sharedSuggestionsNoRecording => '无录音';
+
+  @override
+  String sharedSuggestionsUnsigns(String columns) {
+    return '接受后将移除这些列的确认：$columns';
+  }
+
+  @override
+  String sharedSuggestionsFrom(String signer, String deck) {
+    return '由 $signer 在 $deck 中确认';
+  }
+
+  @override
+  String sharedSuggestionsAcceptAll(int count) {
+    return '全部接受（$count）';
+  }
+
+  @override
+  String get sharedSuggestionsDismissAll => '全部忽略';
+
+  @override
+  String sharedSuggestionsAccepted(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已接受 $count 条建议',
+      zero: '没有可接受的建议',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String sharedSuggestionsRefreshed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '有 $count 条建议在你查看后已变化，未应用',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String sharedSuggestionsFailed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 条建议失败',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String sharedSuggestionsWithdrawn(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '有 $count 条建议已被签署人撤回',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String sharedSuggestionsDismissed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已忽略 $count 条建议',
+      zero: '没有可忽略的建议',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get deckFieldTagLabel => '匹配标签（可选）';
+
+  @override
+  String get inboxVerifiedHelp =>
+      '可信签署人提供的、与你的卡片匹配的录音和文本更正。接受之前，这里列出的内容不会改动任何卡片。';
+
+  @override
+  String get inboxLearnersTitle => '来自学习者';
+
+  @override
+  String get inboxLearnersHelp =>
+      '导入你卡组的用户提交的修改和问题反馈。接受修改会更新你的工作副本，发布后其他人才能看到。';
+
+  @override
+  String get fieldTagAdd => '+ 标签';
+
+  @override
+  String get fieldTagHelp => '只有文本和标签都相同时，卡片才会匹配。';
+
+  @override
+  String get fieldTagNone => '无标签';
+
+  @override
+  String get fieldTagInvalid => '只能使用字母、数字或连字符，例如 ja 或 zh-tw。';
+
+  @override
+  String get fieldTagSearch => '搜索语言或输入标签';
+
+  @override
+  String fieldTagUse(String tag) {
+    return '使用标签“$tag”';
+  }
 }

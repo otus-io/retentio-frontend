@@ -93,4 +93,13 @@ class Api {
       '/api/decks/{id}/contributions/{contributionId}/qa-review';
   static const String deckContributionMedia =
       '/api/decks/{id}/contributions/{contributionId}/media/{attachmentId}';
+
+  // Shared-content suggestions for a source deck (owner only)
+  static const String deckSharedFields = '/api/decks/{id}/shared-fields';
+  static const String deckSharedSuggestions =
+      '/api/decks/{id}/contributions/{contributionId}/shared-suggestions';
+  static const String deckSharedSuggestionsAccept =
+      '/api/decks/{id}/contributions/{contributionId}/shared-suggestions/accept';
+  static const String deckSharedSuggestionsDismiss =
+      '/api/decks/{id}/contributions/{contributionId}/shared-suggestions/dismiss';
 }

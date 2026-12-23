@@ -141,6 +141,20 @@ class DeckSharingStatusCubit extends Cubit<DeckSharingStatusState> {
             return;
           }
 
+          try {
+            // Contributions and shared suggestions share the one inbox.
+            final page = await DeckCatalogService.of.listContributions(
+              deck.id,
+              status: 'open',
+              limit: 1,
+            );
+            if (page.contributions.isNotEmpty) nextContrib.add(deck.id);
+          } catch (_) {
+            if (previousContrib.contains(deck.id)) {
+              nextContrib.add(deck.id);
+            }
+          }
+
           if (!deck.isPublishedSource) return;
 
           try {
@@ -151,21 +165,6 @@ class DeckSharingStatusCubit extends Cubit<DeckSharingStatusState> {
           } catch (_) {
             if (previousFlash.contains(deck.id)) {
               nextFlash.add(deck.id);
-            }
-          }
-
-          try {
-            final page = await DeckCatalogService.of.listContributions(
-              deck.id,
-              status: 'open',
-              limit: 1,
-            );
-            if (page.contributions.isNotEmpty) {
-              nextContrib.add(deck.id);
-            }
-          } catch (_) {
-            if (previousContrib.contains(deck.id)) {
-              nextContrib.add(deck.id);
             }
           }
         }),

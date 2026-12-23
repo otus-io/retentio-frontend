@@ -26,6 +26,7 @@ Deck _deck({required bool imported}) => Deck.fromJson({
   'min_interval': 60,
   'def_interval': 300,
   'max_interval': 86400,
+  'published_version': 1,
   if (imported) 'source_deck_id': 'src-1',
   if (imported) 'source_version': 3,
 });
@@ -126,7 +127,7 @@ void main() {
 
       await tester.tap(find.byType(DeckMenu));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Contributions'));
+      await tester.tap(find.text('Inbox'));
       await tester.pumpAndSettle();
 
       final inbox = tester.widget<ContributionsInboxSheet>(
@@ -152,7 +153,7 @@ void main() {
 
       await tester.tap(find.byType(DeckMenu));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Contributions'));
+      await tester.tap(find.text('Inbox'));
       await tester.pumpAndSettle();
       Navigator.of(tester.element(find.byType(ContributionsInboxSheet))).pop();
       await tester.pumpAndSettle();

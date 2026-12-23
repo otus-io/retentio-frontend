@@ -6,6 +6,7 @@ import 'package:dio/io.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:retentio/screen/decks/widgets/field_tag_chip.dart';
 import 'package:retentio/core/network/network.dart';
 import 'package:retentio/features/tags/tag_manager_cubit.dart';
 import 'package:retentio/models/deck.dart';
@@ -241,42 +242,38 @@ void main() {
       expect(find.byType(TextField).evaluate().length <= 4, isTrue);
     });
 
-    testWidgets('reorders fields when dragged', (tester) async {
+    testWidgets('columns cannot be reordered by dragging', (tester) async {
       await tester.pumpWidget(buildDeckCreateHarness(const DeckCreate()));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
 
-      // Enter distinct values into the two field TextFields.
       final textFields = find.byType(TextField);
-      // Index 0 is the deck name; 1 and 2 are field names.
       await tester.enterText(textFields.at(1), 'First');
       await tester.enterText(textFields.at(2), 'Second');
       await tester.pump();
 
-      // Drag the second field above the first via delayed-drag listener.
-      final handles = find.byType(ReorderableDelayedDragStartListener);
-      expect(handles, findsNWidgets(2));
+      expect(find.byType(ReorderableListView), findsNothing);
+      expect(find.byType(ReorderableDelayedDragStartListener), findsNothing);
 
-      final handleCenter = tester.getCenter(handles.at(1));
-      final gesture = await tester.startGesture(handleCenter);
+      final gesture = await tester.startGesture(
+        tester.getCenter(textFields.at(2)),
+      );
       await tester.pump(const Duration(milliseconds: 700));
       await gesture.moveBy(const Offset(0, -180));
-      await tester.pump();
       await gesture.up();
       await tester.pumpAndSettle();
 
-      final reorderedTextFields = find.byType(TextField);
-      final firstField = tester.widget<TextField>(reorderedTextFields.at(1));
-      final secondField = tester.widget<TextField>(reorderedTextFields.at(2));
-
-      // After drag, both field values should still be present and bound.
       expect(
-        {firstField.controller!.text, secondField.controller!.text},
-        {'First', 'Second'},
+        tester.widget<TextField>(textFields.at(1)).controller!.text,
+        'First',
+      );
+      expect(
+        tester.widget<TextField>(textFields.at(2)).controller!.text,
+        'Second',
       );
     });
 
-    testWidgets('edit deck exposes reorder list and drag handles', (
+    testWidgets('edit deck has no reorder list or drag handles', (
       tester,
     ) async {
       final deck = Deck.fromJson({
@@ -320,8 +317,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
       await tester.pumpAndSettle();
 
-      expect(find.byType(ReorderableListView), findsOneWidget);
-      expect(find.byType(ReorderableDelayedDragStartListener), findsWidgets);
+      expect(find.byType(ReorderableListView), findsNothing);
+      expect(find.byType(ReorderableDelayedDragStartListener), findsNothing);
     });
 
     testWidgets('edit deck seeds the description field', (tester) async {
@@ -640,12 +637,16 @@ void main() {
     group('imported deck description', () {
       /// Opens the editor in a route, types [text] and saves. Returns the
       /// adapter and the value the editor popped.
-      Future<(_DescriptionAdapter, (String, String)?)> editAndSave(
+      Future<
+        (_DescriptionAdapter, (String, String, List<String>, List<String>)?)
+      >
+      editAndSave(
         WidgetTester tester, {
         required String text,
         bool sendFails = false,
         bool imported = true,
         String? firstField,
+        String? firstTag,
         String? note,
         List<String> fields = const ['Front', 'Back'],
         bool doubleTap = false,
@@ -674,7 +675,7 @@ void main() {
           'fields': fields,
         });
 
-        (String, String)? popped;
+        (String, String, List<String>, List<String>)? popped;
         await tester.pumpWidget(
           buildDeckCreateHarness(
             Builder(
@@ -684,31 +685,32 @@ void main() {
                     context.read<TagManagerCubit>(),
                     context.read<DeckListCubit>(),
                   );
-                  popped = await Navigator.of(context).push<(String, String)?>(
-                    MaterialPageRoute(
-                      builder: (_) => MultiBlocProvider(
-                        providers: [
-                          BlocProvider.value(value: cubits.$1),
-                          BlocProvider.value(value: cubits.$2),
-                          BlocProvider(
-                            create: (_) => DeckCreateCubit(
-                              name: deck.name,
-                              rate: deck.rate,
-                              description: deck.description,
-                              deckId: deck.id,
-                              cardType: DeckCardType.edit,
-                              isImported: imported,
+                  popped = await Navigator.of(context)
+                      .push<(String, String, List<String>, List<String>)?>(
+                        MaterialPageRoute(
+                          builder: (_) => MultiBlocProvider(
+                            providers: [
+                              BlocProvider.value(value: cubits.$1),
+                              BlocProvider.value(value: cubits.$2),
+                              BlocProvider(
+                                create: (_) => DeckCreateCubit(
+                                  name: deck.name,
+                                  rate: deck.rate,
+                                  description: deck.description,
+                                  deckId: deck.id,
+                                  cardType: DeckCardType.edit,
+                                  isImported: imported,
+                                ),
+                              ),
+                            ],
+                            child: Scaffold(
+                              body: SingleChildScrollView(
+                                child: DeckCreate(deck: deck),
+                              ),
                             ),
                           ),
-                        ],
-                        child: Scaffold(
-                          body: SingleChildScrollView(
-                            child: DeckCreate(deck: deck),
-                          ),
                         ),
-                      ),
-                    ),
-                  );
+                      );
                 },
                 child: const Text('open'),
               ),
@@ -727,6 +729,13 @@ void main() {
             find.widgetWithText(TextField, 'Front'),
             firstField,
           );
+        }
+        if (firstTag != null) {
+          tester
+                  .widget<FieldTagChip>(find.byType(FieldTagChip).first)
+                  .controller
+                  .text =
+              firstTag;
         }
         if (note != null) {
           await tester.enterText(
@@ -761,7 +770,11 @@ void main() {
           findsOneWidget,
         );
         // The deck keeps the author's text until they accept.
-        expect(popped, ('Imported deck', 'Author summary'));
+        expect(popped?.$1, 'Imported deck');
+        expect(popped?.$2, 'Author summary');
+        expect(popped?.$3, isEmpty);
+        // Imports cannot edit columns, so theirs stay as they were.
+        expect(popped?.$4, ['Front', 'Back']);
         AppToast.dismiss();
         await tester.pumpAndSettle();
       });
@@ -805,9 +818,26 @@ void main() {
           'proposed_fields': ['Word', 'Back'],
         });
         expect(
-          find.text('Field name suggestion sent to the author'),
+          find.text('Column suggestion sent to the author'),
           findsOneWidget,
         );
+        AppToast.dismiss();
+        await tester.pumpAndSettle();
+      });
+
+      testWidgets('a changed tag alone is suggested to the author', (
+        tester,
+      ) async {
+        final (adapter, _) = await editAndSave(
+          tester,
+          text: 'Author summary',
+          firstTag: 'ja',
+        );
+
+        expect(adapter.renameBodies.single, {
+          'proposed_fields': ['Front', 'Back'],
+          'proposed_field_tags': ['ja', ''],
+        });
         AppToast.dismiss();
         await tester.pumpAndSettle();
       });
@@ -843,7 +873,7 @@ void main() {
         );
 
         expect(
-          find.textContaining("Couldn't send your field name suggestion"),
+          find.textContaining("Couldn't send your column suggestion"),
           findsOneWidget,
         );
         AppToast.dismiss();
@@ -874,7 +904,11 @@ void main() {
         );
 
         expect(adapter.contributionBodies, isEmpty);
-        expect(popped, ('Imported deck', 'Everyday verbs'));
+        expect(popped?.$1, 'Imported deck');
+        expect(popped?.$2, 'Everyday verbs');
+        expect(popped?.$3, isEmpty);
+        // Imports cannot edit columns, so theirs stay as they were.
+        expect(popped?.$4, ['Front', 'Back']);
       });
 
       testWidgets('an unchanged or blank description sends nothing', (

@@ -489,10 +489,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get deckDescriptionProposeHint => 'より良い説明を提案できます。作成者に送られ、確認されます';
 
   @override
-  String get deckFieldNamesSentToAuthor => '列名の提案を作成者に送りました';
+  String get deckFieldNamesSentToAuthor => '列の提案を作成者に送りました';
 
   @override
-  String get deckFieldNamesSavedUnsent => '列名の提案を作成者に送れませんでした。「貢献」から再送できます。';
+  String get deckFieldNamesSavedUnsent => '列の提案を作成者に送れませんでした。「貢献」から再送できます。';
 
   @override
   String addFactFieldFallback(int number) {
@@ -1484,13 +1484,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get deckCheckUpdates => '更新を確認';
 
   @override
-  String get deckSyncNow => '今すぐ同期';
+  String get deckSyncNow => 'デッキを更新';
 
   @override
   String get deckUpToDate => '最新です';
 
   @override
-  String get deckSyncSuccess => 'デッキを同期しました';
+  String get deckSyncSuccess => 'デッキを更新しました';
 
   @override
   String deckUpdatesVersion(int source, int latest) {
@@ -1624,7 +1624,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get contributeOptionalMessageHint => '作者への任意メッセージ';
 
   @override
-  String get contributionsInbox => '貢献受信箱';
+  String get contributionsInbox => '受信箱';
 
   @override
   String get contributionsEmpty => '未処理の貢献はありません';
@@ -2069,7 +2069,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get pendingKindTemplate => 'テンプレート';
 
   @override
-  String get pendingKindFieldRename => '列名の変更';
+  String get pendingKindFieldRename => '列の変更';
 
   @override
   String get pendingKindDescription => 'デッキの説明';
@@ -2294,4 +2294,145 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get apiDisplayNameWait => '表示名は 7 日に 1 回だけ変更できます';
+
+  @override
+  String get sharedSuggestionsTitle => '確認済みの一致';
+
+  @override
+  String get sharedSuggestionsEnable => '信頼できる署名者からの録音と修正を提案する';
+
+  @override
+  String sharedSuggestionsSummary(
+    int open,
+    int accepted,
+    int dismissed,
+    int withdrawn,
+  ) {
+    return '未処理 $open · 承認 $accepted · 却下 $dismissed · 取り下げ $withdrawn';
+  }
+
+  @override
+  String get sharedSuggestionsEmpty => '未処理の提案はありません';
+
+  @override
+  String get sharedSuggestionKindAdd => '新しい録音';
+
+  @override
+  String get sharedSuggestionKindReplace => 'より良い録音';
+
+  @override
+  String get sharedSuggestionKindCorrect => 'テキストの修正';
+
+  @override
+  String get sharedSuggestionsBefore => '現在';
+
+  @override
+  String get sharedSuggestionsAfter => '提案';
+
+  @override
+  String get sharedSuggestionsNoRecording => '録音なし';
+
+  @override
+  String sharedSuggestionsUnsigns(String columns) {
+    return '承認すると次の列の確認が外れます：$columns';
+  }
+
+  @override
+  String sharedSuggestionsFrom(String signer, String deck) {
+    return '$deck の $signer が確認';
+  }
+
+  @override
+  String sharedSuggestionsAcceptAll(int count) {
+    return 'すべて承認（$count）';
+  }
+
+  @override
+  String get sharedSuggestionsDismissAll => 'すべて却下';
+
+  @override
+  String sharedSuggestionsAccepted(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 件の提案を承認しました',
+      zero: '承認する提案はありません',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String sharedSuggestionsRefreshed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 件の提案は表示後に変更されたため適用されませんでした',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String sharedSuggestionsFailed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 件の提案が失敗しました',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String sharedSuggestionsWithdrawn(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 件の提案は署名者により取り下げられました',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String sharedSuggestionsDismissed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 件の提案を却下しました',
+      zero: '却下する提案はありませんでした',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get deckFieldTagLabel => '一致タグ（任意）';
+
+  @override
+  String get inboxVerifiedHelp =>
+      '信頼できる署名者による、あなたのカードに一致する録音と本文の修正です。承認するまで、ここの内容でカードが変わることはありません。';
+
+  @override
+  String get inboxLearnersTitle => '学習者から';
+
+  @override
+  String get inboxLearnersHelp =>
+      'あなたのデッキをインポートした人からの変更と報告です。変更を承認すると作業コピーが更新され、公開すると共有されます。';
+
+  @override
+  String get fieldTagAdd => '+ タグ';
+
+  @override
+  String get fieldTagHelp => '本文とタグの両方が同じ場合にのみ、カードが一致します。';
+
+  @override
+  String get fieldTagNone => 'タグなし';
+
+  @override
+  String get fieldTagInvalid => '英数字とハイフンのみ使えます（例: ja、zh-tw）。';
+
+  @override
+  String get fieldTagSearch => '言語を検索またはタグを入力';
+
+  @override
+  String fieldTagUse(String tag) {
+    return 'タグ「$tag」を使う';
+  }
 }

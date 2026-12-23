@@ -8,7 +8,7 @@ import 'package:retentio/features/offline_learning/data/offline_package_download
 import 'package:retentio/features/offline_learning/presentation/deck_offline_status.dart';
 import 'package:retentio/l10n/app_localizations.dart';
 import 'package:retentio/models/deck.dart';
-import 'package:retentio/screen/deck/deck_widgets/contributions_inbox_sheet.dart';
+import 'package:retentio/screen/deck/deck_widgets/deck_inbox_sheet.dart';
 import 'package:retentio/screen/deck/deck_widgets/import_updates_sheet.dart';
 import 'package:retentio/screen/decks/bloc/deck_list_cubit.dart';
 import 'package:retentio/screen/decks/bloc/deck_sharing_status_cubit.dart';
@@ -34,6 +34,20 @@ class DeckListCard extends StatelessWidget {
     this.availableOffline = false,
     this.downloader,
   });
+
+  Future<void> _openInbox(BuildContext context) async {
+    await showDeckInboxSheet(
+      context,
+      deckId: deck.id,
+      fields: deck.fields,
+      published: deck.isPublishedSource,
+      onSuggestionAccepted: () {
+        if (context.mounted) context.read<DeckListCubit>().onRefresh();
+      },
+    );
+    if (!context.mounted) return;
+    await context.read<DeckSharingStatusCubit>().refresh();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -118,21 +132,7 @@ class DeckListCard extends StatelessWidget {
                       icon: LucideIcons.inbox,
                       tooltip: loc.contributionsInbox,
                       showBadge: showContributionBadge,
-                      onPressed: () async {
-                        await showCommonBottomSheet<void>(
-                          context: context,
-                          title: loc.contributionsInbox,
-                          initialChildSize: 0.7,
-                          minChildSize: 0.4,
-                          maxChildSize: 0.95,
-                          child: ContributionsInboxSheet(
-                            sourceDeckId: deck.id,
-                            fields: deck.fields,
-                          ),
-                        );
-                        if (!context.mounted) return;
-                        await context.read<DeckSharingStatusCubit>().refresh();
-                      },
+                      onPressed: () => _openInbox(context),
                     ),
                   // A first publish has no update to flag: menu only.
                   if (deck.isPublishedSource && showBadge)
@@ -162,13 +162,13 @@ class DeckListCard extends StatelessWidget {
                   if (showFeedbackBadge)
                     BadgedAppIconButton(
                       icon: LucideIcons.inbox,
-                      tooltip: loc.myContributions,
+                      tooltip: loc.contributionsInbox,
                       showBadge: showFeedbackBadge,
                       onPressed: () async {
                         final seen = Completer<void>();
                         await showCommonBottomSheet<void>(
                           context: context,
-                          title: loc.myContributions,
+                          title: loc.contributionsInbox,
                           initialChildSize: 0.6,
                           minChildSize: 0.4,
                           maxChildSize: 0.95,

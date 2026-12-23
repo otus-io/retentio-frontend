@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:retentio/features/contributions/submit_imported_fact_edit.dart';
 import 'package:retentio/core/error/api_error_messages.dart';
 import 'package:retentio/core/error/raw_api_error_message.dart';
 import 'package:retentio/features/contributions/pending_contributions_store.dart';
@@ -105,7 +106,10 @@ class _PendingContributionsOutboxSheetState
     }
     if (parts.isNotEmpty) return parts.join(' · ');
     if (item.proposedFields != null && item.proposedFields!.isNotEmpty) {
-      return item.proposedFields!.join(' · ');
+      return fieldSuggestionPreview(
+        item.proposedFields!,
+        item.proposedFieldTags,
+      );
     }
     final preview = item.preview?.trim();
     if (preview != null && preview.isNotEmpty) return preview;
@@ -260,6 +264,7 @@ class _PendingContributionsOutboxSheetState
         return DeckCatalogService.of.submitFieldRenameContribution(
           importDeckId: deckId,
           proposedFields: fields,
+          proposedFieldTags: item.proposedFieldTags,
           message: message,
         );
       case PendingContributionKind.description:

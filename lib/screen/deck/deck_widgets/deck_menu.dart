@@ -26,7 +26,7 @@ import 'package:retentio/widgets/common_bottom_sheet.dart';
 
 import 'deck_font_sheet.dart';
 import 'import_updates_sheet.dart';
-import 'contributions_inbox_sheet.dart';
+import 'deck_inbox_sheet.dart';
 import 'pending_contributions_outbox_sheet.dart';
 
 class DeckMenu extends StatelessWidget {
@@ -139,32 +139,38 @@ class DeckMenu extends StatelessWidget {
               final deckListCubit = context.read<DeckListCubit>();
               await Future<void>.delayed(const Duration(milliseconds: 10));
               if (!context.mounted) return;
-              final value = await Navigator.of(context).push<(String, String)?>(
-                MaterialPageRoute(
-                  builder: (_) => MultiBlocProvider(
-                    providers: [
-                      BlocProvider.value(value: deckListCubit),
-                      BlocProvider<DeckCreateCubit>(
-                        create: (_) => DeckCreateCubit(
-                          name: deck.name,
-                          rate: deck.rate,
-                          description: deck.description,
-                          deckId: deck.id,
-                          cardType: DeckCardType.edit,
-                          isImported: deck.isImported,
-                        ),
+              final value = await Navigator.of(context)
+                  .push<(String, String, List<String>, List<String>)?>(
+                    MaterialPageRoute(
+                      builder: (_) => MultiBlocProvider(
+                        providers: [
+                          BlocProvider.value(value: deckListCubit),
+                          BlocProvider<DeckCreateCubit>(
+                            create: (_) => DeckCreateCubit(
+                              name: deck.name,
+                              rate: deck.rate,
+                              description: deck.description,
+                              deckId: deck.id,
+                              cardType: DeckCardType.edit,
+                              isImported: deck.isImported,
+                            ),
+                          ),
+                          BlocProvider<TagManagerCubit>(
+                            create: (_) => TagManagerCubit(usedOn: 'deck'),
+                          ),
+                        ],
+                        child: _DeckEditScreen(deck: deck),
                       ),
-                      BlocProvider<TagManagerCubit>(
-                        create: (_) => TagManagerCubit(usedOn: 'deck'),
-                      ),
-                    ],
-                    child: _DeckEditScreen(deck: deck),
-                  ),
-                ),
-              );
+                    ),
+                  );
               if (value != null) {
                 deckContextCubit.updateDeck(
-                  deck.copyWith(name: value.$1, description: value.$2),
+                  deck.copyWith(
+                    name: value.$1,
+                    description: value.$2,
+                    fieldTags: value.$3,
+                    fields: value.$4,
+                  ),
                 );
               }
             },
@@ -190,12 +196,15 @@ class DeckMenu extends StatelessWidget {
                         deck: deck,
                         // Publishing always makes the deck public.
                         onPublished: (version) {
-                          deckContextCubit.updateDeck(
-                            deckContextCubit.state.deck.copyWith(
-                              publishedVersion: version,
-                              visibility: 'public',
-                            ),
-                          );
+                          // The screen may be gone by the time publishing ends.
+                          if (!deckContextCubit.isClosed) {
+                            deckContextCubit.updateDeck(
+                              deckContextCubit.state.deck.copyWith(
+                                publishedVersion: version,
+                                visibility: 'public',
+                              ),
+                            );
+                          }
                           deckListCubit.onRefresh();
                         },
                       ),
@@ -225,17 +234,28 @@ class DeckMenu extends StatelessWidget {
                 await _showSheetAfterMenuDismissed(
                   context,
                   showSheet: () {
-                    showCommonBottomSheet<void>(
-                      context: context,
-                      title: loc.contributionsInbox,
-                      initialChildSize: 0.7,
-                      minChildSize: 0.4,
-                      maxChildSize: 0.95,
-                      child: ContributionsInboxSheet(
-                        sourceDeckId: deck.id,
-                        fields: deck.fields,
-                      ),
+                    var sheetDone = false;
+                    // The study screen can be gone when a late accept lands.
+                    final deckList = context.read<DeckListCubit?>();
+                    showDeckInboxSheet(
+                      context,
+                      deckId: deck.id,
+                      fields: deck.fields,
+                      published: deck.isPublishedSource,
+                      onSuggestionAccepted: () {
+                        // The card on screen may have a new recording or text.
+                        // An accept can also land after the sheet closed.
+                        if (context.mounted) {
+                          requestDeckStudyReloadCurrentCard(context);
+                        }
+                        if (sheetDone &&
+                            deckList != null &&
+                            !deckList.isClosed) {
+                          deckList.onRefresh();
+                        }
+                      },
                     ).whenComplete(() {
+                      sheetDone = true;
                       // Accepts change the deck (facts, QA badge).
                       if (context.mounted) {
                         context.read<DeckListCubit>().onRefresh();
