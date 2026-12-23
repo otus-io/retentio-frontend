@@ -131,7 +131,7 @@ class DeckListCard extends StatelessWidget {
                     BadgedAppIconButton(
                       icon: LucideIcons.inbox,
                       tooltip: loc.contributionsInbox,
-                      showBadge: true,
+                      showBadge: showContributionBadge,
                       onPressed: () => _openInbox(context),
                     ),
                   // A first publish has no update to flag: menu only.
