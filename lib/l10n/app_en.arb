@@ -2581,6 +2581,10 @@
   "@offlineDeckNeedsDownload": {
     "description": "Shown when an undownloaded deck is opened offline"
   },
+  "studyLoadFailed": "Could not load the next card",
+  "@studyLoadFailed": {
+    "description": "Shown on the study screen when loading the next card fails"
+  },
   "offlineSyncOffline": "Offline",
   "@offlineSyncOffline": {
     "description": "Sync status: device offline"

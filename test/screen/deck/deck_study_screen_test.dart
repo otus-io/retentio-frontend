@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:retentio/features/deck_study/presentation/bloc/deck_study_event.dart';
 import 'package:retentio/features/deck_study/domain/repositories/deck_study_repository.dart';
 import 'package:retentio/models/deck.dart';
 import 'package:retentio/models/tag.dart';
@@ -253,6 +254,91 @@ void main() {
         ),
         findsNothing,
       );
+      expect(find.text('No cards in this deck'), findsOneWidget);
+    });
+
+    testWidgets('retry reloads after the next card failed to load', (
+      tester,
+    ) async {
+      await setupTestEnvironment();
+      final harness = FakeDeckStudyBlocHarness(
+        deckId: emptySessionDeck.id,
+        loadResults: const [
+          DeckStudyLoadResult(cardDetail: null, loadFailed: true),
+          DeckStudyLoadResult(cardDetail: null),
+        ],
+      );
+      addTearDown(() async {
+        await harness.dispose();
+        tearDownTestEnvironment();
+      });
+
+      await tester.pumpWidget(
+        buildTestableWidgetWithOverrides(
+          DeckViewScreen(deck: emptySessionDeck),
+          overrides: [
+            currentDeckProvider.overrideWithValue(emptySessionDeck),
+            deckStudyBlocProvider.overrideWithValue(harness.bloc),
+          ],
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+
+      expect(find.text('Could not load the next card'), findsOneWidget);
+      expect(find.text('No cards in this deck'), findsNothing);
+
+      await tester.tap(find.widgetWithText(AppButton, 'Retry'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+
+      expect(find.text('Could not load the next card'), findsNothing);
+      expect(find.text('No cards in this deck'), findsOneWidget);
+    });
+
+    testWidgets('a failed load under a tag filter can clear the filter', (
+      tester,
+    ) async {
+      // A phone in landscape: the message must scroll instead of overflowing.
+      tester.view.physicalSize = const Size(667, 375);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await setupTestEnvironment();
+      final harness = FakeDeckStudyBlocHarness(
+        deckId: emptySessionDeck.id,
+        deckTags: const [Tag(id: 'tag-1', name: 'Grammar', description: '')],
+        loadResults: const [
+          DeckStudyLoadResult(cardDetail: null),
+          DeckStudyLoadResult(cardDetail: null, loadFailed: true),
+          DeckStudyLoadResult(cardDetail: null),
+        ],
+      );
+      addTearDown(() async {
+        await harness.dispose();
+        tearDownTestEnvironment();
+      });
+
+      await tester.pumpWidget(
+        buildTestableWidgetWithOverrides(
+          DeckViewScreen(deck: emptySessionDeck),
+          overrides: [
+            currentDeckProvider.overrideWithValue(emptySessionDeck),
+            deckStudyBlocProvider.overrideWithValue(harness.bloc),
+          ],
+        ),
+      );
+      await tester.pump();
+      harness.bloc.add(const DeckStudyTagFilterChanged('tag-1'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+
+      final clearFilter = find.widgetWithText(AppButton, 'Clear filter');
+      await tester.ensureVisible(clearFilter);
+      await tester.tap(clearFilter);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+
+      expect(harness.repository.loadTagIds, [null, 'tag-1', null]);
       expect(find.text('No cards in this deck'), findsOneWidget);
     });
 

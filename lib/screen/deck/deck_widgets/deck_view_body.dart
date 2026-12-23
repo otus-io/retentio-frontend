@@ -155,6 +155,32 @@ class DeckViewBody extends StatelessWidget {
                         ),
                       ),
                     )
+                  : state.loadFailed
+                  ? _DeckStudyMessageColumn(
+                      icon: LucideIcons.circleAlert,
+                      title: loc.studyLoadFailed,
+                      theme: theme,
+                      action: Column(
+                        children: [
+                          AppButton(
+                            label: loc.retry,
+                            onPressed: () => context.read<DeckStudyBloc>().add(
+                              const DeckStudyStarted(),
+                            ),
+                          ),
+                          // The tag itself can be why loading keeps failing.
+                          if (state.activeTagId != null) ...[
+                            const SizedBox(height: _kMessageButtonTopSpacing),
+                            AppButton(
+                              label: loc.clearTagFilter,
+                              onPressed: () {
+                                requestDeckStudyTagFilterChanged(context, null);
+                              },
+                            ),
+                          ],
+                        ],
+                      ),
+                    )
                   : state.activeTagId != null
                   ? _TagFilterEmptyColumn(
                       loc: loc,
@@ -305,22 +331,29 @@ class _DeckStudyMessageColumn extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(icon, size: _kMessageIconSize, color: theme.colorScheme.primary),
-          const SizedBox(height: _kMessageTitleTopSpacing),
-          Text(
-            title,
-            style: theme.textTheme.headlineSmall?.copyWith(
-              fontWeight: FontWeight.bold,
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              icon,
+              size: _kMessageIconSize,
+              color: theme.colorScheme.primary,
             ),
-          ),
-          if (action case final action?) ...[
-            const SizedBox(height: _kMessageButtonTopSpacing),
-            action,
+            const SizedBox(height: _kMessageTitleTopSpacing),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.headlineSmall?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            if (action case final action?) ...[
+              const SizedBox(height: _kMessageButtonTopSpacing),
+              action,
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

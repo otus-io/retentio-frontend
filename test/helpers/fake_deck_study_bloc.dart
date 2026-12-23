@@ -37,6 +37,7 @@ class FakeDeckStudyRepository implements DeckStudyRepository {
     return resyncResult;
   }
 
+  Object? loadError;
   bool resyncResult = false;
   Object? resyncError;
 
@@ -50,6 +51,7 @@ class FakeDeckStudyRepository implements DeckStudyRepository {
   }) async {
     loadCalls += 1;
     loadTagIds.add(tagId);
+    if (loadError != null) throw loadError!;
     if (_loadResults.isEmpty) return fallbackResult;
     final index = loadCalls - 1;
     if (index >= 0 && index < _loadResults.length) {

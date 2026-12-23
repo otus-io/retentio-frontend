@@ -9,6 +9,7 @@ import 'package:retentio/features/offline_learning/domain/entities/offline_card.
 import 'package:retentio/features/offline_learning/domain/entities/offline_deck.dart';
 import 'package:retentio/features/offline_learning/domain/entities/offline_fact.dart';
 import 'package:retentio/features/offline_learning/domain/entities/study_sync_operation.dart';
+import 'package:retentio/features/offline_learning/domain/repositories/offline_learning_store.dart';
 import 'package:retentio/models/fact.dart';
 import 'package:retentio/models/tag.dart';
 
@@ -47,6 +48,17 @@ class _FakeRemote implements DeckStudyRepository {
   }) async => deleteResult;
 }
 
+/// Fails the first deck lookup, then has no downloaded deck.
+class _FlakyStore extends Fake implements OfflineLearningStore {
+  int lookups = 0;
+
+  @override
+  Future<OfflineDeck?> getDeck(String id) async {
+    if (++lookups == 1) throw StateError('read failed');
+    return null;
+  }
+}
+
 const _now = 1000;
 
 OfflineCard _card(String id, String factId, {int last = 0, int due = 2000}) =>
@@ -70,8 +82,8 @@ void main() {
   late bool online;
 
   OfflineFirstDeckStudyRepository repo({
-    Future<HiveOfflineLearningStore?>? s,
-    Future<void> Function(String deckId)? refreshLocalCopy,
+    Future<OfflineLearningStore?>? s,
+    Future<bool> Function(String deckId)? refreshLocalCopy,
   }) => OfflineFirstDeckStudyRepository(
     store: s ?? Future.value(store),
     remote: remote,
@@ -128,6 +140,18 @@ void main() {
   tearDown(() async {
     await Hive.deleteFromDisk();
     dir.deleteSync(recursive: true);
+  });
+
+  test('a failed deck lookup is tried again on the next load', () async {
+    final repository = repo(s: Future.value(_FlakyStore()));
+
+    await expectLater(
+      repository.loadNextDueCard(deckId: 'd1'),
+      throwsStateError,
+    );
+    await repository.loadNextDueCard(deckId: 'd1');
+
+    expect(remote.loads, 1);
   });
 
   test('falls back to remote when the deck is not downloaded', () async {
@@ -227,6 +251,7 @@ void main() {
             ],
           ),
         ]);
+        return true;
       },
     );
     await r.loadNextDueCard(deckId: 'd1');
@@ -241,9 +266,20 @@ void main() {
     expect(remote.loads, 0);
   });
 
+  test('a refresh that did not complete is not reported as fresh', () async {
+    await seedReadyDeck();
+
+    final r = repo(refreshLocalCopy: (_) async => false);
+
+    expect(await r.resyncLocalCopy('d1'), isFalse);
+  });
+
   test('skips the re-sync offline or for a deck served remotely', () async {
     final refreshed = <String>[];
-    Future<void> refresh(String deckId) async => refreshed.add(deckId);
+    Future<bool> refresh(String deckId) async {
+      refreshed.add(deckId);
+      return true;
+    }
 
     expect(await repo().resyncLocalCopy('d1'), isFalse);
     expect(

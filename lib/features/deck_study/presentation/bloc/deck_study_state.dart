@@ -24,6 +24,7 @@ class DeckStudyState extends Equatable {
     this.midInterval = 0,
     this.errorMessage,
     this.needsDownload = false,
+    this.loadFailed = false,
   });
 
   final String deckId;
@@ -56,6 +57,9 @@ class DeckStudyState extends Equatable {
   /// Offline and the deck has no offline download, so nothing can be served.
   final bool needsDownload;
 
+  /// The last card load failed; the screen offers a retry.
+  final bool loadFailed;
+
   bool get hasCard => cardDetail != null;
 
   DeckStudyState copyWith({
@@ -83,6 +87,7 @@ class DeckStudyState extends Equatable {
     String? errorMessage,
     bool clearErrorMessage = false,
     bool? needsDownload,
+    bool? loadFailed,
   }) {
     return DeckStudyState(
       deckId: deckId,
@@ -113,6 +118,7 @@ class DeckStudyState extends Equatable {
           ? null
           : (errorMessage ?? this.errorMessage),
       needsDownload: needsDownload ?? this.needsDownload,
+      loadFailed: loadFailed ?? this.loadFailed,
     );
   }
 
@@ -136,5 +142,6 @@ class DeckStudyState extends Equatable {
     midInterval,
     errorMessage,
     needsDownload,
+    loadFailed,
   ];
 }

@@ -42,6 +42,13 @@ class _Checkpoint {
   int? factTotal;
   bool factsDone = false;
 
+  /// Fact ids the server lists; null when they could not be read.
+  List<String>? liveIds;
+
+  /// A study-ready deck keeps serving its old copy until everything is
+  /// fetched, so its new facts are staged.
+  bool get staged => before?.isReady ?? false;
+
   /// The facts themselves are in the store; only their ids are saved here.
   Map<String, dynamic> toJson() => {
     'sourceVersion': remote.sourceVersion,
@@ -55,7 +62,8 @@ class _Checkpoint {
 
 /// Assembles a deck's offline study package (deck, facts, cards, media) into
 /// [OfflineLearningStore]. Server card schedules replace local ones unless the
-/// card has unsynced local changes.
+/// card has unsynced local changes. A study-ready deck keeps its old copy until
+/// the new facts, media and cards are all fetched.
 class OfflinePackageDownloader {
   OfflinePackageDownloader({
     required OfflineLearningStore store,
@@ -404,7 +412,10 @@ class OfflinePackageDownloader {
     final mediaComplete = await _downloadFactMedia(deckId, facts);
     // Last, so reviews made online while the deck was downloading (the
     // study screen serves it remotely until it is ready) are not lost.
-    await _seedCards(deckId);
+    await _seedCards(
+      deckId,
+      commitFacts: () => _commitFacts(deckId, checkpoint),
+    );
     await _putDeck(
       deckId,
       checkpoint,
@@ -412,6 +423,8 @@ class OfflinePackageDownloader {
       complete: mediaComplete && factsComplete,
     );
     try {
+      // Staged rows count as media users, also of facts deleted meanwhile.
+      await _store.deleteStagedFacts(deckId);
       await pruneUnusedMedia(_store);
     } catch (e) {
       logger.w('Offline media cleanup of deck=$deckId failed: $e');
@@ -444,7 +457,8 @@ class OfflinePackageDownloader {
     return true;
   }
 
-  /// Writes the deck row; null [tags] keeps the stored ones.
+  /// Writes the deck row; null [tags] keeps the stored ones. Not stopped by a
+  /// halt, which waits for this run: the new facts and cards are already in.
   Future<void> _putDeck(
     String deckId,
     _Checkpoint cp,
@@ -453,7 +467,6 @@ class OfflinePackageDownloader {
   }) async {
     // Re-read: sync flushes and tag loads may have written the row meanwhile.
     final local = await _store.getDeck(deckId);
-    _checkHalted(deckId);
     await _store.putDeck(
       _buildDeck(
         deckId,
@@ -484,6 +497,7 @@ class OfflinePackageDownloader {
     final saved = resume ? await _store.getDownloadCheckpoint(deckId) : null;
     if (saved == null || !await _restore(deckId, cp, saved)) {
       _notifier(deckId).value = 0;
+      await _store.deleteStagedFacts(deckId);
       await _store.putDownloadCheckpoint(deckId, cp.toJson());
     }
     _report(deckId, _deckShare);
@@ -509,7 +523,10 @@ class OfflinePackageDownloader {
         }
         when version == cp.remote.sourceVersion &&
             updatedAt == _updatedAtOf(cp.remote)) {
-      final stored = {for (final f in await _store.getFacts(deckId)) f.id: f};
+      final rows = cp.staged
+          ? await _store.getStagedFacts(deckId)
+          : await _store.getFacts(deckId);
+      final stored = {for (final f in rows) f.id: f};
       final facts = [for (final id in ids) stored[id]];
       if (facts.contains(null)) return false;
       cp.facts.addAll(facts.nonNulls);
@@ -528,6 +545,7 @@ class OfflinePackageDownloader {
   Future<void> _forgetCheckpoint(String deckId) async {
     try {
       await _store.deleteDownloadCheckpoint(deckId);
+      await _store.deleteStagedFacts(deckId);
     } catch (e) {
       logger.w('Offline download checkpoint of deck=$deckId kept: $e');
     }
@@ -589,7 +607,7 @@ class OfflinePackageDownloader {
       ids = await _liveFactIds(deckId);
     }
     _report(deckId, _deckShare + _factsShare);
-    if (ids != null) await _dropDeletedFacts(deckId, ids);
+    cp.liveIds = ids;
     cp.factsDone = true;
     await _store.putDownloadCheckpoint(deckId, cp.toJson());
     return ids != null && !_missesAny(cp, ids);
@@ -606,7 +624,7 @@ class OfflinePackageDownloader {
         if (!identical(pinned[i], cp.facts[i])) pinned[i],
     ];
     if (changed.isEmpty) return;
-    await _store.putFacts(changed);
+    await _saveFacts(cp, changed);
     cp.facts
       ..clear()
       ..addAll(pinned);
@@ -614,7 +632,7 @@ class OfflinePackageDownloader {
 
   /// False too when the fact ids cannot be read, so the facts are fetched.
   Future<bool> _listsSameFacts(String deckId, _Checkpoint cp) async {
-    final ids = await _liveFactIds(deckId);
+    final ids = cp.liveIds = await _liveFactIds(deckId);
     return ids != null && ids.length == cp.facts.length && !_missesAny(cp, ids);
   }
 
@@ -648,7 +666,7 @@ class OfflinePackageDownloader {
           ? await _pinMediaVersions(deckId, page.facts, stored)
           : page.facts;
       _checkHalted(deckId);
-      await _store.putFacts(facts);
+      await _saveFacts(cp, facts);
       cp.facts.addAll(facts);
       for (final t in page.tags) {
         cp.tags[t.id] = t;
@@ -677,15 +695,20 @@ class OfflinePackageDownloader {
     }
   }
 
-  /// Offset paging skips facts when the deck changes meanwhile, so only the
-  /// unpaged id list [ids] proves a fact was deleted.
-  Future<void> _dropDeletedFacts(String deckId, List<String> ids) async {
-    final live = ids.toSet();
+  Future<void> _saveFacts(_Checkpoint cp, List<OfflineFact> facts) =>
+      cp.staged ? _store.putStagedFacts(facts) : _store.putFacts(facts);
+
+  /// Moves staged facts into the study copy and drops deleted ones. Offset
+  /// paging skips facts when the deck changes meanwhile, so only the unpaged
+  /// id list proves a fact was deleted.
+  Future<void> _commitFacts(String deckId, _Checkpoint cp) async {
+    if (cp.staged) await _store.putFacts(cp.facts);
+    final live = cp.liveIds?.toSet();
+    if (live == null) return;
     final gone = [
       for (final f in await _store.getFacts(deckId))
         if (!live.contains(f.id)) f.id,
     ];
-    _checkHalted(deckId);
     if (gone.isNotEmpty) await _store.deleteFacts(deckId, gone);
   }
 
@@ -760,13 +783,18 @@ class OfflinePackageDownloader {
     }
   }
 
-  Future<void> _seedCards(String deckId) async {
+  /// [commitFacts] runs once the cards are fetched, before any is written.
+  Future<void> _seedCards(
+    String deckId, {
+    Future<void> Function()? commitFacts,
+  }) async {
     String row(OfflineCard c) => jsonEncode(c.toJson());
     final before = {
       for (final c in await _store.getCards(deckId)) c.id: row(c),
     };
     final remote = await _fetchCards(deckId);
     _checkHalted(deckId);
+    await commitFacts?.call();
     final local = await _store.getCards(deckId);
     // A card written while the list was in flight (e.g. an upload confirmed
     // it) is newer than the listed copy.

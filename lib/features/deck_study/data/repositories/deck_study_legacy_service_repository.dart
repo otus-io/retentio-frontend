@@ -54,7 +54,7 @@ class DeckStudyLegacyServiceRepository implements DeckStudyRepository {
         'loadNextDueCard failed for deck=$deckId, error=$e',
         stackTrace: s,
       );
-      return const DeckStudyLoadResult(cardDetail: null);
+      return const DeckStudyLoadResult(cardDetail: null, loadFailed: true);
     }
 
     var cardDetail = response.cardDetail;

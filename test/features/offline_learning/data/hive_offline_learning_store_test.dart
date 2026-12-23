@@ -274,6 +274,28 @@ void main() {
     expect(await store.getCard('d3', 'c1'), isNull);
   });
 
+  test('staged facts stay apart from the study facts of the deck', () async {
+    OfflineFact fact(String deckId, String text) => OfflineFact(
+      deckId: deckId,
+      id: 'f1',
+      entries: [FactEntry(text: text)],
+    );
+    String text(OfflineFact f) => f.entries.single.text;
+    await store.putFacts([fact('d1', 'old')]);
+    await store.putStagedFacts([fact('d1', 'new'), fact('d2', 'other')]);
+
+    expect((await store.getFacts('d1')).map(text), ['old']);
+    expect((await store.getStagedFacts('d1')).map(text), ['new']);
+    expect((await store.getAllFacts()).map(text), ['old', 'new', 'other']);
+
+    await store.deleteStagedFacts('d1');
+    expect(await store.getStagedFacts('d1'), isEmpty);
+    expect((await store.getFacts('d1')).map(text), ['old']);
+
+    await store.removeDeck('d2');
+    expect(await store.getStagedFacts('d2'), isEmpty);
+  });
+
   test('getAllFacts lists the facts of every deck of this account', () async {
     final bob = await HiveOfflineLearningStore.open(accountId: 'bob');
     await store.putFacts([

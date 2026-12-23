@@ -24,7 +24,7 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
     required DeckStudyRepository remote,
     required String Function(String mediaId) remoteMediaUrl,
     void Function()? onLocalChange,
-    Future<void> Function(String deckId)? refreshLocalCopy,
+    Future<bool> Function(String deckId)? refreshLocalCopy,
     Future<bool> Function()? isOnline,
     int Function()? nowSec,
     String Function()? newOperationId,
@@ -41,7 +41,7 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
   final DeckStudyRepository _remote;
   final String Function(String mediaId) _remoteMediaUrl;
   final void Function()? _onLocalChange;
-  final Future<void> Function(String deckId)? _refreshLocalCopy;
+  final Future<bool> Function(String deckId)? _refreshLocalCopy;
   final Future<bool> Function() _isOnline;
   final int Function() _nowSec;
   final String Function() _newOperationId;
@@ -54,25 +54,30 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
       final deck = await store?.getDeck(deckId);
       return deck != null && deck.isReady ? deck : null;
     });
-    final deck = await lookup;
-    // Not ready yet: look again next time, so a finished download is used.
-    if (deck == null && identical(_localDecks[deckId], lookup)) {
-      _localDecks.remove(deckId);
+    OfflineDeck? deck;
+    try {
+      deck = await lookup;
+    } finally {
+      // Not ready yet, or the lookup failed: look again next time, so a
+      // finished download is used and a retry can succeed.
+      if (deck == null && identical(_localDecks[deckId], lookup)) {
+        _localDecks.remove(deckId);
+      }
     }
     return deck;
   }
 
   /// Re-syncs a downloaded deck whose facts just changed online. Re-reads the
   /// deck row afterwards (name and fields may have changed); a deck served
-  /// remotely stays remote.
+  /// remotely stays remote. True only when the refresh completed.
   @override
   Future<bool> resyncLocalCopy(String deckId) async {
     final refresh = _refreshLocalCopy;
     if (refresh == null || await _localDeck(deckId) == null) return false;
     if (!await _isOnline()) return false;
-    await refresh(deckId);
+    final refreshed = await refresh(deckId);
     _localDecks.remove(deckId);
-    return true;
+    return refreshed;
   }
 
   @override

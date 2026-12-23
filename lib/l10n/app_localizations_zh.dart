@@ -2140,6 +2140,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get offlineDeckNeedsDownload => '请联网下载此卡组后再离线学习';
 
   @override
+  String get studyLoadFailed => '无法加载下一张卡片';
+
+  @override
   String get offlineSyncOffline => '离线学习';
 
   @override
