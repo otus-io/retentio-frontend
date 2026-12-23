@@ -316,6 +316,15 @@ class AppLocalizationsJa extends AppLocalizations {
   String get cardsPerDay => '1日の新規カード数';
 
   @override
+  String get discardChangesTitle => '変更を破棄しますか？';
+
+  @override
+  String get discardChangesConfirm => '破棄';
+
+  @override
+  String get keepEditing => '編集を続ける';
+
+  @override
   String get increase => '増やす';
 
   @override

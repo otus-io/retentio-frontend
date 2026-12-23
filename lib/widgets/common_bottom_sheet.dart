@@ -47,6 +47,10 @@ Future<T?> showCommonBottomSheet<T>({
   /// Fills the viewport (create/edit deck, long forms). User can drag down to [minChildSize].
   bool fullScreen = false,
 
+  /// For a [fullScreen] child with a [PopScope]: header drags ask it before closing, where the
+  /// sheet's own drag would close without asking. The sheet then does not follow the finger.
+  bool dragAsksPopScope = false,
+
   /// When true, the sheet sizes to fill its parent; use with tall [initialChildSize] / [fullScreen].
   bool expandSheet = false,
 
@@ -63,6 +67,7 @@ Future<T?> showCommonBottomSheet<T>({
   final resolvedUseSafeArea = fullScreen ? false : useSafeArea;
   final resolvedShowHandle = showDragHandle ?? enableDrag;
   final resolvedSheetAnimationStyle = sheetAnimationStyle;
+  final headerDragPops = fullScreen && enableDrag && dragAsksPopScope;
   final resolvedBackgroundColor = liftWithKeyboard
       ? (backgroundColor ?? Colors.transparent)
       : fullScreen
@@ -103,6 +108,7 @@ Future<T?> showCommonBottomSheet<T>({
           resolvedShowHandle: resolvedShowHandle,
           title: title,
           enableDrag: enableDrag,
+          headerDragPops: headerDragPops,
           child: child,
         );
       }
@@ -161,7 +167,7 @@ Future<T?> showCommonBottomSheet<T>({
     isScrollControlled: isScrollControlled,
     useRootNavigator: useRootNavigator,
     isDismissible: isDismissible,
-    enableDrag: enableDrag,
+    enableDrag: enableDrag && !headerDragPops,
     useSafeArea: resolvedUseSafeArea,
     transitionAnimationController: transitionAnimationController,
     sheetAnimationStyle: resolvedSheetAnimationStyle,
@@ -180,8 +186,10 @@ Widget _fullScreenSheetLayout({
   required bool resolvedShowHandle,
   required String? title,
   required bool enableDrag,
+  required bool headerDragPops,
   required Widget child,
 }) {
+  var headerDrag = 0.0;
   final screenHeight = MediaQuery.sizeOf(context).height;
   final sheetHeight = (screenHeight - keyboardBottom).clamp(0.0, screenHeight);
   return Padding(
@@ -198,45 +206,62 @@ Widget _fullScreenSheetLayout({
               children: [
                 // Header stays outside the scroll view so dragging it always
                 // reaches the sheet's drag-to-dismiss, even on long forms.
-                Padding(
-                  padding: const EdgeInsets.only(
-                    left: _kSheetHorizontalPadding,
-                    top: _kSheetTopPadding,
-                    right: _kSheetHorizontalPadding,
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (resolvedShowHandle) handle,
-                      Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          if (title != null && title.isNotEmpty)
-                            Padding(
-                              // Keeps a long title clear of the close button.
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: kMinInteractiveDimension,
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onVerticalDragStart: headerDragPops
+                      ? (_) => headerDrag = 0
+                      : null,
+                  onVerticalDragUpdate: headerDragPops
+                      ? (d) => headerDrag += d.delta.dy
+                      : null,
+                  onVerticalDragEnd: headerDragPops
+                      ? (_) {
+                          if (headerDrag > _kSheetPullToDismissDistance) {
+                            Navigator.of(context).maybePop();
+                          }
+                        }
+                      : null,
+                  child: Padding(
+                    padding: const EdgeInsets.only(
+                      left: _kSheetHorizontalPadding,
+                      top: _kSheetTopPadding,
+                      right: _kSheetHorizontalPadding,
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (resolvedShowHandle) handle,
+                        Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            if (title != null && title.isNotEmpty)
+                              Padding(
+                                // Keeps a long title clear of the close button.
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: kMinInteractiveDimension,
+                                ),
+                                child: Text(
+                                  title,
+                                  textAlign: TextAlign.center,
+                                  style: titleStyle,
+                                ),
                               ),
-                              child: Text(
-                                title,
-                                textAlign: TextAlign.center,
-                                style: titleStyle,
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: AppIconButton(
+                                key: const Key('sheet_close_button'),
+                                icon: LucideIcons.x,
+                                tooltip: MaterialLocalizations.of(
+                                  context,
+                                ).closeButtonTooltip,
+                                onPressed: () =>
+                                    Navigator.of(context).maybePop(),
                               ),
                             ),
-                          Align(
-                            alignment: Alignment.centerRight,
-                            child: AppIconButton(
-                              key: const Key('sheet_close_button'),
-                              icon: LucideIcons.x,
-                              tooltip: MaterialLocalizations.of(
-                                context,
-                              ).closeButtonTooltip,
-                              onPressed: () => Navigator.of(context).maybePop(),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
                 ),
                 Expanded(
@@ -276,7 +301,8 @@ bool _popOnPullDownPastTop(
 ) {
   final pulledPastTop =
       notification.dragDetails != null &&
-      notification.metrics.axis == Axis.vertical &&
+      // Only the form itself, not a table or text box scrolling inside it.
+      notification.depth == 0 &&
       notification.metrics.pixels < -_kSheetPullToDismissDistance;
   // isCurrent guards against popping the page underneath on later updates.
   if (pulledPastTop && (ModalRoute.of(context)?.isCurrent ?? false)) {

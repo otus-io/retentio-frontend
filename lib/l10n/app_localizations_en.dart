@@ -323,6 +323,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cardsPerDay => 'New cards per day';
 
   @override
+  String get discardChangesTitle => 'Discard changes?';
+
+  @override
+  String get discardChangesConfirm => 'Discard';
+
+  @override
+  String get keepEditing => 'Keep editing';
+
+  @override
   String get increase => 'Increase';
 
   @override

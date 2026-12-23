@@ -148,6 +148,7 @@ class DeckMenu extends StatelessWidget {
                     context: context,
                     title: loc.editDeck,
                     fullScreen: true,
+                    dragAsksPopScope: true,
                     child: MultiBlocProvider(
                       providers: [
                         BlocProvider.value(value: deckListCubit),

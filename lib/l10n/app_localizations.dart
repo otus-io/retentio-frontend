@@ -694,6 +694,24 @@ abstract class AppLocalizations {
   /// **'New cards per day'**
   String get cardsPerDay;
 
+  /// Dialog title when closing the deck editor with unsaved changes
+  ///
+  /// In en, this message translates to:
+  /// **'Discard changes?'**
+  String get discardChangesTitle;
+
+  /// Dialog button that closes the editor and drops the changes
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get discardChangesConfirm;
+
+  /// Dialog button that goes back to the editor
+  ///
+  /// In en, this message translates to:
+  /// **'Keep editing'**
+  String get keepEditing;
+
   /// Tooltip on the + button of a number stepper
   ///
   /// In en, this message translates to:

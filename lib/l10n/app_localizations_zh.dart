@@ -314,6 +314,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get cardsPerDay => '每日新卡数';
 
   @override
+  String get discardChangesTitle => '放弃更改？';
+
+  @override
+  String get discardChangesConfirm => '放弃';
+
+  @override
+  String get keepEditing => '继续编辑';
+
+  @override
   String get increase => '增加';
 
   @override

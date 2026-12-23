@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -15,6 +16,9 @@ import 'package:retentio/screen/decks/bloc/deck_list_cubit.dart';
 import '../../../helpers/test_wrapper.dart';
 
 class _OkAdapter implements HttpClientAdapter {
+  /// When set, a save waits for it.
+  Completer<void>? saveGate;
+
   @override
   Future<ResponseBody> fetch(
     RequestOptions options,
@@ -24,6 +28,7 @@ class _OkAdapter implements HttpClientAdapter {
     final path = options.uri.path;
     final Object data;
     if (options.method == 'PATCH') {
+      await saveGate?.future;
       data = {'deck_id': 'deck-1'};
     } else if (path.contains('tags')) {
       data = {'tags': <Object>[]};
@@ -56,6 +61,7 @@ Deck _deck() => Deck.fromJson({
 
 void main() {
   late DeckStudyContextCubit contextCubit;
+  late _OkAdapter adapter;
 
   setUp(() async {
     await setupTestEnvironment();
@@ -63,7 +69,7 @@ void main() {
       baseUrl: 'http://localhost',
       options: BaseOptions(),
     );
-    networkDioClient.dio.httpClientAdapter = _OkAdapter();
+    networkDioClient.dio.httpClientAdapter = adapter = _OkAdapter();
     contextCubit = DeckStudyContextCubit(_deck());
   });
 
@@ -149,5 +155,67 @@ void main() {
 
     expect(find.text('Edit Deck'), findsNothing);
     expect(contextCubit.state.deck.description, 'Old blurb');
+  });
+
+  final closers = <String, Future<void> Function(WidgetTester)>{
+    'the close button': (tester) =>
+        tester.tap(find.byKey(const Key('sheet_close_button'))),
+    'dragging the header': (tester) => tester.drag(
+      find.byKey(const Key('sheet_drag_handle')),
+      const Offset(0, 300),
+    ),
+    'the back button': (tester) => tester.binding.handlePopRoute(),
+  };
+  for (final MapEntry(key: name, value: close) in closers.entries) {
+    testWidgets('$name asks before dropping changes', (tester) async {
+      await pumpMenu(tester);
+      await openEditor(tester);
+      await tester.enterText(find.byType(TextField).last, 'New blurb');
+
+      await close(tester);
+      await tester.pumpAndSettle();
+      expect(find.text('Discard changes?'), findsOneWidget);
+      await tester.tap(find.text('Keep editing'));
+      await tester.pumpAndSettle();
+      expect(find.text('New blurb'), findsOneWidget);
+
+      await close(tester);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Discard'));
+      await tester.pumpAndSettle();
+      expect(find.text('Edit Deck'), findsNothing);
+      expect(contextCubit.state.deck.description, 'Old blurb');
+    });
+
+    testWidgets('$name closes an unchanged editor at once', (tester) async {
+      await pumpMenu(tester);
+      await openEditor(tester);
+      await close(tester);
+      await tester.pumpAndSettle();
+      expect(find.text('Discard changes?'), findsNothing);
+      expect(find.text('Edit Deck'), findsNothing);
+    });
+  }
+
+  testWidgets('the editor stays open while a save runs', (tester) async {
+    adapter.saveGate = Completer();
+    await pumpMenu(tester);
+    await openEditor(tester);
+    await tester.enterText(find.byType(TextField).last, 'New blurb');
+    final save = find.widgetWithText(FilledButton, 'Save');
+    await tester.ensureVisible(save);
+    await tester.pumpAndSettle();
+    await tester.tap(save);
+    await tester.pump();
+
+    await tester.tap(find.byKey(const Key('sheet_close_button')));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Discard changes?'), findsNothing);
+    expect(find.text('Edit Deck'), findsOneWidget);
+
+    adapter.saveGate!.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('Edit Deck'), findsNothing);
+    expect(contextCubit.state.deck.description, 'New blurb');
   });
 }

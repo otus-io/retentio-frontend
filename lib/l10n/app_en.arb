@@ -424,6 +424,18 @@
   "@cardsPerDay": {
     "description": "Label beside the deck's new-card rate stepper"
   },
+  "discardChangesTitle": "Discard changes?",
+  "@discardChangesTitle": {
+    "description": "Dialog title when closing the deck editor with unsaved changes"
+  },
+  "discardChangesConfirm": "Discard",
+  "@discardChangesConfirm": {
+    "description": "Dialog button that closes the editor and drops the changes"
+  },
+  "keepEditing": "Keep editing",
+  "@keepEditing": {
+    "description": "Dialog button that goes back to the editor"
+  },
   "increase": "Increase",
   "@increase": {
     "description": "Tooltip on the + button of a number stepper"

@@ -95,6 +95,9 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
   /// True from a Save tap until its save and import suggestions finish.
   bool _saving = false;
 
+  /// The form as it opened, to tell whether closing would lose changes.
+  List<String>? _initialForm;
+
   /// Optional note sent with an import's suggestions to the author.
   final _noteController = TextEditingController();
 
@@ -211,6 +214,7 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
       );
       _resetFieldControllers(_defaultNewDeckFields);
     }
+    _initialForm = _form();
     // Load the user's full tag list so the picker has data.
     final tagManager = _maybeTagManager();
     if (tagManager == null) {
@@ -250,6 +254,53 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
     } catch (_) {
       // Non-fatal: the preview keeps its blank rows.
     }
+  }
+
+  /// Everything typed or picked except the deck's tags, which load later.
+  List<String> _form() {
+    final cubit = context.read<DeckCreateCubit>();
+    return [
+      cubit.nameController.text,
+      cubit.descriptionController.text,
+      '${cubit.state.rate}',
+      _noteController.text,
+      for (final c in _fieldControllers) c.text,
+      for (final c in _fieldTagControllers) c.text,
+    ];
+  }
+
+  bool get _hasChanges =>
+      !listEquals(_form(), _initialForm ?? _form()) ||
+      !setEquals(_selectedTagIds, _originalTagIds);
+
+  /// Closes the editor, asking first when that would lose changes. A running
+  /// save closes it when done.
+  Future<void> _close() async {
+    if (_saving) return;
+    final navigator = Navigator.of(context);
+    if (_hasChanges) {
+      final loc = AppLocalizations.of(context)!;
+      final discard = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(loc.discardChangesTitle),
+          actions: [
+            AppButton(
+              label: loc.keepEditing,
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              variant: AppButtonVariant.ghost,
+            ),
+            AppButton(
+              label: loc.discardChangesConfirm,
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              variant: AppButtonVariant.danger,
+            ),
+          ],
+        ),
+      );
+      if (discard != true || !mounted) return;
+    }
+    navigator.pop();
   }
 
   /// Opens the tag picker and applies the returned selection.
@@ -391,115 +442,78 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
     );
     final createCubit = context.read<DeckCreateCubit>();
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        // AppInput for deck name.
-        AppInput(
-          controller: createCubit.nameController,
-          focusNode: _deckNameFocusNode,
-          hint: context.loc.createInputDeckName,
-          textAlign: TextAlign.center,
-          enabled: !isImported,
-          onChanged: (_) {
-            if (_submitError != null) {
-              setState(() => _submitError = null);
-            }
-          },
-        ),
-        const SizedBox(height: 14),
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _close();
+      },
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // AppInput for deck name.
+          AppInput(
+            controller: createCubit.nameController,
+            focusNode: _deckNameFocusNode,
+            hint: context.loc.createInputDeckName,
+            textAlign: TextAlign.center,
+            enabled: !isImported,
+            onChanged: (_) {
+              if (_submitError != null) {
+                setState(() => _submitError = null);
+              }
+            },
+          ),
+          const SizedBox(height: 14),
 
-        // ── Tags section ──────────────────────────────────
-        _TagsSection(
-          selectedTags: _selectedTags,
-          onRemove: (tagId) {
-            setState(() {
-              _selectedTagIds.remove(tagId);
-              _selectedTags.removeWhere((t) => t.id == tagId);
-            });
-          },
-          onPickTags: _openTagPicker,
-        ),
-        const SizedBox(height: 14),
+          // ── Tags section ──────────────────────────────────
+          _TagsSection(
+            selectedTags: _selectedTags,
+            onRemove: (tagId) {
+              setState(() {
+                _selectedTagIds.remove(tagId);
+                _selectedTags.removeWhere((t) => t.id == tagId);
+              });
+            },
+            onPickTags: _openTagPicker,
+          ),
+          const SizedBox(height: 14),
 
-        Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(loc.cardsPerDay, style: DeckTextStyles.rateLabel(theme)),
-                  Text(
-                    loc.newCardEveryMinutes(((86400 / rate) / 60).toInt()),
-                    style: DeckTextStyles.rateHint(theme),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 12),
-            NumberStepper(
-              value: rate,
-              min: kDeckEditorRateMin,
-              max: kDeckEditorRateMax,
-              onChanged: createCubit.changeRate,
-            ),
-          ],
-        ),
-        const SizedBox(height: 14),
-
-        // TextFields for deck fields. Columns keep their order: a PATCH only
-        // relabels them, so moving a header would not move its data.
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (isImported)
-              ...List.generate(_fieldControllers.length, (i) {
-                return Column(
+          Row(
+            children: [
+              Expanded(
+                child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                        4,
-                        _kDeckCreateFieldLabelTopPadding,
-                        4,
-                        _kDeckCreateFieldLabelBottomPadding,
-                      ),
-                      child: Text(
-                        loc.addFactFieldFallback(i + 1),
-                        style: DeckTextStyles.fieldLabel(theme),
-                      ),
+                    Text(
+                      loc.cardsPerDay,
+                      style: DeckTextStyles.rateLabel(theme),
                     ),
-                    const SizedBox(height: 4),
-                    // Name and tag only suggest a change; an import keeps the
-                    // author's field count and order.
-                    Row(
-                      children: [
-                        Expanded(
-                          child: AppInput(
-                            controller: _fieldControllers[i],
-                            style: DeckTextStyles.fieldInput(theme),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        FieldTagChip(
-                          controller: _fieldTagControllers[i],
-                          enabled: !_saving,
-                        ),
-                      ],
+                    Text(
+                      loc.newCardEveryMinutes(((86400 / rate) / 60).toInt()),
+                      style: DeckTextStyles.rateHint(theme),
                     ),
                   ],
-                );
-              })
-            else ...[
-              ...List.generate(_fieldControllers.length, (i) {
-                // An edit only relabels columns and leaves every fact's entries where
-                // they are, so only the last column can go without mislabelling data.
-                final canRemove =
-                    _fieldControllers.length > 2 &&
-                    (widget.deck == null || i == _fieldControllers.length - 1);
-                return KeyedSubtree(
-                  key: ObjectKey(_fieldControllers[i]),
-                  child: Column(
+                ),
+              ),
+              const SizedBox(width: 12),
+              NumberStepper(
+                value: rate,
+                min: kDeckEditorRateMin,
+                max: kDeckEditorRateMax,
+                onChanged: createCubit.changeRate,
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+
+          // TextFields for deck fields. Columns keep their order: a PATCH only
+          // relabels them, so moving a header would not move its data.
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (isImported)
+                ...List.generate(_fieldControllers.length, (i) {
+                  return Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Padding(
@@ -515,235 +529,286 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
                         ),
                       ),
                       const SizedBox(height: 4),
+                      // Name and tag only suggest a change; an import keeps the
+                      // author's field count and order.
                       Row(
                         children: [
                           Expanded(
                             child: AppInput(
                               controller: _fieldControllers[i],
-                              focusNode: _fieldFocusNodes[i],
-                              hint: switch (i) {
-                                0 => loc.deckEditorFieldHint,
-                                1 => loc.deckEditorFieldHintSecond,
-                                _ => null,
-                              },
                               style: DeckTextStyles.fieldInput(theme),
-                              suffixConstraints: _kDeckCreateSuffixConstraints,
-                              suffixIcon: Padding(
-                                padding: const EdgeInsets.only(right: 6),
-                                child: IgnorePointer(
-                                  ignoring: !_fieldFocusNodes[i].hasFocus,
-                                  child: AnimatedOpacity(
-                                    duration: const Duration(milliseconds: 140),
-                                    opacity: _fieldFocusNodes[i].hasFocus
-                                        ? 1
-                                        : 0,
-                                    child: AppIconButton(
-                                      icon: LucideIcons.trash2,
-                                      tooltip: loc.deckEditorRemoveFieldTooltip,
-                                      variant: canRemove
-                                          ? AppIconButtonVariant.danger
-                                          : AppIconButtonVariant.subtle,
-                                      size: 17,
-                                      iconSize: 17,
-                                      constraints: kIconBtnConstraints,
-                                      onPressed: !canRemove
-                                          ? null
-                                          : () {
-                                              setState(() {
-                                                _fieldControllers
-                                                    .removeAt(i)
-                                                    .dispose();
-                                                _fieldFocusNodes
-                                                    .removeAt(i)
-                                                    .dispose();
-                                                _fieldTagControllers
-                                                    .removeAt(i)
-                                                    .dispose();
-                                              });
-                                            },
-                                    ),
-                                  ),
-                                ),
-                              ),
                             ),
                           ),
                           const SizedBox(width: 8),
                           FieldTagChip(
                             controller: _fieldTagControllers[i],
-                            // The picker would sit where the save pops to.
                             enabled: !_saving,
                           ),
                         ],
                       ),
                     ],
+                  );
+                })
+              else ...[
+                ...List.generate(_fieldControllers.length, (i) {
+                  // An edit only relabels columns and leaves every fact's entries where
+                  // they are, so only the last column can go without mislabelling data.
+                  final canRemove =
+                      _fieldControllers.length > 2 &&
+                      (widget.deck == null ||
+                          i == _fieldControllers.length - 1);
+                  return KeyedSubtree(
+                    key: ObjectKey(_fieldControllers[i]),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(
+                            4,
+                            _kDeckCreateFieldLabelTopPadding,
+                            4,
+                            _kDeckCreateFieldLabelBottomPadding,
+                          ),
+                          child: Text(
+                            loc.addFactFieldFallback(i + 1),
+                            style: DeckTextStyles.fieldLabel(theme),
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: AppInput(
+                                controller: _fieldControllers[i],
+                                focusNode: _fieldFocusNodes[i],
+                                hint: switch (i) {
+                                  0 => loc.deckEditorFieldHint,
+                                  1 => loc.deckEditorFieldHintSecond,
+                                  _ => null,
+                                },
+                                style: DeckTextStyles.fieldInput(theme),
+                                suffixConstraints:
+                                    _kDeckCreateSuffixConstraints,
+                                suffixIcon: Padding(
+                                  padding: const EdgeInsets.only(right: 6),
+                                  child: IgnorePointer(
+                                    ignoring: !_fieldFocusNodes[i].hasFocus,
+                                    child: AnimatedOpacity(
+                                      duration: const Duration(
+                                        milliseconds: 140,
+                                      ),
+                                      opacity: _fieldFocusNodes[i].hasFocus
+                                          ? 1
+                                          : 0,
+                                      child: AppIconButton(
+                                        icon: LucideIcons.trash2,
+                                        tooltip:
+                                            loc.deckEditorRemoveFieldTooltip,
+                                        variant: canRemove
+                                            ? AppIconButtonVariant.danger
+                                            : AppIconButtonVariant.subtle,
+                                        size: 17,
+                                        iconSize: 17,
+                                        constraints: kIconBtnConstraints,
+                                        onPressed: !canRemove
+                                            ? null
+                                            : () {
+                                                setState(() {
+                                                  _fieldControllers
+                                                      .removeAt(i)
+                                                      .dispose();
+                                                  _fieldFocusNodes
+                                                      .removeAt(i)
+                                                      .dispose();
+                                                  _fieldTagControllers
+                                                      .removeAt(i)
+                                                      .dispose();
+                                                });
+                                              },
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            FieldTagChip(
+                              controller: _fieldTagControllers[i],
+                              // The picker would sit where the save pops to.
+                              enabled: !_saving,
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  );
+                }),
+                // Add field button.
+                Align(
+                  alignment: Alignment.center,
+                  child: AppButton(
+                    label: loc.deckCreateAddField,
+                    variant: AppButtonVariant.ghost,
+                    size: AppButtonSize.sm,
+                    onPressed: _addField,
                   ),
-                );
-              }),
-              // Add field button.
-              Align(
-                alignment: Alignment.center,
-                child: AppButton(
-                  label: loc.deckCreateAddField,
-                  variant: AppButtonVariant.ghost,
-                  size: AppButtonSize.sm,
-                  onPressed: _addField,
                 ),
+              ],
+              const SizedBox(height: 8),
+              DeckColumnsPreview(
+                nameControllers: _fieldControllers,
+                facts: _previewFacts,
               ),
             ],
-            const SizedBox(height: 8),
-            DeckColumnsPreview(
-              nameControllers: _fieldControllers,
-              facts: _previewFacts,
-            ),
-          ],
-        ),
-        const SizedBox(height: 14),
-        AppInput(
-          controller: createCubit.descriptionController,
-          label: loc.createInputDeckDescription,
-          hint: isImported
-              ? loc.deckDescriptionProposeHint
-              : loc.createInputDeckDescriptionHint,
-          maxLines: 4,
-          minLines: 2,
-          maxLength: 500,
-          textCapitalization: TextCapitalization.sentences,
-          onChanged: (_) {
-            if (_submitError != null) {
-              setState(() => _submitError = null);
-            }
-          },
-        ),
-        const SizedBox(height: 14),
-        if (isImported) ...[
-          AppInput(
-            controller: _noteController,
-            hint: loc.contributeOptionalMessageHint,
-            maxLines: 3,
-            minLines: 2,
-            maxLength: 2000,
           ),
           const SizedBox(height: 14),
-        ],
+          AppInput(
+            controller: createCubit.descriptionController,
+            label: loc.createInputDeckDescription,
+            hint: isImported
+                ? loc.deckDescriptionProposeHint
+                : loc.createInputDeckDescriptionHint,
+            maxLines: 4,
+            minLines: 2,
+            maxLength: 500,
+            textCapitalization: TextCapitalization.sentences,
+            onChanged: (_) {
+              if (_submitError != null) {
+                setState(() => _submitError = null);
+              }
+            },
+          ),
+          const SizedBox(height: 14),
+          if (isImported) ...[
+            AppInput(
+              controller: _noteController,
+              hint: loc.contributeOptionalMessageHint,
+              maxLines: 3,
+              minLines: 2,
+              maxLength: 2000,
+            ),
+            const SizedBox(height: 14),
+          ],
 
-        AppButton(
-          label: loc.save,
-          variant: AppButtonVariant.primary,
-          fullWidth: true,
-          leading: const DeckLoadingState(child: Icon(LucideIcons.save)),
-          onPressed: _saving
-              ? null
-              : () => _runSave(() async {
-                  final deckListCubit = context.read<DeckListCubit>();
-                  final navigator = Navigator.of(context);
-                  // Read inputs now: the editor may close while requests run.
-                  final fieldNames = _fieldControllers
-                      .map((c) => c.text)
-                      .toList();
-                  final fieldTags = _fieldTagControllers
-                      .map((c) => c.text)
-                      .toList();
-                  final descriptionText =
-                      createCubit.descriptionController.text;
-                  final note = _note;
-                  final rate = createCubit.state.rate;
-                  setState(() => _submitError = null);
-                  final result = await createCubit.submit(
-                    fieldNames: fieldNames,
-                    fieldTags: isImported || _tagsUnchanged(fieldTags)
-                        ? null
-                        : fieldTags,
-                  );
-                  if (!mounted) {
-                    return;
-                  }
-
-                  if (!result.success) {
-                    final msg = switch (result.error) {
-                      DeckCreateError.nameEmpty => loc.deckEditorNameRequired,
-                      DeckCreateError.descriptionEmpty =>
-                        loc.deckEditorDescriptionRequired,
-                      DeckCreateError.blankFieldName =>
-                        loc.deckEditorFieldNamesRequired,
-                      // Server failure: resolve() localizes known messages below and
-                      // falls back to errorUnknown when the server sent none.
-                      null => result.message ?? '',
-                    };
-                    setState(() => _submitError = msg);
-                    return;
-                  }
-
-                  // Sync tags after successful save (diff-based).
-                  final deckId = result.newDeckId ?? createCubit.state.deckId;
-                  _committedFields = result.updatedFields ?? _committedFields;
-                  _committedTags = result.updatedFieldTags ?? _committedTags;
-
-                  if (deckId.isNotEmpty) {
-                    Object? followUpError;
-                    try {
-                      await _syncTags(deckId, note: note);
-                    } catch (e) {
-                      followUpError = e;
-                    }
-                    // Suggestions don't depend on the tag sync succeeding.
-                    if (isImported) {
-                      try {
-                        await _proposeDescription(
-                          deckId,
-                          descriptionText,
-                          note: note,
-                        );
-                        await _proposeFieldRename(
-                          deckId,
-                          fieldNames,
-                          fieldTags,
-                          note: note,
-                        );
-                      } catch (e) {
-                        followUpError ??= e;
-                      }
-                    }
-                    if (followUpError != null) {
-                      if (!mounted) {
-                        return;
-                      }
-                      final message = rawApiErrorMessage(followUpError);
-                      setState(() => _submitError = message);
+          AppButton(
+            label: loc.save,
+            variant: AppButtonVariant.primary,
+            fullWidth: true,
+            leading: const DeckLoadingState(child: Icon(LucideIcons.save)),
+            onPressed: _saving
+                ? null
+                : () => _runSave(() async {
+                    final deckListCubit = context.read<DeckListCubit>();
+                    final navigator = Navigator.of(context);
+                    // Read inputs now: the editor may close while requests run.
+                    final fieldNames = _fieldControllers
+                        .map((c) => c.text)
+                        .toList();
+                    final fieldTags = _fieldTagControllers
+                        .map((c) => c.text)
+                        .toList();
+                    final descriptionText =
+                        createCubit.descriptionController.text;
+                    final note = _note;
+                    final rate = createCubit.state.rate;
+                    setState(() => _submitError = null);
+                    final result = await createCubit.submit(
+                      fieldNames: fieldNames,
+                      fieldTags: isImported || _tagsUnchanged(fieldTags)
+                          ? null
+                          : fieldTags,
+                    );
+                    if (!mounted) {
                       return;
                     }
-                  }
 
-                  await deckListCubit.onRefresh();
-                  if (!mounted) {
-                    return;
-                  }
-                  final updatedName = result.updatedDeckName;
-                  if (updatedName == null) {
-                    navigator.pop();
-                    return;
-                  }
-                  // An import keeps the author's description until they accept.
-                  navigator.pop((
-                    updatedName,
-                    isImported
-                        ? widget.deck!.description
-                        : result.updatedDescription!,
-                    // Imports send no tags, so theirs stay as they were.
-                    _committedTags ?? widget.deck!.fieldTags,
-                    _committedFields ?? widget.deck!.fields,
-                    rate,
-                  ));
-                }),
-        ),
-        if (_submitError != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Text(
-              ApiErrorMessages.resolve(_submitError, loc),
-              style: DeckTextStyles.feedbackMessage(theme, scheme.error),
-            ),
+                    if (!result.success) {
+                      final msg = switch (result.error) {
+                        DeckCreateError.nameEmpty => loc.deckEditorNameRequired,
+                        DeckCreateError.descriptionEmpty =>
+                          loc.deckEditorDescriptionRequired,
+                        DeckCreateError.blankFieldName =>
+                          loc.deckEditorFieldNamesRequired,
+                        // Server failure: resolve() localizes known messages below and
+                        // falls back to errorUnknown when the server sent none.
+                        null => result.message ?? '',
+                      };
+                      setState(() => _submitError = msg);
+                      return;
+                    }
+
+                    // Sync tags after successful save (diff-based).
+                    final deckId = result.newDeckId ?? createCubit.state.deckId;
+                    _committedFields = result.updatedFields ?? _committedFields;
+                    _committedTags = result.updatedFieldTags ?? _committedTags;
+
+                    if (deckId.isNotEmpty) {
+                      Object? followUpError;
+                      try {
+                        await _syncTags(deckId, note: note);
+                      } catch (e) {
+                        followUpError = e;
+                      }
+                      // Suggestions don't depend on the tag sync succeeding.
+                      if (isImported) {
+                        try {
+                          await _proposeDescription(
+                            deckId,
+                            descriptionText,
+                            note: note,
+                          );
+                          await _proposeFieldRename(
+                            deckId,
+                            fieldNames,
+                            fieldTags,
+                            note: note,
+                          );
+                        } catch (e) {
+                          followUpError ??= e;
+                        }
+                      }
+                      if (followUpError != null) {
+                        if (!mounted) {
+                          return;
+                        }
+                        final message = rawApiErrorMessage(followUpError);
+                        setState(() => _submitError = message);
+                        return;
+                      }
+                    }
+
+                    await deckListCubit.onRefresh();
+                    if (!mounted) {
+                      return;
+                    }
+                    final updatedName = result.updatedDeckName;
+                    if (updatedName == null) {
+                      navigator.pop();
+                      return;
+                    }
+                    // An import keeps the author's description until they accept.
+                    navigator.pop((
+                      updatedName,
+                      isImported
+                          ? widget.deck!.description
+                          : result.updatedDescription!,
+                      // Imports send no tags, so theirs stay as they were.
+                      _committedTags ?? widget.deck!.fieldTags,
+                      _committedFields ?? widget.deck!.fields,
+                      rate,
+                    ));
+                  }),
           ),
-      ],
+          if (_submitError != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(
+                ApiErrorMessages.resolve(_submitError, loc),
+                style: DeckTextStyles.feedbackMessage(theme, scheme.error),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }
