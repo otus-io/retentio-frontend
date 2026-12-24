@@ -136,40 +136,48 @@ class DeckMenu extends StatelessWidget {
             title: loc.editDeck,
             onTap: () async {
               final deckContextCubit = context.read<DeckStudyContextCubit>();
+              // This menu is not rebuilt for every change, such as a new rate.
+              final deck = deckContextCubit.state.deck;
               final deckListCubit = context.read<DeckListCubit>();
               await Future<void>.delayed(const Duration(milliseconds: 10));
               if (!context.mounted) return;
-              final value = await Navigator.of(context)
-                  .push<(String, String, List<String>, List<String>)?>(
-                    MaterialPageRoute(
-                      builder: (_) => MultiBlocProvider(
-                        providers: [
-                          BlocProvider.value(value: deckListCubit),
-                          BlocProvider<DeckCreateCubit>(
-                            create: (_) => DeckCreateCubit(
-                              name: deck.name,
-                              rate: deck.rate,
-                              description: deck.description,
-                              deckId: deck.id,
-                              cardType: DeckCardType.edit,
-                              isImported: deck.isImported,
-                            ),
+              final value =
+                  await showCommonBottomSheet<
+                    (String, String, List<String>, List<String>, int)
+                  >(
+                    context: context,
+                    title: loc.editDeck,
+                    fullScreen: true,
+                    dragAsksPopScope: true,
+                    child: MultiBlocProvider(
+                      providers: [
+                        BlocProvider.value(value: deckListCubit),
+                        BlocProvider<DeckCreateCubit>(
+                          create: (_) => DeckCreateCubit(
+                            name: deck.name,
+                            rate: deck.rate,
+                            description: deck.description,
+                            deckId: deck.id,
+                            cardType: DeckCardType.edit,
+                            isImported: deck.isImported,
                           ),
-                          BlocProvider<TagManagerCubit>(
-                            create: (_) => TagManagerCubit(usedOn: 'deck'),
-                          ),
-                        ],
-                        child: _DeckEditScreen(deck: deck),
-                      ),
+                        ),
+                        BlocProvider<TagManagerCubit>(
+                          create: (_) => TagManagerCubit(usedOn: 'deck'),
+                        ),
+                      ],
+                      child: DeckCreate(deck: deck),
                     ),
                   );
               if (value != null) {
                 deckContextCubit.updateDeck(
-                  deck.copyWith(
+                  // Not the opening copy: a publish may have finished since.
+                  deckContextCubit.state.deck.copyWith(
                     name: value.$1,
                     description: value.$2,
                     fieldTags: value.$3,
                     fields: value.$4,
+                    rate: value.$5,
                   ),
                 );
               }
@@ -419,27 +427,6 @@ class DeckMenu extends StatelessWidget {
         padding: const EdgeInsets.all(AppThemeTokens.spaceSm),
         onPressed: showMenu,
         tooltip: loc.deckOptionsTooltip,
-      ),
-    );
-  }
-}
-
-class _DeckEditScreen extends StatelessWidget {
-  const _DeckEditScreen({required this.deck});
-
-  final Deck deck;
-
-  @override
-  Widget build(BuildContext context) {
-    final loc = AppLocalizations.of(context)!;
-    final scheme = Theme.of(context).colorScheme;
-
-    return Scaffold(
-      appBar: AppBar(title: Text(loc.editDeck)),
-      backgroundColor: scheme.surfaceContainerHighest,
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
-        child: DeckCreate(deck: deck),
       ),
     );
   }

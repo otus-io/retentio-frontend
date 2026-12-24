@@ -42,6 +42,7 @@ void main() {
         expect(find.text('Front'), findsOneWidget);
         expect(find.text('Back'), findsOneWidget);
         expect(find.byTooltip('Add row'), findsNothing);
+        expect(find.widgetWithText(TextButton, 'Tag'), findsOneWidget);
         expect(find.byTooltip('Remove row'), findsNothing);
 
         final textFields = find.byType(TextField);

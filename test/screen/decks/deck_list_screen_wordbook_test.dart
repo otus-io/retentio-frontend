@@ -57,6 +57,31 @@ void main() {
       expect(scaffoldAncestor, findsNothing);
     });
 
+    testWidgets('closing Create Deck asks once something is typed', (
+      tester,
+    ) async {
+      await setupTestEnvironment();
+      final interceptor = attachFakeDeckApiInterceptor();
+      addTearDown(() {
+        detachFakeDeckApiInterceptor(interceptor);
+        tearDownTestEnvironment();
+      });
+      await tester.pumpWidget(buildTestableWidget(const DeckListScreen()));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(LucideIcons.plus));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextField).first, 'My new deck');
+      await tester.drag(
+        find.byKey(const Key('sheet_drag_handle')),
+        const Offset(0, 300),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Discard'));
+      await tester.pumpAndSettle();
+      expect(find.byType(DeckCreate), findsNothing);
+    });
+
     testWidgets('create save succeeds when DeckListCubit is in sheet tree', (
       tester,
     ) async {
@@ -79,9 +104,9 @@ void main() {
 
       final textFields = find.byType(TextField);
       await tester.enterText(textFields.at(0), 'My new deck');
-      await tester.enterText(textFields.at(1), 'Front');
-      await tester.enterText(textFields.at(2), 'Back');
-      await tester.enterText(textFields.at(3), 'A study collection');
+      await tester.enterText(textFields.at(2), 'Front');
+      await tester.enterText(textFields.at(3), 'Back');
+      await tester.enterText(textFields.at(4), 'A study collection');
       await tester.pump();
 
       final saveButton = find.widgetWithText(FilledButton, 'Save');

@@ -149,7 +149,7 @@
 | `/api/decks/{id}/contributions/{contributionId}/qa-review` | GET | **（共享）** 作者：查看 `qa_review` 中每项校验的实时状态。 |
 | `/api/decks/{id}/contributions/{contributionId}/media/{attachmentId}` | GET | **（共享）** 作者：下载不可变贡献附件字节。 |
 | `/api/decks/{id}/facts/{operation}`           | POST   | 添加词条：operation 为 append/prepend/shuffle/spread。请求体：facts（必填）、可选 template，以及每项词条可选 **`tags`** 或 **`tag_ids`**（同一条词条上互斥；`tags` 为名称、不存在则自动创建，`tag_ids` 为已有 ID）。列名在卡组上维护（`PATCH /api/decks/{id}` → `fields`），不在每条词条上。为已有词条添加一张卡请使用 POST `/api/decks/{id}/card`。**导入**卡组：写入私有 overlay + `local_facts`（不创建贡献）。 |
-| `/api/decks/{id}/facts`                       | GET    | 获取词条（分页）：默认 `limit` **50**、`offset` **0**；`limit` 最大 **200**。可选 `sort`：`id`（默认）或 `created_at`（最早在前、最新在后；时间相同或无 `created_at` 时按 id）；其他值 **400**。`meta` 含 `count`、`has_more`、`limit`、`offset`、`sort`、`total`。该字段上线后新建的词条带 `created_at`（Unix 微秒）。 |
+| `/api/decks/{id}/facts`                       | GET    | 获取词条（分页）：默认 `limit` **50**、`offset` **0**；`limit` 最大 **200**。可选 `sort`：`id`（默认）或 `created_at`（最早在前、最新在后；时间相同或无 `created_at` 时按 id）；其他值 **400**。可选 `preview=true`：低开销返回最早的 `limit` 条词条。`meta` 含 `count`、`has_more`、`limit`、`offset`、`sort`、`total`。该字段上线后新建的词条带 `created_at`（Unix 微秒）。 |
 | `/api/decks/{id}/facts/ids`                   | GET    | 按升序返回完整词条 id 列表（`data.fact_ids`）；**不分页**（忽略 `limit` / `offset`）。`meta`：`total`。不读取词条内容与标签，因此词条记录缺失或无法解析的 id 仍会列出。用于逐条按需获取词条的 QA 流程。可选 `unverified_columns=0,2` 只列出这些列中仍需人工签署的词条 — 见 [质量统计](#质量统计)。 |
 | `/api/decks/{id}/facts/{factId}`              | GET    | 获取单个词条                                                                                                                                         |
 | `/api/decks/{id}/facts/{factId}`              | PATCH  | 仅更新词条 `entries`（列名在卡组上改）。**导入**卡组：仅写私有 overlay（不创建贡献）。                                                                                         |
@@ -2377,6 +2377,7 @@ ETag: "sha256:abc123"
 | `limit` | 每页条数。非法或非正数→默认；超过最大→**200**。 |
 | `offset` | 排序后（见 `sort`）跳过的条数。负数→**0**。 |
 | `sort` | **`id`**（升序）或 **`created_at`**（最早在前、最新在后；时间相同或无 `created_at` 时按 `id`）。其他值→**400**。 |
+| `preview` | **`true`** 返回卡组最早的 `limit` 条词条（按 `created_at` 排序），用于快速预览。服务器会记住这些词条的 id，因此某卡组首次调用之后，开销只取决于 `limit`，与卡组大小无关。忽略 `offset` 与 `sort`；词条不含 `tags` 与 `local`，`data` 不含 `media_versions`，`meta` 只有 `msg`、`count` 与 `limit`。 |
 
 **请求示例**（首页；省略查询串则使用默认 `limit` 与 `offset`）：
 

@@ -98,6 +98,9 @@ class TagService {
         Api.deckTag,
         pathParams: {'id': deckId, 'tagId': tagId},
       );
+      if (res?.isSuccess != true) {
+        throw Exception(res?.msg ?? 'Unknown error');
+      }
       return _parseTags(res?.data);
     } catch (e) {
       rethrow;
@@ -111,6 +114,9 @@ class TagService {
         Api.deckTag,
         pathParams: {'id': deckId, 'tagId': tagId},
       );
+      if (res?.isSuccess != true) {
+        throw Exception(res?.msg ?? 'Unknown error');
+      }
       return _parseTags(res?.data);
     } catch (e) {
       rethrow;

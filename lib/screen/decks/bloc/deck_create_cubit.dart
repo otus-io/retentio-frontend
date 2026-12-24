@@ -240,12 +240,20 @@ class DeckCreateCubit extends Cubit<DeckCreateState> {
     if (state.cardType == DeckCardType.add) {
       final res = await DeckService.of.createDeck(params);
       if (res?.isSuccess == true) {
-        emit(state.copyWith(loadingState: DeckCreateLoadingState.loaded));
         String? newDeckId;
         final data = res!.data;
         if (data is Map) {
           newDeckId = data['deck_id']?.toString();
         }
+        // A later step can fail and leave the editor open: saving again then
+        // updates this deck instead of creating another.
+        emit(
+          state.copyWith(
+            deckId: newDeckId,
+            cardType: newDeckId == null ? null : DeckCardType.edit,
+            loadingState: DeckCreateLoadingState.loaded,
+          ),
+        );
         return DeckCreateResult(success: true, newDeckId: newDeckId);
       }
 

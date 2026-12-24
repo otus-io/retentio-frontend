@@ -234,6 +234,9 @@ void main() {
         await tester.tap(find.text('Open'));
         await tester.pumpAndSettle();
         expect(find.text('Composer body'), findsOneWidget);
+        if (title != null) {
+          expect(tester.getCenter(find.text(title)).dx, 200);
+        }
 
         await tester.tap(find.byKey(const Key('sheet_close_button')));
         await tester.pumpAndSettle();
@@ -263,6 +266,25 @@ void main() {
                       child: const SizedBox(
                         key: Key('long_body'),
                         height: 3000,
+                        child: Align(
+                          alignment: Alignment.topLeft,
+                          child: Column(
+                            children: [
+                              SingleChildScrollView(
+                                key: Key('wide_table'),
+                                scrollDirection: Axis.horizontal,
+                                child: SizedBox(width: 2000, height: 50),
+                              ),
+                              SizedBox(
+                                key: Key('long_text_box'),
+                                height: 50,
+                                child: SingleChildScrollView(
+                                  child: SizedBox(width: 300, height: 1000),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
                     ),
                     child: const Text('Open'),
@@ -313,6 +335,20 @@ void main() {
 
         expect(find.byKey(const Key('long_body')), findsOneWidget);
       });
+
+      for (final (name, box, offset) in const [
+        ('swiping a wide table sideways', 'wide_table', Offset(350, 0)),
+        ('scrolling back in a text box', 'long_text_box', Offset(0, 400)),
+      ]) {
+        testWidgets('$name keeps the sheet open', (tester) async {
+          await openLongSheet(tester);
+
+          await tester.drag(find.byKey(Key(box)), offset);
+          await tester.pumpAndSettle();
+
+          expect(find.byKey(const Key('long_body')), findsOneWidget);
+        });
+      }
 
       testWidgets('enableDrag false ignores pulling content down', (
         tester,

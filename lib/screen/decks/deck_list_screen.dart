@@ -57,6 +57,7 @@ class _DeckListScreenState extends State<DeckListScreen>
       context: context,
       title: loc.createDeck,
       fullScreen: true,
+      dragAsksPopScope: true,
       child: MultiBlocProvider(
         providers: [
           BlocProvider<DeckListCubit>.value(value: _deckListCubit),

@@ -640,10 +640,16 @@ abstract class AppLocalizations {
   /// **'Add column header'**
   String get deckEditorAddFieldTooltip;
 
+  /// Label above the example table in the deck editor
+  ///
+  /// In en, this message translates to:
+  /// **'Preview'**
+  String get deckEditorPreview;
+
   /// Text button to add a new deck field in create-deck sheet
   ///
   /// In en, this message translates to:
-  /// **'Add a new field'**
+  /// **'Add a column'**
   String get deckCreateAddField;
 
   /// Tooltip for button that removes a deck column header row
@@ -682,11 +688,41 @@ abstract class AppLocalizations {
   /// **'Rate'**
   String get rate;
 
-  /// Suffix next to deck new-card rate picker (number shown in picker only)
+  /// Label beside the deck's new-card rate stepper
   ///
   /// In en, this message translates to:
-  /// **'cards per day'**
+  /// **'New cards per day'**
   String get cardsPerDay;
+
+  /// Dialog title when closing the deck editor with unsaved changes
+  ///
+  /// In en, this message translates to:
+  /// **'Discard changes?'**
+  String get discardChangesTitle;
+
+  /// Dialog button that closes the editor and drops the changes
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get discardChangesConfirm;
+
+  /// Dialog button that goes back to the editor
+  ///
+  /// In en, this message translates to:
+  /// **'Keep editing'**
+  String get keepEditing;
+
+  /// Tooltip on the + button of a number stepper
+  ///
+  /// In en, this message translates to:
+  /// **'Increase'**
+  String get increase;
+
+  /// Tooltip on the - button of a number stepper
+  ///
+  /// In en, this message translates to:
+  /// **'Decrease'**
+  String get decrease;
 
   /// Slow speed label
   ///
@@ -823,7 +859,7 @@ abstract class AppLocalizations {
   /// Hint for optional column label
   ///
   /// In en, this message translates to:
-  /// **'Field name (optional)'**
+  /// **'Column name (optional)'**
   String get addFactFieldNameHint;
 
   /// Hint for entry text field
@@ -901,13 +937,13 @@ abstract class AppLocalizations {
   /// Add-fact toolbar: finish voice recording
   ///
   /// In en, this message translates to:
-  /// **'Stop recording and attach audio to this field'**
+  /// **'Stop recording and attach audio to this column'**
   String get addFactStopRecordingTooltip;
 
   /// Shown on the entry row that will receive the in-progress mic recording
   ///
   /// In en, this message translates to:
-  /// **'Recording for this field…'**
+  /// **'Recording…'**
   String get addFactRecordingTargetHint;
 
   /// Snackbar when user denies mic permission for add-fact recording
@@ -1039,13 +1075,13 @@ abstract class AppLocalizations {
   /// Default column label when deck has fewer names than rows
   ///
   /// In en, this message translates to:
-  /// **'Field {number}'**
+  /// **'Column {number}'**
   String addFactFieldFallback(int number);
 
   /// Compact label for column name; tap to edit on add-fact form
   ///
   /// In en, this message translates to:
-  /// **'Field'**
+  /// **'Column'**
   String get addFactFieldShortLabel;
 
   /// Tooltip for pasting plain text into add/edit fact fields
@@ -1221,12 +1257,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Tag'**
   String get tagLabel;
-
-  /// Button/tooltip to add a tag
-  ///
-  /// In en, this message translates to:
-  /// **'Add tag'**
-  String get addTag;
 
   /// Button to create a new tag
   ///
@@ -1741,7 +1771,7 @@ abstract class AppLocalizations {
   /// Section label for deck fields in discovery detail
   ///
   /// In en, this message translates to:
-  /// **'Fields'**
+  /// **'Columns'**
   String get discoveryDetailFields;
 
   /// Section label for deck description in discovery detail
@@ -2101,7 +2131,7 @@ abstract class AppLocalizations {
   /// API error: apiCannotChangeFieldsImported
   ///
   /// In en, this message translates to:
-  /// **'Cannot change fields on an imported deck'**
+  /// **'Cannot change columns on an imported deck'**
   String get apiCannotChangeFieldsImported;
 
   /// API error: apiCannotChangeNameImported
@@ -2767,7 +2797,7 @@ abstract class AppLocalizations {
   /// API error: apiProposedEntriesLength
   ///
   /// In en, this message translates to:
-  /// **'Proposed entries must match the card\'s fields'**
+  /// **'Proposed entries must match the card\'s columns'**
   String get apiProposedEntriesLength;
 
   /// API error: apiProposedEntriesDiffer
@@ -3415,7 +3445,7 @@ abstract class AppLocalizations {
   /// No description provided for @contributionsFields.
   ///
   /// In en, this message translates to:
-  /// **'Fields'**
+  /// **'Columns'**
   String get contributionsFields;
 
   /// No description provided for @contributionsDescription.
@@ -3715,7 +3745,7 @@ abstract class AppLocalizations {
   /// No description provided for @qaReviewSummary.
   ///
   /// In en, this message translates to:
-  /// **'{facts, plural, =1{Verified 1 entry} other{Verified {facts} entries}} ({aspects, plural, =1{1 field} other{{aspects} fields}})'**
+  /// **'{facts, plural, =1{Verified 1 entry} other{Verified {facts} entries}} ({aspects, plural, =1{1 check} other{{aspects} checks}})'**
   String qaReviewSummary(int facts, int aspects);
 
   /// No description provided for @qaReviewSharedNotice.
@@ -3727,13 +3757,13 @@ abstract class AppLocalizations {
   /// No description provided for @qaReviewSent.
   ///
   /// In en, this message translates to:
-  /// **'{aspects, plural, =1{Sent 1 verified field to the author} other{Sent {aspects} verified fields to the author}}'**
+  /// **'{aspects, plural, =1{Sent 1 check to the author} other{Sent {aspects} checks to the author}}'**
   String qaReviewSent(int aspects);
 
   /// No description provided for @qaReviewNothingToSend.
   ///
   /// In en, this message translates to:
-  /// **'Nothing to send yet. Only fields you verified that still match the author\'s version can be sent.'**
+  /// **'Nothing to send yet. Only checks that still match the author\'s version can be sent.'**
   String get qaReviewNothingToSend;
 
   /// No description provided for @qaReviewOwnDeck.
@@ -3745,19 +3775,19 @@ abstract class AppLocalizations {
   /// No description provided for @qaReviewAccepted.
   ///
   /// In en, this message translates to:
-  /// **'{signed, plural, =1{Signed off 1 field} other{Signed off {signed} fields}}'**
+  /// **'{signed, plural, =1{Signed off 1 check} other{Signed off {signed} checks}}'**
   String qaReviewAccepted(int signed);
 
   /// No description provided for @qaReviewViewFields.
   ///
   /// In en, this message translates to:
-  /// **'Review fields'**
+  /// **'Review checks'**
   String get qaReviewViewFields;
 
   /// No description provided for @qaReviewPreviewSummary.
   ///
   /// In en, this message translates to:
-  /// **'{ready} of {total} fields ready to sign off'**
+  /// **'{ready} of {total} checks ready to sign off'**
   String qaReviewPreviewSummary(int ready, int total);
 
   /// No description provided for @qaReviewStatusReady.
@@ -3799,7 +3829,7 @@ abstract class AppLocalizations {
   /// No description provided for @qaReviewNoFields.
   ///
   /// In en, this message translates to:
-  /// **'No fields in this request.'**
+  /// **'No checks in this request.'**
   String get qaReviewNoFields;
 
   /// No description provided for @qaVerifyConfirmTitle.

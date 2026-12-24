@@ -4,18 +4,22 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:dio/io.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:retentio/screen/decks/widgets/field_tag_chip.dart';
 import 'package:retentio/core/network/network.dart';
 import 'package:retentio/features/tags/tag_manager_cubit.dart';
+import 'package:retentio/features/tags/widgets/tag_chip.dart';
 import 'package:retentio/models/deck.dart';
 import 'package:retentio/models/tag.dart';
 import 'package:retentio/screen/decks/bloc/deck_create_cubit.dart';
 import 'package:retentio/screen/decks/bloc/deck_list_cubit.dart';
+import 'package:retentio/screen/decks/widgets/deck_columns_preview.dart';
 import 'package:retentio/screen/decks/widgets/deck_create.dart';
 import 'package:retentio/widgets/app_toast.dart';
-import 'package:retentio/widgets/number_picker.dart';
+import 'package:retentio/widgets/number_stepper.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../helpers/test_wrapper.dart';
@@ -100,12 +104,17 @@ class _DescriptionAdapter implements HttpClientAdapter {
 /// An imported deck with one tag: answers the tag list, the deck save, the
 /// tag removal and the `deck-tags` contribution.
 class _DeckTagsAdapter implements HttpClientAdapter {
-  _DeckTagsAdapter({required this.sendFails, this.removeFails = false});
+  _DeckTagsAdapter({
+    this.sendFails = false,
+    this.removeFails = false,
+    this.tagNames = const ['Verbs'],
+  });
 
   final bool sendFails;
 
   /// When true, removing the tag answers a malformed body, which throws.
   final bool removeFails;
+  final List<String> tagNames;
   final List<dynamic> contributionBodies = [];
   final List<dynamic> descriptionBodies = [];
 
@@ -133,7 +142,8 @@ class _DeckTagsAdapter implements HttpClientAdapter {
     } else if (options.method == 'GET' && path.endsWith('/tags')) {
       body['data'] = {
         'tags': [
-          {'id': 't1', 'name': 'Verbs', 'description': ''},
+          for (final (i, name) in tagNames.indexed)
+            {'id': 't${i + 1}', 'name': name, 'description': ''},
         ],
       };
     }
@@ -179,19 +189,30 @@ void main() {
   }
 
   group('DeckCreate', () {
-    testWidgets('rate NumberPicker is 1–1000 step 1 (create/edit deck)', (
+    testWidgets('the rate stepper is 1–1000 and sits below the deck name', (
       tester,
     ) async {
       await tester.pumpWidget(buildDeckCreateHarness(const DeckCreate()));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
 
-      expect(find.byType(NumberPicker), findsOneWidget);
-      final picker = tester.widget<NumberPicker>(find.byType(NumberPicker));
-      expect(picker.minValue, 1);
-      expect(picker.maxValue, 1000);
-      expect(picker.step, 1);
-      expect(picker.value, 30);
+      final finder = find.byType(NumberStepper);
+      final stepper = tester.widget<NumberStepper>(finder);
+      expect((stepper.min, stepper.max, stepper.value), (1, 1000, 30));
+      expect(
+        tester.getTopLeft(finder).dy,
+        greaterThan(tester.getBottomLeft(find.text('Deck Name')).dy),
+      );
+
+      await tester.enterText(
+        find.descendant(of: finder, matching: find.byType(TextField)),
+        '20',
+      );
+      await tester.pump();
+      expect(
+        find.text('Introduce a new card every 72 minutes'),
+        findsOneWidget,
+      );
     });
 
     testWidgets(
@@ -201,8 +222,8 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 400));
 
-        // 1 name + 2 column fields + 1 description = 4 text fields.
-        expect(find.byType(TextField), findsNWidgets(4));
+        // 1 name + 1 rate + 2 column fields + 1 description = 5 text fields.
+        expect(find.byType(TextField), findsNWidgets(5));
         expect(find.byType(FilledButton), findsOneWidget);
       },
     );
@@ -214,22 +235,22 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
 
-      // Initially: 1 name + 2 field + 1 description TextField.
-      expect(find.byType(TextField), findsNWidgets(4));
+      // Initially: 1 name + 1 rate + 2 field + 1 description TextField.
+      expect(find.byType(TextField), findsNWidgets(5));
 
       // Add one more field so that delete is enabled.
       // Use the localized English text from deckCreateAddField.
-      final addFieldButton = find.text('Add a new field');
+      final addFieldButton = find.text('Add a column');
       expect(addFieldButton, findsOneWidget);
       await tester.tap(addFieldButton);
       await tester.pumpAndSettle();
 
-      // Now: 1 name + 3 field + 1 description TextField.
-      expect(find.byType(TextField), findsNWidgets(5));
+      // Now: 1 name + 1 rate + 3 field + 1 description TextField.
+      expect(find.byType(TextField), findsNWidgets(6));
       final textFields = find.byType(TextField);
 
       // Focus one field first so the delete button becomes visible.
-      await tester.tap(textFields.at(1));
+      await tester.tap(textFields.at(2));
       await tester.pumpAndSettle();
 
       // Tap the remove button for the focused field.
@@ -238,8 +259,36 @@ void main() {
       await tester.tap(removeButtons.first);
       await tester.pumpAndSettle();
 
-      // Back to 1 name + 2 field + 1 description TextField (or fewer visible).
-      expect(find.byType(TextField).evaluate().length <= 4, isTrue);
+      // Back to 1 name + 1 rate + 2 field + 1 description TextField (or fewer visible).
+      expect(find.byType(TextField).evaluate().length <= 5, isTrue);
+    });
+
+    testWidgets('previews the column names under the inputs', (tester) async {
+      await tester.pumpWidget(buildDeckCreateHarness(const DeckCreate()));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      Finder inPreview(String text) => find.descendant(
+        of: find.byType(DeckColumnsPreview),
+        matching: find.text(text),
+      );
+      expect(find.text('e.g. English'), findsOneWidget);
+      expect(find.text('e.g. Japanese'), findsOneWidget);
+      expect(inPreview('Column 1'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField).at(2), 'Word');
+      await tester.pump();
+      expect(inPreview('Word'), findsOneWidget);
+      expect(inPreview('Column 1'), findsNothing);
+
+      await tester.ensureVisible(find.text('Add a column'));
+      await tester.tap(find.text('Add a column'));
+      await tester.pumpAndSettle();
+      expect(inPreview('Column 3'), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.byType(DeckColumnsPreview)).dy,
+        greaterThan(tester.getBottomLeft(find.text('Add a column')).dy),
+      );
     });
 
     testWidgets('columns cannot be reordered by dragging', (tester) async {
@@ -248,15 +297,15 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
 
       final textFields = find.byType(TextField);
-      await tester.enterText(textFields.at(1), 'First');
-      await tester.enterText(textFields.at(2), 'Second');
+      await tester.enterText(textFields.at(2), 'First');
+      await tester.enterText(textFields.at(3), 'Second');
       await tester.pump();
 
       expect(find.byType(ReorderableListView), findsNothing);
       expect(find.byType(ReorderableDelayedDragStartListener), findsNothing);
 
       final gesture = await tester.startGesture(
-        tester.getCenter(textFields.at(2)),
+        tester.getCenter(textFields.at(3)),
       );
       await tester.pump(const Duration(milliseconds: 700));
       await gesture.moveBy(const Offset(0, -180));
@@ -264,11 +313,11 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        tester.widget<TextField>(textFields.at(1)).controller!.text,
+        tester.widget<TextField>(textFields.at(2)).controller!.text,
         'First',
       );
       expect(
-        tester.widget<TextField>(textFields.at(2)).controller!.text,
+        tester.widget<TextField>(textFields.at(3)).controller!.text,
         'Second',
       );
     });
@@ -319,6 +368,61 @@ void main() {
 
       expect(find.byType(ReorderableListView), findsNothing);
       expect(find.byType(ReorderableDelayedDragStartListener), findsNothing);
+    });
+
+    testWidgets('an emptied deck name centers its hint in the box', (
+      tester,
+    ) async {
+      final deck = Deck.fromJson({
+        'id': 'd1',
+        'name': 'My deck',
+        'description': 'Seeded summary',
+        'rate': 20,
+        'owner': {'username': 'u', 'email': 'u@e.com'},
+        'fields': ['Front', 'Back'],
+      });
+
+      await tester.pumpWidget(
+        buildTestableWidget(
+          MultiBlocProvider(
+            providers: [
+              BlocProvider<TagManagerCubit>(
+                create: (_) => _FakeTagManagerCubit(),
+              ),
+              BlocProvider<DeckListCubit>(create: (_) => _FakeDeckListCubit()),
+              BlocProvider(
+                create: (_) => DeckCreateCubit(
+                  name: '',
+                  rate: kDeckEditorRateDefault,
+                  deckId: '',
+                  cardType: DeckCardType.add,
+                ),
+              ),
+            ],
+            child: Scaffold(
+              body: SingleChildScrollView(child: DeckCreate(deck: deck)),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      final box = find.widgetWithText(TextField, 'My deck');
+      expect(box, findsOneWidget);
+      await tester.enterText(box, '');
+      await tester.pumpAndSettle();
+
+      final hint = find.text('Deck Name');
+      final field = find.ancestor(of: hint, matching: find.byType(TextField));
+      final offset = tester.getCenter(hint) - tester.getCenter(field);
+      expect(offset.dy, moreOrLessEquals(0, epsilon: 1));
+      // The hint can span the whole box, so its alignment places the words.
+      expect(offset.dx, moreOrLessEquals(0, epsilon: 1));
+      expect(
+        tester.renderObject<RenderParagraph>(hint).textAlign,
+        TextAlign.center,
+      );
     });
 
     testWidgets('edit deck seeds the description field', (tester) async {
@@ -423,11 +527,11 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
 
       final textFields = find.byType(TextField);
-      // Order: name, field1, field2, description.
+      // Order: name, rate, field1, field2, description.
       await tester.enterText(textFields.at(0), 'Japanese');
-      await tester.enterText(textFields.at(1), 'Front');
-      await tester.enterText(textFields.at(2), '');
-      await tester.enterText(textFields.at(3), 'A helpful deck');
+      await tester.enterText(textFields.at(2), 'Front');
+      await tester.enterText(textFields.at(3), '');
+      await tester.enterText(textFields.at(4), 'A helpful deck');
 
       await tester.ensureVisible(find.byType(FilledButton));
       await tester.pumpAndSettle();
@@ -446,9 +550,9 @@ void main() {
 
       final textFields = find.byType(TextField);
       await tester.enterText(textFields.at(0), 'Japanese');
-      await tester.enterText(textFields.at(1), 'Front');
-      await tester.enterText(textFields.at(2), 'Back');
-      await tester.enterText(textFields.at(3), '   ');
+      await tester.enterText(textFields.at(2), 'Front');
+      await tester.enterText(textFields.at(3), 'Back');
+      await tester.enterText(textFields.at(4), '   ');
 
       await tester.ensureVisible(find.byType(FilledButton));
       await tester.pumpAndSettle();
@@ -467,9 +571,9 @@ void main() {
 
       final textFields = find.byType(TextField);
       await tester.enterText(textFields.at(0), 'Japanese');
-      await tester.enterText(textFields.at(1), 'Front');
-      await tester.enterText(textFields.at(2), '');
-      await tester.enterText(textFields.at(3), '説明');
+      await tester.enterText(textFields.at(2), 'Front');
+      await tester.enterText(textFields.at(3), '');
+      await tester.enterText(textFields.at(4), '説明');
 
       await tester.ensureVisible(find.byType(FilledButton));
       await tester.pumpAndSettle();
@@ -488,8 +592,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
 
       final textFields = find.byType(TextField);
-      await tester.enterText(textFields.at(1), 'Front');
-      await tester.enterText(textFields.at(2), 'Back');
+      await tester.enterText(textFields.at(2), 'Front');
+      await tester.enterText(textFields.at(3), 'Back');
 
       await tester.ensureVisible(find.byType(FilledButton));
       await tester.pumpAndSettle();
@@ -516,9 +620,9 @@ void main() {
 
         final textFields = find.byType(TextField);
         await tester.enterText(textFields.at(0), 'Japanese');
-        await tester.enterText(textFields.at(1), 'Front');
-        await tester.enterText(textFields.at(2), 'Back');
-        await tester.enterText(textFields.at(3), 'A helpful deck');
+        await tester.enterText(textFields.at(2), 'Front');
+        await tester.enterText(textFields.at(3), 'Back');
+        await tester.enterText(textFields.at(4), 'A helpful deck');
 
         await tester.ensureVisible(find.byType(FilledButton));
         await tester.pumpAndSettle();
@@ -529,6 +633,47 @@ void main() {
         expect(find.text('Please enter a deck name'), findsNothing);
       },
     );
+
+    for (final (name, tagNames) in [
+      ('one tag', ['Verbs']),
+      ('more tags than fit', [for (var i = 0; i < 12; i++) 'Long tag $i']),
+    ]) {
+      testWidgets('the add button sits beside the tags with $name', (
+        tester,
+      ) async {
+        tester.view.physicalSize = const Size(320, 1600);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        await setupTestEnvironment();
+        addTearDown(() {
+          networkDioClient.dio.httpClientAdapter = IOHttpClientAdapter();
+          tearDownTestEnvironment();
+        });
+        networkDioClient.configure(
+          baseUrl: 'http://localhost',
+          options: BaseOptions(),
+        );
+        networkDioClient.dio.httpClientAdapter = _DeckTagsAdapter(
+          tagNames: tagNames,
+        );
+        final deck = Deck.fromJson({
+          'id': 'tag-row',
+          'name': 'My deck',
+          'rate': 20,
+          'owner': {'username': 'u', 'email': 'u@e.com'},
+          'fields': ['Front', 'Back'],
+        });
+        await tester.pumpWidget(buildDeckCreateHarness(DeckCreate(deck: deck)));
+        await tester.pumpAndSettle();
+
+        final chips = tester.getRect(find.byType(TagChipRow));
+        final add = tester.getRect(find.widgetWithText(TextButton, 'Tag'));
+        expect(add.left, chips.right);
+        expect(add.center.dy, moreOrLessEquals(chips.center.dy, epsilon: 1));
+        expect(add.right, lessThanOrEqualTo(320));
+        expect(find.byIcon(LucideIcons.tag), findsNothing);
+      });
+    }
 
     group('imported deck tag changes', () {
       Future<_DeckTagsAdapter> removeTagAndSave(
@@ -638,7 +783,10 @@ void main() {
       /// Opens the editor in a route, types [text] and saves. Returns the
       /// adapter and the value the editor popped.
       Future<
-        (_DescriptionAdapter, (String, String, List<String>, List<String>)?)
+        (
+          _DescriptionAdapter,
+          (String, String, List<String>, List<String>, int)?,
+        )
       >
       editAndSave(
         WidgetTester tester, {
@@ -675,7 +823,7 @@ void main() {
           'fields': fields,
         });
 
-        (String, String, List<String>, List<String>)? popped;
+        (String, String, List<String>, List<String>, int)? popped;
         await tester.pumpWidget(
           buildDeckCreateHarness(
             Builder(
@@ -686,7 +834,7 @@ void main() {
                     context.read<DeckListCubit>(),
                   );
                   popped = await Navigator.of(context)
-                      .push<(String, String, List<String>, List<String>)?>(
+                      .push<(String, String, List<String>, List<String>, int)?>(
                         MaterialPageRoute(
                           builder: (_) => MultiBlocProvider(
                             providers: [

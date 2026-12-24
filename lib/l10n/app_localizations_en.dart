@@ -295,7 +295,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deckEditorAddFieldTooltip => 'Add column header';
 
   @override
-  String get deckCreateAddField => 'Add a new field';
+  String get deckEditorPreview => 'Preview';
+
+  @override
+  String get deckCreateAddField => 'Add a column';
 
   @override
   String get deckEditorRemoveFieldTooltip => 'Remove column header';
@@ -317,7 +320,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rate => 'Rate';
 
   @override
-  String get cardsPerDay => 'cards per day';
+  String get cardsPerDay => 'New cards per day';
+
+  @override
+  String get discardChangesTitle => 'Discard changes?';
+
+  @override
+  String get discardChangesConfirm => 'Discard';
+
+  @override
+  String get keepEditing => 'Keep editing';
+
+  @override
+  String get increase => 'Increase';
+
+  @override
+  String get decrease => 'Decrease';
 
   @override
   String get slow => 'Slow';
@@ -391,7 +409,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addFactRemoveRow => 'Remove row';
 
   @override
-  String get addFactFieldNameHint => 'Field name (optional)';
+  String get addFactFieldNameHint => 'Column name (optional)';
 
   @override
   String get addFactContentHint => 'Text (optional if you add media)';
@@ -436,10 +454,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get addFactStopRecordingTooltip =>
-      'Stop recording and attach audio to this field';
+      'Stop recording and attach audio to this column';
 
   @override
-  String get addFactRecordingTargetHint => 'Recording for this field…';
+  String get addFactRecordingTargetHint => 'Recording…';
 
   @override
   String get addFactMicPermissionDenied =>
@@ -520,11 +538,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String addFactFieldFallback(int number) {
-    return 'Field $number';
+    return 'Column $number';
   }
 
   @override
-  String get addFactFieldShortLabel => 'Field';
+  String get addFactFieldShortLabel => 'Column';
 
   @override
   String get addFactPasteFromClipboard => 'Paste from clipboard';
@@ -622,9 +640,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tagLabel => 'Tag';
-
-  @override
-  String get addTag => 'Add tag';
 
   @override
   String get createTag => 'Create tag';
@@ -904,7 +919,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Imported decks cannot be modified';
 
   @override
-  String get discoveryDetailFields => 'Fields';
+  String get discoveryDetailFields => 'Columns';
 
   @override
   String get discoveryDetailDescription => 'Description';
@@ -1120,7 +1135,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get apiCannotChangeFieldsImported =>
-      'Cannot change fields on an imported deck';
+      'Cannot change columns on an imported deck';
 
   @override
   String get apiCannotChangeNameImported =>
@@ -1491,7 +1506,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get apiProposedEntriesLength =>
-      'Proposed entries must match the card\'s fields';
+      'Proposed entries must match the card\'s columns';
 
   @override
   String get apiProposedEntriesDiffer =>
@@ -1908,7 +1923,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get contributionsReported => 'Reported';
 
   @override
-  String get contributionsFields => 'Fields';
+  String get contributionsFields => 'Columns';
 
   @override
   String get contributionsDescription => 'Description';
@@ -2108,8 +2123,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp1 = intl.Intl.pluralLogic(
       aspects,
       locale: localeName,
-      other: '$aspects fields',
-      one: '1 field',
+      other: '$aspects checks',
+      one: '1 check',
     );
     return '$_temp0 ($_temp1)';
   }
@@ -2123,15 +2138,15 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       aspects,
       locale: localeName,
-      other: 'Sent $aspects verified fields to the author',
-      one: 'Sent 1 verified field to the author',
+      other: 'Sent $aspects checks to the author',
+      one: 'Sent 1 check to the author',
     );
     return '$_temp0';
   }
 
   @override
   String get qaReviewNothingToSend =>
-      'Nothing to send yet. Only fields you verified that still match the author\'s version can be sent.';
+      'Nothing to send yet. Only checks that still match the author\'s version can be sent.';
 
   @override
   String get qaReviewOwnDeck =>
@@ -2142,18 +2157,18 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       signed,
       locale: localeName,
-      other: 'Signed off $signed fields',
-      one: 'Signed off 1 field',
+      other: 'Signed off $signed checks',
+      one: 'Signed off 1 check',
     );
     return '$_temp0';
   }
 
   @override
-  String get qaReviewViewFields => 'Review fields';
+  String get qaReviewViewFields => 'Review checks';
 
   @override
   String qaReviewPreviewSummary(int ready, int total) {
-    return '$ready of $total fields ready to sign off';
+    return '$ready of $total checks ready to sign off';
   }
 
   @override
@@ -2175,7 +2190,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get qaReviewAspectAudio => 'audio';
 
   @override
-  String get qaReviewNoFields => 'No fields in this request.';
+  String get qaReviewNoFields => 'No checks in this request.';
 
   @override
   String get qaVerifyConfirmTitle => 'Send verification';

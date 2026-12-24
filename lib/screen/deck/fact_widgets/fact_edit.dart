@@ -9,7 +9,7 @@ import 'package:retentio/core/error/api_error_messages.dart';
 import 'package:retentio/features/contributions/pending_contributions_store.dart';
 import 'package:retentio/features/contributions/submit_imported_fact_edit.dart';
 import 'package:retentio/features/tags/tag_manager_cubit.dart';
-import 'package:retentio/features/tags/widgets/tag_chip.dart';
+import 'package:retentio/features/tags/widgets/tag_edit_row.dart';
 import 'package:retentio/features/tags/widgets/tag_picker_sheet.dart';
 import 'package:retentio/l10n/app_localizations.dart';
 import 'package:retentio/models/tag.dart';
@@ -567,7 +567,7 @@ class _FactEditState extends ConsumerState<FactEdit>
               ),
               const SizedBox(height: _kEditRowsTopSpacing),
               ..._buildEntryRows(loc, theme, outline),
-              _FactEditTagRow(
+              TagEditRow(
                 selectedTags: _selectedTags,
                 onRemove: (tagId) {
                   setState(() {
@@ -590,55 +590,6 @@ class _FactEditState extends ConsumerState<FactEdit>
           ),
         ),
       ),
-    );
-  }
-}
-
-// ── Tag row widget ────────────────────────────────────────────────────────────
-
-class _FactEditTagRow extends StatelessWidget {
-  const _FactEditTagRow({
-    required this.selectedTags,
-    required this.onRemove,
-    required this.onPickTags,
-  });
-
-  final List<Tag> selectedTags;
-  final void Function(String tagId) onRemove;
-  final VoidCallback onPickTags;
-
-  @override
-  Widget build(BuildContext context) {
-    final loc = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    return Row(
-      children: [
-        Icon(LucideIcons.tag, size: 14, color: scheme.onSurfaceVariant),
-        const SizedBox(width: 6),
-        if (selectedTags.isEmpty)
-          Expanded(
-            child: Text(
-              loc.tagLabel,
-              style: theme.textTheme.labelMedium?.copyWith(
-                color: scheme.onSurfaceVariant,
-              ),
-            ),
-          )
-        else
-          Expanded(
-            child: TagChipRow(tags: selectedTags, onRemove: onRemove),
-          ),
-        TextButton.icon(
-          onPressed: onPickTags,
-          icon: const Icon(LucideIcons.plus, size: 14),
-          label: Text(loc.addTag),
-          style: TextButton.styleFrom(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-            visualDensity: VisualDensity.compact,
-          ),
-        ),
-      ],
     );
   }
 }
