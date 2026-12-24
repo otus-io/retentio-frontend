@@ -39,6 +39,9 @@ class _FakeDeckListCubit extends DeckListCubit {
 /// Records every write and refuses changes to the tags in [stuckTags].
 class _Adapter implements HttpClientAdapter {
   final stuckTags = <String>{};
+
+  /// When true, no suggestion reaches the author.
+  bool sendFails = false;
   final writes = <({String method, String path, dynamic body})>[];
 
   List<dynamic> bodies(String method, String pathEnd) => [
@@ -68,7 +71,8 @@ class _Adapter implements HttpClientAdapter {
         ],
       },
     };
-    if (options.method != 'GET' && stuckTags.any(path.endsWith)) {
+    if (options.method != 'GET' && stuckTags.any(path.endsWith) ||
+        sendFails && path.contains('/contributions/')) {
       body = {'code': -1, 'msg': 'tag not found'};
     }
     return ResponseBody.fromString(
@@ -191,9 +195,8 @@ void main() {
     await tester.enterText(find.widgetWithText(TextField, 'Front'), 'Word');
     await tapSave(tester);
 
-    // Only the tag that did come off is suggested.
-    final tagUpdates = adapter.bodies('POST', '/contributions/deck-tags');
-    expect((tagUpdates.single as Map)['remove_tags'], ['Nouns']);
+    // The tags wait until all are stored, to go out as one suggestion.
+    expect(adapter.bodies('POST', '/contributions/deck-tags'), isEmpty);
     expect(adapter.bodies('POST', '/contributions/description'), hasLength(1));
     expect(
       adapter.bodies('POST', '/contributions/fields/rename'),
@@ -204,14 +207,43 @@ void main() {
     adapter.stuckTags.clear();
     await tapSave(tester);
 
-    final retried = adapter.bodies('POST', '/contributions/deck-tags');
-    expect(retried, hasLength(2));
-    expect((retried.last as Map)['remove_tags'], ['Verbs']);
+    final tagUpdates = adapter.bodies('POST', '/contributions/deck-tags');
+    expect(
+      (tagUpdates.single as Map)['remove_tags'],
+      unorderedEquals(['Verbs', 'Nouns']),
+    );
     expect(adapter.bodies('DELETE', '/tags/t2'), hasLength(1));
     expect(adapter.bodies('POST', '/contributions/description'), hasLength(1));
     expect(
       adapter.bodies('POST', '/contributions/fields/rename'),
       hasLength(1),
+    );
+    expect(find.byType(DeckCreate), findsNothing);
+  });
+
+  testWidgets('saving again resends what never reached the author', (
+    tester,
+  ) async {
+    adapter.stuckTags.add('t1');
+    adapter.sendFails = true;
+    await openEditor(tester, _imported);
+    await removeTag(tester, 'Verbs');
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Author summary'),
+      'Everyday words',
+    );
+    await tester.enterText(find.widgetWithText(TextField, 'Front'), 'Word');
+    await tapSave(tester);
+
+    adapter.stuckTags.clear();
+    adapter.sendFails = false;
+    await tapSave(tester);
+
+    expect(adapter.bodies('POST', '/contributions/deck-tags'), hasLength(1));
+    expect(adapter.bodies('POST', '/contributions/description'), hasLength(2));
+    expect(
+      adapter.bodies('POST', '/contributions/fields/rename'),
+      hasLength(2),
     );
     expect(find.byType(DeckCreate), findsNothing);
   });

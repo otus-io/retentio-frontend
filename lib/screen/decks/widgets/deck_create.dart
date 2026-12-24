@@ -354,23 +354,21 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
     final toAdd = _selectedTagIds.difference(_originalTagIds);
     final toRemove = _originalTagIds.difference(_selectedTagIds);
     final allTags = context.read<TagManagerCubit>().state.tags;
-    try {
-      // Waits for every change, even when one fails.
-      await Future.wait([
-        for (final id in toAdd)
-          TagService.of
-              .addTagToDeck(deckId, id)
-              .then((_) => _originalTagIds.add(id)),
-        for (final id in toRemove)
-          TagService.of
-              .removeTagFromDeck(deckId, id)
-              .then((_) => _originalTagIds.remove(id)),
-      ]);
-    } finally {
-      // The author hears about the changes that were stored.
-      if (widget.deck?.isImported == true) {
-        await _proposeTags(deckId, allTags, note: note);
-      }
+    // Waits for every change, even when one fails.
+    await Future.wait([
+      for (final id in toAdd)
+        TagService.of
+            .addTagToDeck(deckId, id)
+            .then((_) => _originalTagIds.add(id)),
+      for (final id in toRemove)
+        TagService.of
+            .removeTagFromDeck(deckId, id)
+            .then((_) => _originalTagIds.remove(id)),
+    ]);
+    // Sent whole once all are stored: a second suggestion would replace the
+    // first on the server, not add to it.
+    if (widget.deck?.isImported == true) {
+      await _proposeTags(deckId, allTags, note: note);
     }
   }
 
@@ -394,7 +392,7 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
       removeTags: toRemove.map(nameFor).toList(),
       message: note,
     );
-    _suggestedTagIds = stored;
+    if (sent) _suggestedTagIds = stored;
     if (!mounted) return;
     final loc = AppLocalizations.of(context)!;
     sent
@@ -424,7 +422,7 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
       proposedDescription: proposed,
       message: note,
     );
-    _suggestedDescription = proposed;
+    if (sent) _suggestedDescription = proposed;
     if (!mounted) return;
     final loc = AppLocalizations.of(context)!;
     sent
@@ -458,7 +456,7 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
       ],
       message: note,
     );
-    _suggestedColumns = columns;
+    if (sent) _suggestedColumns = columns;
     if (!mounted) return;
     final loc = AppLocalizations.of(context)!;
     sent
