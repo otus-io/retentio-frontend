@@ -81,8 +81,14 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
   late final FocusNode _deckNameFocusNode;
 
   // ── tag state ────────────────────────────────────────────
-  /// Tag IDs already on the deck when the edit sheet opened (edit mode only).
+  /// Tag IDs stored on the deck: those it opened with, then each saved change.
   Set<String> _originalTagIds = {};
+
+  /// What an import's author already has or was sent, so that saving again
+  /// after a half-failed save sends nothing twice.
+  Set<String> _suggestedTagIds = {};
+  String? _suggestedDescription;
+  List<String>? _suggestedColumns;
 
   /// Tag IDs currently selected by the user.
   Set<String> _selectedTagIds = {};
@@ -244,6 +250,7 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
         _selectedTags = existing;
         _selectedTagIds = ids;
         _originalTagIds = Set.of(ids); // snapshot for diff on save
+        _suggestedTagIds = Set.of(ids);
       });
     } catch (_) {
       // Non-fatal: tag section will just start empty.
@@ -278,7 +285,9 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
 
   bool get _hasChanges =>
       !listEquals(_form(), _initialForm ?? _form()) ||
-      !setEquals(_selectedTagIds, _originalTagIds);
+      !setEquals(_selectedTagIds, _originalTagIds) ||
+      (widget.deck?.isImported == true &&
+          !setEquals(_originalTagIds, _suggestedTagIds));
 
   /// Closes the editor, asking first when that would lose changes. A running
   /// save closes it when done.
@@ -345,23 +354,47 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
     final toAdd = _selectedTagIds.difference(_originalTagIds);
     final toRemove = _originalTagIds.difference(_selectedTagIds);
     final allTags = context.read<TagManagerCubit>().state.tags;
-    await Future.wait([
-      ...toAdd.map((id) => TagService.of.addTagToDeck(deckId, id)),
-      ...toRemove.map((id) => TagService.of.removeTagFromDeck(deckId, id)),
-    ]);
-    final isImported = widget.deck?.isImported == true;
-    if (!isImported || (toAdd.isEmpty && toRemove.isEmpty)) return;
+    try {
+      // Waits for every change, even when one fails.
+      await Future.wait([
+        for (final id in toAdd)
+          TagService.of
+              .addTagToDeck(deckId, id)
+              .then((_) => _originalTagIds.add(id)),
+        for (final id in toRemove)
+          TagService.of
+              .removeTagFromDeck(deckId, id)
+              .then((_) => _originalTagIds.remove(id)),
+      ]);
+    } finally {
+      // The author hears about the changes that were stored.
+      if (widget.deck?.isImported == true) {
+        await _proposeTags(deckId, allTags, note: note);
+      }
+    }
+  }
+
+  /// Tag changes on an import go to the author right away, like fact edits.
+  Future<void> _proposeTags(
+    String deckId,
+    List<Tag> allTags, {
+    String? note,
+  }) async {
+    final stored = Set.of(_originalTagIds);
+    final toAdd = stored.difference(_suggestedTagIds);
+    final toRemove = _suggestedTagIds.difference(stored);
+    if (toAdd.isEmpty && toRemove.isEmpty) return;
 
     String nameFor(String id) =>
         Tag.nameForId(id, selected: _selectedTags, managerTags: allTags);
 
-    // Tag changes on an import go to the author right away, like fact edits.
     final sent = await submitImportedDeckTagsContribution(
       importDeckId: deckId,
       addTags: toAdd.map(nameFor).toList(),
       removeTags: toRemove.map(nameFor).toList(),
       message: note,
     );
+    _suggestedTagIds = stored;
     if (!mounted) return;
     final loc = AppLocalizations.of(context)!;
     sent
@@ -377,7 +410,7 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
   }) async {
     final original = widget.deck?.description.trim() ?? '';
     final proposed = text.trim();
-    if (proposed == original) return;
+    if (proposed == original || proposed == _suggestedDescription) return;
     if (proposed.isEmpty) {
       if (!mounted) return;
       AppToast.warning(
@@ -391,6 +424,7 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
       proposedDescription: proposed,
       message: note,
     );
+    _suggestedDescription = proposed;
     if (!mounted) return;
     final loc = AppLocalizations.of(context)!;
     sent
@@ -411,6 +445,8 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
         ? null
         : [for (final t in fieldTags) t.trim().toLowerCase()];
     if (listEquals(proposed, original) && tags == null) return;
+    final columns = [...proposed, ...?tags];
+    if (listEquals(columns, _suggestedColumns)) return;
     final sent = await submitImportedFieldRenameContribution(
       importDeckId: deckId,
       proposedFields: proposed,
@@ -422,6 +458,7 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
       ],
       message: note,
     );
+    _suggestedColumns = columns;
     if (!mounted) return;
     final loc = AppLocalizations.of(context)!;
     sent
@@ -793,6 +830,7 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
                             fieldTags,
                             note: note,
                           );
+                          _initialForm = form;
                         } catch (e) {
                           followUpError ??= e;
                         }
