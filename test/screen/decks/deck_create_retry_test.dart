@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -42,6 +43,10 @@ class _Adapter implements HttpClientAdapter {
 
   /// When true, no suggestion reaches the author.
   bool sendFails = false;
+
+  /// When set, reading the deck's tags or adding one waits for it.
+  Completer<void>? tagsGate;
+  Completer<void>? tagPutGate;
   final writes = <({String method, String path, dynamic body})>[];
 
   List<dynamic> bodies(String method, String pathEnd) => [
@@ -59,6 +64,10 @@ class _Adapter implements HttpClientAdapter {
     if (options.method != 'GET') {
       writes.add((method: options.method, path: path, body: options.data));
     }
+    if (options.method == 'GET' && path.endsWith('/tags')) {
+      await tagsGate?.future;
+    }
+    if (options.method == 'PUT') await tagPutGate?.future;
     Object body = {
       'code': 0,
       'msg': 'ok',
@@ -274,7 +283,27 @@ void main() {
     expect(find.byType(DeckCreate), findsNothing);
   });
 
-  testWidgets('a tag stored but not suggested still counts as a change', (
+  testWidgets('closing suggests the tags that were stored', (tester) async {
+    adapter.stuckTags.add('t1');
+    await openEditor(tester, _imported);
+    await removeTag(tester, 'Verbs');
+    await removeTag(tester, 'Nouns');
+    await tapSave(tester);
+    expect(adapter.bodies('POST', '/contributions/deck-tags'), isEmpty);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Discard'));
+    await tester.pumpAndSettle();
+    AppToast.dismiss();
+    await tester.pumpAndSettle();
+
+    final tagUpdates = adapter.bodies('POST', '/contributions/deck-tags');
+    expect((tagUpdates.single as Map)['remove_tags'], ['Nouns']);
+    expect(find.byType(DeckCreate), findsNothing);
+  });
+
+  testWidgets('closing survives a suggestion that cannot be staged', (
     tester,
   ) async {
     // A pending outbox entry of the wrong type makes staging throw.
@@ -285,11 +314,57 @@ void main() {
     await removeTag(tester, 'Verbs');
     await tapSave(tester);
     expect(adapter.bodies('DELETE', '/tags/t1'), hasLength(1));
-    expect(adapter.bodies('POST', '/contributions/deck-tags'), isEmpty);
+    expect(find.byType(DeckCreate), findsOneWidget);
 
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    expect(find.text('Discard changes?'), findsOneWidget);
+    expect(find.byType(DeckCreate), findsNothing);
+  });
+
+  testWidgets('a note added before saving again is sent', (tester) async {
+    adapter.stuckTags.add('t1');
+    await openEditor(tester, _imported);
+    await removeTag(tester, 'Verbs');
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Author summary'),
+      'Everyday words',
+    );
+    await tester.enterText(find.widgetWithText(TextField, 'Front'), 'Word');
+    await tapSave(tester);
+
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Optional message for the author'),
+      'Clearer',
+    );
+    await tapSave(tester);
+
+    for (final kind in ['description', 'fields/rename']) {
+      final sent = adapter.bodies('POST', '/contributions/$kind');
+      expect(sent, hasLength(2));
+      expect((sent.last as Map)['message'], 'Clearer');
+    }
+  });
+
+  testWidgets('tags that load after a save hide no change', (tester) async {
+    adapter.tagsGate = Completer();
+    adapter.tagPutGate = Completer();
+    await openEditor(tester, _imported);
+    await pickTag(tester, 'Verbs');
+    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+    await tester.pump(const Duration(milliseconds: 100));
+    // The deck itself is stored; the spinner stays for the tags.
+    expect(adapter.bodies('PUT', '/tags/t1'), hasLength(1));
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+    adapter.tagsGate!.complete();
+    await tester.pump(const Duration(milliseconds: 100));
+    adapter.tagPutGate!.complete();
+    await tester.pumpAndSettle();
+    AppToast.dismiss();
+    await tester.pumpAndSettle();
+
+    final tagUpdates = adapter.bodies('POST', '/contributions/deck-tags');
+    expect((tagUpdates.single as Map)['add_tags'], ['Verbs']);
   });
 
   testWidgets('saving a new deck again does not create a second one', (

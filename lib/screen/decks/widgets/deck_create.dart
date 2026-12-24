@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -84,11 +86,11 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
   /// Tag IDs stored on the deck: those it opened with, then each saved change.
   Set<String> _originalTagIds = {};
 
-  /// What an import's author already has or was sent, so that saving again
-  /// after a half-failed save sends nothing twice.
+  /// What an import's author already has or was sent, with the note, so that
+  /// saving again after a half-failed save sends nothing twice.
   Set<String> _suggestedTagIds = {};
-  String? _suggestedDescription;
-  List<String>? _suggestedColumns;
+  (String, String?)? _suggestedDescription;
+  List<String?>? _suggestedColumns;
 
   /// Tag IDs currently selected by the user.
   Set<String> _selectedTagIds = {};
@@ -244,7 +246,8 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
   Future<void> _loadExistingTags(String deckId) async {
     try {
       final existing = await TagService.of.getDeckTags(deckId);
-      if (!mounted) return;
+      // Once a save stored the deck, its tag changes may already be in here.
+      if (!mounted || _stored) return;
       final ids = existing.map((t) => t.id).toSet();
       setState(() {
         _selectedTags = existing;
@@ -285,9 +288,7 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
 
   bool get _hasChanges =>
       !listEquals(_form(), _initialForm ?? _form()) ||
-      !setEquals(_selectedTagIds, _originalTagIds) ||
-      (widget.deck?.isImported == true &&
-          !setEquals(_originalTagIds, _suggestedTagIds));
+      !setEquals(_selectedTagIds, _originalTagIds);
 
   /// Closes the editor, asking first when that would lose changes. A running
   /// save closes it when done.
@@ -318,6 +319,12 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
       if (discard != true || !mounted) return;
     }
     if (_stored) deckListCubit.onRefresh();
+    final deck = widget.deck;
+    if (_stored && deck != null && deck.isImported) {
+      // Tags stored before another one failed; a failed send stays in the outbox.
+      final allTags = context.read<TagManagerCubit>().state.tags;
+      unawaited(_proposeTags(deck.id, allTags).catchError((_) {}));
+    }
     navigator.pop(_storedDeck);
   }
 
@@ -408,7 +415,8 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
   }) async {
     final original = widget.deck?.description.trim() ?? '';
     final proposed = text.trim();
-    if (proposed == original || proposed == _suggestedDescription) return;
+    final suggestion = (proposed, note);
+    if (proposed == original || suggestion == _suggestedDescription) return;
     if (proposed.isEmpty) {
       if (!mounted) return;
       AppToast.warning(
@@ -422,7 +430,7 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
       proposedDescription: proposed,
       message: note,
     );
-    if (sent) _suggestedDescription = proposed;
+    if (sent) _suggestedDescription = suggestion;
     if (!mounted) return;
     final loc = AppLocalizations.of(context)!;
     sent
@@ -443,7 +451,7 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
         ? null
         : [for (final t in fieldTags) t.trim().toLowerCase()];
     if (listEquals(proposed, original) && tags == null) return;
-    final columns = [...proposed, ...?tags];
+    final columns = [...proposed, ...?tags, note];
     if (listEquals(columns, _suggestedColumns)) return;
     final sent = await submitImportedFieldRenameContribution(
       importDeckId: deckId,
@@ -738,7 +746,10 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
             label: loc.save,
             variant: AppButtonVariant.primary,
             fullWidth: true,
-            leading: const DeckLoadingState(child: Icon(LucideIcons.save)),
+            leading: DeckLoadingState(
+              busy: _saving,
+              child: const Icon(LucideIcons.save),
+            ),
             onPressed: _saving
                 ? null
                 : () => _runSave(() async {

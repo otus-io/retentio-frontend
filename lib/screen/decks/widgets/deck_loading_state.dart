@@ -7,10 +7,18 @@ const double _kDeckLoadingIndicatorSize = 20;
 const double _kDeckLoadingStrokeWidth = 2;
 
 class DeckLoadingState extends StatelessWidget {
-  const DeckLoadingState({super.key, required this.child, this.size});
+  const DeckLoadingState({
+    super.key,
+    required this.child,
+    this.size,
+    this.busy = false,
+  });
 
   final Widget child;
   final double? size;
+
+  /// Keeps the spinner up while steps after the deck's own save still run.
+  final bool busy;
 
   @override
   Widget build(BuildContext context) {
@@ -18,7 +26,7 @@ class DeckLoadingState extends StatelessWidget {
       (DeckCreateCubit cubit) => cubit.state.loadingState,
     );
     final scheme = Theme.of(context).colorScheme;
-    return switch (loading) {
+    return switch (busy ? DeckCreateLoadingState.loading : loading) {
       DeckCreateLoadingState.loading => CircularProgressIndicator(
         color: scheme.primary,
         strokeWidth: _kDeckLoadingStrokeWidth,
