@@ -288,6 +288,10 @@ void main() {
     await openEditor(tester, _imported);
     await removeTag(tester, 'Verbs');
     await removeTag(tester, 'Nouns');
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Optional message for the author'),
+      'Not in the course',
+    );
     await tapSave(tester);
     expect(adapter.bodies('POST', '/contributions/deck-tags'), isEmpty);
 
@@ -300,6 +304,7 @@ void main() {
 
     final tagUpdates = adapter.bodies('POST', '/contributions/deck-tags');
     expect((tagUpdates.single as Map)['remove_tags'], ['Nouns']);
+    expect((tagUpdates.single as Map)['message'], 'Not in the course');
     expect(find.byType(DeckCreate), findsNothing);
   });
 

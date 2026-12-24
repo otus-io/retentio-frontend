@@ -323,7 +323,7 @@ class _DeckCreateState extends State<DeckCreate> with DelayedInitMixin {
     if (_stored && deck != null && deck.isImported) {
       // Tags stored before another one failed; a failed send stays in the outbox.
       final allTags = context.read<TagManagerCubit>().state.tags;
-      unawaited(_proposeTags(deck.id, allTags).catchError((_) {}));
+      unawaited(_proposeTags(deck.id, allTags, note: _note).catchError((_) {}));
     }
     navigator.pop(_storedDeck);
   }
