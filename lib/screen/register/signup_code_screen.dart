@@ -31,10 +31,13 @@ class SignupCodeScreen extends HookWidget {
     final isResending = useState(false);
     final error = useState<String?>(null);
     final resendWait = useState(_kResendWaitSeconds);
+    final resendAt = useRef(clock.fromNow(seconds: _kResendWaitSeconds));
 
     useEffect(() {
       final timer = Timer.periodic(const Duration(seconds: 1), (_) {
-        if (resendWait.value > 0) resendWait.value--;
+        // From the clock, as ticks stop while the app is suspended (e.g. while the user reads the email).
+        final left = resendAt.value.difference(clock.now()).inMilliseconds;
+        resendWait.value = (left / 1000).ceil().clamp(0, _kResendWaitSeconds);
       });
       return timer.cancel;
     }, const []);
@@ -95,6 +98,7 @@ class SignupCodeScreen extends HookWidget {
         currentSignupId.value = newSignupId;
         codeController.clear();
         resendWait.value = _kResendWaitSeconds;
+        resendAt.value = clock.fromNow(seconds: _kResendWaitSeconds);
         showSnack(context, loc.signupCodeResent);
         return;
       }

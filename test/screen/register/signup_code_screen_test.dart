@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -22,6 +23,7 @@ class _Api extends Interceptor {
   final registers = <Map<String, dynamic>>[];
   final verifies = <Map<String, dynamic>>[];
   String? registerError;
+  String verifyError = 'Invalid or expired code';
   bool loginWorks = true;
   Completer<void>? hold;
 
@@ -42,7 +44,7 @@ class _Api extends Interceptor {
     } else if (path == '/auth/verify-email') {
       final body = Map<String, dynamic>.from(options.data as Map);
       verifies.add(body);
-      error = 'Invalid or expired code';
+      error = verifyError;
       if (body['code'] == '012345' &&
           body['signup_id'] == 'sid-${registers.length}') {
         data = {'msg': 'Email verified successfully'};
@@ -173,6 +175,22 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('too many attempts are explained', (tester) async {
+    await openCodeScreen(tester);
+    api.verifyError = 'Too many attempts. Try again later.';
+    await tester.enterText(find.byType(TextField), '999999');
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Too many attempts. Please try again later.'),
+      findsOneWidget,
+    );
+
+    await tester.enterText(find.byType(TextField), '999998');
+    await tester.pumpAndSettle();
+    expect(api.verifies, hasLength(2), reason: 'the form is usable again');
+    await close(tester);
+  });
+
   testWidgets('sends one request while verifying', (tester) async {
     await openCodeScreen(tester);
     api.hold = Completer();
@@ -228,6 +246,20 @@ void main() {
     expect(find.byType(RegisterScreen), findsOneWidget);
     expect(find.text('a@example.com'), findsOneWidget);
     await close(tester);
+  });
+
+  testWidgets('the resend wait includes time the app was suspended', (
+    tester,
+  ) async {
+    final real = clock;
+    var suspended = Duration.zero;
+    await withClock(Clock(() => real.now().add(suspended)), () async {
+      await openCodeScreen(tester);
+      suspended = const Duration(minutes: 2);
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('Send a new code'), findsOneWidget);
+      await close(tester);
+    });
   });
 
   testWidgets('resends after a minute and uses the new sign-up', (
