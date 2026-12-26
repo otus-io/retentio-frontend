@@ -1,11 +1,19 @@
+import 'dart:async';
 import 'dart:math';
 
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:retentio/core/error/api_error_messages.dart';
 import 'package:retentio/core/error/raw_api_error_message.dart';
 import 'package:retentio/features/auth/domain/account_limits.dart';
 import 'package:retentio/l10n/app_localizations.dart';
+import 'package:retentio/models/api_response.dart';
+import 'package:retentio/providers/main_tab_provider.dart';
+import 'package:retentio/routers/routers.dart';
 import 'package:retentio/theme/theme_tokens.dart';
 import 'package:retentio/utils/util.dart';
 import 'package:retentio/widgets/app_button.dart';
@@ -14,6 +22,7 @@ import 'package:retentio/widgets/app_input.dart';
 import '../../services/apis/auth_service.dart';
 
 part 'register_controller.dart';
+part 'signup_code_screen.dart';
 
 const _kContentPadding = AppThemeTokens.spaceLg;
 const _kCardMaxWidth = 460.0;
@@ -27,7 +36,9 @@ const _kPrimaryButtonTopSpacing = AppThemeTokens.spaceLg;
 const _kBottomActionSpacing = AppThemeTokens.spaceSm;
 
 class RegisterScreen extends HookWidget {
-  const RegisterScreen({super.key});
+  const RegisterScreen({super.key, this.returnTo});
+
+  final String? returnTo;
 
   @override
   Widget build(BuildContext context) {
@@ -105,6 +116,7 @@ class RegisterScreen extends HookWidget {
                                   context: context,
                                   email: emailController.text,
                                   password: passwordController.text,
+                                  returnTo: returnTo,
                                   setLoading: (loading) {
                                     isLoading.value = loading;
                                   },

@@ -212,6 +212,12 @@
 `{APP_BASE_URL}/app/verify-email?token=…`，该路径由应用声明为应用链接，安装了应用时会在应用内完成验证。不传该字段时，链接为
 `{APP_BASE_URL}/verify-email?token=…`，留在网页。`POST /auth/resend-verification` 和 `PATCH /api/profile/email` 支持同一字段。
 
+可选字段 `"send_code": true` 会在邮件中附上 6 位验证码，并在响应 `data` 中返回 `signup_id`。将两者提交到
+[验证邮箱](#验证邮箱)即可创建账号，无需打开链接。邮箱已被占用时同样返回 `signup_id`，但没有任何验证码与之匹配。使用
+`send_code` 时，60 秒内重复注册返回 **429**，而不是不发邮件的 **201**；邮件发送失败时返回 **500**
+`Error creating user`。需要新验证码时请重新注册，新验证码只对新的
+`signup_id` 有效。账号被直接创建时（开发环境且无邮件服务）不返回 `signup_id`。
+
 ### 登录
 
 **接口:** `POST /auth/login`
@@ -346,6 +352,18 @@ Authorization: Bearer <token>
   "meta": null
 }
 ```
+
+也可以用邮件中的验证码完成注册，提交注册时返回的 `signup_id`：
+
+```json
+{
+  "signup_id": "9c41d07be2a8...",
+  "code": "012345"
+}
+```
+
+响应相同。验证码 15 分钟内有效，只能使用一次。验证码错误或过期返回 **400** `Invalid or expired code`。同一
+`signup_id` 尝试 5 次，或同一邮箱一小时内尝试 50 次后，验证码返回 **429**，但链接仍可使用；新验证码可重新尝试 5 次。
 
 注册邮件中的令牌会创建账号（已验证）；修改邮箱邮件中的令牌会应用该修改。若用户名或邮箱已被其他注册抢先占用，返回
 **409** `Username already exists; sign up again with another username` 或 **409**
@@ -3744,6 +3762,7 @@ QA 走查使用 `GET /api/decks/{id}/facts/ids?unverified_columns=0,2`：按升�
 | 接口 | 状态 | `msg` |
 | ---- | ---- | ----- |
 | `POST /auth/register` | **400** | `Invalid request payload` |
+| `POST /auth/register` | **429** | `Please wait a minute before requesting another code`（仅 `send_code`） |
 | | **400** | `Username, password, and email are required`、`Username must be between 2 and 32 characters`、`Username must not contain whitespace`、`Invalid email address`、`Password must be at least 8 characters`、`Password must not contain whitespace`、`Password must be at most 64 characters`、`Password is too long when encoded (contains too many multi-byte characters)` |
 | | **409** | `Username already exists` |
 | | **500** | `Error checking username`、`Error checking email`、`Could not hash password`、`Error serializing user data`、`Error creating user` |
@@ -3760,8 +3779,9 @@ QA 走查使用 `GET /api/decks/{id}/facts/ids?unverified_columns=0,2`：按升�
 
 > **`POST /auth/forgot-password`** 在邮箱不存在时仍返回 **200**（防枚举）。该情况下无错误 body。**`POST /auth/resend-verification`** 同理。
 
-| `POST /auth/verify-email` | **400** | `Invalid request payload`、`Token is required`、`Invalid or expired verification token`、`User not found for verification token` |
+| `POST /auth/verify-email` | **400** | `Invalid request payload`、`Token is required`、`Invalid or expired verification token`、`Invalid or expired code`、`User not found for verification token` |
 | `POST /auth/verify-email` | **409** | `Username already exists; sign up again with another username`、`An account with this email already exists`（注册令牌） |
+| `POST /auth/verify-email` | **429** | `Too many attempts. Try again later.`（注册验证码） |
 | `POST /auth/resend-verification` | **400** | `Invalid request payload`、`Email is required` |
 
 ---

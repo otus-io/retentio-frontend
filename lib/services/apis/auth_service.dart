@@ -57,8 +57,20 @@ class AuthService {
         'email': email,
         'username': username,
         'password': password,
+        'send_code': true,
         ..._appClient,
       },
+    );
+  }
+
+  /// Creates the account of the sign-up [signupId] (from [register]) with its emailed [code].
+  static Future<ApiResponse?> verifySignupCode({
+    required String signupId,
+    required String code,
+  }) {
+    return ApiService.post(
+      Api.verifyEmail,
+      body: {'signup_id': signupId, 'code': code},
     );
   }
 

@@ -23,6 +23,7 @@ class _FakeHttpClientAdapter implements HttpClientAdapter {
     Future<void>? cancelFuture,
   ) async {
     if ((options.path == '/auth/register' ||
+            options.path == '/auth/verify-email' ||
             options.path == '/auth/resend-verification') &&
         options.method == 'POST') {
       posts[options.path] = options.data;
@@ -248,11 +249,21 @@ void main() {
         'email': 'a@example.com',
         'username': 'alice',
         'password': 'pw-123456',
+        'send_code': true,
         'client': 'app',
       });
       expect(adapter.posts['/auth/resend-verification'], {
         'email': 'a@example.com',
         'client': 'app',
+      });
+    });
+
+    test('verifySignupCode posts the sign-up id and code', () async {
+      await AuthService.verifySignupCode(signupId: 'sid', code: '012345');
+
+      expect(adapter.posts['/auth/verify-email'], {
+        'signup_id': 'sid',
+        'code': '012345',
       });
     });
 

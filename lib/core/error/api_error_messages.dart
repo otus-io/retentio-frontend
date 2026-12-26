@@ -35,6 +35,9 @@ class ApiErrorMessages {
     'Display name can be changed once every 7 days': (loc) =>
         loc.apiDisplayNameWait,
     'Too many attempts. Try again later.': (loc) => loc.apiTooManyAttempts,
+    'Invalid or expired code': (loc) => loc.signupCodeInvalid,
+    'Please wait a minute before requesting another code': (loc) =>
+        loc.signupCodeWait,
     'Invalid or expired token': (loc) => loc.authSessionExpired,
     'Token has been revoked': (loc) => loc.authSessionExpired,
     'Authorization token required': (loc) => loc.authTokenRequired,

@@ -14,6 +14,7 @@ class RegisterController {
     required String password,
     required Function(bool) setLoading,
     required VoidCallback onSuccess,
+    String? returnTo,
   }) async {
     final loc = AppLocalizations.of(context)!;
 
@@ -32,18 +33,40 @@ class RegisterController {
     try {
       // The username is random so it never reveals the email, and two sign-ups
       // waiting on their links almost never pick the same one.
-      var outcome = (ok: false, msg: null as String?);
+      var username = '';
+      var outcome = (
+        ok: false,
+        msg: null as String?,
+        signupId: null as String?,
+      );
       for (var attempt = 0; attempt < _maxUsernameAttempts; attempt++) {
+        username = _randomUsername();
         outcome = await _register(
           email: email,
-          username: _randomUsername(),
+          username: username,
           password: password,
         );
         if (outcome.msg != _usernameTaken || !context.mounted) break;
       }
       if (!context.mounted) return;
 
-      if (outcome.ok) {
+      final signupId = outcome.signupId;
+      if (signupId != null) {
+        setLoading(false);
+        final accountCreated = await Navigator.of(context).push<bool>(
+          MaterialPageRoute(
+            builder: (_) => SignupCodeScreen(
+              email: email,
+              username: username,
+              password: password,
+              signupId: signupId,
+              returnTo: returnTo,
+            ),
+          ),
+        );
+        if (accountCreated == true) onSuccess();
+      } else if (outcome.ok) {
+        // No code: the server is older, or created the account right away.
         showSnack(context, loc.registerSuccessCheckEmail);
         onSuccess();
       } else {
@@ -63,17 +86,31 @@ class RegisterController {
     return '$_usernamePrefix${chars.join()}';
   }
 
-  static Future<({bool ok, String? msg})> _register({
+  /// `signupId` is set when the server emailed a code for this sign-up.
+  static Future<({bool ok, String? msg, String? signupId})> _register({
     required String email,
     required String username,
     required String password,
   }) async {
-    try {
+    String? signupId;
+    final outcome = await _send(() async {
       final result = await AuthService.register(
         email: email,
         username: username,
         password: password,
       );
+      final data = result?.data;
+      if (data is Map) signupId = data['signup_id'] as String?;
+      return result;
+    });
+    return (ok: outcome.ok, msg: outcome.msg, signupId: signupId);
+  }
+
+  static Future<({bool ok, String? msg})> _send(
+    Future<ApiResponse?> Function() request,
+  ) async {
+    try {
+      final result = await request();
       return (ok: result?.isSuccess == true, msg: result?.msg);
     } catch (e) {
       return (ok: false, msg: rawApiErrorMessage(e));
