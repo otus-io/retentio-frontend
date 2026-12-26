@@ -60,13 +60,13 @@ class _FakeSession implements OfflineLearningSession {
   @override
   final _FakeSync sync;
 
-  int downloadStops = 0;
+  int transferStops = 0;
 
   @override
   Future<void> clear() => store.clear();
 
   @override
-  Future<void> stopDownloads() async => downloadStops++;
+  Future<void> stopTransfers() async => transferStops++;
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -185,7 +185,7 @@ void main() {
 
     expect(results, [true]);
     expect(store.ops, hasLength(1));
-    expect(session.downloadStops, 1);
+    expect(session.transferStops, 1);
   });
 
   testWidgets('discard deletes the queue', (tester) async {
@@ -196,7 +196,7 @@ void main() {
 
     expect(results, [true]);
     expect(store.clears, 1);
-    expect(session.downloadStops, 0);
+    expect(session.transferStops, 0);
   });
 
   testWidgets('sync uploads, then clears', (tester) async {
@@ -324,14 +324,14 @@ void main() {
     expect(results, [true]);
     expect(store.clears, 0);
     expect(store.ops, hasLength(1));
-    expect(session.downloadStops, 1);
+    expect(session.transferStops, 1);
   });
 
   testWidgets('a storage error does not block logout', (tester) async {
     store.failReads = true;
 
     expect(await start(tester, Future.value(session)), [true]);
-    expect(session.downloadStops, 1);
+    expect(session.transferStops, 1);
   });
 
   testWidgets('a failed discard still logs out', (tester) async {

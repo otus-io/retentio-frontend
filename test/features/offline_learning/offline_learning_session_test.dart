@@ -477,15 +477,30 @@ void main() {
       expect(remote.patched, ['op1']);
     });
 
-    test('stopDownloads stops the download but keeps the data', () async {
+    test('stopTransfers stops the download but keeps the data', () async {
       final download = session.downloader.download('d1');
-      final stopped = session.stopDownloads();
+      final stopped = session.stopTransfers();
       deckGate.complete();
       patchGate.complete();
       await stopped;
 
       expect(await download, isFalse);
       expect(await store.getDeck('d1'), isNotNull);
+      expect(await store.getOperations(), hasLength(2));
+    });
+
+    test('stopTransfers stops the upload but keeps the queue', () async {
+      final (download, flush) = await startWork();
+
+      final stopped = session.stopTransfers();
+      deckGate.complete();
+      patchGate.complete();
+      await stopped;
+      await flush;
+      await download;
+
+      // op2 would otherwise be sent with the next account's login.
+      expect(remote.patched, ['op1']);
       expect(await store.getOperations(), hasLength(2));
     });
 
