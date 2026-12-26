@@ -3,14 +3,14 @@ import 'package:flutter/material.dart';
 class AppThemeTokens {
   AppThemeTokens._();
 
-  static const Color lightPrimary = Color(0xFF4361EE);
+  static const Color lightPrimary = Color(0xFF1D4ED8);
   static const Color lightSecondary = Color(0xFF047857);
   static const Color lightTertiary = Color(0xFF7C6FF7);
   static const Color lightSurface = Color(0xFFF7F8FF);
   static const Color lightSurfaceHigh = Color(0xFFFFFFFF);
   static const Color lightOutline = Color(0xFF7F879B);
 
-  static const Color darkPrimary = Color(0xFF7B96F5);
+  static const Color darkPrimary = Color(0xFF60A5FA);
   static const Color darkSecondary = Color(0xFF4ADE94);
   static const Color darkTertiary = Color(0xFF5DB8F0);
   static const Color darkSurface = Color(0xFF0F1217);

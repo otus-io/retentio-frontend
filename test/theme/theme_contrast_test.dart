@@ -49,30 +49,15 @@ void main() {
         expectContrast({
           'onSurface': scheme.onSurface,
           'onSurfaceVariant': scheme.onSurfaceVariant,
+          'primary': scheme.primary,
           'secondary': scheme.secondary,
           'error': scheme.error,
           'hint': theme.inputDecorationTheme.hintStyle!.color!,
         }, _minTextContrast);
       });
 
-      test('primary and outline are visible on every surface', () {
-        expectContrast({
-          'primary': scheme.primary,
-          'outline': scheme.outline,
-        }, _minControlContrast);
-      });
-
-      test('primary text is readable on the page and on cards', () {
-        for (final surface in [
-          scheme.surface,
-          scheme.surfaceContainerHigh,
-          scheme.surfaceContainerHighest,
-        ]) {
-          expect(
-            _contrast(scheme.primary, surface),
-            greaterThanOrEqualTo(_minTextContrast),
-          );
-        }
+      test('outline is visible on every surface', () {
+        expectContrast({'outline': scheme.outline}, _minControlContrast);
       });
 
       test('text on filled colors is readable', () {
