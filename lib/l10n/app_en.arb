@@ -260,9 +260,9 @@
   "@themeSystem": {
     "description": "System theme"
   },
-  "themeSepia": "Sepia",
+  "themeSepia": "Forest",
   "@themeSepia": {
-    "description": "Sepia theme"
+    "description": "Name of the deep green theme"
   },
   "totalCards": "Total",
   "@totalCards": {

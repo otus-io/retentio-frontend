@@ -466,10 +466,10 @@ abstract class AppLocalizations {
   /// **'System'**
   String get themeSystem;
 
-  /// Sepia theme
+  /// Name of the deep green theme
   ///
   /// In en, this message translates to:
-  /// **'Sepia'**
+  /// **'Forest'**
   String get themeSepia;
 
   /// Total cards count label

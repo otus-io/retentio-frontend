@@ -203,7 +203,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get themeSystem => 'System';
 
   @override
-  String get themeSepia => 'Sepia';
+  String get themeSepia => 'Forest';
 
   @override
   String get totalCards => 'Total';

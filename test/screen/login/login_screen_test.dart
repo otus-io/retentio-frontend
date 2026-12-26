@@ -217,11 +217,11 @@ void main() {
       expect(find.byIcon(LucideIcons.moonStar), findsOneWidget);
       await tester.tap(find.byTooltip('Change Theme'));
       await tester.pumpAndSettle();
-      for (final label in ['Light', 'Dark', 'Sepia', 'System']) {
+      for (final label in ['Light', 'Dark', 'Forest', 'System']) {
         expect(find.text(label), findsOneWidget);
       }
 
-      await tester.tap(find.text('Sepia'));
+      await tester.tap(find.text('Forest'));
       await tester.pumpAndSettle();
       expect(find.byIcon(LucideIcons.bookOpen), findsOneWidget);
 
