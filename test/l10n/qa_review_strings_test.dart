@@ -58,7 +58,7 @@ List<String> _strings(AppLocalizations l) => [
 void main() {
   test('Chinese progress and bulk acceptance use the intended wording', () {
     final l = lookupAppLocalizations(const Locale('zh'));
-    expect(l.progress, '进度');
+    expect(l.progress, '已学习');
     expect(l.contributionsAcceptAllConfirmMessage(3), contains('这 3 条'));
     expect(l.contributionsAcceptAllConfirmMessage(3), contains('卡组草稿'));
     expect(l.contributionsAcceptAllConfirmMessage(3), contains('发布后'));
