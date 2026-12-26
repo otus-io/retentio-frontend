@@ -80,6 +80,8 @@ class OfflineSyncService {
     final token = _authToken?.call();
     final running = _inFlight;
     if (running != null) {
+      final loggedOut = token == '' && _inFlightToken != '';
+      if (loggedOut) return running;
       if (token == _inFlightToken &&
           (!forced || _inFlightForce) &&
           (!retryNow || _inFlightRetryNow)) {

@@ -725,7 +725,7 @@
   },
   "statisticsPeriodReviews": "Reviews",
   "statisticsTodayReviews": "Today",
-  "statisticsActiveDays": "Days studied",
+  "statisticsActiveDays": "Days active",
   "statisticsDailyAverage": "Per day",
   "statisticsDailyActivity": "By date",
   "statisticsWeekdayDistribution": "By weekday",
@@ -734,7 +734,7 @@
     "placeholders": {"timezone": {"type": "String"}}
   },
   "statisticsLearning": "Learning",
-  "statisticsRemembered": "Remembered",
+  "statisticsRemembered": "Known",
   "statisticsNoDecks": "Create a deck to see your statistics.",
   "statisticsNoActivity": "No reviews in this time range.",
   "statisticsLoadFailed": "Could not load statistics.",

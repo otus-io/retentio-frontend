@@ -542,6 +542,21 @@ void main() {
       expect(remote.patched, isEmpty);
     });
 
+    test('logging out does not start another flush', () async {
+      queue([_review('a', 1), _review('b', 2, cardId: 'c2')]);
+      remote.gate = Completer<void>();
+      final sync = service();
+      final running = sync.flush(force: true);
+      await pumpEventQueue();
+      token = '';
+      final onLogout = sync.flush(force: true);
+      remote.gate!.complete();
+      await Future.wait([running, onLogout]);
+
+      expect(remote.patched, ['a']);
+      expect(store.ops.keys, ['b']);
+    });
+
     test('a new login uploads the rest after the old flush stops', () async {
       queue([_review('a', 1), _review('b', 2, cardId: 'c2')]);
       remote.gate = Completer<void>();

@@ -568,7 +568,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get statisticsTodayReviews => '今日';
 
   @override
-  String get statisticsActiveDays => '学习天数';
+  String get statisticsActiveDays => '活跃天数';
 
   @override
   String get statisticsDailyAverage => '日均';

@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:collection/collection.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -405,6 +406,9 @@ class _StatRow extends StatelessWidget {
     final labelStyle = theme.textTheme.labelSmall?.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
     );
+    // Large system text would be shrunk back to fit a single row.
+    final largeText = MediaQuery.textScalerOf(context).scale(10) > 13;
+    final columns = largeText ? 2 : stats.length;
     return _Card(
       padding: const EdgeInsets.symmetric(
         horizontal: AppThemeTokens.spaceSm,
@@ -421,34 +425,35 @@ class _StatRow extends StatelessWidget {
             ),
             const SizedBox(height: AppThemeTokens.spaceXs),
           ],
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              for (final (label, value) in stats)
-                Expanded(
-                  child: MergeSemantics(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 2),
-                      child: Column(
-                        children: [
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(
-                              value,
-                              style: theme.textTheme.titleMedium,
+          for (final row in stats.slices(columns))
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final (label, value) in row)
+                  Expanded(
+                    child: MergeSemantics(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 2),
+                        child: Column(
+                          children: [
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                value,
+                                style: theme.textTheme.titleMedium,
+                              ),
                             ),
-                          ),
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(label, style: labelStyle),
-                          ),
-                        ],
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(label, style: labelStyle),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                ),
-            ],
-          ),
+              ],
+            ),
         ],
       ),
     );

@@ -19,7 +19,7 @@ class StatisticsState {
   const StatisticsState({
     this.decks = const [],
     this.selectedDeckId,
-    this.rangeDays = 7,
+    this.rangeDays = 30,
     this.series,
     this.status = StatisticsStatus.loading,
     this.isRefreshing = false,

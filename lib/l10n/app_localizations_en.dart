@@ -594,7 +594,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get statisticsTodayReviews => 'Today';
 
   @override
-  String get statisticsActiveDays => 'Days studied';
+  String get statisticsActiveDays => 'Days active';
 
   @override
   String get statisticsDailyAverage => 'Per day';
@@ -614,7 +614,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get statisticsLearning => 'Learning';
 
   @override
-  String get statisticsRemembered => 'Remembered';
+  String get statisticsRemembered => 'Known';
 
   @override
   String get statisticsNoDecks => 'Create a deck to see your statistics.';

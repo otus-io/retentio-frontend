@@ -92,7 +92,7 @@ Tabs: **Decks** | **Discover** | **Profile**
 - [ ] Change theme: Light / Dark / Forest — applies immediately
 - [ ] Theme persists after app restart
 - [ ] Statistics row opens the review statistics screen
-- [ ] Statistics defaults to All decks / 7 days; 7 / 30 / 90 / 365 day filters reload correctly
+- [ ] Statistics defaults to All decks / 30 days; 7 / 30 / 90 / 365 day filters reload correctly
 - [ ] Deck filter switches between the complete aggregate and one deck
 - [ ] Metrics fit in one row; one chart opens on **By weekday** and switches to **By date**
 - [ ] Time zone note (e.g. UTC+08:00), empty/error/retry states are correct
@@ -123,7 +123,7 @@ Tabs: **Decks** | **Discover** | **Profile**
 - [ ] Error + Retry when API fails
 - [ ] FAB opens Create Deck
 - [ ] Draggable FAB position persists (`fab_decks`)
-- [ ] Deck card shows name and stats (due / new / progress) correctly
+- [ ] Deck card shows name and stats (reviews / due / known / progress) correctly
 - [ ] Tap deck → Study screen for that deck
 - [ ] Published source: publish/update control + badge when unpublished changes exist
 - [ ] Imported deck: check-updates control + badge when updates available
@@ -208,7 +208,7 @@ Tabs: **Decks** | **Discover** | **Profile**
 
 ### Statistics (Deck menu → Statistics)
 
-- [ ] Shows this deck's card counts (Total / New / Learning / Remembered / Due), review metrics and chart; no deck filter
+- [ ] Shows this deck's card counts (Total / New / Learning / Known / Due), review metrics and chart; no deck filter
 - [ ] Range filters reload the chart; pull to refresh also updates the card counts
 
 ### Add fact (Deck menu)

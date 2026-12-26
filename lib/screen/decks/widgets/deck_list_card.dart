@@ -240,8 +240,8 @@ class DeckListCard extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 _StatBox(
-                  value: deck.totalCards,
-                  label: loc.facts,
+                  value: deck.stats.rememberedCards,
+                  label: loc.statisticsRemembered,
                   color: scheme.onSurface,
                   theme: theme,
                   scheme: scheme,

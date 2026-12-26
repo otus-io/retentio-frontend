@@ -1177,7 +1177,7 @@ abstract class AppLocalizations {
   /// No description provided for @statisticsActiveDays.
   ///
   /// In en, this message translates to:
-  /// **'Days studied'**
+  /// **'Days active'**
   String get statisticsActiveDays;
 
   /// No description provided for @statisticsDailyAverage.
@@ -1213,7 +1213,7 @@ abstract class AppLocalizations {
   /// No description provided for @statisticsRemembered.
   ///
   /// In en, this message translates to:
-  /// **'Remembered'**
+  /// **'Known'**
   String get statisticsRemembered;
 
   /// No description provided for @statisticsNoDecks.

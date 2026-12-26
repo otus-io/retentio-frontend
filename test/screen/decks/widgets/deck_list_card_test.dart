@@ -191,19 +191,32 @@ void main() {
       expect(find.text('6/2387 (0.25%)'), findsOneWidget);
     });
 
-    testWidgets('the Cards box counts cards, not facts', (tester) async {
+    testWidgets('shows how many cards are known', (tester) async {
       final deck = Deck.fromJson({
         'id': 'deck-test-cards',
         'name': 'Two-way',
-        'stats': {'cards_count': 200, 'facts_count': 100},
+        'stats': {
+          'cards_count': 200,
+          'facts_count': 100,
+          'unseen_cards': 50,
+          'remembered_cards': 70,
+        },
         'owner': {'username': 'u', 'email': 'u@t.com'},
         'fields': ['Front', 'Back'],
       });
 
       await tester.pumpWidget(_wrapCard(deck));
 
-      expect(find.text('200'), findsOneWidget);
-      expect(find.text('100'), findsNothing);
+      final box = find.ancestor(
+        of: find.text('Known'),
+        matching: find.byType(Column),
+      );
+      expect(
+        find.descendant(of: box.first, matching: find.text('70')),
+        findsOneWidget,
+      );
+      expect(find.text('Cards'), findsNothing);
+      expect(find.textContaining('150/200'), findsOneWidget);
     });
 
     testWidgets('never-published deck shows no publish or inbox icon', (

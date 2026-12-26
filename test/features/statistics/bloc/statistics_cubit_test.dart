@@ -103,7 +103,7 @@ void main() {
     expect(cleared.decks.single.id, 'b');
   });
 
-  test('defaults to all decks and 7 days, aggregating exact dates', () async {
+  test('defaults to all decks and 30 days, aggregating exact dates', () async {
     final cubit = StatisticsCubit(
       loadDecks: () async => [_deck('a'), _deck('b')],
       loadReviewStats: (deckId, days) async =>
@@ -112,8 +112,8 @@ void main() {
     await _waitForLoaded(cubit);
 
     expect(cubit.state.selectedDeckId, isNull);
-    expect(cubit.state.rangeDays, 7);
-    expect(cubit.state.series?.days, hasLength(7));
+    expect(cubit.state.rangeDays, 30);
+    expect(cubit.state.series?.days, hasLength(30));
     expect(cubit.state.series?.days.first.count, 3);
     await cubit.close();
   });
@@ -186,29 +186,29 @@ void main() {
   test(
     'restores the visible range and retries a failed range change',
     () async {
-      var failThirtyDays = true;
+      var failSevenDays = true;
       final cubit = StatisticsCubit(
         loadDecks: () async => [_deck('a')],
         loadReviewStats: (deckId, days) async {
-          if (days == 30 && failThirtyDays) throw Exception('offline');
+          if (days == 7 && failSevenDays) throw Exception('offline');
           return _series(days, 2);
         },
       );
       await _waitForLoaded(cubit);
       final previousSeries = cubit.state.series;
 
-      await cubit.selectRange(30);
+      await cubit.selectRange(7);
 
       expect(cubit.state.status, StatisticsStatus.loaded);
-      expect(cubit.state.rangeDays, 7);
+      expect(cubit.state.rangeDays, 30);
       expect(cubit.state.series, same(previousSeries));
       expect(cubit.state.refreshError, 'offline');
 
-      failThirtyDays = false;
+      failSevenDays = false;
       await cubit.retry();
 
-      expect(cubit.state.rangeDays, 30);
-      expect(cubit.state.series?.days, hasLength(30));
+      expect(cubit.state.rangeDays, 7);
+      expect(cubit.state.series?.days, hasLength(7));
       expect(cubit.state.refreshError, isNull);
       await cubit.close();
     },
@@ -244,21 +244,21 @@ void main() {
   });
 
   test('ignores an older response after the range changes again', () async {
-    final pendingThirty = Completer<ReviewStatsSeries>();
+    final pendingSeven = Completer<ReviewStatsSeries>();
     final cubit = StatisticsCubit(
       loadDecks: () async => [_deck('a')],
       loadReviewStats: (deckId, days) {
-        if (days == 30) return pendingThirty.future;
+        if (days == 7) return pendingSeven.future;
         return Future.value(_series(days, days));
       },
     );
     await _waitForLoaded(cubit);
 
-    final thirtyRequest = cubit.selectRange(30);
+    final sevenRequest = cubit.selectRange(7);
     await Future<void>.delayed(Duration.zero);
     await cubit.selectRange(90);
-    pendingThirty.complete(_series(30, 30));
-    await thirtyRequest;
+    pendingSeven.complete(_series(7, 7));
+    await sevenRequest;
 
     expect(cubit.state.rangeDays, 90);
     expect(cubit.state.series?.days, hasLength(90));
@@ -266,23 +266,23 @@ void main() {
   });
 
   test('keeps existing data available while a range change loads', () async {
-    final pendingThirty = Completer<ReviewStatsSeries>();
+    final pendingSeven = Completer<ReviewStatsSeries>();
     final cubit = StatisticsCubit(
       loadDecks: () async => [_deck('a')],
       loadReviewStats: (deckId, days) =>
-          days == 30 ? pendingThirty.future : Future.value(_series(days, 1)),
+          days == 7 ? pendingSeven.future : Future.value(_series(days, 1)),
     );
     await _waitForLoaded(cubit);
     final existingSeries = cubit.state.series;
 
-    final request = cubit.selectRange(30);
+    final request = cubit.selectRange(7);
     await Future<void>.delayed(Duration.zero);
 
-    expect(cubit.state.rangeDays, 30);
+    expect(cubit.state.rangeDays, 7);
     expect(cubit.state.series, same(existingSeries));
     expect(cubit.state.isRefreshing, isTrue);
 
-    pendingThirty.complete(_series(30, 1));
+    pendingSeven.complete(_series(7, 1));
     await request;
     await cubit.close();
   });
@@ -300,7 +300,7 @@ void main() {
     await cubit.retry();
 
     expect(cubit.state.status, StatisticsStatus.loaded);
-    expect(cubit.state.series?.days, hasLength(7));
+    expect(cubit.state.series?.days, hasLength(30));
     expect(cubit.state.series?.days.first.count, 2);
     await cubit.close();
   });
@@ -318,7 +318,7 @@ void main() {
     await cubit.refresh();
 
     expect(cubit.state.selectedDeckId, 'b');
-    expect(cubit.state.rangeDays, 7);
+    expect(cubit.state.rangeDays, 30);
     expect(cubit.state.isRefreshing, isFalse);
     expect(cubit.state.refreshError, isNull);
     expect(cubit.state.series?.days.first.count, 5);
@@ -326,32 +326,32 @@ void main() {
   });
 
   test('leaves an in-flight selection change running', () async {
-    final pendingThirty = Completer<ReviewStatsSeries>();
+    final pendingSeven = Completer<ReviewStatsSeries>();
     var loads = 0;
     final cubit = StatisticsCubit(
       loadDecks: () async => [_deck('a')],
       loadReviewStats: (deckId, days) {
         loads++;
-        if (days == 30) return pendingThirty.future;
+        if (days == 7) return pendingSeven.future;
         return Future.value(_series(days, 1));
       },
     );
     await _waitForLoaded(cubit);
     final loadsAfterInitial = loads;
 
-    final rangeRequest = cubit.selectRange(30);
+    final rangeRequest = cubit.selectRange(7);
     await Future<void>.delayed(Duration.zero);
     expect(cubit.state.isRefreshing, isTrue);
 
     await cubit.refresh();
     expect(loads, loadsAfterInitial + 1);
-    expect(cubit.state.rangeDays, 30);
+    expect(cubit.state.rangeDays, 7);
 
-    pendingThirty.complete(_series(30, 4));
+    pendingSeven.complete(_series(7, 4));
     await rangeRequest;
 
-    expect(cubit.state.rangeDays, 30);
-    expect(cubit.state.series?.days, hasLength(30));
+    expect(cubit.state.rangeDays, 7);
+    expect(cubit.state.series?.days, hasLength(7));
     expect(cubit.state.series?.days.first.count, 4);
     expect(cubit.state.isRefreshing, isFalse);
     await cubit.close();
@@ -364,7 +364,7 @@ void main() {
       loadDecks: () async => [_deck('a')],
       loadReviewStats: (deckId, days) {
         if (phase == 'refresh') return refreshGate.future;
-        return Future.value(_series(days, days == 30 ? 4 : 1));
+        return Future.value(_series(days, days == 7 ? 4 : 1));
       },
     );
     await _waitForLoaded(cubit);
@@ -373,11 +373,11 @@ void main() {
     final refreshRequest = cubit.refresh();
     await Future<void>.delayed(Duration.zero);
     phase = 'range';
-    await cubit.selectRange(30);
-    refreshGate.complete(_series(7, 9));
+    await cubit.selectRange(7);
+    refreshGate.complete(_series(30, 9));
     await refreshRequest;
 
-    expect(cubit.state.rangeDays, 30);
+    expect(cubit.state.rangeDays, 7);
     expect(cubit.state.series?.days.first.count, 4);
     expect(cubit.state.isRefreshing, isFalse);
     await cubit.close();
@@ -397,7 +397,7 @@ void main() {
     final refreshRequest = cubit.refresh();
     await Future<void>.delayed(Duration.zero);
     await cubit.close();
-    refreshGate.complete(_series(7, 9));
+    refreshGate.complete(_series(30, 9));
     await refreshRequest;
 
     expect(cubit.isClosed, isTrue);
@@ -501,15 +501,15 @@ void main() {
       },
     );
     await _waitForLoaded(cubit);
-    await cubit.selectRange(30);
+    await cubit.selectRange(7);
     await cubit.refresh();
 
     expect(cubit.state.decks.single.name, 'load 2');
-    expect(cubit.state.rangeDays, 30);
-    expect(calls, [('a', 7), ('a', 30), ('a', 30)]);
+    expect(cubit.state.rangeDays, 7);
+    expect(calls, [('a', 30), ('a', 7), ('a', 7)]);
 
-    await cubit.selectRange(7);
-    expect(calls.last, ('a', 7), reason: 'no range survives a refresh');
+    await cubit.selectRange(30);
+    expect(calls.last, ('a', 30), reason: 'no range survives a refresh');
     await cubit.close();
   });
 }
