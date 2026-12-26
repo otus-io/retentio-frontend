@@ -127,6 +127,7 @@ class _FakeRemote implements StudySyncRemoteDataSource {
   final unauthorizedCardDecks = <String>{};
   final unauthorizedCountDecks = <String>{};
   Completer<void>? gate;
+  void Function()? onFetchCards;
 
   /// Throws once from the next [patchCard].
   bool throwOnPatch = false;
@@ -167,6 +168,7 @@ class _FakeRemote implements StudySyncRemoteDataSource {
   @override
   Future<List<OfflineCard>?> fetchCards(String deckId) async {
     cardRequests.add(deckId);
+    onFetchCards?.call();
     if (unauthorizedCardDecks.contains(deckId)) {
       throw const StudySyncUnauthorizedException();
     }
@@ -472,6 +474,82 @@ void main() {
     await expectLater(sync.flush(force: true), throwsStateError);
 
     expect(sync.phase.value, OfflineSyncPhase.failed);
+  });
+
+  group('login changes during a flush', () {
+    late String token;
+
+    OfflineSyncService service({Future<bool> Function()? isOnline}) =>
+        OfflineSyncService(
+          store: store,
+          remote: remote,
+          isOnline: isOnline ?? () async => true,
+          nowSec: () => _now,
+          authToken: () => token,
+        );
+
+    setUp(() => token = 'alice');
+
+    test('sends nothing more and keeps the queue', () async {
+      queue([_review('a', 1), _review('b', 2, cardId: 'c2')]);
+      remote.gate = Completer<void>();
+      final flush = service().flush(force: true);
+      await pumpEventQueue();
+      token = 'bob';
+      remote.gate!.complete();
+
+      expect((await flush).status, OfflineSyncStatus.partial);
+      expect(remote.patched, ['a']);
+      expect(remote.countRequests, isEmpty);
+      expect(store.ops.keys, ['b']);
+      expect(store.ops['b']!.status, StudySyncStatus.pending);
+    });
+
+    test('sends nothing when it changes before the first request', () async {
+      queue([_review('a', 1)]);
+      final online = Completer<bool>();
+      final flush = service(isOnline: () => online.future).flush(force: true);
+      token = 'bob';
+      online.complete(true);
+      await flush;
+
+      expect(remote.patched, isEmpty);
+      expect(store.ops.keys, ['a']);
+    });
+
+    test('does not resend a review checked under the old login', () async {
+      queue([_review('a', 1).copyWith(maybeApplied: true)]);
+      remote.serverCards['d1'] = const [];
+      remote.onFetchCards = () => token = 'bob';
+      await service().flush(force: true);
+
+      expect(remote.cardRequests, ['d1']);
+      expect(remote.patched, isEmpty);
+      expect(store.ops['a']!.status, StudySyncStatus.pending);
+    });
+
+    test('drops a follow-up flush requested under the old login', () async {
+      queue([_review('a', 1)]);
+      final online = Completer<bool>();
+      final sync = service(isOnline: () => online.future);
+      final running = sync.flush();
+      final followUp = sync.flush(force: true);
+      token = 'bob';
+      online.complete(true);
+      await running;
+
+      expect((await followUp).status, OfflineSyncStatus.skipped);
+      expect(remote.patched, isEmpty);
+    });
+
+    test('the same login uploads the rest later', () async {
+      queue([_review('a', 1)]);
+      token = 'alice again';
+      await service().flush(force: true);
+
+      expect(remote.patched, ['a']);
+      expect(store.ops, isEmpty);
+    });
   });
 
   group('overlapping flushes', () {

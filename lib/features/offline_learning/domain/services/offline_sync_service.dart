@@ -29,11 +29,13 @@ class OfflineSyncService {
     required StudySyncRemoteDataSource remote,
     required Future<bool> Function() isOnline,
     required int Function() nowSec,
+    String Function()? authToken,
     this.threshold = 100,
   }) : _store = store,
        _remote = remote,
        _isOnline = isOnline,
-       _nowSec = nowSec;
+       _nowSec = nowSec,
+       _authToken = authToken;
 
   static const backoffSeconds = [30, 120, 600, 1800, 7200];
 
@@ -47,6 +49,10 @@ class OfflineSyncService {
   final StudySyncRemoteDataSource _remote;
   final Future<bool> Function() _isOnline;
   final int Function() _nowSec;
+
+  /// Login that requests are sent with. A flush stops when it changes, so
+  /// reviews of this account are never sent under another one's login.
+  final String Function()? _authToken;
   final int threshold;
 
   final ValueNotifier<OfflineSyncPhase> phase = ValueNotifier(
@@ -69,13 +75,15 @@ class OfflineSyncService {
       return Future.value(const OfflineSyncResult(OfflineSyncStatus.skipped));
     }
     final forced = force || retryNow;
+    final token = _authToken?.call();
     final running = _inFlight;
     if (running != null) {
       if ((!forced || _inFlightForce) && (!retryNow || _inFlightRetryNow)) {
         return running;
       }
-      Future<OfflineSyncResult> again() =>
-          flush(force: forced, retryNow: retryNow);
+      Future<OfflineSyncResult> again() async => _authToken?.call() == token
+          ? flush(force: forced, retryNow: retryNow)
+          : const OfflineSyncResult(OfflineSyncStatus.skipped);
       return running.then((_) => again(), onError: (Object _) => again());
     }
     _inFlightForce = forced;
@@ -83,6 +91,7 @@ class OfflineSyncService {
     return _inFlight = _flushAndReport(
       forced,
       retryNow,
+      token,
     ).whenComplete(() => _inFlight = null);
   }
 
@@ -155,11 +164,15 @@ class OfflineSyncService {
           .where((op) => op.status == StudySyncStatus.failed)
           .toList();
 
-  Future<OfflineSyncResult> _flushAndReport(bool force, bool retryNow) async {
+  Future<OfflineSyncResult> _flushAndReport(
+    bool force,
+    bool retryNow,
+    String? token,
+  ) async {
     try {
       final online = await _isOnline();
       final result = online
-          ? await _flush(force, retryNow)
+          ? await _flush(force, retryNow, token)
           : const OfflineSyncResult(OfflineSyncStatus.skipped);
       phase.value = await _phaseAfter(result, online);
       return result;
@@ -184,13 +197,18 @@ class OfflineSyncService {
     return queue.isEmpty ? OfflineSyncPhase.synced : OfflineSyncPhase.pending;
   }
 
-  Future<OfflineSyncResult> _flush(bool force, bool retryNow) async {
+  Future<OfflineSyncResult> _flush(
+    bool force,
+    bool retryNow,
+    String? token,
+  ) async {
     final queue = await _store.getOperations();
     final pending = queue.where((op) => op.status == StudySyncStatus.pending);
     if (!force && pending.length < threshold) {
       return const OfflineSyncResult(OfflineSyncStatus.skipped);
     }
     final now = _nowSec();
+    bool isStopped() => _halts > 0 || _authToken?.call() != token;
     bool isDue(StudySyncOperation op) => retryNow || op.nextRetryAt <= now;
     if (pending.any(isDue)) phase.value = OfflineSyncPhase.syncing;
     final ordered = queue.toList()
@@ -205,7 +223,7 @@ class OfflineSyncService {
     var failed = 0;
     var retry = false;
     for (final op in ordered) {
-      if (_halts > 0) {
+      if (isStopped()) {
         retry = true;
         break;
       }
@@ -215,7 +233,7 @@ class OfflineSyncService {
         heldCards.add(card);
         continue;
       }
-      final outcome = await _process(op, now, serverCards);
+      final outcome = await _process(op, now, serverCards, isStopped);
       if (outcome == _OpOutcome.unauthorized) {
         return OfflineSyncResult(
           OfflineSyncStatus.needsLogin,
@@ -242,7 +260,7 @@ class OfflineSyncService {
     }
     _staleCountDecks.addAll(syncedDecks);
     for (final deckId in _staleCountDecks.toList()) {
-      if (_halts > 0) break;
+      if (isStopped()) break;
       try {
         if (await _refreshDeckCounts(deckId, now)) {
           _staleCountDecks.remove(deckId);
@@ -265,6 +283,7 @@ class OfflineSyncService {
     StudySyncOperation op,
     int now,
     Map<String, Future<List<OfflineCard>?>> serverCards,
+    bool Function() isStopped,
   ) async {
     if (op.maybeApplied) {
       // Resending without knowing the server state could count it twice.
@@ -276,6 +295,7 @@ class OfflineSyncService {
       }
       if (applied == null) return _OpOutcome.retry;
       if (applied) return _OpOutcome.sent;
+      if (isStopped()) return _OpOutcome.retry;
     }
     final result = await _remote.patchCard(
       op.deckId,

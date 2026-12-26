@@ -58,11 +58,10 @@ class OfflineLearningSession {
     await pruneUnusedMedia(store);
   }
 
-  /// Stops running uploads and downloads and drops the downloads paused for
-  /// the app, keeping the data. Used when logging out with the data kept, so
-  /// no transfer of this account goes on under the next account's login.
-  Future<void> stopTransfers() =>
-      sync.whilePaused(() => downloader.whileHalted(null, () async {}));
+  /// Stops running downloads and drops the ones paused for the app, keeping
+  /// the data. Used when logging out with the data kept, so no download of
+  /// this account resumes under the next account's login.
+  Future<void> stopDownloads() => downloader.whileHalted(null, () async {});
 
   /// Deletes the account's offline data, unsynced reviews and media files,
   /// after stopping running downloads and uploads.
@@ -244,7 +243,7 @@ class OfflineLearningSessions {
   ) async {
     try {
       final session = await opening;
-      await session.stopTransfers();
+      await session.stopDownloads();
       session.dispose();
     } catch (e) {
       logger.w('Offline session of $accountId not closed: $e');
@@ -278,6 +277,7 @@ class OfflineLearningSessions {
         remote: StudySyncRemoteDataSource(),
         isOnline: _isOnline,
         nowSec: () => DateTime.now().millisecondsSinceEpoch ~/ 1000,
+        authToken: () => ApiService.authorization,
       ),
       mediaRootDir: mediaRoot,
     );

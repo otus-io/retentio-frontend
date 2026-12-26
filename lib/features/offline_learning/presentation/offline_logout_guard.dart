@@ -24,9 +24,9 @@ Future<bool> settleOfflineDataBeforeLogout(
     return await _settle(context, resolved);
   } catch (e) {
     logger.w('offline logout: $e');
-    // Logout goes ahead, so no transfer of this account may go on after it.
+    // Logout goes ahead, so no download of this account may resume after it.
     try {
-      await (await resolved)?.stopTransfers();
+      await (await resolved)?.stopDownloads();
     } catch (_) {}
     return true;
   }
@@ -62,7 +62,7 @@ Future<bool> _settle(
     }
     // The user already chose to log out; if the screen is gone, keep the data.
     if (!context.mounted) {
-      await s.stopTransfers();
+      await s.stopDownloads();
       return true;
     }
     choice = await _ask(context, loc.logoutSyncIncomplete, [
@@ -71,7 +71,7 @@ Future<bool> _settle(
     ]);
   }
   if (choice == _LogoutChoice.discard) await s.clear();
-  if (choice == _LogoutChoice.keep) await s.stopTransfers();
+  if (choice == _LogoutChoice.keep) await s.stopDownloads();
   return choice != null;
 }
 
