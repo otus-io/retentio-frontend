@@ -51,10 +51,7 @@ class LoginScreen extends HookConsumerWidget {
     final themeMode = ref.watch(themeModeProvider);
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final isDark =
-        themeMode == AppThemeMode.dark ||
-        (themeMode == AppThemeMode.system &&
-            MediaQuery.of(context).platformBrightness == Brightness.dark);
+    final isDark = themeMode == AppThemeMode.dark;
 
     return Scaffold(
       body: Stack(

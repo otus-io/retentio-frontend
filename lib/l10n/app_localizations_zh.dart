@@ -193,10 +193,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get themeDark => '深色';
 
   @override
-  String get themeSystem => '跟随系统';
-
-  @override
-  String get themeSepia => '护眼模式';
+  String get themeSepia => '森林';
 
   @override
   String get totalCards => '总计';

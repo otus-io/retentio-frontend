@@ -46,7 +46,6 @@ class LoginToolbarControls extends HookConsumerWidget {
               AppThemeMode.light => LucideIcons.sunMedium,
               AppThemeMode.dark => LucideIcons.moonStar,
               AppThemeMode.sepia => LucideIcons.bookOpen,
-              AppThemeMode.system => LucideIcons.sunMoon,
             },
             size: _kThemeIconSize,
             outlined: true,

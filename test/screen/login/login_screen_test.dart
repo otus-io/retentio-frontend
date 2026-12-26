@@ -238,7 +238,7 @@ void main() {
       expect(find.byIcon(LucideIcons.bookOpen), findsOneWidget);
       await tester.tap(find.byTooltip('Change Theme'));
       await tester.pumpAndSettle();
-      for (final label in ['Light', 'Dark', 'Forest', 'System']) {
+      for (final label in ['Light', 'Dark', 'Forest']) {
         expect(find.text(label), findsOneWidget);
       }
 
@@ -246,10 +246,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byIcon(LucideIcons.moonStar), findsOneWidget);
 
-      for (final (label, icon) in [
-        ('System', LucideIcons.sunMoon),
-        ('Light', LucideIcons.sunMedium),
-      ]) {
+      for (final (label, icon) in [('Light', LucideIcons.sunMedium)]) {
         await tester.tap(find.byTooltip('Change Theme'));
         await tester.pumpAndSettle();
         await tester.tap(find.text(label));

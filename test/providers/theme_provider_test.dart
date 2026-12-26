@@ -37,16 +37,20 @@ void main() {
       expect(second.read(themeModeProvider), AppThemeMode.light);
     });
 
-    test('a persisted system theme is not overridden by the default', () {
-      final first = ProviderContainer();
-      first.read(themeModeProvider.notifier).setThemeMode(AppThemeMode.system);
-      first.dispose();
+    // The System theme was removed; whoever had picked it moves to Forest.
+    for (final saved in ['system', 0]) {
+      test('a saved system theme ($saved) falls back to Forest', () async {
+        await storage.write('ThemeModeNotifier', {
+          'mode': saved,
+          '__version__': 1,
+        });
 
-      final second = ProviderContainer();
-      addTearDown(second.dispose);
+        final container = ProviderContainer();
+        addTearDown(container.dispose);
 
-      expect(second.read(themeModeProvider), AppThemeMode.system);
-    });
+        expect(container.read(themeModeProvider), AppThemeMode.sepia);
+      });
+    }
 
     test('toJson serializes AppThemeMode by name', () {
       final container = ProviderContainer();
@@ -68,7 +72,6 @@ void main() {
 
       final notifier = container.read(themeModeProvider.notifier);
       // Flutter's ThemeMode: system = 0, light = 1, dark = 2.
-      expect(notifier.fromJson({'mode': 0}), AppThemeMode.system);
       expect(notifier.fromJson({'mode': 1}), AppThemeMode.light);
       expect(notifier.fromJson({'mode': 2}), AppThemeMode.dark);
     });
@@ -108,17 +111,6 @@ void main() {
 
       notifier.toggle();
       expect(container.read(themeModeProvider), AppThemeMode.light);
-    });
-
-    test('toggle from system goes to dark', () {
-      final container = ProviderContainer();
-      addTearDown(container.dispose);
-
-      final notifier = container.read(themeModeProvider.notifier);
-      notifier.setThemeMode(AppThemeMode.system);
-      notifier.toggle();
-
-      expect(container.read(themeModeProvider), AppThemeMode.dark);
     });
 
     test('setThemeMode updates state', () {

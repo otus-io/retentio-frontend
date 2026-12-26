@@ -32,7 +32,6 @@ String profileThemeDisplayName(AppThemeMode theme, AppLocalizations loc) {
     AppThemeMode.light => loc.themeLight,
     AppThemeMode.dark => loc.themeDark,
     AppThemeMode.sepia => loc.themeSepia,
-    AppThemeMode.system => loc.themeSystem,
   };
 }
 
@@ -88,7 +87,6 @@ Future<void> showProfileThemeDialog(
             _RadioOption(value: AppThemeMode.light, label: loc.themeLight),
             _RadioOption(value: AppThemeMode.dark, label: loc.themeDark),
             _RadioOption(value: AppThemeMode.sepia, label: loc.themeSepia),
-            _RadioOption(value: AppThemeMode.system, label: loc.themeSystem),
           ],
           onChanged: (value) {
             Navigator.of(dialogContext).pop(value);

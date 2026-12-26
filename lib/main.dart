@@ -74,7 +74,6 @@ class MyApp extends ConsumerWidget {
       AppThemeMode.light => (_lightTheme, _darkTheme, ThemeMode.light),
       AppThemeMode.dark => (_lightTheme, _darkTheme, ThemeMode.dark),
       AppThemeMode.sepia => (_sepiaTheme, _darkTheme, ThemeMode.light),
-      AppThemeMode.system => (_lightTheme, _darkTheme, ThemeMode.system),
     };
 
     return MaterialApp.router(

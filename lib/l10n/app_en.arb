@@ -256,10 +256,6 @@
   "@themeDark": {
     "description": "Dark theme"
   },
-  "themeSystem": "System",
-  "@themeSystem": {
-    "description": "System theme"
-  },
   "themeSepia": "Forest",
   "@themeSepia": {
     "description": "Name of the deep green theme"
