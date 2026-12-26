@@ -216,6 +216,12 @@ Optional `"client": "app"` (case-insensitive) marks a request from the mobile ap
 the app when it is installed. Without it, the link is `{APP_BASE_URL}/verify-email?token=…` and stays on the
 web. `POST /auth/resend-verification` and `PATCH /api/profile/email` accept the same field.
 
+Optional `"send_code": true` adds a 6-digit code to the email, and `signup_id` to the response `data`. Send both to
+[Verify Email](#verify-email) to create the account without opening the link. A taken email gets a `signup_id` too,
+which no code matches. With `send_code`, a repeat inside the 60 s returns **429** instead of a **201** that sends
+nothing. To send a new code, register again; only the new `signup_id` works with it. `signup_id` is absent when the
+account was created right away (development without a mailer).
+
 ### Login
 
 **Endpoint:** `POST /auth/login`
@@ -352,6 +358,19 @@ Requires the `Authorization: Bearer <token>` header. Invalidates the token so it
   "meta": null
 }
 ```
+
+To verify a sign-up by its emailed code instead, send the `signup_id` from register:
+
+```json
+{
+  "signup_id": "9c41d07be2a8...",
+  "code": "012345"
+}
+```
+
+The response is the same. A code lasts 15 minutes and works once. A wrong or expired code returns **400**
+`Invalid or expired code`; after 10 attempts for one email within an hour, codes return **429** while the link still
+works.
 
 A token from a register email creates the account (verified); a token from an email-change email applies the
 change. If another sign-up claimed the username or email
@@ -3771,6 +3790,7 @@ These routes need a verified email. Unverified callers get **403**
 | Endpoint | Status | `msg` |
 | -------- | ------ | ----- |
 | `POST /auth/register` | **400** | `Invalid request payload` |
+| `POST /auth/register` | **429** | `Please wait a minute before requesting another code` (`send_code` only) |
 | | **400** | `Username, password, and email are required`, `Username must be between 2 and 32 characters`, `Username must not contain whitespace`, `Invalid email address`, `Password must be at least 8 characters`, `Password must not contain whitespace`, `Password must be at most 64 characters`, `Password is too long when encoded (contains too many multi-byte characters)` |
 | | **409** | `Username already exists` |
 | | **500** | `Error checking username`, `Error checking email`, `Could not hash password`, `Error serializing user data`, `Error creating user` |
@@ -3787,8 +3807,9 @@ These routes need a verified email. Unverified callers get **403**
 
 > **`POST /auth/forgot-password`** always returns **200** when the email is unknown (anti-enumeration). No error body in that case. Same for **`POST /auth/resend-verification`**.
 
-| `POST /auth/verify-email` | **400** | `Invalid request payload`, `Token is required`, `Invalid or expired verification token`, `User not found for verification token` |
+| `POST /auth/verify-email` | **400** | `Invalid request payload`, `Token is required`, `Invalid or expired verification token`, `Invalid or expired code`, `User not found for verification token` |
 | `POST /auth/verify-email` | **409** | `Username already exists; sign up again with another username`, `An account with this email already exists` (register token) |
+| `POST /auth/verify-email` | **429** | `Too many attempts. Try again later.` (sign-up codes) |
 | `POST /auth/resend-verification` | **400** | `Invalid request payload`, `Email is required` |
 
 ---

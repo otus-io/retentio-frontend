@@ -4012,6 +4012,66 @@ abstract class AppLocalizations {
   /// **'Check your email to finish signing up. Your account is created when you open the link.'**
   String get registerSuccessCheckEmail;
 
+  /// Heading of the sign-up code screen
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the code'**
+  String get signupCodeTitle;
+
+  /// Sign-up code screen: where the code was sent
+  ///
+  /// In en, this message translates to:
+  /// **'We emailed a 6-digit code to {email}. It expires in 15 minutes.'**
+  String signupCodeSentTo(String email);
+
+  /// Sign-up code field label
+  ///
+  /// In en, this message translates to:
+  /// **'6-digit code'**
+  String get signupCodeLabel;
+
+  /// Button that submits the sign-up code
+  ///
+  /// In en, this message translates to:
+  /// **'Finish signing up'**
+  String get signupCodeSubmit;
+
+  /// Button that emails another sign-up code
+  ///
+  /// In en, this message translates to:
+  /// **'Send a new code'**
+  String get signupCodeResend;
+
+  /// Disabled resend button while waiting
+  ///
+  /// In en, this message translates to:
+  /// **'Send a new code in {seconds}s'**
+  String signupCodeResendIn(int seconds);
+
+  /// Shown after another sign-up code was emailed
+  ///
+  /// In en, this message translates to:
+  /// **'New code sent. Use the newest one.'**
+  String get signupCodeResent;
+
+  /// Sign-up code is too short
+  ///
+  /// In en, this message translates to:
+  /// **'Enter all 6 digits.'**
+  String get signupCodeIncomplete;
+
+  /// API error: Invalid or expired code
+  ///
+  /// In en, this message translates to:
+  /// **'That code is wrong or has expired.'**
+  String get signupCodeInvalid;
+
+  /// API error: sign-up email requested again too soon
+  ///
+  /// In en, this message translates to:
+  /// **'Please wait a minute before asking for another code.'**
+  String get signupCodeWait;
+
   /// Profile banner when email_verified is false
   ///
   /// In en, this message translates to:

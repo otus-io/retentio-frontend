@@ -451,7 +451,12 @@ class _LoginActions extends StatelessWidget {
                 },
         ),
         const SizedBox(height: LoginTokens.spaceSm),
-        _LoginSecondaryActions(isLoading: isLoading, loc: loc, scheme: scheme),
+        _LoginSecondaryActions(
+          isLoading: isLoading,
+          loc: loc,
+          scheme: scheme,
+          returnTo: returnTo,
+        ),
       ],
     );
   }
@@ -462,11 +467,13 @@ class _LoginSecondaryActions extends StatelessWidget {
     required this.isLoading,
     required this.loc,
     required this.scheme,
+    this.returnTo,
   });
 
   final bool isLoading;
   final AppLocalizations loc;
   final ColorScheme scheme;
+  final String? returnTo;
 
   @override
   Widget build(BuildContext context) {
@@ -485,7 +492,7 @@ class _LoginSecondaryActions extends StatelessWidget {
               : () {
                   Navigator.of(context).push(
                     MaterialPageRoute(
-                      builder: (context) => const RegisterScreen(),
+                      builder: (context) => RegisterScreen(returnTo: returnTo),
                     ),
                   );
                 },

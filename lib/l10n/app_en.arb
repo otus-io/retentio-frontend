@@ -2561,6 +2561,48 @@
   "@registerSuccessCheckEmail": {
     "description": "Register success with soft verification hint"
   },
+  "signupCodeTitle": "Enter the code",
+  "@signupCodeTitle": {
+    "description": "Heading of the sign-up code screen"
+  },
+  "signupCodeSentTo": "We emailed a 6-digit code to {email}. It expires in 15 minutes.",
+  "@signupCodeSentTo": {
+    "description": "Sign-up code screen: where the code was sent",
+    "placeholders": { "email": { "type": "String" } }
+  },
+  "signupCodeLabel": "6-digit code",
+  "@signupCodeLabel": {
+    "description": "Sign-up code field label"
+  },
+  "signupCodeSubmit": "Finish signing up",
+  "@signupCodeSubmit": {
+    "description": "Button that submits the sign-up code"
+  },
+  "signupCodeResend": "Send a new code",
+  "@signupCodeResend": {
+    "description": "Button that emails another sign-up code"
+  },
+  "signupCodeResendIn": "Send a new code in {seconds}s",
+  "@signupCodeResendIn": {
+    "description": "Disabled resend button while waiting",
+    "placeholders": { "seconds": { "type": "int" } }
+  },
+  "signupCodeResent": "New code sent. Use the newest one.",
+  "@signupCodeResent": {
+    "description": "Shown after another sign-up code was emailed"
+  },
+  "signupCodeIncomplete": "Enter all 6 digits.",
+  "@signupCodeIncomplete": {
+    "description": "Sign-up code is too short"
+  },
+  "signupCodeInvalid": "That code is wrong or has expired.",
+  "@signupCodeInvalid": {
+    "description": "API error: Invalid or expired code"
+  },
+  "signupCodeWait": "Please wait a minute before asking for another code.",
+  "@signupCodeWait": {
+    "description": "API error: sign-up email requested again too soon"
+  },
   "emailNotVerified": "Your email is not verified yet. Verify it to publish decks and send contributions.",
   "@emailNotVerified": {
     "description": "Profile banner when email_verified is false"

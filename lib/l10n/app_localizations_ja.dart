@@ -2132,6 +2132,40 @@ class AppLocalizationsJa extends AppLocalizations {
       'メールを確認して登録を完了してください。リンクを開くとアカウントが作成されます。';
 
   @override
+  String get signupCodeTitle => 'コードを入力';
+
+  @override
+  String signupCodeSentTo(String email) {
+    return '$email に6桁のコードを送信しました。有効期限は15分です。';
+  }
+
+  @override
+  String get signupCodeLabel => '6桁のコード';
+
+  @override
+  String get signupCodeSubmit => '登録を完了';
+
+  @override
+  String get signupCodeResend => '新しいコードを送信';
+
+  @override
+  String signupCodeResendIn(int seconds) {
+    return '$seconds秒後に再送信できます';
+  }
+
+  @override
+  String get signupCodeResent => '新しいコードを送信しました。最新のコードを入力してください。';
+
+  @override
+  String get signupCodeIncomplete => '6桁すべて入力してください。';
+
+  @override
+  String get signupCodeInvalid => 'コードが正しくないか、期限切れです。';
+
+  @override
+  String get signupCodeWait => '1分ほど待ってから、もう一度コードを送信してください。';
+
+  @override
   String get emailNotVerified => 'メールアドレスはまだ確認されていません。確認するとデッキの公開や提案の送信ができます。';
 
   @override
