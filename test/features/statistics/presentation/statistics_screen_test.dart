@@ -35,8 +35,8 @@ void main() {
     expect(find.byKey(const Key('statistics_deck_filter')), findsOneWidget);
     expect(find.byType(DropdownButtonFormField<String>), findsNothing);
     expect(cubit.state.rangeDays, 7);
-    expect(find.text('Reviews in period'), findsOneWidget);
-    expect(find.text('Daily activity'), findsOneWidget);
+    expect(find.text('Days studied'), findsOneWidget);
+    expect(find.text('By date'), findsOneWidget);
     await cubit.close();
   });
 
@@ -60,7 +60,7 @@ void main() {
     expect(bars(), 7);
     expect(tester.getRect(find.byType(BarChart)).bottom, lessThan(844));
 
-    await tester.tap(find.text('Daily activity'));
+    await tester.tap(find.text('By date'));
     await tester.pumpAndSettle();
     expect(bars(), 7);
 
@@ -74,7 +74,7 @@ void main() {
         tester.getCenter(find.text('$days days')).dy.round(),
     }, hasLength(1));
 
-    await tester.tap(find.text('Reviews by weekday'));
+    await tester.tap(find.text('By weekday'));
     await tester.pumpAndSettle();
     expect(bars(), 7);
   });
@@ -94,10 +94,10 @@ void main() {
 
     final tops = <double>{};
     for (final (label, value) in [
-      ('Reviews in period', '14'),
-      ('Reviews today', '2'),
-      ('Active days', '7'),
-      ('Daily average', '2.0'),
+      ('Reviews', '14'),
+      ('Today', '2'),
+      ('Days studied', '7'),
+      ('Per day', '2.0'),
     ]) {
       final metric = find.ancestor(
         of: find.text(label),
@@ -175,7 +175,7 @@ void main() {
     expect(find.byKey(const Key('statistics_content_loading')), findsOneWidget);
     expect(find.byType(CupertinoActivityIndicator), findsOneWidget);
     expect(find.byType(LinearProgressIndicator), findsNothing);
-    expect(find.text('Reviews in period'), findsNothing);
+    expect(find.text('Days studied'), findsNothing);
 
     pendingRange.complete(_series(30, 1));
     await tester.pumpAndSettle();
@@ -197,7 +197,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('创建卡组后即可开始记录复习活动。'), findsOneWidget);
+    expect(find.text('创建卡组后即可查看统计。'), findsOneWidget);
     await cubit.close();
   });
 
@@ -213,8 +213,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('No review activity in this period.'), findsOneWidget);
-    expect(find.text('Daily activity'), findsNothing);
+    expect(find.text('No reviews in this time range.'), findsOneWidget);
+    expect(find.text('By date'), findsNothing);
     await cubit.close();
   });
 
@@ -250,7 +250,7 @@ void main() {
 
     expect(find.text('Statistics'), findsOneWidget);
     expect(find.text('All decks'), findsOneWidget);
-    expect(find.text('Reviews in period'), findsOneWidget);
+    expect(find.text('Days studied'), findsOneWidget);
   });
 
   testWidgets('shows one deck with card counts and no deck filter', (
@@ -303,14 +303,20 @@ void main() {
     }
     expect(find.byKey(const Key('statistics_deck_filter')), findsNothing);
     expect(find.text('7 days'), findsOneWidget);
-    expect(find.text('Reviews in period'), findsOneWidget);
-    final note = find.text('Dates and day boundaries use UTC+08:00.');
+    expect(find.text('Days studied'), findsOneWidget);
+    final note = find.text('Time zone: UTC+08:00');
     await tester.scrollUntilVisible(
       note,
       200,
       scrollable: find.byType(Scrollable).first,
     );
     expect(note, findsOneWidget);
+  });
+
+  test('uses the singular for one review', () {
+    final loc = lookupAppLocalizations(const Locale('en'));
+    expect(loc.statisticsReviewsCount(1), '1 review');
+    expect(loc.statisticsReviewsCount(2), '2 reviews');
   });
 
   test('localizes the deck card title', () {
@@ -342,7 +348,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('offline'), findsNothing);
-    expect(find.text('Reviews in period'), findsOneWidget);
+    expect(find.text('Days studied'), findsOneWidget);
     await cubit.close();
   });
 
@@ -363,10 +369,10 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Could not load review statistics.'), findsOneWidget);
+    expect(find.text('Could not load statistics.'), findsOneWidget);
     await tester.tap(find.text('Retry'));
     await tester.pump();
-    expect(find.text('Could not load review statistics.'), findsOneWidget);
+    expect(find.text('Could not load statistics.'), findsOneWidget);
   });
 
   testWidgets('shows a refresh failure and retries the current selection', (
@@ -392,18 +398,15 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      find.text('Update failed. Showing previously loaded data.'),
+      find.text('Could not update. Showing earlier data.'),
       findsOneWidget,
     );
-    expect(find.text('Reviews in period'), findsOneWidget);
+    expect(find.text('Days studied'), findsOneWidget);
 
     fail = false;
     await tester.tap(find.text('Retry'));
     await tester.pumpAndSettle();
-    expect(
-      find.text('Update failed. Showing previously loaded data.'),
-      findsNothing,
-    );
+    expect(find.text('Could not update. Showing earlier data.'), findsNothing);
     await cubit.close();
   });
 
@@ -479,7 +482,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Daily activity'));
+    await tester.tap(find.text('By date'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('90 days'));
     await tester.pumpAndSettle();
@@ -494,10 +497,10 @@ void main() {
     await tester.tap(find.text('7 days'));
     await tester.pumpAndSettle();
     await _pressChart(tester);
-    await tester.tap(find.text('Reviews by weekday'));
+    await tester.tap(find.text('By weekday'));
     await tester.pumpAndSettle();
     await _pressChart(tester);
-    expect(find.text('Daily activity'), findsOneWidget);
+    expect(find.text('By date'), findsOneWidget);
     await cubit.close();
   });
 
@@ -535,6 +538,7 @@ void main() {
       expect(loc.statisticsNoActivity, isNotEmpty);
       expect(loc.statisticsLoadFailed, isNotEmpty);
       expect(loc.statisticsRefreshFailed, isNotEmpty);
+      expect(loc.statisticsReviewsCount(1), contains('1'));
       expect(loc.statisticsReviewsCount(3), contains('3'));
       expect(loc.statisticsDailyChartSemantics('monday'), contains('monday'));
       expect(loc.statisticsWeekdayChartSemantics('monday'), contains('monday'));

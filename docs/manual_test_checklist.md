@@ -94,7 +94,7 @@ Tabs: **Decks** | **Discover** | **Profile**
 - [ ] Statistics row opens the review statistics screen
 - [ ] Statistics defaults to All decks / 7 days; 7 / 30 / 90 / 365 day filters reload correctly
 - [ ] Deck filter switches between the complete aggregate and one deck
-- [ ] Metrics fit in one row; one chart shows reviews by weekday first and switches to daily activity
+- [ ] Metrics fit in one row; one chart opens on **By weekday** and switches to **By date**
 - [ ] Time zone note (e.g. UTC+08:00), empty/error/retry states are correct
 - [ ] Tags row opens Tags screen
 - [ ] Logout: Cancel keeps session; Confirm logs out

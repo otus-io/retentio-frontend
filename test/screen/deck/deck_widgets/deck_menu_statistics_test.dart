@@ -34,7 +34,7 @@ void main() {
 
       expect(find.byType(StatisticsScreen), findsOneWidget);
       expect(find.text('Cards in Deck 1'), findsOneWidget);
-      expect(find.text('Daily activity'), findsOneWidget);
+      expect(find.text('By date'), findsOneWidget);
       expect(find.byKey(const Key('statistics_deck_filter')), findsNothing);
     });
   }

@@ -588,26 +588,26 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get statisticsPeriodReviews => 'Reviews in period';
+  String get statisticsPeriodReviews => 'Reviews';
 
   @override
-  String get statisticsTodayReviews => 'Reviews today';
+  String get statisticsTodayReviews => 'Today';
 
   @override
-  String get statisticsActiveDays => 'Active days';
+  String get statisticsActiveDays => 'Days studied';
 
   @override
-  String get statisticsDailyAverage => 'Daily average';
+  String get statisticsDailyAverage => 'Per day';
 
   @override
-  String get statisticsDailyActivity => 'Daily activity';
+  String get statisticsDailyActivity => 'By date';
 
   @override
-  String get statisticsWeekdayDistribution => 'Reviews by weekday';
+  String get statisticsWeekdayDistribution => 'By weekday';
 
   @override
   String statisticsTimezoneNote(String timezone) {
-    return 'Dates and day boundaries use $timezone.';
+    return 'Time zone: $timezone';
   }
 
   @override
@@ -617,27 +617,32 @@ class AppLocalizationsEn extends AppLocalizations {
   String get statisticsRemembered => 'Remembered';
 
   @override
-  String get statisticsNoDecks =>
-      'Create a deck to start tracking review activity.';
+  String get statisticsNoDecks => 'Create a deck to see your statistics.';
 
   @override
-  String get statisticsNoActivity => 'No review activity in this period.';
+  String get statisticsNoActivity => 'No reviews in this time range.';
 
   @override
-  String get statisticsLoadFailed => 'Could not load review statistics.';
+  String get statisticsLoadFailed => 'Could not load statistics.';
 
   @override
   String get statisticsRefreshFailed =>
-      'Update failed. Showing previously loaded data.';
+      'Could not update. Showing earlier data.';
 
   @override
   String statisticsReviewsCount(int count) {
-    return '$count reviews';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count reviews',
+      one: '1 review',
+    );
+    return '$_temp0';
   }
 
   @override
   String statisticsDailyChartSemantics(String details) {
-    return 'Daily review activity: $details';
+    return 'Reviews by date: $details';
   }
 
   @override

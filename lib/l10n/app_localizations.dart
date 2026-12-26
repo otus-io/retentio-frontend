@@ -1165,43 +1165,43 @@ abstract class AppLocalizations {
   /// No description provided for @statisticsPeriodReviews.
   ///
   /// In en, this message translates to:
-  /// **'Reviews in period'**
+  /// **'Reviews'**
   String get statisticsPeriodReviews;
 
   /// No description provided for @statisticsTodayReviews.
   ///
   /// In en, this message translates to:
-  /// **'Reviews today'**
+  /// **'Today'**
   String get statisticsTodayReviews;
 
   /// No description provided for @statisticsActiveDays.
   ///
   /// In en, this message translates to:
-  /// **'Active days'**
+  /// **'Days studied'**
   String get statisticsActiveDays;
 
   /// No description provided for @statisticsDailyAverage.
   ///
   /// In en, this message translates to:
-  /// **'Daily average'**
+  /// **'Per day'**
   String get statisticsDailyAverage;
 
   /// No description provided for @statisticsDailyActivity.
   ///
   /// In en, this message translates to:
-  /// **'Daily activity'**
+  /// **'By date'**
   String get statisticsDailyActivity;
 
   /// No description provided for @statisticsWeekdayDistribution.
   ///
   /// In en, this message translates to:
-  /// **'Reviews by weekday'**
+  /// **'By weekday'**
   String get statisticsWeekdayDistribution;
 
   /// No description provided for @statisticsTimezoneNote.
   ///
   /// In en, this message translates to:
-  /// **'Dates and day boundaries use {timezone}.'**
+  /// **'Time zone: {timezone}'**
   String statisticsTimezoneNote(String timezone);
 
   /// No description provided for @statisticsLearning.
@@ -1219,37 +1219,37 @@ abstract class AppLocalizations {
   /// No description provided for @statisticsNoDecks.
   ///
   /// In en, this message translates to:
-  /// **'Create a deck to start tracking review activity.'**
+  /// **'Create a deck to see your statistics.'**
   String get statisticsNoDecks;
 
   /// No description provided for @statisticsNoActivity.
   ///
   /// In en, this message translates to:
-  /// **'No review activity in this period.'**
+  /// **'No reviews in this time range.'**
   String get statisticsNoActivity;
 
   /// No description provided for @statisticsLoadFailed.
   ///
   /// In en, this message translates to:
-  /// **'Could not load review statistics.'**
+  /// **'Could not load statistics.'**
   String get statisticsLoadFailed;
 
   /// No description provided for @statisticsRefreshFailed.
   ///
   /// In en, this message translates to:
-  /// **'Update failed. Showing previously loaded data.'**
+  /// **'Could not update. Showing earlier data.'**
   String get statisticsRefreshFailed;
 
   /// No description provided for @statisticsReviewsCount.
   ///
   /// In en, this message translates to:
-  /// **'{count} reviews'**
+  /// **'{count, plural, =1{1 review} other{{count} reviews}}'**
   String statisticsReviewsCount(int count);
 
   /// No description provided for @statisticsDailyChartSemantics.
   ///
   /// In en, this message translates to:
-  /// **'Daily review activity: {details}'**
+  /// **'Reviews by date: {details}'**
   String statisticsDailyChartSemantics(String details);
 
   /// No description provided for @statisticsWeekdayChartSemantics.

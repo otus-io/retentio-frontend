@@ -562,26 +562,26 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get statisticsPeriodReviews => '所选时段复习次数';
+  String get statisticsPeriodReviews => '复习次数';
 
   @override
-  String get statisticsTodayReviews => '今日复习';
+  String get statisticsTodayReviews => '今日';
 
   @override
-  String get statisticsActiveDays => '活跃天数';
+  String get statisticsActiveDays => '学习天数';
 
   @override
-  String get statisticsDailyAverage => '日均复习';
+  String get statisticsDailyAverage => '日均';
 
   @override
-  String get statisticsDailyActivity => '每日复习趋势';
+  String get statisticsDailyActivity => '按日期';
 
   @override
-  String get statisticsWeekdayDistribution => '按星期统计';
+  String get statisticsWeekdayDistribution => '按星期';
 
   @override
   String statisticsTimezoneNote(String timezone) {
-    return '日期和每日边界均以 $timezone 计算。';
+    return '时区：$timezone';
   }
 
   @override
@@ -591,13 +591,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get statisticsRemembered => '已记住';
 
   @override
-  String get statisticsNoDecks => '创建卡组后即可开始记录复习活动。';
+  String get statisticsNoDecks => '创建卡组后即可查看统计。';
 
   @override
   String get statisticsNoActivity => '该时间段内暂无复习记录。';
 
   @override
-  String get statisticsLoadFailed => '无法加载复习统计。';
+  String get statisticsLoadFailed => '无法加载统计。';
 
   @override
   String get statisticsRefreshFailed => '更新失败，当前显示上次加载的数据。';
@@ -609,7 +609,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String statisticsDailyChartSemantics(String details) {
-    return '每日复习活动：$details';
+    return '按日期统计的复习次数：$details';
   }
 
   @override

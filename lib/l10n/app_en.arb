@@ -723,27 +723,27 @@
   "@statisticsRangeDays": {
     "placeholders": {"count": {"type": "int"}}
   },
-  "statisticsPeriodReviews": "Reviews in period",
-  "statisticsTodayReviews": "Reviews today",
-  "statisticsActiveDays": "Active days",
-  "statisticsDailyAverage": "Daily average",
-  "statisticsDailyActivity": "Daily activity",
-  "statisticsWeekdayDistribution": "Reviews by weekday",
-  "statisticsTimezoneNote": "Dates and day boundaries use {timezone}.",
+  "statisticsPeriodReviews": "Reviews",
+  "statisticsTodayReviews": "Today",
+  "statisticsActiveDays": "Days studied",
+  "statisticsDailyAverage": "Per day",
+  "statisticsDailyActivity": "By date",
+  "statisticsWeekdayDistribution": "By weekday",
+  "statisticsTimezoneNote": "Time zone: {timezone}",
   "@statisticsTimezoneNote": {
     "placeholders": {"timezone": {"type": "String"}}
   },
   "statisticsLearning": "Learning",
   "statisticsRemembered": "Remembered",
-  "statisticsNoDecks": "Create a deck to start tracking review activity.",
-  "statisticsNoActivity": "No review activity in this period.",
-  "statisticsLoadFailed": "Could not load review statistics.",
-  "statisticsRefreshFailed": "Update failed. Showing previously loaded data.",
-  "statisticsReviewsCount": "{count} reviews",
+  "statisticsNoDecks": "Create a deck to see your statistics.",
+  "statisticsNoActivity": "No reviews in this time range.",
+  "statisticsLoadFailed": "Could not load statistics.",
+  "statisticsRefreshFailed": "Could not update. Showing earlier data.",
+  "statisticsReviewsCount": "{count, plural, =1{1 review} other{{count} reviews}}",
   "@statisticsReviewsCount": {
     "placeholders": {"count": {"type": "int"}}
   },
-  "statisticsDailyChartSemantics": "Daily review activity: {details}",
+  "statisticsDailyChartSemantics": "Reviews by date: {details}",
   "@statisticsDailyChartSemantics": {
     "placeholders": {"details": {"type": "String"}}
   },

@@ -564,26 +564,26 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get statisticsPeriodReviews => '期間内の復習';
+  String get statisticsPeriodReviews => '復習回数';
 
   @override
-  String get statisticsTodayReviews => '今日の復習';
+  String get statisticsTodayReviews => '今日';
 
   @override
-  String get statisticsActiveDays => '学習した日';
+  String get statisticsActiveDays => '学習日数';
 
   @override
   String get statisticsDailyAverage => '1日平均';
 
   @override
-  String get statisticsDailyActivity => '日別の復習';
+  String get statisticsDailyActivity => '日付別';
 
   @override
-  String get statisticsWeekdayDistribution => '曜日別の復習';
+  String get statisticsWeekdayDistribution => '曜日別';
 
   @override
   String statisticsTimezoneNote(String timezone) {
-    return '日付と日の区切りは $timezone です。';
+    return 'タイムゾーン：$timezone';
   }
 
   @override
@@ -593,13 +593,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get statisticsRemembered => '記憶済み';
 
   @override
-  String get statisticsNoDecks => 'デッキを作成すると復習活動の記録が始まります。';
+  String get statisticsNoDecks => 'デッキを作成すると統計が表示されます。';
 
   @override
   String get statisticsNoActivity => 'この期間には復習記録がありません。';
 
   @override
-  String get statisticsLoadFailed => '復習統計を読み込めませんでした。';
+  String get statisticsLoadFailed => '統計を読み込めませんでした。';
 
   @override
   String get statisticsRefreshFailed => '更新できませんでした。前回のデータを表示しています。';
@@ -611,7 +611,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String statisticsDailyChartSemantics(String details) {
-    return '日別復習活動：$details';
+    return '日付別の復習回数：$details';
   }
 
   @override
