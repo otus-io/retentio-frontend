@@ -1,9 +1,50 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:retentio/features/offline_learning/data/offline_package_downloader.dart';
+import 'package:retentio/features/offline_learning/domain/repositories/offline_learning_store.dart';
+import 'package:retentio/features/offline_learning/domain/services/offline_sync_service.dart';
+import 'package:retentio/features/offline_learning/offline_learning_session.dart';
 import 'package:retentio/features/statistics/bloc/statistics_cubit.dart';
 import 'package:retentio/models/deck.dart';
 import 'package:retentio/models/review_stats.dart';
+
+class _FakeSync implements OfflineSyncService {
+  _FakeSync(this.onFlush);
+
+  final void Function(bool force) onFlush;
+
+  @override
+  Future<OfflineSyncResult> flush({
+    bool force = false,
+    bool retryNow = false,
+  }) async {
+    onFlush(force);
+    return const OfflineSyncResult(OfflineSyncStatus.synced);
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _FakeStore implements OfflineLearningStore {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _FakeDownloader implements OfflinePackageDownloader {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+OfflineLearningSession _session(void Function(bool force) onFlush) =>
+    OfflineLearningSession(
+      accountId: 'alice',
+      store: _FakeStore(),
+      downloader: _FakeDownloader(),
+      sync: _FakeSync(onFlush),
+      mediaRootDir: '/tmp/none',
+    );
 
 void main() {
   test('copyWith keeps omitted fields and replaces nullable ones', () {
@@ -362,6 +403,38 @@ void main() {
     expect(cubit.isClosed, isTrue);
   });
 
+  test('single deck uploads queued reviews before every load', () async {
+    final log = <String>[];
+    final cubit = _loggingCubit(log, deckId: 'a');
+    await _waitForLoaded(cubit);
+    await cubit.refresh();
+
+    const load = ['flush true', 'deck', 'reviews'];
+    expect(log, [...load, ...load]);
+    await cubit.close();
+  });
+
+  test('all decks load without uploading queued reviews', () async {
+    final log = <String>[];
+    final cubit = _loggingCubit(log, deckId: null);
+    await _waitForLoaded(cubit);
+
+    expect(log, ['deck', 'reviews']);
+    await cubit.close();
+  });
+
+  test('single deck still loads when the upload fails', () async {
+    final cubit = _loggingCubit(
+      [],
+      deckId: 'a',
+      onFlush: (_) => throw StateError('offline'),
+    );
+    await _waitForLoaded(cubit);
+
+    expect(cubit.state.status, StatisticsStatus.loaded);
+    await cubit.close();
+  });
+
   test('single-deck refresh reloads the deck and keeps the range', () async {
     var loads = 0;
     final calls = <(String, int)>[];
@@ -383,6 +456,24 @@ void main() {
     await cubit.close();
   });
 }
+
+StatisticsCubit _loggingCubit(
+  List<String> log, {
+  required String? deckId,
+  void Function(bool force)? onFlush,
+}) => StatisticsCubit(
+  deckId: deckId,
+  offlineSession: () async =>
+      _session(onFlush ?? (force) => log.add('flush $force')),
+  loadDecks: () async {
+    log.add('deck');
+    return [_deck('a')];
+  },
+  loadReviewStats: (deckId, days) async {
+    log.add('reviews');
+    return _series(days, 1);
+  },
+);
 
 Future<void> _waitForLoaded(StatisticsCubit cubit) async {
   if (cubit.state.status == StatisticsStatus.loaded) return;

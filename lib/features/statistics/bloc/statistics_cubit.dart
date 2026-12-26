@@ -1,9 +1,11 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:retentio/core/error/raw_api_error_message.dart';
+import 'package:retentio/features/offline_learning/offline_learning_session.dart';
 import 'package:retentio/models/deck.dart';
 import 'package:retentio/models/review_stats.dart';
 import 'package:retentio/services/apis/deck_service.dart';
 import 'package:retentio/services/apis/review_stats_service.dart';
+import 'package:retentio/utils/log.dart';
 
 typedef LoadDecks = Future<List<Deck>> Function();
 typedef LoadReviewStats =
@@ -70,6 +72,7 @@ class StatisticsCubit extends Cubit<StatisticsState> {
     this.deckId,
     LoadDecks? loadDecks,
     LoadReviewStats? loadReviewStats,
+    Future<OfflineLearningSession?> Function()? offlineSession,
   }) : _loadDecks =
            loadDecks ??
            (deckId == null
@@ -79,6 +82,11 @@ class StatisticsCubit extends Cubit<StatisticsState> {
            loadReviewStats ??
            ((deckId, days) =>
                ReviewStatsService.of.getByDay(deckId: deckId, days: days)),
+       _offlineSession =
+           offlineSession ??
+           (() => OfflineLearningSessions.instance.current(
+             fetchMissingUsername: false,
+           )),
        super(const StatisticsState()) {
     loadInitial();
   }
@@ -87,6 +95,7 @@ class StatisticsCubit extends Cubit<StatisticsState> {
   final String? deckId;
   final LoadDecks _loadDecks;
   final LoadReviewStats _loadReviewStats;
+  final Future<OfflineLearningSession?> Function() _offlineSession;
   final Map<(String, int), ReviewStatsSeries> _cache = {};
   (String?, int)? _failedSelection;
   int _requestId = 0;
@@ -96,7 +105,7 @@ class StatisticsCubit extends Cubit<StatisticsState> {
     final requestId = ++_requestId;
     emit(const StatisticsState());
     try {
-      final decks = await _loadDecks();
+      final decks = await _fetchDecks();
       if (requestId != _requestId || isClosed) return;
       if (decks.isEmpty) {
         emit(const StatisticsState(status: StatisticsStatus.loaded, decks: []));
@@ -124,6 +133,19 @@ class StatisticsCubit extends Cubit<StatisticsState> {
         ),
       );
     }
+  }
+
+  /// The single-deck view opens from the study screen, whose latest reviews
+  /// may still be queued on this device; upload them so they are counted.
+  Future<List<Deck>> _fetchDecks() async {
+    if (deckId != null) {
+      try {
+        await (await _offlineSession())?.sync.flush(force: true);
+      } catch (error) {
+        logger.w('statistics review upload: $error');
+      }
+    }
+    return _loadDecks();
   }
 
   Future<void> selectDeck(String? deckId) async {
@@ -223,7 +245,7 @@ class StatisticsCubit extends Cubit<StatisticsState> {
         _cache.remove((deckId, current.rangeDays));
       }
       // The single-deck view also shows card counts, so reload the deck.
-      final decks = deckId == null ? current.decks : await _loadDecks();
+      final decks = deckId == null ? current.decks : await _fetchDecks();
       final series = await _loadSelection(
         decks: decks,
         selectedDeckId: current.selectedDeckId,
