@@ -485,7 +485,7 @@ class _DeckViewIntervalSliderControlsState
       builder: (context, state) {
         final hidden = _committing || state.isLoading;
         final captionStyle = theme.textTheme.labelSmall?.copyWith(
-          color: scheme.onSurface.withValues(alpha: 0.45),
+          color: scheme.onSurfaceVariant,
         );
 
         Widget buildScale() {

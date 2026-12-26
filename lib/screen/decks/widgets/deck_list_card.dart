@@ -295,9 +295,7 @@ class _StatBox extends StatelessWidget {
   Widget build(BuildContext context) {
     final isZero = value == 0;
     final isDueEmphasis = !isZero && color == scheme.error;
-    final effectiveColor = isZero
-        ? scheme.onSurface.withValues(alpha: 0.3)
-        : color;
+    final effectiveColor = isZero ? scheme.onSurfaceVariant : color;
     final fillTint = isDueEmphasis ? scheme.error : scheme.primary;
     final boxColor = Color.alphaBlend(
       fillTint.withValues(alpha: isZero ? 0.03 : 0.05),
@@ -333,7 +331,7 @@ class _StatBox extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: theme.textTheme.labelSmall?.copyWith(
-                color: scheme.onSurface.withValues(alpha: 0.5),
+                color: scheme.onSurfaceVariant,
               ),
             ),
           ],

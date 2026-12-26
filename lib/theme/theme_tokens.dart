@@ -4,29 +4,29 @@ class AppThemeTokens {
   AppThemeTokens._();
 
   static const Color lightPrimary = Color(0xFF4361EE);
-  static const Color lightSecondary = Color(0xFF10B981);
+  static const Color lightSecondary = Color(0xFF047857);
   static const Color lightTertiary = Color(0xFF7C6FF7);
   static const Color lightSurface = Color(0xFFF7F8FF);
   static const Color lightSurfaceHigh = Color(0xFFFFFFFF);
-  static const Color lightOutline = Color(0xFFC5CAD8);
+  static const Color lightOutline = Color(0xFF7F879B);
 
   static const Color darkPrimary = Color(0xFF7B96F5);
   static const Color darkSecondary = Color(0xFF4ADE94);
   static const Color darkTertiary = Color(0xFF5DB8F0);
-  static const Color darkSurface = Color(0xFF15181D);
-  static const Color darkSurfaceHigh = Color(0xFF1E222A);
-  static const Color darkOutline = Color(0xFF353C4C);
+  static const Color darkSurface = Color(0xFF0F1217);
+  static const Color darkSurfaceHigh = Color(0xFF232932);
+  static const Color darkOutline = Color(0xFF737E92);
 
   static const Color lightOnSurface = Color(0xFF111827);
   static const Color darkOnSurface = Color(0xFFF1F5FF);
 
   // Sepia (warm) theme tokens
-  static const Color sepiaPrimary = Color(0xFF7B5C3A);
-  static const Color sepiaSecondary = Color(0xFF5A8A6A);
+  static const Color sepiaPrimary = Color(0xFF6B4E2F);
+  static const Color sepiaSecondary = Color(0xFF38604A);
   static const Color sepiaTertiary = Color(0xFF7A5A7A);
   static const Color sepiaSurface = Color(0xFFEDE0BF);
   static const Color sepiaSurfaceHigh = Color(0xFFF9F3E4);
-  static const Color sepiaOutline = Color(0xFFAA9878);
+  static const Color sepiaOutline = Color(0xFF806C4A);
   static const Color sepiaOnSurface = Color(0xFF2D2014);
 
   static const double radiusXs = 6;

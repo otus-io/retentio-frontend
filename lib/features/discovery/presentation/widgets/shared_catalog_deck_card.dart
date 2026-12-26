@@ -140,9 +140,7 @@ class SharedCatalogDeckCard extends StatelessWidget {
                   AppIconButton(
                     variant: AppIconButtonVariant.subtle,
                     icon: LucideIcons.heart,
-                    color: isFavorite
-                        ? scheme.error
-                        : scheme.onSurface.withValues(alpha: 0.38),
+                    color: isFavorite ? scheme.error : scheme.onSurfaceVariant,
                     tooltip: isFavorite
                         ? loc.discoveryUnfavorite
                         : loc.discoveryFavorite,
@@ -161,7 +159,7 @@ class SharedCatalogDeckCard extends StatelessWidget {
                 style: theme.textTheme.labelMedium?.copyWith(
                   color: isUnavailable
                       ? scheme.onSurface.withValues(alpha: 0.35)
-                      : scheme.onSurface.withValues(alpha: 0.65),
+                      : scheme.onSurfaceVariant,
                 ),
               ),
               const SizedBox(height: 3),
@@ -169,7 +167,7 @@ class SharedCatalogDeckCard extends StatelessWidget {
               Text(
                 deck.ownerLabel,
                 style: theme.textTheme.labelMedium?.copyWith(
-                  color: scheme.onSurface.withValues(alpha: 0.55),
+                  color: scheme.onSurfaceVariant,
                 ),
               ),
               // ── Row ④ (optional): tags / description / chevron ───────────
@@ -190,7 +188,7 @@ class SharedCatalogDeckCard extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: scheme.onSurface.withValues(alpha: 0.52),
+                          color: scheme.onSurfaceVariant,
                         ),
                       ),
                     ),
@@ -233,9 +231,7 @@ class _StatusBadge extends StatelessWidget {
     final bg = isImported
         ? scheme.primaryContainer
         : scheme.outline.withValues(alpha: 0.14);
-    final fg = isImported
-        ? scheme.onPrimaryContainer
-        : scheme.onSurface.withValues(alpha: 0.55);
+    final fg = isImported ? scheme.onPrimaryContainer : scheme.onSurfaceVariant;
 
     return Semantics(
       label: semanticsLabel,
@@ -288,7 +284,7 @@ class _BottomRow extends StatelessWidget {
           Text(
             '+$overflow',
             style: theme.textTheme.labelSmall?.copyWith(
-              color: scheme.onSurface.withValues(alpha: 0.45),
+              color: scheme.onSurfaceVariant,
             ),
           ),
         ],

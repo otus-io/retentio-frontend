@@ -104,7 +104,7 @@ class AppThemeComponents {
         ),
         contentPadding: AppThemeTokens.inputContentPadding,
         hintStyle: semanticTypography.inputHint.copyWith(
-          color: colorScheme.onSurfaceVariant.withValues(alpha: 0.8),
+          color: colorScheme.onSurfaceVariant,
         ),
         labelStyle: semanticTypography.inputText.copyWith(
           color: colorScheme.onSurfaceVariant,
@@ -126,7 +126,7 @@ class AppThemeComponents {
             size: 22,
             color: isSelected
                 ? colorScheme.primary
-                : colorScheme.onSurfaceVariant.withValues(alpha: 0.55),
+                : colorScheme.onSurfaceVariant,
           );
         }),
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
@@ -134,7 +134,7 @@ class AppThemeComponents {
           return semanticTypography.navigationLabel.copyWith(
             color: isSelected
                 ? colorScheme.primary
-                : colorScheme.onSurfaceVariant.withValues(alpha: 0.55),
+                : colorScheme.onSurfaceVariant,
             fontWeight: isSelected
                 ? AppTypographyTokens.weightBold
                 : AppTypographyTokens.weightMedium,

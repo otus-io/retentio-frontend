@@ -21,7 +21,6 @@ const double _kImageErrorLabelThresholdHeight = 80;
 const double _kImageErrorTextGap = 8;
 const double _kImageErrorLabelLineHeight = 1.4;
 const double _kImageErrorIconOpacity = 0.48;
-const double _kImageErrorTextOpacity = 0.5;
 
 class CommonNetImage extends StatefulWidget {
   const CommonNetImage({
@@ -129,19 +128,10 @@ class _CommonNetImageState extends State<CommonNetImage> {
             const SizedBox(height: _kImageErrorTextGap),
             Text(
               loc.imageLoadFailed,
-              style:
-                  theme.textTheme.labelSmall?.copyWith(
-                    color: scheme.onSurface.withValues(
-                      alpha: _kImageErrorTextOpacity,
-                    ),
-                    height: _kImageErrorLabelLineHeight,
-                  ) ??
-                  TextStyle(
-                    color: scheme.onSurface.withValues(
-                      alpha: _kImageErrorTextOpacity,
-                    ),
-                    height: _kImageErrorLabelLineHeight,
-                  ),
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: scheme.onSurfaceVariant,
+                height: _kImageErrorLabelLineHeight,
+              ),
             ),
           ],
         ],

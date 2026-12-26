@@ -198,7 +198,7 @@ class _TagsScreenState extends State<TagsScreen> {
                     Text(
                       loc.noTags,
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: scheme.onSurface.withValues(alpha: 0.5),
+                        color: scheme.onSurfaceVariant,
                       ),
                     ),
                     AppButton(
@@ -266,9 +266,7 @@ class _TagsScreenState extends State<TagsScreen> {
                               Text(
                                 loc.tagPickerNoMatch(query),
                                 style: theme.textTheme.bodyMedium?.copyWith(
-                                  color: scheme.onSurface.withValues(
-                                    alpha: 0.58,
-                                  ),
+                                  color: scheme.onSurfaceVariant,
                                 ),
                                 textAlign: TextAlign.center,
                               ),
@@ -361,7 +359,7 @@ class _TagCard extends StatelessWidget {
                   Text(
                     loc.tagUsageCounts(tag.deckCount, tag.factCount),
                     style: theme.textTheme.labelSmall?.copyWith(
-                      color: scheme.onSurface.withValues(alpha: 0.5),
+                      color: scheme.onSurfaceVariant,
                     ),
                   ),
                   if (tag.description.isNotEmpty) ...[
@@ -369,7 +367,7 @@ class _TagCard extends StatelessWidget {
                     Text(
                       tag.description,
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurface.withValues(alpha: 0.55),
+                        color: scheme.onSurfaceVariant,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -382,7 +380,7 @@ class _TagCard extends StatelessWidget {
               icon: Icon(
                 LucideIcons.ellipsis,
                 size: 18,
-                color: scheme.onSurface.withValues(alpha: 0.55),
+                color: scheme.onSurfaceVariant,
               ),
               onSelected: (action) {
                 switch (action) {

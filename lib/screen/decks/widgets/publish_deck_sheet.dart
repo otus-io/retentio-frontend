@@ -134,7 +134,7 @@ class _PublishDeckSheetState extends ConsumerState<PublishDeckSheet> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurface.withValues(alpha: 0.55),
+                        color: scheme.onSurfaceVariant,
                       ),
                     ),
                   ],
@@ -159,7 +159,7 @@ class _PublishDeckSheetState extends ConsumerState<PublishDeckSheet> {
                   child: Text(
                     loc.publishingDeck,
                     style: theme.textTheme.bodyMedium?.copyWith(
-                      color: scheme.onSurface.withValues(alpha: 0.55),
+                      color: scheme.onSurfaceVariant,
                     ),
                   ),
                 )
@@ -178,7 +178,7 @@ class _PublishDeckSheetState extends ConsumerState<PublishDeckSheet> {
               Text(
                 loc.publishDeckHint,
                 style: theme.textTheme.bodyMedium?.copyWith(
-                  color: scheme.onSurface.withValues(alpha: 0.68),
+                  color: scheme.onSurfaceVariant,
                   height: 1.5,
                 ),
               ),
@@ -249,7 +249,7 @@ class _SuccessBanner extends StatelessWidget {
                 Text(
                   'v$version',
                   style: theme.textTheme.labelSmall?.copyWith(
-                    color: scheme.onSurface.withValues(alpha: 0.55),
+                    color: scheme.onSurfaceVariant,
                   ),
                 ),
               ],

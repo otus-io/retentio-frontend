@@ -163,7 +163,7 @@ class _DiscoveryDetailScreenState extends State<DiscoveryDetailScreen> {
                     icon: LucideIcons.heart,
                     color: state.isFavorite
                         ? scheme.error
-                        : scheme.onSurface.withValues(alpha: 0.4),
+                        : scheme.onSurfaceVariant,
                     tooltip: state.isFavorite
                         ? loc.discoveryUnfavorite
                         : loc.discoveryFavorite,
@@ -267,14 +267,14 @@ class _DetailBody extends StatelessWidget {
                     Icon(
                       LucideIcons.user,
                       size: 14,
-                      color: scheme.onSurface.withValues(alpha: 0.5),
+                      color: scheme.onSurfaceVariant,
                     ),
                     const SizedBox(width: 4),
                     Flexible(
                       child: Text(
                         deck.ownerLabel,
                         style: theme.textTheme.bodyMedium?.copyWith(
-                          color: scheme.onSurface.withValues(alpha: 0.65),
+                          color: scheme.onSurfaceVariant,
                         ),
                       ),
                     ),
@@ -506,7 +506,7 @@ class _SectionLabel extends StatelessWidget {
     return Text(
       label,
       style: theme.textTheme.labelMedium?.copyWith(
-        color: scheme.onSurface.withValues(alpha: 0.5),
+        color: scheme.onSurfaceVariant,
         letterSpacing: 0.4,
       ),
     );
@@ -541,7 +541,7 @@ class _MetaChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 14, color: scheme.onSurface.withValues(alpha: 0.5)),
+          Icon(icon, size: 14, color: scheme.onSurfaceVariant),
           const SizedBox(width: 5),
           Text(
             label,
@@ -671,7 +671,7 @@ class _ContributorsSectionState extends State<_ContributorsSection> {
     final shown = _expanded ? names : names.take(_collapsedCount).toList();
     final unlisted = deck.contributorCount - names.length;
     final muted = theme.textTheme.bodySmall?.copyWith(
-      color: scheme.onSurface.withValues(alpha: 0.65),
+      color: scheme.onSurfaceVariant,
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

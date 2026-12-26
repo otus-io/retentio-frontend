@@ -13,6 +13,8 @@ void main() {
     DateTime? publishedAt,
     int? cardCount,
     String? ownerDisplayName,
+    List<String> tagNames = const [],
+    String? description,
   }) => buildTestableWidgetWithoutProvider(
     Scaffold(
       body: SharedCatalogDeckCard(
@@ -23,7 +25,8 @@ void main() {
           fields: const ['A', 'B'],
           publishedVersion: 1,
           factCount: 3,
-          deckTagNames: const [],
+          deckTagNames: tagNames,
+          description: description,
           qaVerified: verified,
           publishedAt: publishedAt,
           cardCount: cardCount,
@@ -81,5 +84,21 @@ void main() {
     expect(find.text('Alice T.'), findsOneWidget);
     expect(find.text('@alice'), findsNothing);
     expect(find.bySemanticsLabel(RegExp('Alice T.')), findsOneWidget);
+  });
+
+  testWidgets('counts the tags that do not fit', (tester) async {
+    await tester.pumpWidget(
+      card(verified: false, tagNames: const ['a', 'b', 'c', 'd']),
+    );
+    final count = tester.widget<Text>(find.text('+2'));
+    final scheme = Theme.of(tester.element(find.text('+2'))).colorScheme;
+    expect(count.style?.color, scheme.onSurfaceVariant);
+  });
+
+  testWidgets('shows the description in the muted color', (tester) async {
+    await tester.pumpWidget(card(verified: false, description: 'Basics'));
+    final scheme = Theme.of(tester.element(find.text('Basics'))).colorScheme;
+    final text = tester.widget<Text>(find.text('Basics'));
+    expect(text.style?.color, scheme.onSurfaceVariant);
   });
 }

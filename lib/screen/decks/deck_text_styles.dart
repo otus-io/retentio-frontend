@@ -4,7 +4,7 @@ class DeckTextStyles {
   DeckTextStyles._();
 
   static TextStyle? pageSubtitle(ThemeData theme) => theme.textTheme.bodySmall
-      ?.copyWith(color: theme.colorScheme.onSurface.withValues(alpha: 0.64));
+      ?.copyWith(color: theme.colorScheme.onSurfaceVariant);
 
   static TextStyle? deckTitle(ThemeData theme) => theme.textTheme.titleMedium;
 
@@ -15,12 +15,12 @@ class DeckTextStyles {
       theme.textTheme.titleSmall?.copyWith(color: color);
 
   static TextStyle? metricLabel(ThemeData theme) => theme.textTheme.labelSmall
-      ?.copyWith(color: theme.colorScheme.onSurface.withValues(alpha: 0.62));
+      ?.copyWith(color: theme.colorScheme.onSurfaceVariant);
 
   static TextStyle? progressLabel(ThemeData theme) => theme
       .textTheme
       .labelMedium
-      ?.copyWith(color: theme.colorScheme.onSurface.withValues(alpha: 0.55));
+      ?.copyWith(color: theme.colorScheme.onSurfaceVariant);
 
   static TextStyle? progressValue(ThemeData theme) => theme
       .textTheme
@@ -30,7 +30,7 @@ class DeckTextStyles {
   static TextStyle? rateLabel(ThemeData theme) => theme.textTheme.bodyMedium;
 
   static TextStyle? rateHint(ThemeData theme) => theme.textTheme.bodySmall
-      ?.copyWith(color: theme.colorScheme.onSurface.withValues(alpha: 0.64));
+      ?.copyWith(color: theme.colorScheme.onSurfaceVariant);
 
   static TextStyle? fieldLabel(ThemeData theme) => theme.textTheme.labelSmall
       ?.copyWith(color: theme.colorScheme.onSurface.withValues(alpha: 0.72));

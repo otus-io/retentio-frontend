@@ -228,9 +228,7 @@ class _FilterChip extends StatelessWidget {
           child: AnimatedDefaultTextStyle(
             duration: _kDuration,
             style: (theme.textTheme.labelMedium ?? const TextStyle()).copyWith(
-              color: selected
-                  ? scheme.onPrimary
-                  : scheme.onSurface.withValues(alpha: 0.55),
+              color: selected ? scheme.onPrimary : scheme.onSurfaceVariant,
               fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
               letterSpacing: 0.1,
             ),

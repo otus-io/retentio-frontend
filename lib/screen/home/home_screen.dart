@@ -238,7 +238,7 @@ class _PathNode extends StatelessWidget {
     final iconColor = switch (state) {
       _PathNodeState.done => scheme.primary,
       _PathNodeState.current => scheme.secondary,
-      _PathNodeState.locked => scheme.onSurface.withValues(alpha: 0.5),
+      _PathNodeState.locked => scheme.onSurfaceVariant,
     };
 
     final bubble = switch (state) {

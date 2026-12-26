@@ -135,7 +135,7 @@ class _AppInputState extends State<AppInput> {
             icon: Icon(
               _isObscured ? LucideIcons.eyeOff : LucideIcons.eye,
               size: 18,
-              color: colorScheme.onSurface.withValues(alpha: 0.5),
+              color: colorScheme.onSurfaceVariant,
             ),
             splashRadius: 18,
             // 44 px like the affix slot, so the toggle never makes the box taller than kTextFieldHeight.
