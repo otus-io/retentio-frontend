@@ -684,6 +684,35 @@ void main() {
       expect(bloc.state.cardDetail?.card.id, 'card-b');
     });
 
+    testWidgets('a rating tapped before the scale redraws is dropped too', (
+      tester,
+    ) async {
+      final (repository, bloc) = await pumpGated(tester);
+      repository.gate.complete();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Show Answer'));
+      await tester.pumpAndSettle();
+      final scale = _trackPoint(tester, 0);
+      repository.submitGate = Completer<void>();
+
+      bloc.add(
+        const DeckStudyNextCardRequested(
+          hideCurrentCard: true,
+          cardId: 'card-a',
+        ),
+      );
+      await tester.idle();
+      expect(bloc.state.isHide, isTrue);
+      // No pump: the scale on screen still accepts the tap.
+      await tester.tapAt(scale);
+      repository.submitGate!.complete();
+      await tester.pumpAndSettle();
+
+      expect(repository.hideSubmitCalls, 1);
+      expect(repository.reviewSubmitCalls, 0);
+      expect(bloc.state.cardDetail?.card.id, 'card-b');
+    });
+
     for (final (name, reloadedId, hides) in [
       ('still hides the same card', 'card-a', 1),
       ('leaves a different card alone', 'card-b', 0),

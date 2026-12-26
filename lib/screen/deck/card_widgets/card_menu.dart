@@ -207,7 +207,7 @@ Future<void> _hideCard(BuildContext context, {bool alwaysAsk = false}) async {
   bloc.add(DeckStudyNextCardRequested(hideCurrentCard: true, cardId: cardId));
 }
 
-/// Ticking "Don't show this again" counts only when the card gets hidden;
+/// Ticking "Don't show this again" counts only when the hide is confirmed;
 /// unticking it is saved at once, so it also works with Cancel.
 Future<bool> _confirmHide(
   BuildContext context,

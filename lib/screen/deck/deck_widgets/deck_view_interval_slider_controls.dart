@@ -327,11 +327,17 @@ class _DeckViewIntervalSliderControlsState
     super.dispose();
   }
 
+  /// While a hide is being sent, a rating would land on the next card.
+  bool _isHiding(DeckStudyState state) =>
+      state.isHide && state.loadingPhase == DeckStudyLoadingPhase.initial;
+
   /// Commits [value], or the bloc's current selection when null (Enter or a
   /// screen-reader tap may land before the widget rebuilds from an arrow step).
   void _commit([double? value]) {
     if (_committing) return;
     final state = readDeckStudyBloc(context).state;
+    // The scale may not have redrawn since the hide started.
+    if (_isHiding(state)) return;
     final seconds = (value ?? state.selectedInterval)
         .clamp(state.minInterval, state.maxInterval)
         .toDouble();
@@ -485,10 +491,7 @@ class _DeckViewIntervalSliderControlsState
           (previous.isLoading && !current.isLoading),
       listener: (context, state) => setState(() => _committing = false),
       builder: (context, state) {
-        // While a hide is being sent, a rating would land on the next card.
-        final hiding =
-            state.isHide && state.loadingPhase == DeckStudyLoadingPhase.initial;
-        final hidden = _committing || state.isLoading || hiding;
+        final hidden = _committing || state.isLoading || _isHiding(state);
         final captionStyle = theme.textTheme.labelSmall?.copyWith(
           color: scheme.onSurfaceVariant,
         );
