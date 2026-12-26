@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:retentio/features/deck_study/domain/repositories/deck_study_repository.dart';
 import 'package:retentio/models/deck.dart';
+import 'package:retentio/l10n/app_localizations.dart';
 import 'package:retentio/screen/deck/bloc/deck_study_flip_card_controller_cubit.dart';
 import 'package:retentio/screen/deck/card_widgets/card_video.dart';
 import 'package:retentio/screen/deck/deck_widgets/deck_view_interval_slider_controls.dart';
@@ -14,6 +16,16 @@ import 'package:video_player_platform_interface/video_player_platform_interface.
 import '../../helpers/card_test_samples.dart';
 import '../../helpers/fake_deck_study_bloc.dart';
 import '../../helpers/test_video_player_platform.dart';
+
+class _FailingVideoPlayerPlatform extends TestVideoPlayerPlatform {
+  @override
+  Future<int?> create(DataSource dataSource) async => 0;
+
+  @override
+  Stream<VideoEvent> videoEventsFor(int playerId) => Stream.error(
+    PlatformException(code: 'VideoError', message: 'Cannot load video'),
+  );
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -42,6 +54,28 @@ void main() {
 
     tearDown(() {
       VideoPlayerPlatform.instance = previousPlatform;
+    });
+
+    testWidgets('shows a localized message when video loading fails', (
+      tester,
+    ) async {
+      VideoPlayerPlatform.instance = _FailingVideoPlayerPlatform();
+      await tester.pumpWidget(
+        const MaterialApp(
+          locale: Locale('zh'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(body: CardVideo(url: 'https://example.com/error.mp4')),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('视频加载失败'), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(tester.takeException(), isNull);
+
+      await tester.pumpWidget(const MaterialApp(home: SizedBox()));
+      await tester.pump();
     });
 
     testWidgets('disposing before init completes does not throw', (

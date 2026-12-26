@@ -270,9 +270,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get createInputDeckName => 'Deck Name';
 
   @override
-  String get createInputDeckNameHint => 'Set a name for your deck';
-
-  @override
   String get createInputDeckDescription => 'Description';
 
   @override
@@ -1787,6 +1784,36 @@ class AppLocalizationsEn extends AppLocalizations {
   String get contributeOptionalMessageHint => 'Optional message for the author';
 
   @override
+  String get contributionTypeFactEdit => 'fact edit';
+
+  @override
+  String get contributionTypeFactAdd => 'fact add';
+
+  @override
+  String get contributionTypeFactTags => 'fact tag update';
+
+  @override
+  String get contributionTypeDeckTags => 'deck tag update';
+
+  @override
+  String get contributionTypeTemplateAdd => 'template add';
+
+  @override
+  String get contributionTypeFieldRename => 'field rename';
+
+  @override
+  String get contributionTypeDescriptionEdit => 'description edit';
+
+  @override
+  String get contributionTypeReport => 'report';
+
+  @override
+  String get contributionTypeOther => 'Contribution';
+
+  @override
+  String get videoLoadFailed => 'Couldn\'t load video';
+
+  @override
   String get contributionsInbox => 'Inbox';
 
   @override
@@ -2199,9 +2226,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String qaVerifyConfirmFields(String fields) {
     return 'Signing off: $fields';
   }
-
-  @override
-  String get qaVerifySuccess => 'Quality saved';
 
   @override
   String get qaEditSubmitted => 'Edit sent to the author';

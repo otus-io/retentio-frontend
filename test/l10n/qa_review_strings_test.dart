@@ -43,9 +43,28 @@ List<String> _strings(AppLocalizations l) => [
   l.qaReviewAspectText,
   l.qaReviewAspectAudio,
   l.qaReviewNoFields,
+  l.contributionTypeFactEdit,
+  l.contributionTypeFactAdd,
+  l.contributionTypeFactTags,
+  l.contributionTypeDeckTags,
+  l.contributionTypeTemplateAdd,
+  l.contributionTypeFieldRename,
+  l.contributionTypeDescriptionEdit,
+  l.contributionTypeReport,
+  l.contributionTypeOther,
+  l.videoLoadFailed,
 ];
 
 void main() {
+  test('Chinese progress and bulk acceptance use the intended wording', () {
+    final l = lookupAppLocalizations(const Locale('zh'));
+    expect(l.progress, '进度');
+    expect(l.contributionsAcceptAllConfirmMessage(3), contains('这 3 条'));
+    expect(l.contributionsAcceptAllConfirmMessage(3), contains('卡组草稿'));
+    expect(l.contributionsAcceptAllConfirmMessage(3), contains('发布后'));
+    expect(l.newCardEveryMinutes(5), '每 5 分钟安排一张新卡片');
+  });
+
   for (final code in ['en', 'zh', 'ja']) {
     test('QA review strings are non-empty in $code', () {
       final l = lookupAppLocalizations(Locale(code));
