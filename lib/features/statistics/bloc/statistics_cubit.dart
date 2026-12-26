@@ -66,16 +66,25 @@ class StatisticsState {
 }
 
 class StatisticsCubit extends Cubit<StatisticsState> {
-  StatisticsCubit({LoadDecks? loadDecks, LoadReviewStats? loadReviewStats})
-    : _loadDecks = loadDecks ?? DeckService.of.getDecks,
-      _loadReviewStats =
-          loadReviewStats ??
-          ((deckId, days) =>
-              ReviewStatsService.of.getByDay(deckId: deckId, days: days)),
-      super(const StatisticsState()) {
+  StatisticsCubit({
+    this.deckId,
+    LoadDecks? loadDecks,
+    LoadReviewStats? loadReviewStats,
+  }) : _loadDecks =
+           loadDecks ??
+           (deckId == null
+               ? DeckService.of.getDecks
+               : () async => [await DeckService.of.getDeckDetail(deckId)]),
+       _loadReviewStats =
+           loadReviewStats ??
+           ((deckId, days) =>
+               ReviewStatsService.of.getByDay(deckId: deckId, days: days)),
+       super(const StatisticsState()) {
     loadInitial();
   }
 
+  /// Limits the statistics to one deck; null covers every deck.
+  final String? deckId;
   final LoadDecks _loadDecks;
   final LoadReviewStats _loadReviewStats;
   final Map<(String, int), ReviewStatsSeries> _cache = {};
@@ -213,14 +222,17 @@ class StatisticsCubit extends Cubit<StatisticsState> {
       for (final deckId in selectedIds) {
         _cache.remove((deckId, current.rangeDays));
       }
+      // The single-deck view also shows card counts, so reload the deck.
+      final decks = deckId == null ? current.decks : await _loadDecks();
       final series = await _loadSelection(
-        decks: current.decks,
+        decks: decks,
         selectedDeckId: current.selectedDeckId,
         days: current.rangeDays,
       );
       if (requestId != _requestId || isClosed) return;
       emit(
         current.copyWith(
+          decks: decks,
           series: series,
           status: StatisticsStatus.loaded,
           isRefreshing: false,

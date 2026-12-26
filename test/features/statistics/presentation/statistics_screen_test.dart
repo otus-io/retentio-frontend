@@ -185,6 +185,59 @@ void main() {
     expect(find.text('Reviews in period'), findsOneWidget);
   });
 
+  testWidgets('shows one deck with card counts and no deck filter', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(320, 700));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final cubit = StatisticsCubit(
+      deckId: 'a',
+      loadDecks: () async => [
+        _deck(
+          'a',
+          stats: {'cards_count': 120, 'unseen_cards': 45, 'due_cards': 8},
+        ),
+      ],
+      loadReviewStats: (deckId, days) async => _series(days, 1),
+    );
+    addTearDown(cubit.close);
+    await tester.pumpWidget(
+      buildTestableWidget(
+        BlocProvider.value(value: cubit, child: const StatisticsView()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('Cards in Deck a'), findsOneWidget);
+    for (final (label, count) in [
+      ('Total', '120'),
+      ('New', '45'),
+      ('Learned', '75'),
+      ('Due', '8'),
+    ]) {
+      final column = find.ancestor(
+        of: find.text(label),
+        matching: find.byType(MergeSemantics),
+      );
+      expect(
+        find.descendant(of: column.first, matching: find.text(count)),
+        findsOneWidget,
+        reason: label,
+      );
+    }
+    expect(find.byKey(const Key('statistics_deck_filter')), findsNothing);
+    expect(find.text('7 days'), findsOneWidget);
+    expect(find.text('Reviews in period'), findsOneWidget);
+  });
+
+  test('localizes the deck card title', () {
+    String title(String code) =>
+        lookupAppLocalizations(Locale(code)).statisticsDeckCards('N5');
+    expect(title('zh'), '“N5”的卡片');
+    expect(title('ja'), '「N5」のカード');
+  });
+
   testWidgets('shows a load error and retries it', (tester) async {
     var fail = true;
     final cubit = StatisticsCubit(
@@ -429,7 +482,8 @@ class _PresetStatisticsCubit extends StatisticsCubit {
   Future<void> loadInitial() async {}
 }
 
-Deck _deck(String id) => Deck.fromJson({
+Deck _deck(String id, {Map<String, dynamic>? stats}) => Deck.fromJson({
+  'stats': ?stats,
   'id': id,
   'name': 'Deck $id',
   'rate': 10,

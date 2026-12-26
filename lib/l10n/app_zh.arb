@@ -195,6 +195,7 @@
   "statistics": "统计",
   "statisticsAllDecks": "全部卡组",
   "statisticsDeckFilter": "卡组",
+  "statisticsDeckCards": "“{deck}”的卡片",
   "statisticsRangeDays": "{count} 天",
   "statisticsPeriodReviews": "期间复习",
   "statisticsTodayReviews": "今日复习",

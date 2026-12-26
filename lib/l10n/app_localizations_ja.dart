@@ -560,6 +560,11 @@ class AppLocalizationsJa extends AppLocalizations {
   String get statisticsDeckFilter => 'デッキ';
 
   @override
+  String statisticsDeckCards(String deck) {
+    return '「$deck」のカード';
+  }
+
+  @override
   String statisticsRangeDays(int count) {
     return '$count日';
   }

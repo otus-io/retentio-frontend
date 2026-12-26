@@ -205,6 +205,11 @@ Tabs: **Decks** | **Discover** | **Profile**
 
 ## 9. Add / edit facts
 
+### Statistics (Deck menu → Statistics)
+
+- [ ] Shows this deck's card counts (Total / New / Learned / Due), review metrics and charts; no deck filter
+- [ ] Range filters reload the charts; pull to refresh also updates the card counts
+
 ### Add fact (Deck menu)
 
 - [ ] Rows match deck fields; add/remove row where allowed

@@ -1162,6 +1162,12 @@ abstract class AppLocalizations {
   /// **'Deck'**
   String get statisticsDeckFilter;
 
+  /// No description provided for @statisticsDeckCards.
+  ///
+  /// In en, this message translates to:
+  /// **'Cards in {deck}'**
+  String statisticsDeckCards(String deck);
+
   /// No description provided for @statisticsRangeDays.
   ///
   /// In en, this message translates to:

@@ -723,6 +723,10 @@
   "statistics": "Statistics",
   "statisticsAllDecks": "All decks",
   "statisticsDeckFilter": "Deck",
+  "statisticsDeckCards": "Cards in {deck}",
+  "@statisticsDeckCards": {
+    "placeholders": {"deck": {"type": "String"}}
+  },
   "statisticsRangeDays": "{count} days",
   "@statisticsRangeDays": {
     "placeholders": {"count": {"type": "int"}}

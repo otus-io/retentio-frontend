@@ -177,6 +177,7 @@
   "statistics": "統計",
   "statisticsAllDecks": "すべてのデッキ",
   "statisticsDeckFilter": "デッキ",
+  "statisticsDeckCards": "「{deck}」のカード",
   "statisticsRangeDays": "{count}日",
   "statisticsPeriodReviews": "期間内の復習",
   "statisticsTodayReviews": "今日の復習",

@@ -584,6 +584,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get statisticsDeckFilter => 'Deck';
 
   @override
+  String statisticsDeckCards(String deck) {
+    return 'Cards in $deck';
+  }
+
+  @override
   String statisticsRangeDays(int count) {
     return '$count days';
   }

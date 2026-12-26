@@ -361,6 +361,27 @@ void main() {
 
     expect(cubit.isClosed, isTrue);
   });
+
+  test('single-deck refresh reloads the deck and keeps the range', () async {
+    var loads = 0;
+    final calls = <(String, int)>[];
+    final cubit = StatisticsCubit(
+      deckId: 'a',
+      loadDecks: () async => [_deck('a').copyWith(name: 'load ${++loads}')],
+      loadReviewStats: (deckId, days) async {
+        calls.add((deckId, days));
+        return _series(days, 1);
+      },
+    );
+    await _waitForLoaded(cubit);
+    await cubit.selectRange(7);
+    await cubit.refresh();
+
+    expect(cubit.state.decks.single.name, 'load 2');
+    expect(cubit.state.rangeDays, 7);
+    expect(calls, [('a', 30), ('a', 7), ('a', 7)]);
+    await cubit.close();
+  });
 }
 
 Future<void> _waitForLoaded(StatisticsCubit cubit) async {

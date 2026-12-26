@@ -9,6 +9,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:retentio/core/error/api_error_messages.dart';
 import 'package:retentio/features/statistics/bloc/statistics_cubit.dart';
 import 'package:retentio/l10n/app_localizations.dart';
+import 'package:retentio/models/deck.dart';
 import 'package:retentio/models/review_stats.dart';
 import 'package:retentio/theme/theme_tokens.dart';
 import 'package:retentio/widgets/app_button.dart';
@@ -16,12 +17,15 @@ import 'package:retentio/widgets/app_button.dart';
 const _ranges = [7, 30, 90, 365];
 
 class StatisticsScreen extends StatelessWidget {
-  const StatisticsScreen({super.key});
+  const StatisticsScreen({super.key, this.deckId});
+
+  /// Shows only this deck; null shows every deck with a deck filter.
+  final String? deckId;
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => StatisticsCubit(),
+      create: (_) => StatisticsCubit(deckId: deckId),
       child: const StatisticsView(),
     );
   }
@@ -74,6 +78,10 @@ class _StatisticsBody extends StatelessWidget {
               AppThemeTokens.spaceXl,
             ),
             children: [
+              if (context.read<StatisticsCubit>().deckId != null) ...[
+                _DeckCardCounts(deck: state.decks.single),
+                const SizedBox(height: AppThemeTokens.spaceLg),
+              ],
               _Filters(state: state),
               const SizedBox(height: AppThemeTokens.spaceLg),
               if (state.isRefreshing)
@@ -131,8 +139,10 @@ class _Filters extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _DeckFilterButton(state: state, onSelected: cubit.selectDeck),
-        const SizedBox(height: AppThemeTokens.spaceMd),
+        if (cubit.deckId == null) ...[
+          _DeckFilterButton(state: state, onSelected: cubit.selectDeck),
+          const SizedBox(height: AppThemeTokens.spaceMd),
+        ],
         Wrap(
           spacing: AppThemeTokens.spaceSm,
           runSpacing: AppThemeTokens.spaceSm,
@@ -318,6 +328,51 @@ class _DeckFilterButton extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _DeckCardCounts extends StatelessWidget {
+  const _DeckCardCounts({required this.deck});
+
+  final Deck deck;
+
+  @override
+  Widget build(BuildContext context) {
+    final loc = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final counts = [
+      (loc.totalCards, deck.totalCards),
+      (loc.newCards, deck.stats.unseenCards),
+      (loc.learned, deck.learnedCards),
+      (loc.dueCards, deck.reviewCards),
+    ];
+    return _ChartCard(
+      title: loc.statisticsDeckCards(deck.name),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final (label, count) in counts)
+            Expanded(
+              child: MergeSemantics(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(label, style: theme.textTheme.bodySmall),
+                    const SizedBox(height: AppThemeTokens.spaceXs),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        '$count',
+                        style: theme.textTheme.headlineSmall,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }

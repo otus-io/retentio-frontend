@@ -558,6 +558,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get statisticsDeckFilter => '卡组';
 
   @override
+  String statisticsDeckCards(String deck) {
+    return '“$deck”的卡片';
+  }
+
+  @override
   String statisticsRangeDays(int count) {
     return '$count 天';
   }
