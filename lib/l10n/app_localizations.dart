@@ -598,12 +598,6 @@ abstract class AppLocalizations {
   /// **'Deck Name'**
   String get createInputDeckName;
 
-  /// Hint text for deck name input field
-  ///
-  /// In en, this message translates to:
-  /// **'Set a name for your deck'**
-  String get createInputDeckNameHint;
-
   /// Label for deck description input field
   ///
   /// In en, this message translates to:
@@ -3220,6 +3214,66 @@ abstract class AppLocalizations {
   /// **'Optional message for the author'**
   String get contributeOptionalMessageHint;
 
+  /// No description provided for @contributionTypeFactEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'fact edit'**
+  String get contributionTypeFactEdit;
+
+  /// No description provided for @contributionTypeFactAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'fact add'**
+  String get contributionTypeFactAdd;
+
+  /// No description provided for @contributionTypeFactTags.
+  ///
+  /// In en, this message translates to:
+  /// **'fact tag update'**
+  String get contributionTypeFactTags;
+
+  /// No description provided for @contributionTypeDeckTags.
+  ///
+  /// In en, this message translates to:
+  /// **'deck tag update'**
+  String get contributionTypeDeckTags;
+
+  /// No description provided for @contributionTypeTemplateAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'template add'**
+  String get contributionTypeTemplateAdd;
+
+  /// No description provided for @contributionTypeFieldRename.
+  ///
+  /// In en, this message translates to:
+  /// **'field rename'**
+  String get contributionTypeFieldRename;
+
+  /// No description provided for @contributionTypeDescriptionEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'description edit'**
+  String get contributionTypeDescriptionEdit;
+
+  /// No description provided for @contributionTypeReport.
+  ///
+  /// In en, this message translates to:
+  /// **'report'**
+  String get contributionTypeReport;
+
+  /// No description provided for @contributionTypeOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Contribution'**
+  String get contributionTypeOther;
+
+  /// No description provided for @videoLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load video'**
+  String get videoLoadFailed;
+
   /// Author inbox menu for source decks
   ///
   /// In en, this message translates to:
@@ -3843,12 +3897,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Signing off: {fields}'**
   String qaVerifyConfirmFields(String fields);
-
-  /// No description provided for @qaVerifySuccess.
-  ///
-  /// In en, this message translates to:
-  /// **'Quality saved'**
-  String get qaVerifySuccess;
 
   /// No description provided for @qaEditSubmitted.
   ///

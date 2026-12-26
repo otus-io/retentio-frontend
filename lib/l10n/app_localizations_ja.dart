@@ -268,9 +268,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get createInputDeckName => 'デッキ名';
 
   @override
-  String get createInputDeckNameHint => 'デッキ名を入力してください';
-
-  @override
   String get createInputDeckDescription => '説明';
 
   @override
@@ -1639,6 +1636,36 @@ class AppLocalizationsJa extends AppLocalizations {
   String get contributeOptionalMessageHint => '作者への任意メッセージ';
 
   @override
+  String get contributionTypeFactEdit => '項目の編集';
+
+  @override
+  String get contributionTypeFactAdd => '項目の追加';
+
+  @override
+  String get contributionTypeFactTags => '項目タグの変更';
+
+  @override
+  String get contributionTypeDeckTags => 'デッキタグの変更';
+
+  @override
+  String get contributionTypeTemplateAdd => 'テンプレートの追加';
+
+  @override
+  String get contributionTypeFieldRename => '列名の変更';
+
+  @override
+  String get contributionTypeDescriptionEdit => '説明の編集';
+
+  @override
+  String get contributionTypeReport => '問題の報告';
+
+  @override
+  String get contributionTypeOther => 'その他の貢献';
+
+  @override
+  String get videoLoadFailed => '動画を読み込めませんでした';
+
+  @override
   String get contributionsInbox => '受信箱';
 
   @override
@@ -2011,9 +2038,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String qaVerifyConfirmFields(String fields) {
     return '確認する項目：$fields';
   }
-
-  @override
-  String get qaVerifySuccess => '品質を保存しました';
 
   @override
   String get qaEditSubmitted => '編集を作者に送信しました';

@@ -170,6 +170,7 @@ void main() {
     ContributionAudioController Function() createAudioController =
         ContributionAudioController.new,
     List<String> fields = const ['Front'],
+    Locale locale = const Locale('en'),
   }) async {
     await tester.pumpWidget(
       buildTestableWidgetWithoutProvider(
@@ -182,6 +183,7 @@ void main() {
             ),
           ),
         ),
+        locale: locale,
       ),
     );
     await tester.pump();
@@ -696,6 +698,37 @@ void main() {
       expect(find.text('Accept'), findsOneWidget);
       expect(find.text('fact edit'), findsOneWidget);
       expect(find.text('report'), findsOneWidget);
+    });
+
+    testWidgets('localizes contribution types in the Chinese inbox', (
+      tester,
+    ) async {
+      const labels = {
+        'fact_edit': '词条修改',
+        'fact_add': '新增词条',
+        'fact_tag_update': '词条标签修改',
+        'deck_tag_update': '卡组标签修改',
+        'template_add': '新增模板',
+        'field_rename': '列名修改',
+        'description_edit': '简介修改',
+        'report': '问题反馈',
+        'qa_review': '内容核对',
+        'unknown_type': '其他贡献',
+      };
+      adapter = _InboxAdapter(
+        contributions: [
+          for (final type in labels.keys) _row(id: type, type: type),
+        ],
+      );
+      networkDioClient.dio.httpClientAdapter = adapter;
+
+      await pumpInbox(tester, locale: const Locale('zh'));
+
+      for (final label in labels.values) {
+        expect(find.text(label), findsOneWidget);
+      }
+      expect(find.text('fact edit'), findsNothing);
+      expect(find.text('unknown type'), findsNothing);
     });
 
     testWidgets('hides Accept all when only reports are open', (tester) async {

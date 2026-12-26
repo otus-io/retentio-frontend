@@ -360,10 +360,6 @@
   "@createInputDeckName": {
     "description": "Label for deck name input field"
   },
-  "createInputDeckNameHint": "Set a name for your deck",
-  "@createInputDeckNameHint": {
-    "description": "Hint text for deck name input field"
-  },
   "createInputDeckDescription": "Description",
   "@createInputDeckDescription": {
     "description": "Label for deck description input field"
@@ -2169,6 +2165,16 @@
   "contributeFactTagsSuccess": "Tag changes submitted",
   "contributeNoTagChanges": "Change tags before submitting",
   "contributeOptionalMessageHint": "Optional message for the author",
+  "contributionTypeFactEdit": "fact edit",
+  "contributionTypeFactAdd": "fact add",
+  "contributionTypeFactTags": "fact tag update",
+  "contributionTypeDeckTags": "deck tag update",
+  "contributionTypeTemplateAdd": "template add",
+  "contributionTypeFieldRename": "field rename",
+  "contributionTypeDescriptionEdit": "description edit",
+  "contributionTypeReport": "report",
+  "contributionTypeOther": "Contribution",
+  "videoLoadFailed": "Couldn't load video",
   "contributionsInbox": "Inbox",
   "@contributionsInbox": {
     "description": "Author inbox menu for source decks"
@@ -2479,7 +2485,6 @@
   "@qaVerifyConfirmFields": {
     "placeholders": { "fields": { "type": "String" } }
   },
-  "qaVerifySuccess": "Quality saved",
   "qaEditSubmitted": "Edit sent to the author",
   "pendingSendSuccess": "{count, plural, =1{Sent 1 contribution} other{Sent {count} contributions}}",
   "@pendingSendSuccess": {

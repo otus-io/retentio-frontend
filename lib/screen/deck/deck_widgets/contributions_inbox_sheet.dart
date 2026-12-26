@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:retentio/screen/decks/widgets/field_tag_languages.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -421,9 +422,18 @@ class _ContributionsInboxSheetState extends State<ContributionsInboxSheet> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    c.isQAReview
-                        ? loc.qaReviewType
-                        : c.type.replaceAll('_', ' '),
+                    switch (c.type) {
+                      DeckContribution.qaReviewType => loc.qaReviewType,
+                      'fact_edit' => loc.contributionTypeFactEdit,
+                      'fact_add' => loc.contributionTypeFactAdd,
+                      'fact_tag_update' => loc.contributionTypeFactTags,
+                      'deck_tag_update' => loc.contributionTypeDeckTags,
+                      'template_add' => loc.contributionTypeTemplateAdd,
+                      'field_rename' => loc.contributionTypeFieldRename,
+                      'description_edit' => loc.contributionTypeDescriptionEdit,
+                      'report' => loc.contributionTypeReport,
+                      _ => loc.contributionTypeOther,
+                    },
                     style: theme.textTheme.labelLarge?.copyWith(
                       fontWeight: FontWeight.w600,
                     ),

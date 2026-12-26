@@ -4,6 +4,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:video_player/video_player.dart';
 import 'package:retentio/services/apis/api_service.dart';
 import 'package:retentio/screen/deck/bloc/deck_study_flip_card_controller_cubit.dart';
+
+import '../../../extensions/context_extension.dart';
 import '../../../mixins/delayed_init_mixin.dart';
 import '../../../video_player/src/custom_video_player.dart';
 import '../../../video_player/src/custom_video_player_controller.dart';
@@ -84,21 +86,27 @@ class _CardVideoState extends State<CardVideo>
       httpHeaders: {'Authorization': ApiService.authorization},
     );
 
-    _controller.initialize().then((_) {
-      if (!mounted) return;
-      setState(() {
-        isInit = true;
-        _customVideoPlayerController = CustomVideoPlayerController(
-          context: context,
-          videoPlayerController: _controller,
-          customVideoPlayerSettings: CustomVideoPlayerSettings(
-            showMuteButton: false,
-            showFullscreenButton: false,
-            settingsButton: const SizedBox(),
-          ),
-        );
-      });
-    });
+    _controller.initialize().then<void>(
+      (_) {
+        if (!mounted) return;
+        setState(() {
+          isInit = true;
+          _customVideoPlayerController = CustomVideoPlayerController(
+            context: context,
+            videoPlayerController: _controller,
+            customVideoPlayerSettings: CustomVideoPlayerSettings(
+              showMuteButton: false,
+              showFullscreenButton: false,
+              settingsButton: const SizedBox(),
+            ),
+          );
+        });
+      },
+      onError: (Object error, StackTrace stackTrace) {
+        if (!mounted) return;
+        setState(() => isError = true);
+      },
+    );
   }
 
   @override
@@ -113,7 +121,10 @@ class _CardVideoState extends State<CardVideo>
             child: Row(
               mainAxisSize: MainAxisSize.min,
               spacing: 5,
-              children: [Icon(LucideIcons.bug), Text('Error')],
+              children: [
+                Icon(LucideIcons.bug),
+                Text(context.loc.videoLoadFailed),
+              ],
             ),
           )
         : Center(
