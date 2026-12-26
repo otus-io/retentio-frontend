@@ -300,21 +300,46 @@ void main() {
     expect(log.last, 'list');
   });
 
-  testWidgets('reloads after study while the upload is stuck', (tester) async {
+  for (final closed in [false, true]) {
+    testWidgets('a slow upload reloads again when it ends, closed: $closed', (
+      tester,
+    ) async {
+      final log = <String>[];
+      final gate = Completer<String?>();
+      final cubit = DeckListCubit(
+        offlineCatalog: _LogCatalog(log),
+        sessions: sessions(readUsername: () => gate.future),
+      );
+      await tester.pump();
+      log.clear();
+
+      unawaited(cubit.refreshAfterStudy());
+      await tester.pump(const Duration(seconds: 4));
+      expect(log, isEmpty);
+      await tester.pump(const Duration(seconds: 1));
+      expect(log, ['list']);
+
+      if (closed) await cubit.close();
+      gate.complete(null);
+      await tester.pump();
+      expect(log, closed ? ['list'] : ['list', 'list']);
+      if (!closed) await cubit.close();
+    });
+  }
+
+  test('a failed upload still reloads after study', () async {
     final log = <String>[];
     final cubit = DeckListCubit(
       offlineCatalog: _LogCatalog(log),
-      sessions: sessions(readUsername: () => Completer<String?>().future),
+      sessions: sessions(readUsername: () async => throw StateError('locked')),
     );
-    await tester.pump();
+    await pumpEventQueue();
     log.clear();
 
-    unawaited(cubit.refreshAfterStudy());
-    await tester.pump(const Duration(seconds: 4));
-    expect(log, isEmpty);
-    await tester.pump(const Duration(seconds: 1));
-    expect(log, ['list']);
+    await cubit.refreshAfterStudy();
     await cubit.close();
+
+    expect(log, ['list']);
   });
 
   test('does not reload after study once closed', () async {

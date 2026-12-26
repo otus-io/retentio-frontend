@@ -114,20 +114,26 @@ class DeckListCubit extends Cubit<DeckListState> {
 
   /// Reloads the list after studying. Reviews still queued on this device are
   /// uploaded first so they are counted; a long upload goes on in the
-  /// background.
+  /// background, and the list reloads again when it ends.
   Future<void> refreshAfterStudy() async {
-    try {
-      await _uploadQueuedReviews().timeout(_uploadWait);
-    } catch (e) {
-      logger.w('deck list review upload: $e');
-    }
+    var timedOut = false;
+    final upload = _uploadQueuedReviews();
+    await upload.timeout(_uploadWait, onTimeout: () => timedOut = true);
+    if (_disposed) return;
+    await onRefresh();
+    if (!timedOut) return;
+    await upload;
     if (_disposed) return;
     await onRefresh();
   }
 
   Future<void> _uploadQueuedReviews() async {
-    final session = await _sessions.current(fetchMissingUsername: false);
-    await session?.sync.flush(force: true);
+    try {
+      final session = await _sessions.current(fetchMissingUsername: false);
+      await session?.sync.flush(force: true);
+    } catch (e) {
+      logger.w('deck list review upload: $e');
+    }
   }
 
   /// Reloads the list when today's numbers belong to an earlier day.
