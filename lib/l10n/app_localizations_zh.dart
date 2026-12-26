@@ -588,7 +588,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get statisticsLearning => '学习中';
 
   @override
-  String get statisticsRemembered => '已掌握';
+  String get statisticsRemembered => '已记住';
 
   @override
   String get statisticsNoDecks => '创建卡组后即可查看统计。';
