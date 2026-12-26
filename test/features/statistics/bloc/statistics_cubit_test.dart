@@ -459,6 +459,36 @@ void main() {
     await cubit.close();
   });
 
+  testWidgets('single deck loads while the offline session is stuck', (
+    tester,
+  ) async {
+    final log = <String>[];
+    final cubit = _loggingCubit(
+      log,
+      deckId: 'a',
+      offlineSession: () => Completer<OfflineLearningSession?>().future,
+    );
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pump();
+
+    expect(log, ['deck', 'reviews']);
+    expect(cubit.state.status, StatisticsStatus.loaded);
+    await cubit.close();
+  });
+
+  test('single deck loads without an offline session', () async {
+    final log = <String>[];
+    final cubit = _loggingCubit(
+      log,
+      deckId: 'a',
+      offlineSession: () async => null,
+    );
+    await _waitForLoaded(cubit);
+
+    expect(log, ['deck', 'reviews']);
+    await cubit.close();
+  });
+
   test('single-deck refresh reloads the deck and keeps the range', () async {
     var loads = 0;
     final calls = <(String, int)>[];
@@ -488,10 +518,12 @@ StatisticsCubit _loggingCubit(
   List<String> log, {
   required String? deckId,
   FutureOr<void> Function(bool force)? onFlush,
+  Future<OfflineLearningSession?> Function()? offlineSession,
 }) => StatisticsCubit(
   deckId: deckId,
-  offlineSession: () async =>
-      _session(onFlush ?? (force) => log.add('flush $force')),
+  offlineSession:
+      offlineSession ??
+      () async => _session(onFlush ?? (force) => log.add('flush $force')),
   loadDecks: () async {
     log.add('deck');
     return [_deck('a')];

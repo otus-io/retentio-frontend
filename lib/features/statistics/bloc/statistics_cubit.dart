@@ -143,13 +143,17 @@ class StatisticsCubit extends Cubit<StatisticsState> {
   Future<List<Deck>> _fetchDecks() async {
     if (deckId != null) {
       try {
-        final session = await _offlineSession();
-        await session?.sync.flush(force: true).timeout(_uploadWait);
+        await _uploadQueuedReviews().timeout(_uploadWait);
       } catch (error) {
         logger.w('statistics review upload: $error');
       }
     }
     return _loadDecks();
+  }
+
+  Future<void> _uploadQueuedReviews() async {
+    final session = await _offlineSession();
+    await session?.sync.flush(force: true);
   }
 
   Future<void> selectDeck(String? deckId) async {
