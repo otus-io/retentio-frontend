@@ -23,7 +23,9 @@ class _FakeHttpClientAdapter implements HttpClientAdapter {
     Future<void>? cancelFuture,
   ) async {
     if ((options.path == '/auth/register' ||
-            options.path == '/auth/resend-verification') &&
+            options.path == '/auth/verify-email' ||
+            options.path == '/auth/resend-verification' ||
+            options.path == '/auth/forgot-password') &&
         options.method == 'POST') {
       posts[options.path] = options.data;
       return ResponseBody.fromString(
@@ -248,11 +250,48 @@ void main() {
         'email': 'a@example.com',
         'username': 'alice',
         'password': 'pw-123456',
+        'send_code': true,
         'client': 'app',
       });
       expect(adapter.posts['/auth/resend-verification'], {
         'email': 'a@example.com',
         'client': 'app',
+      });
+    });
+
+    test('emails are requested in the language chosen in the app', () async {
+      SharedPreferences.setMockInitialValues({'localeCode': 'ja'});
+
+      await AuthService.register(
+        email: 'a@example.com',
+        username: 'alice',
+        password: 'pw-123456',
+      );
+      await AuthService.resendVerification(email: 'a@example.com');
+      await AuthService.forgotPassword(email: 'a@example.com');
+      await AuthService.changeEmail(
+        email: 'new@example.com',
+        password: 'valid-password',
+      );
+
+      expect((adapter.posts['/auth/register'] as Map)['language'], 'ja');
+      expect(
+        (adapter.posts['/auth/resend-verification'] as Map)['language'],
+        'ja',
+      );
+      expect(adapter.posts['/auth/forgot-password'], {
+        'email': 'a@example.com',
+        'language': 'ja',
+      });
+      expect((adapter.lastPatch?.data as Map)['language'], 'ja');
+    });
+
+    test('verifySignupCode posts the sign-up id and code', () async {
+      await AuthService.verifySignupCode(signupId: 'sid', code: '012345');
+
+      expect(adapter.posts['/auth/verify-email'], {
+        'signup_id': 'sid',
+        'code': '012345',
       });
     });
 

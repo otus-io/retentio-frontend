@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:retentio/constants.dart';
 import 'package:retentio/theme/theme_tokens.dart';
@@ -44,6 +45,7 @@ class AppInput extends StatefulWidget {
     this.enableInteractiveSelection,
     this.decorationBuilder,
     this.autofillHints,
+    this.inputFormatters,
   });
 
   final TextEditingController? controller;
@@ -84,6 +86,7 @@ class AppInput extends StatefulWidget {
   final bool? enableInteractiveSelection;
   final InputDecoration Function(InputDecoration decoration)? decorationBuilder;
   final Iterable<String>? autofillHints;
+  final List<TextInputFormatter>? inputFormatters;
 
   @override
   State<AppInput> createState() => _AppInputState();
@@ -226,6 +229,7 @@ class _AppInputState extends State<AppInput> {
       onSubmitted: widget.onSubmitted,
       maxLength: widget.maxLength,
       autofillHints: widget.autofillHints,
+      inputFormatters: widget.inputFormatters,
       decoration:
           widget.decorationBuilder?.call(baseDecoration) ?? baseDecoration,
     );

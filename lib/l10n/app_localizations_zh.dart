@@ -2125,6 +2125,40 @@ class AppLocalizationsZh extends AppLocalizations {
   String get registerSuccessCheckEmail => '请查收邮件完成注册。打开邮件中的链接后才会创建账号。';
 
   @override
+  String get signupCodeTitle => '输入验证码';
+
+  @override
+  String signupCodeSentTo(String email) {
+    return '我们已向 $email 发送 6 位验证码，15 分钟内有效。';
+  }
+
+  @override
+  String get signupCodeLabel => '6 位验证码';
+
+  @override
+  String get signupCodeSubmit => '完成注册';
+
+  @override
+  String get signupCodeResend => '重新发送验证码';
+
+  @override
+  String signupCodeResendIn(int seconds) {
+    return '$seconds 秒后可重新发送';
+  }
+
+  @override
+  String get signupCodeResent => '新验证码已发送，请使用最新的验证码。';
+
+  @override
+  String get signupCodeIncomplete => '请输入完整的 6 位验证码。';
+
+  @override
+  String get signupCodeInvalid => '验证码错误或已过期。';
+
+  @override
+  String get signupCodeWait => '请等待一分钟后再获取验证码。';
+
+  @override
   String get emailNotVerified => '邮箱尚未验证。验证后即可发布卡组和提交贡献。';
 
   @override

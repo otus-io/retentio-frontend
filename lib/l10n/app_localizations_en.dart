@@ -2323,6 +2323,41 @@ class AppLocalizationsEn extends AppLocalizations {
       'Check your email to finish signing up. Your account is created when you open the link.';
 
   @override
+  String get signupCodeTitle => 'Enter the code';
+
+  @override
+  String signupCodeSentTo(String email) {
+    return 'We emailed a 6-digit code to $email. It expires in 15 minutes.';
+  }
+
+  @override
+  String get signupCodeLabel => '6-digit code';
+
+  @override
+  String get signupCodeSubmit => 'Finish signing up';
+
+  @override
+  String get signupCodeResend => 'Send a new code';
+
+  @override
+  String signupCodeResendIn(int seconds) {
+    return 'Send a new code in ${seconds}s';
+  }
+
+  @override
+  String get signupCodeResent => 'New code sent. Use the newest one.';
+
+  @override
+  String get signupCodeIncomplete => 'Enter all 6 digits.';
+
+  @override
+  String get signupCodeInvalid => 'That code is wrong or has expired.';
+
+  @override
+  String get signupCodeWait =>
+      'Please wait a minute before asking for another code.';
+
+  @override
   String get emailNotVerified =>
       'Your email is not verified yet. Verify it to publish decks and send contributions.';
 
