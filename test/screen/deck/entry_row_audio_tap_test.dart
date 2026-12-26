@@ -248,7 +248,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Recording…'), findsOneWidget);
+    final hint = tester.widget<Text>(find.text('Recording…'));
+    expect(hint.style?.color, theme.colorScheme.onSurface);
     expect(find.byIcon(LucideIcons.mic), findsOneWidget);
   });
 

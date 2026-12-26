@@ -12,14 +12,23 @@ import 'package:retentio/screen/deck/deck_widgets/deck_view_interval_slider_cont
 
 @visibleForTesting
 const studyCardExitDuration = Duration(milliseconds: 500);
+@visibleForTesting
+const studyCardHideDuration = Duration(milliseconds: 700);
 const _kCardEnterDuration = Duration(milliseconds: 220);
 const _kExitRotation = 14 * math.pi / 180;
+const _kHideShrink = 0.7;
+
+/// Share of the hide spent shrinking a solid card, before it fades and the next
+/// one comes in.
+const _kHideSolid = 0.6;
+const _kHideRise = 24.0;
 
 /// The study card plus the interval controls. After a review the reviewed
 /// card flies off like a swipe: left when the interval was below the default
 /// (harder), right otherwise. The snapshot animates on its own, so a fast
 /// network never cuts it short, and the reviewed card stays hidden until the
-/// next one has loaded.
+/// next one has loaded. A hidden card shrinks and fades instead, on the side it
+/// was showing, since left and right stand for the rating.
 class DeckStudyCardStage extends StatefulWidget {
   const DeckStudyCardStage({
     super.key,
@@ -42,14 +51,26 @@ class _DeckStudyCardStageState extends State<DeckStudyCardStage>
       AnimationController(vsync: this, duration: studyCardExitDuration)
         ..addStatusListener((status) {
           if (status == AnimationStatus.completed) {
-            setState(() => _leaving = null);
+            setState(() {
+              _leaving = null;
+              _hiding = null;
+            });
           }
         });
 
   /// Reviewed card and its direction (-1 left, 1 right) while it flies off.
   ({CardDetail detail, double direction})? _leaving;
 
-  /// Card just reviewed; hidden until the next card loads or the submit fails.
+  /// The card on its way out after a hide. Its key moves the live card into
+  /// the exit animation, keeping its field tab; its own controller keeps the
+  /// side while the shared one resets for the next card.
+  ({CardDetail detail, GlobalKey key, CardFlipController flip})? _hiding;
+
+  /// Key of the live card, renewed for every card shown.
+  GlobalKey _liveKey = GlobalKey();
+  String? _liveId;
+
+  /// Card just reviewed or hidden; not shown until the next card loads or the submit fails.
   String? _reviewedId;
 
   @override
@@ -70,9 +91,45 @@ class _DeckStudyCardStageState extends State<DeckStudyCardStage>
         // can land up to half a division below it and still counts as "easy".
         direction: seconds < state.midInterval - divisionHalf ? -1.0 : 1.0,
       );
+      _hiding = null;
       _reviewedId = detail.card.id;
     });
+    _exit.duration = studyCardExitDuration;
     _exit.forward(from: 0);
+  }
+
+  void _onHide(CardDetail detail) {
+    setState(() {
+      _leaving = null;
+      _hiding = (
+        detail: detail,
+        key: _liveKey,
+        flip: CardFlipController()..isFront = widget.flipController.isFront,
+      );
+      _liveId = null;
+      _reviewedId = detail.card.id;
+    });
+    _exit.duration = studyCardHideDuration;
+    _exit.forward(from: 0);
+  }
+
+  Widget _flipCard(CardDetail detail, GlobalKey key, CardFlipController flip) {
+    return CardFlip(
+      key: key,
+      height: widget.cardHeight,
+      width: double.infinity,
+      flipCardController: flip,
+      frontWidget: CardSideContent(isFront: true, detail: detail),
+      backWidget: CardSideContent(isFront: false, detail: detail),
+    );
+  }
+
+  Widget _liveCard(CardDetail detail) {
+    if (detail.card.id != _liveId) {
+      _liveId = detail.card.id;
+      _liveKey = GlobalKey();
+    }
+    return _flipCard(detail, _liveKey, widget.flipController);
   }
 
   @override
@@ -82,20 +139,29 @@ class _DeckStudyCardStageState extends State<DeckStudyCardStage>
       listenWhen: (previous, current) =>
           previous.loadingPhase != current.loadingPhase &&
           (current.loadingPhase == DeckStudyLoadingPhase.loaded ||
-              current.loadingPhase == DeckStudyLoadingPhase.error),
+              current.loadingPhase == DeckStudyLoadingPhase.error ||
+              current.isHide),
       listener: (context, state) {
+        final detail = state.cardDetail;
+        if (state.loadingPhase == DeckStudyLoadingPhase.initial) {
+          if (detail != null) _onHide(detail);
+          return;
+        }
+        if (state.loadingPhase == DeckStudyLoadingPhase.loading) return;
         if (_reviewedId == null) return;
         setState(() {
           _reviewedId = null;
           if (state.loadingPhase == DeckStudyLoadingPhase.error) {
             _exit.stop();
             _leaving = null;
+            _hiding = null;
           }
         });
       },
       builder: (context, state) {
         final detail = state.cardDetail;
         final leaving = _leaving;
+        final hiding = _hiding;
         return Stack(
           children: [
             Padding(
@@ -112,16 +178,47 @@ class _DeckStudyCardStageState extends State<DeckStudyCardStage>
                         // review is still being sent.
                         if (state.isLoading ||
                             (detail != null && detail.card.id == _reviewedId))
-                          const Center(child: CircularProgressIndicator())
+                          // A spinner behind a fading card would flash.
+                          hiding != null
+                              ? const SizedBox.shrink()
+                              : const Center(child: CircularProgressIndicator())
                         else if (detail != null)
                           _CardEnter(
                             key: ValueKey(detail.card.id),
-                            child: CardFlip(
-                              height: widget.cardHeight,
-                              width: double.infinity,
-                              flipCardController: widget.flipController,
-                              frontWidget: const CardSideContent(isFront: true),
-                              backWidget: const CardSideContent(isFront: false),
+                            // Same size and color as the hidden card: coming in
+                            // together would mask the shrinking.
+                            delay: hiding == null
+                                ? Duration.zero
+                                : studyCardHideDuration * _kHideSolid,
+                            child: _liveCard(detail),
+                          ),
+                        if (hiding != null)
+                          AnimatedBuilder(
+                            key: const Key('study_card_hiding'),
+                            animation: _exit,
+                            builder: (context, child) {
+                              final t = Curves.easeInOut.transform(_exit.value);
+                              final fade = const Interval(
+                                _kHideSolid,
+                                1,
+                              ).transform(_exit.value);
+                              return Opacity(
+                                opacity: 1 - fade,
+                                child: Transform.translate(
+                                  offset: Offset(0, -_kHideRise * t),
+                                  child: Transform.scale(
+                                    scale: 1 - _kHideShrink * t,
+                                    child: child,
+                                  ),
+                                ),
+                              );
+                            },
+                            child: IgnorePointer(
+                              child: _flipCard(
+                                hiding.detail,
+                                hiding.key,
+                                hiding.flip,
+                              ),
                             ),
                           ),
                         if (leaving != null)
@@ -169,22 +266,40 @@ class _DeckStudyCardStageState extends State<DeckStudyCardStage>
 }
 
 /// Fades and scales a newly shown card in.
-class _CardEnter extends StatelessWidget {
-  const _CardEnter({super.key, required this.child});
+class _CardEnter extends StatefulWidget {
+  const _CardEnter({super.key, required this.delay, required this.child});
 
+  final Duration delay;
   final Widget child;
+
+  @override
+  State<_CardEnter> createState() => _CardEnterState();
+}
+
+class _CardEnterState extends State<_CardEnter> {
+  /// Fixed when the card appears, so a finished hide does not restart it.
+  late final Duration _duration = widget.delay + _kCardEnterDuration;
+  late final Curve _curve = Interval(
+    widget.delay.inMicroseconds / _duration.inMicroseconds,
+    1,
+    curve: Curves.easeOut,
+  );
 
   @override
   Widget build(BuildContext context) {
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),
-      duration: _kCardEnterDuration,
-      curve: Curves.easeOut,
+      duration: _duration,
+      curve: _curve,
       builder: (context, t, child) => Opacity(
         opacity: t,
-        child: Transform.scale(scale: 0.94 + 0.06 * t, child: child),
+        // A double tap on Hide must not reach a card nobody has seen yet.
+        child: IgnorePointer(
+          ignoring: t == 0,
+          child: Transform.scale(scale: 0.94 + 0.06 * t, child: child),
+        ),
       ),
-      child: child,
+      child: widget.child,
     );
   }
 }

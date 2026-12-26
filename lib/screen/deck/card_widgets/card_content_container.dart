@@ -14,14 +14,13 @@ class CardContentContainer extends StatelessWidget {
   );
 
   static const _kContentPadding = EdgeInsets.fromLTRB(14, 12, 14, 16);
-  static const _kContentPaddingWithMenu = EdgeInsets.fromLTRB(14, 40, 14, 16);
+  static const _kContentPaddingWithMenu = EdgeInsets.fromLTRB(14, 48, 14, 16);
 
   const CardContentContainer({
     super.key,
     required this.cards,
     required this.color,
     this.accentColor,
-    this.textColor,
     this.trailing,
     this.typographyDeckId,
     this.typographyIsFront = true,
@@ -30,7 +29,6 @@ class CardContentContainer extends StatelessWidget {
   final List<CardSlot> cards;
   final Color color;
   final Color? accentColor;
-  final Color? textColor;
   final Widget? trailing;
   final String? typographyDeckId;
   final bool typographyIsFront;
@@ -48,7 +46,6 @@ class CardContentContainer extends StatelessWidget {
     final scheme = theme.colorScheme;
     final textTheme = theme.textTheme;
     final effectiveAccentColor = accentColor ?? color;
-    final effectiveTextColor = textColor ?? color;
 
     if (cards.isEmpty) {
       return _CardContentShell(
@@ -97,15 +94,10 @@ class CardContentContainer extends StatelessWidget {
                       color: effectiveAccentColor,
                       fontWeight: FontWeight.w600,
                     ),
-                unselectedLabelStyle:
-                    textTheme.labelMedium?.copyWith(
-                      color: effectiveTextColor.withValues(alpha: 0.4),
-                      fontWeight: FontWeight.w500,
-                    ) ??
-                    TextStyle(
-                      color: effectiveTextColor.withValues(alpha: 0.4),
-                      fontWeight: FontWeight.w500,
-                    ),
+                unselectedLabelStyle: textTheme.labelMedium?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                  fontWeight: FontWeight.w500,
+                ),
                 tabs: cards.map((e) => Tab(text: e.field)).toList(),
               ).expanded(),
               ?trailing,
@@ -177,7 +169,7 @@ class _CardContentShell extends StatelessWidget {
               ? child
               : Padding(padding: padding!, child: child),
         ),
-        if (trailing != null) Positioned(top: 4, right: 4, child: trailing!),
+        if (trailing != null) Positioned(top: 0, right: 0, child: trailing!),
       ],
     );
   }

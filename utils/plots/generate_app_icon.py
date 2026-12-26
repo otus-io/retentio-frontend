@@ -7,6 +7,8 @@ mortarboard). Writes SVG by default; also PNG when Pillow is available
 Deps:  pip install pillow  (optional, for PNG)
 Run:   python3 generate_app_icon.py
          → ios_icon (square), android_icon (circle), mark_icon (transparent)
+       python3 generate_app_icon.py --forest
+         → the same files with a forest_ prefix, in the Forest theme's colors
        python3 generate_app_icon.py [output.svg|output.png]
 """
 from __future__ import annotations
@@ -39,6 +41,11 @@ GRAD_BR = (186, 218, 208)  # #BADAD0
 # Cap stroke (blue-700 — darker than #2563EB for a crisper silhouette)
 STROKE = (29, 78, 216)  # #1D4ED8
 STROKE_W = 62  # px at SIZE=1024
+
+# Forest theme: sage cap on a deep green fill (see lib/theme/theme_tokens.dart)
+FOREST_GRAD_TL = (47, 91, 74)  # #2F5B4A
+FOREST_GRAD_BR = (30, 64, 50)  # #1E4032
+FOREST_STROKE = (168, 213, 186)  # #A8D5BA
 
 
 def _hex(rgb: tuple[int, int, int]) -> str:
@@ -306,16 +313,23 @@ def _ensure_rgb(Image, path: str) -> None:
         raise SystemExit(f"expected RGB after convert, got {mode} for {path}")
 
 
-def write_platform_masters() -> list[str]:
-    """Write ios_icon (square), android_icon (circle), mark_icon (transparent)."""
+def write_platform_masters(prefix: str = "") -> list[str]:
+    """Write ios_icon (square), android_icon (circle), mark_icon (transparent).
+
+    ``prefix`` is prepended to every file name.
+    """
+
+    def named(path: str) -> str:
+        return os.path.join(HERE, prefix + os.path.basename(path))
+
     Image = _require_pillow()
     written: list[str] = []
 
     # Full-bleed square — iOS AppIcon / generic master (must be opaque RGB).
     opaque_pngs: list[str] = []
     for svg_path, png_path in (
-        (DEFAULT_SVG, DEFAULT_PNG),
-        (IOS_ICON_SVG, IOS_ICON_PNG),
+        (named(DEFAULT_SVG), named(DEFAULT_PNG)),
+        (named(IOS_ICON_SVG), named(IOS_ICON_PNG)),
     ):
         write_svg(svg_path, background=True, shape="square")
         written.append(svg_path)
@@ -324,16 +338,16 @@ def write_platform_masters() -> list[str]:
         opaque_pngs.append(png_path)
 
     # Circular crop with transparent corners — Android launcher (RGBA).
-    write_svg(ANDROID_ICON_SVG, background=True, shape="circle")
-    written.append(ANDROID_ICON_SVG)
-    write_png(ANDROID_ICON_PNG, background=True, shape="circle")
-    written.append(ANDROID_ICON_PNG)
+    write_svg(named(ANDROID_ICON_SVG), background=True, shape="circle")
+    written.append(named(ANDROID_ICON_SVG))
+    write_png(named(ANDROID_ICON_PNG), background=True, shape="circle")
+    written.append(named(ANDROID_ICON_PNG))
 
     # Cap mark only — splash / adaptive foreground / in-app badge (RGBA).
-    write_svg(MARK_ICON_SVG, background=False)
-    written.append(MARK_ICON_SVG)
-    write_png(MARK_ICON_PNG, background=False)
-    written.append(MARK_ICON_PNG)
+    write_svg(named(MARK_ICON_SVG), background=False)
+    written.append(named(MARK_ICON_SVG))
+    write_png(named(MARK_ICON_PNG), background=False)
+    written.append(named(MARK_ICON_PNG))
 
     for png_path in opaque_pngs:
         _ensure_rgb(Image, png_path)
@@ -342,9 +356,13 @@ def write_platform_masters() -> list[str]:
 
 
 def main() -> None:
+    global GRAD_TL, GRAD_BR, STROKE
     out = sys.argv[1] if len(sys.argv) > 1 else None
     if out is None:
         written = write_platform_masters()
+    elif out == "--forest":
+        GRAD_TL, GRAD_BR, STROKE = FOREST_GRAD_TL, FOREST_GRAD_BR, FOREST_STROKE
+        written = write_platform_masters("forest_")
     else:
         base, ext = os.path.splitext(out)
         ext = ext.lower()

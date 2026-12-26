@@ -3,31 +3,31 @@ import 'package:flutter/material.dart';
 class AppThemeTokens {
   AppThemeTokens._();
 
-  static const Color lightPrimary = Color(0xFF4361EE);
-  static const Color lightSecondary = Color(0xFF10B981);
+  static const Color lightPrimary = Color(0xFF1D4ED8);
+  static const Color lightSecondary = Color(0xFF047857);
   static const Color lightTertiary = Color(0xFF7C6FF7);
   static const Color lightSurface = Color(0xFFF7F8FF);
   static const Color lightSurfaceHigh = Color(0xFFFFFFFF);
-  static const Color lightOutline = Color(0xFFC5CAD8);
+  static const Color lightOutline = Color(0xFF7F879B);
 
-  static const Color darkPrimary = Color(0xFF7B96F5);
+  static const Color darkPrimary = Color(0xFF60A5FA);
   static const Color darkSecondary = Color(0xFF4ADE94);
   static const Color darkTertiary = Color(0xFF5DB8F0);
-  static const Color darkSurface = Color(0xFF15181D);
-  static const Color darkSurfaceHigh = Color(0xFF1E222A);
-  static const Color darkOutline = Color(0xFF353C4C);
+  static const Color darkSurface = Color(0xFF0F1217);
+  static const Color darkSurfaceHigh = Color(0xFF232932);
+  static const Color darkOutline = Color(0xFF737E92);
 
   static const Color lightOnSurface = Color(0xFF111827);
   static const Color darkOnSurface = Color(0xFFF1F5FF);
 
-  // Sepia (warm) theme tokens
-  static const Color sepiaPrimary = Color(0xFF7B5C3A);
-  static const Color sepiaSecondary = Color(0xFF5A8A6A);
-  static const Color sepiaTertiary = Color(0xFF7A5A7A);
-  static const Color sepiaSurface = Color(0xFFEDE0BF);
-  static const Color sepiaSurfaceHigh = Color(0xFFF9F3E4);
-  static const Color sepiaOutline = Color(0xFFAA9878);
-  static const Color sepiaOnSurface = Color(0xFF2D2014);
+  // Sepia theme tokens: deep green with sage and gold accents
+  static const Color sepiaPrimary = Color(0xFFA8D5BA);
+  static const Color sepiaSecondary = Color(0xFFE3D08A);
+  static const Color sepiaTertiary = Color(0xFFF2B5A7);
+  static const Color sepiaSurface = Color(0xFF2C5545);
+  static const Color sepiaSurfaceHigh = Color(0xFF1E4032);
+  static const Color sepiaOutline = Color(0xFF84A595);
+  static const Color sepiaOnSurface = Color(0xFFFAF9F5);
 
   static const double radiusXs = 6;
   static const double radiusS = 8;
@@ -39,6 +39,7 @@ class AppThemeTokens {
   static const double radiusPill = 1000;
   static const double radiusSheet = 28;
   static const double borderWidthHairline = 0.8;
+  static const double borderWidthFocused = 1.6;
   static const double spaceXs = 4;
   static const double spaceSm = 8;
   static const double spaceMd = 12;

@@ -82,7 +82,7 @@ class ForgotPassword extends HookWidget {
           Text(
             loc.forgotPasswordHint,
             style: theme.textTheme.bodySmall?.copyWith(
-              color: scheme.onSurface.withValues(alpha: 0.65),
+              color: scheme.onSurfaceVariant,
             ),
           ),
           const SizedBox(height: _kSectionSpacing),

@@ -79,6 +79,9 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
       return;
     }
     if (event is DeckStudyNextCardRequested) {
+      // Events queue behind a running load, which may bring another card.
+      final expectedId = event.cardId;
+      if (expectedId != null && expectedId != state.cardDetail?.card.id) return;
       await _handleNextCard(event.hideCurrentCard);
       return;
     }
@@ -164,14 +167,20 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
     );
 
     final deckId = state.deckId;
-    final success = hideCurrentCard
-        ? await _submitCardReviewUseCase.hide(deckId: deckId, cardId: cardId)
-        : await _submitCardReviewUseCase.review(
-            deckId: deckId,
-            cardId: cardId,
-            intervalSeconds: state.selectedInterval.round(),
-            lastReviewSeconds: DateTime.now().millisecondsSinceEpoch ~/ 1000,
-          );
+    bool success;
+    try {
+      success = hideCurrentCard
+          ? await _submitCardReviewUseCase.hide(deckId: deckId, cardId: cardId)
+          : await _submitCardReviewUseCase.review(
+              deckId: deckId,
+              cardId: cardId,
+              intervalSeconds: state.selectedInterval.round(),
+              lastReviewSeconds: DateTime.now().millisecondsSinceEpoch ~/ 1000,
+            );
+    } catch (e, s) {
+      logger.e('card submit failed: $e', stackTrace: s);
+      success = false;
+    }
 
     if (!success) {
       _emit(

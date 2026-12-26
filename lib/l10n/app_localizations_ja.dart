@@ -195,10 +195,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get themeDark => 'ダーク';
 
   @override
-  String get themeSystem => 'システム';
-
-  @override
-  String get themeSepia => 'セピア';
+  String get themeSepia => 'フォレスト';
 
   @override
   String get totalCards => '合計';
@@ -362,6 +359,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get hideCard => 'カードを非表示';
+
+  @override
+  String get dontShowAgain => '今後は表示しない';
 
   @override
   String get deleteCard => 'カードを削除';

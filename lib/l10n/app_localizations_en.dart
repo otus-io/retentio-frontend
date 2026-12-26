@@ -200,10 +200,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get themeDark => 'Dark';
 
   @override
-  String get themeSystem => 'System';
-
-  @override
-  String get themeSepia => 'Sepia';
+  String get themeSepia => 'Forest';
 
   @override
   String get totalCards => 'Total';
@@ -370,6 +367,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get hideCard => 'Hide Card';
+
+  @override
+  String get dontShowAgain => 'Don\'t show this again';
 
   @override
   String get deleteCard => 'Delete Card';

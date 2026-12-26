@@ -191,7 +191,7 @@ class AddFactEntryRow extends HookWidget {
                     child: Text(
                       loc.addFactRecordingTargetHint,
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.primary,
+                        color: theme.colorScheme.onSurface,
                         fontWeight: FontWeight.w600,
                       ),
                     ),

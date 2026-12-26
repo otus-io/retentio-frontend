@@ -21,12 +21,15 @@ class DeckStudyIntervalSelected extends DeckStudyEvent {
 }
 
 class DeckStudyNextCardRequested extends DeckStudyEvent {
-  const DeckStudyNextCardRequested({this.hideCurrentCard = false});
+  const DeckStudyNextCardRequested({this.hideCurrentCard = false, this.cardId});
 
   final bool hideCurrentCard;
 
+  /// When set, the request is dropped unless this is still the current card.
+  final String? cardId;
+
   @override
-  List<Object?> get props => [hideCurrentCard];
+  List<Object?> get props => [hideCurrentCard, cardId];
 }
 
 class DeckStudyReviewAgainRequested extends DeckStudyEvent {

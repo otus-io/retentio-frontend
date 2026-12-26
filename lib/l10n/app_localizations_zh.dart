@@ -193,10 +193,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get themeDark => '深色';
 
   @override
-  String get themeSystem => '跟随系统';
-
-  @override
-  String get themeSepia => '护眼模式';
+  String get themeSepia => '森林';
 
   @override
   String get totalCards => '总计';
@@ -360,6 +357,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get hideCard => '隐藏卡片';
+
+  @override
+  String get dontShowAgain => '不再显示此提示';
 
   @override
   String get deleteCard => '删除卡片';

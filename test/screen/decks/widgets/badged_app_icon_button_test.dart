@@ -52,4 +52,36 @@ void main() {
     });
     expect(dots, isNotEmpty);
   });
+
+  testWidgets('the dot sits on the icon corner with a card-colored ring', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      buildTestableWidgetWithoutProvider(
+        Scaffold(
+          body: BadgedAppIconButton(
+            icon: LucideIcons.inbox,
+            tooltip: 'Inbox',
+            showBadge: true,
+            onPressed: () {},
+          ),
+        ),
+      ),
+    );
+
+    final icon = find.byIcon(LucideIcons.inbox);
+    final dot = find.byWidgetPredicate((w) {
+      if (w is! Container) return false;
+      final decoration = w.decoration;
+      return decoration is BoxDecoration && decoration.shape == BoxShape.circle;
+    });
+    final iconCorner = tester.getRect(icon).topRight;
+    expect(tester.getRect(dot).contains(iconCorner), isTrue);
+
+    final border =
+        (tester.widget<Container>(dot).decoration! as BoxDecoration).border!
+            as Border;
+    final scheme = Theme.of(tester.element(icon)).colorScheme;
+    expect(border.top.color, scheme.surfaceContainerHighest);
+  });
 }

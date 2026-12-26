@@ -1,13 +1,12 @@
 import 'dart:math' as math;
 import 'dart:ui' show Color;
 
-// Hard (red) → Easy (blue) in one continuous hue sweep through amber, green
-// and teal. Interpolated in OKLCH at constant lightness so the gradient looks
-// even; same colours as the webapp.
+// Hard (red) → Easy (green) in one continuous hue sweep through amber.
+// Interpolated in OKLCH so the gradient looks even; same colours as the webapp.
 const _hard = (l: 0.66, c: 0.18, h: 28.0);
-const _easy = (l: 0.66, c: 0.16, h: 255.0);
+const _easy = (l: 0.72, c: 0.13, h: 160.0);
 
-/// Colour at [t] along the scale: 0 = hard (red) … 1 = easy (blue).
+/// Colour at [t] along the scale: 0 = hard (red) … 1 = easy (green).
 Color intervalScaleColorAt(double t) {
   final p = t.clamp(0.0, 1.0);
   return _oklchToColor(

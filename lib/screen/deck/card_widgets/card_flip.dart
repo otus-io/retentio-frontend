@@ -66,7 +66,10 @@ class CardFlip extends HookWidget {
     );
     final initializedFromExternal = useRef(false);
     final currentControllerRef = useRef<CardFlipController?>(null);
-    final showFrontNotifier = useMemoized(() => ValueNotifier(true), const []);
+    final showFrontNotifier = useMemoized(
+      () => ValueNotifier(flipCardController?.isFront ?? true),
+      const [],
+    );
     final toggleSideRef = useRef<VoidCallback>(() {});
 
     Future<void> triggerFlip(bool targetIsFront) async {

@@ -88,7 +88,7 @@ class RegisterScreen extends HookWidget {
                       Text(
                         loc.registerPageSubtitle,
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: scheme.onSurface.withValues(alpha: 0.64),
+                          color: scheme.onSurfaceVariant,
                         ),
                       ),
                       const SizedBox(height: _kIntroSpacing),

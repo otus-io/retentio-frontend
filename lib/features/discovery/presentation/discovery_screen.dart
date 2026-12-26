@@ -218,9 +218,7 @@ class _FilterChip extends StatelessWidget {
           color: selected ? scheme.primary : Colors.transparent,
           borderRadius: AppThemeTokens.borderRadiusPill,
           border: Border.all(
-            color: selected
-                ? scheme.primary
-                : scheme.outline.withValues(alpha: 0.35),
+            color: selected ? scheme.primary : scheme.outline,
             width: 1.2,
           ),
         ),
@@ -228,9 +226,7 @@ class _FilterChip extends StatelessWidget {
           child: AnimatedDefaultTextStyle(
             duration: _kDuration,
             style: (theme.textTheme.labelMedium ?? const TextStyle()).copyWith(
-              color: selected
-                  ? scheme.onPrimary
-                  : scheme.onSurface.withValues(alpha: 0.55),
+              color: selected ? scheme.onPrimary : scheme.onSurfaceVariant,
               fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
               letterSpacing: 0.1,
             ),

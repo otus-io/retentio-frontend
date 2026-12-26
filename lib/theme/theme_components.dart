@@ -87,7 +87,7 @@ class AppThemeComponents {
         focusedBorder: inputBorder.copyWith(
           borderSide: BorderSide(
             color: colorScheme.primary,
-            width: AppThemeTokens.borderWidthHairline,
+            width: AppThemeTokens.borderWidthFocused,
           ),
         ),
         errorBorder: inputBorder.copyWith(
@@ -99,12 +99,12 @@ class AppThemeComponents {
         focusedErrorBorder: inputBorder.copyWith(
           borderSide: BorderSide(
             color: colorScheme.error,
-            width: AppThemeTokens.borderWidthHairline,
+            width: AppThemeTokens.borderWidthFocused,
           ),
         ),
         contentPadding: AppThemeTokens.inputContentPadding,
         hintStyle: semanticTypography.inputHint.copyWith(
-          color: colorScheme.onSurfaceVariant.withValues(alpha: 0.8),
+          color: colorScheme.onSurfaceVariant,
         ),
         labelStyle: semanticTypography.inputText.copyWith(
           color: colorScheme.onSurfaceVariant,
@@ -118,7 +118,7 @@ class AppThemeComponents {
         height: 68,
         elevation: 0,
         backgroundColor: colorScheme.surfaceContainerHighest,
-        indicatorColor: Colors.transparent,
+        indicatorColor: colorScheme.primary.withValues(alpha: 0.16),
         overlayColor: WidgetStateProperty.all(Colors.transparent),
         iconTheme: WidgetStateProperty.resolveWith((states) {
           final isSelected = states.contains(WidgetState.selected);
@@ -126,7 +126,7 @@ class AppThemeComponents {
             size: 22,
             color: isSelected
                 ? colorScheme.primary
-                : colorScheme.onSurfaceVariant.withValues(alpha: 0.55),
+                : colorScheme.onSurfaceVariant,
           );
         }),
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
@@ -134,7 +134,7 @@ class AppThemeComponents {
           return semanticTypography.navigationLabel.copyWith(
             color: isSelected
                 ? colorScheme.primary
-                : colorScheme.onSurfaceVariant.withValues(alpha: 0.55),
+                : colorScheme.onSurfaceVariant,
             fontWeight: isSelected
                 ? AppTypographyTokens.weightBold
                 : AppTypographyTokens.weightMedium,

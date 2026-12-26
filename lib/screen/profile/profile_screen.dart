@@ -240,7 +240,7 @@ class ProfileScreen extends HookConsumerWidget {
                         child: Text(
                           loc.appVersionLabel(loc.appTitle, version),
                           style: theme.textTheme.labelSmall?.copyWith(
-                            color: scheme.onSurface.withValues(alpha: 0.28),
+                            color: scheme.onSurfaceVariant,
                           ),
                         ),
                       ),

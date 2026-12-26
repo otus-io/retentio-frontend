@@ -14,22 +14,37 @@ import 'package:retentio/features/deck_study/presentation/bloc/deck_study_bloc.d
 import 'package:retentio/features/deck_study/presentation/bloc/deck_study_event.dart';
 import 'package:retentio/models/card.dart';
 import 'package:retentio/screen/deck/card_widgets/card_audio.dart';
+import 'package:retentio/screen/deck/card_widgets/card_flip.dart';
 import 'package:retentio/screen/deck/deck_view_screen.dart';
 import 'package:retentio/screen/deck/deck_widgets/deck_study_card_stage.dart';
 import 'package:retentio/screen/deck/deck_widgets/deck_view_interval_slider_controls.dart';
 import 'package:retentio/screen/deck/providers/deck_scope.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../helpers/card_test_samples.dart';
 import '../../../helpers/fake_deck_study_bloc.dart';
 import '../../../helpers/test_wrapper.dart';
 
 const _leaving = Key('study_card_leaving');
+const _hiding = Key('study_card_hiding');
 
 /// Holds every load after the first until [gate] completes.
 class _GatedRepository extends FakeDeckStudyRepository {
   _GatedRepository({super.loadResults});
 
   final gate = Completer<void>();
+
+  /// When set, holds every submit until completed.
+  Completer<void>? submitGate;
+  Object? submitError;
+
+  @override
+  Future<bool> submitCard(DeckStudySubmitRequest request) async {
+    final result = await super.submitCard(request);
+    if (submitError != null) throw submitError!;
+    await submitGate?.future;
+    return result;
+  }
 
   @override
   Future<DeckStudyLoadResult> loadNextDueCard({
@@ -45,6 +60,7 @@ Future<FakeDeckStudyBlocHarness> _pumpStudy(
   WidgetTester tester, {
   List<DeckStudyLoadResult>? loadResults,
   bool submitShouldSucceed = true,
+  bool showAnswer = true,
 }) async {
   await setupTestEnvironment();
   final deck = sampleDeck(cardsCount: 3);
@@ -72,8 +88,10 @@ Future<FakeDeckStudyBlocHarness> _pumpStudy(
     ),
   );
   await tester.pumpAndSettle();
-  await tester.tap(find.text('Show Answer'));
-  await tester.pumpAndSettle();
+  if (showAnswer) {
+    await tester.tap(find.text('Show Answer'));
+    await tester.pumpAndSettle();
+  }
   return harness;
 }
 
@@ -102,6 +120,21 @@ double _leavingDx(WidgetTester tester) {
 
 void main() {
   group('tap-to-review interval scale', () {
+    testWidgets('draws the eyes and mouth in dark ink', (tester) async {
+      await _pumpStudy(tester);
+
+      bool inked(Symbol method, Symbol drawn, List<dynamic> args) =>
+          method == drawn &&
+          (args.last as Paint).color.toARGB32() == intervalFaceInk.toARGB32();
+      expect(
+        find.byType(Slider),
+        paints
+          ..something((method, args) => inked(method, #drawCircle, args))
+          ..something((method, args) => inked(method, #drawCircle, args))
+          ..something((method, args) => inked(method, #drawPath, args)),
+      );
+    });
+
     testWidgets('tapping the hard end submits a short interval and flies '
         'the card left', (tester) async {
       final harness = await _pumpStudy(tester);
@@ -508,6 +541,287 @@ void main() {
       await gesture.up();
       await tester.pumpAndSettle();
       expect(harness.repository.submitRequests, hasLength(1));
+    });
+  });
+
+  group('hiding a card', () {
+    /// Taps hide with the explanation dialog already turned off.
+    Future<void> tapHide(WidgetTester tester) async {
+      SharedPreferences.setMockInitialValues({'skip_hide_card_confirm': true});
+      await tester.tap(find.byTooltip('Hide Card').hitTestable());
+      await tester.pump();
+      await tester.pump();
+    }
+
+    Finder inHiding(Finder matching) =>
+        find.descendant(of: find.byKey(_hiding), matching: matching);
+
+    Future<(_GatedRepository, DeckStudyBloc)> pumpGated(
+      WidgetTester tester, {
+      String nextId = 'card-b',
+    }) async {
+      await setupTestEnvironment();
+      final repository = _GatedRepository(
+        loadResults: [
+          DeckStudyLoadResult(cardDetail: sampleCardDetail(id: 'card-a')),
+          DeckStudyLoadResult(cardDetail: sampleCardDetail(id: nextId)),
+        ],
+      );
+      final bloc = DeckStudyBloc(
+        deckId: 'deck-test-1',
+        getNextDueCardUseCase: GetNextDueCardUseCase(repository),
+        submitCardReviewUseCase: SubmitCardReviewUseCase(repository),
+        deleteStudyCardUseCase: DeleteStudyCardUseCase(repository),
+        loadDeckTagsUseCase: LoadDeckTagsUseCase(repository),
+      )..add(const DeckStudyStarted());
+      addTearDown(() async {
+        await bloc.close();
+        tearDownTestEnvironment();
+      });
+      final deck = sampleDeck(cardsCount: 3);
+      await tester.pumpWidget(
+        buildTestableWidgetWithOverrides(
+          DeckViewScreen(deck: deck),
+          overrides: [
+            currentDeckProvider.overrideWithValue(deck),
+            deckStudyBlocProvider.overrideWithValue(bloc),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+      return (repository, bloc);
+    }
+
+    testWidgets('from the front keeps the field tab and never shows the '
+        'answer or a spinner', (tester) async {
+      await _pumpStudy(
+        tester,
+        showAnswer: false,
+        loadResults: [
+          DeckStudyLoadResult(cardDetail: sampleMultiFieldCardDetail()),
+          DeckStudyLoadResult(cardDetail: sampleCardDetail(id: 'card-b')),
+        ],
+      );
+      await tester.tap(find.text('Reading'));
+      await tester.pumpAndSettle();
+
+      await tapHide(tester);
+      await tester.pump(studyCardHideDuration ~/ 2);
+
+      expect(inHiding(find.text('ˈbenɪfɪt')), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      final flip = tester.widget<CardFlip>(inHiding(find.byType(CardFlip)));
+      expect(flip.flipCardController!.isFront, isTrue);
+      // Up and smaller, never sideways: that would read as a rating.
+      final move = tester
+          .widget<Transform>(inHiding(find.byType(Transform)).first)
+          .transform
+          .getTranslation();
+      expect(move.x, 0);
+      expect(move.y, lessThan(0));
+      // Clearly smaller while still solid, with the next card not in yet.
+      expect(
+        tester.widget<Opacity>(inHiding(find.byType(Opacity)).first).opacity,
+        1,
+      );
+      expect(
+        tester
+            .widget<Transform>(inHiding(find.byType(Transform)).at(1))
+            .transform
+            .entry(0, 0),
+        moreOrLessEquals(0.65, epsilon: 0.01),
+      );
+      final next = find.ancestor(
+        of: find.text('Hello'),
+        matching: find.byType(Opacity),
+      );
+      expect(tester.widget<Opacity>(next.last).opacity, lessThan(0.1));
+
+      await tester.pumpAndSettle();
+      expect(find.byKey(_hiding), findsNothing);
+      expect(find.text('Hello').hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('from the back leaves without flipping; the next card shows '
+        'its front', (tester) async {
+      await _pumpStudy(tester);
+
+      await tapHide(tester);
+      await tester.pump(studyCardHideDuration ~/ 2);
+
+      final flip = tester.widget<CardFlip>(inHiding(find.byType(CardFlip)));
+      expect(flip.flipCardController!.isFront, isFalse);
+      final back = tester.renderObject<RenderBox>(inHiding(find.text('World')));
+      final width =
+          back.localToGlobal(Offset(back.size.width, 0)).dx -
+          back.localToGlobal(Offset.zero).dx;
+      // Shrunk evenly, not turned edge-on by a flip.
+      expect(width, moreOrLessEquals(back.size.width * 0.65, epsilon: 1));
+
+      await tester.pumpAndSettle();
+      expect(find.text('Show Answer'), findsOneWidget);
+    });
+
+    testWidgets('the scale cannot rate the next card while a hide is sent', (
+      tester,
+    ) async {
+      final (repository, bloc) = await pumpGated(tester);
+      repository.gate.complete();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Show Answer'));
+      await tester.pumpAndSettle();
+      final scale = _trackPoint(tester, 0);
+      repository.submitGate = Completer<void>();
+
+      await tapHide(tester);
+      await tester.tapAt(scale);
+      await tester.pump();
+      repository.submitGate!.complete();
+      await tester.pumpAndSettle();
+
+      expect(repository.hideSubmitCalls, 1);
+      expect(repository.reviewSubmitCalls, 0);
+      expect(bloc.state.cardDetail?.card.id, 'card-b');
+    });
+
+    testWidgets('a rating tapped before the scale redraws is dropped too', (
+      tester,
+    ) async {
+      final (repository, bloc) = await pumpGated(tester);
+      repository.gate.complete();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Show Answer'));
+      await tester.pumpAndSettle();
+      final scale = _trackPoint(tester, 0);
+      repository.submitGate = Completer<void>();
+
+      bloc.add(
+        const DeckStudyNextCardRequested(
+          hideCurrentCard: true,
+          cardId: 'card-a',
+        ),
+      );
+      await tester.idle();
+      expect(bloc.state.isHide, isTrue);
+      // No pump: the scale on screen still accepts the tap.
+      await tester.tapAt(scale);
+      repository.submitGate!.complete();
+      await tester.pumpAndSettle();
+
+      expect(repository.hideSubmitCalls, 1);
+      expect(repository.reviewSubmitCalls, 0);
+      expect(bloc.state.cardDetail?.card.id, 'card-b');
+    });
+
+    for (final (name, reloadedId, hides) in [
+      ('still hides the same card', 'card-a', 1),
+      ('leaves a different card alone', 'card-b', 0),
+    ]) {
+      testWidgets('a reload behind the open dialog $name', (tester) async {
+        final (repository, bloc) = await pumpGated(tester, nextId: reloadedId);
+        await tester.tap(find.byTooltip('Hide Card').hitTestable());
+        await tester.pumpAndSettle();
+        expect(find.text('Hide this card?'), findsOneWidget);
+
+        bloc.add(const DeckStudyReloadRequested());
+        await tester.pump();
+        await tester.pump();
+        expect(find.byType(CircularProgressIndicator), findsOneWidget);
+        repository.gate.complete();
+        await tester.pumpAndSettle();
+        expect(bloc.state.cardDetail?.card.id, reloadedId);
+        await tester.tap(find.text('Hide Card'));
+        await tester.pumpAndSettle();
+
+        expect(repository.hideSubmitCalls, hides);
+      });
+    }
+
+    testWidgets('a hide confirmed during a reload spares the card it brings', (
+      tester,
+    ) async {
+      final (repository, bloc) = await pumpGated(tester);
+      await tester.tap(find.byTooltip('Hide Card').hitTestable());
+      await tester.pumpAndSettle();
+      bloc.add(const DeckStudyReloadRequested());
+      await tester.pump();
+      await tester.pump();
+
+      await tester.tap(find.text('Hide Card'));
+      await tester.pump();
+      repository.gate.complete();
+      await tester.pumpAndSettle();
+
+      expect(bloc.state.cardDetail?.card.id, 'card-b');
+      expect(repository.hideSubmitCalls, 0);
+    });
+
+    testWidgets('a hide that throws brings the card and the scale back', (
+      tester,
+    ) async {
+      final (repository, bloc) = await pumpGated(tester);
+      repository.gate.complete();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Show Answer'));
+      await tester.pumpAndSettle();
+      repository.submitError = Exception('store failed');
+
+      await tapHide(tester);
+      await tester.pumpAndSettle(const Duration(seconds: 5));
+
+      expect(bloc.state.cardDetail?.card.id, 'card-a');
+      expect(find.text('World').hitTestable(), findsOneWidget);
+      expect(find.byType(Slider).hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('a double tap hides only one card', (tester) async {
+      final harness = await _pumpStudy(tester, showAnswer: false);
+      final hide = tester.getCenter(find.byTooltip('Hide Card').hitTestable());
+
+      await tapHide(tester);
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.tapAt(hide);
+      await tester.pumpAndSettle();
+
+      expect(harness.repository.hideSubmitCalls, 1);
+      expect(harness.bloc.state.cardDetail?.card.id, 'card-b');
+      expect(find.byTooltip('Hide Card').hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('a slow load shows the spinner only once the card is gone', (
+      tester,
+    ) async {
+      final (repository, bloc) = await pumpGated(tester);
+
+      await tapHide(tester);
+      await tester.pump(studyCardHideDuration ~/ 2);
+      expect(find.byKey(_hiding), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+
+      await tester.pump(studyCardHideDuration);
+      await tester.pump();
+      expect(find.byKey(_hiding), findsNothing);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+      repository.gate.complete();
+      await tester.pumpAndSettle();
+      expect(bloc.state.cardDetail?.card.id, 'card-b');
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+    });
+
+    testWidgets('a failed hide brings the card back on the same side', (
+      tester,
+    ) async {
+      final harness = await _pumpStudy(tester, submitShouldSucceed: false);
+
+      await tapHide(tester);
+      await tester.pump();
+      expect(find.byKey(_hiding), findsNothing);
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(harness.bloc.state.cardDetail?.card.id, 'card-a');
+      expect(find.text('World').hitTestable(), findsOneWidget);
+      await tester.pumpAndSettle(const Duration(seconds: 5));
     });
   });
 }

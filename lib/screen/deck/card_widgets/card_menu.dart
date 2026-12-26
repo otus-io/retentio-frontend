@@ -6,13 +6,16 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:pull_down_button/pull_down_button.dart';
 import 'package:retentio/l10n/app_localizations.dart';
 import 'package:retentio/models/deck.dart';
-import 'package:retentio/screen/deck/bloc/deck_study_flip_card_controller_cubit.dart';
 import 'package:retentio/screen/deck/card_widgets/report_issue_dialog.dart';
 import 'package:retentio/screen/deck/deck_widgets/deck_view_interval_slider_controls.dart';
 import 'package:retentio/screen/deck/fact_widgets/fact_edit.dart';
 import 'package:retentio/widgets/app_button.dart';
 import 'package:retentio/widgets/app_icon_button.dart';
 import 'package:retentio/widgets/common_bottom_sheet.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// True once the user turned the hide confirmation off.
+const _kSkipHideConfirmKey = 'skip_hide_card_confirm';
 
 class CardMenu extends StatelessWidget {
   static const _kButtonExtent = 48.0;
@@ -24,23 +27,6 @@ class CardMenu extends StatelessWidget {
 
   final Color color;
   final Deck deck;
-
-  void _showFactEdit(BuildContext context, String factId) {
-    showCommonBottomSheet(
-      context: context,
-      fullScreen: true,
-      title: AppLocalizations.of(context)!.editFact,
-      child: BlocProvider<TagManagerCubit>(
-        create: (_) =>
-            TagManagerCubit(usedOn: 'fact', deckId: deck.id)..loadTags(),
-        child: FactEdit(
-          deck: deck,
-          factId: factId,
-          onSaved: () async => requestDeckStudyReloadCurrentCard(context),
-        ),
-      ),
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -72,10 +58,7 @@ class CardMenu extends StatelessWidget {
           return [
             PullDownMenuItem(
               title: loc.hideCard,
-              onTap: () async {
-                requestDeckStudyNextCard(context, hideCurrentCard: true);
-                _tryShowFrontOnFlipController(context);
-              },
+              onTap: () => _hideCard(context, alwaysAsk: true),
               icon: LucideIcons.eyeOff,
               itemTheme: PullDownMenuItemTheme(
                 textStyle: menuItemStyle(scheme.onSurface),
@@ -90,7 +73,7 @@ class CardMenu extends StatelessWidget {
                     .cardDetail
                     ?.card;
                 if (card == null) return;
-                _showFactEdit(context, card.factId);
+                _showFactEdit(context, deck, card.factId);
               },
               icon: LucideIcons.pencil,
               itemTheme: PullDownMenuItemTheme(
@@ -113,7 +96,8 @@ class CardMenu extends StatelessWidget {
                     context: context,
                     importDeckId: deck.id,
                     factId: card.factId,
-                    onFixYourself: () => _showFactEdit(context, card.factId),
+                    onFixYourself: () =>
+                        _showFactEdit(context, deck, card.factId),
                   );
                 },
                 icon: LucideIcons.messageSquareWarning,
@@ -166,8 +150,128 @@ class CardMenu extends StatelessWidget {
   }
 }
 
-void _tryShowFrontOnFlipController(BuildContext context) {
-  try {
-    context.read<DeckStudyFlipCardControllerCubit>().state.showFront();
-  } catch (_) {}
+void _showFactEdit(BuildContext context, Deck deck, String factId) {
+  showCommonBottomSheet(
+    context: context,
+    fullScreen: true,
+    title: AppLocalizations.of(context)!.editFact,
+    child: BlocProvider<TagManagerCubit>(
+      create: (_) =>
+          TagManagerCubit(usedOn: 'fact', deckId: deck.id)..loadTags(),
+      child: FactEdit(
+        deck: deck,
+        factId: factId,
+        onSaved: () async => requestDeckStudyReloadCurrentCard(context),
+      ),
+    ),
+  );
+}
+
+/// Opens the fact editor for [factId].
+class EditCardButton extends StatelessWidget {
+  const EditCardButton({
+    super.key,
+    required this.color,
+    required this.deck,
+    required this.factId,
+  });
+
+  final Color color;
+  final Deck deck;
+  final String factId;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppIconButton(
+      icon: LucideIcons.pencil,
+      onPressed: () => _showFactEdit(context, deck, factId),
+      color: color,
+      tooltip: AppLocalizations.of(context)!.editFact,
+    );
+  }
+}
+
+/// Hides the current card, asking first unless the user turned that off.
+/// [alwaysAsk] shows the dialog regardless, so it can be turned back on there.
+Future<void> _hideCard(BuildContext context, {bool alwaysAsk = false}) async {
+  // Read up front: a reload behind the dialog unmounts [context].
+  final bloc = readDeckStudyBloc(context);
+  final cardId = bloc.state.cardDetail?.card.id;
+  final prefs = await SharedPreferences.getInstance();
+  if (!context.mounted) return;
+  final skipsDialog = prefs.getBool(_kSkipHideConfirmKey) ?? false;
+  if ((alwaysAsk || !skipsDialog) &&
+      !await _confirmHide(context, prefs, skipsDialog)) {
+    return;
+  }
+  bloc.add(DeckStudyNextCardRequested(hideCurrentCard: true, cardId: cardId));
+}
+
+/// Ticking "Don't show this again" counts only when the hide is confirmed;
+/// unticking it is saved at once, so it also works with Cancel.
+Future<bool> _confirmHide(
+  BuildContext context,
+  SharedPreferences prefs,
+  bool skipNextTime,
+) async {
+  final loc = AppLocalizations.of(context)!;
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => StatefulBuilder(
+      builder: (dialogContext, setDialogState) => AlertDialog(
+        title: Text(loc.qaModeHideFactTitle),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(loc.qaModeHideFactConfirm),
+            const SizedBox(height: 8),
+            CheckboxListTile(
+              value: skipNextTime,
+              onChanged: (value) {
+                setDialogState(() => skipNextTime = value!);
+                if (!skipNextTime) prefs.setBool(_kSkipHideConfirmKey, false);
+              },
+              title: Text(loc.dontShowAgain),
+              controlAffinity: ListTileControlAffinity.leading,
+              contentPadding: EdgeInsets.zero,
+            ),
+          ],
+        ),
+        scrollable: true,
+        actions: [
+          AppButton(
+            label: loc.cancel,
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            variant: AppButtonVariant.ghost,
+          ),
+          AppButton(
+            label: loc.hideCard,
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+          ),
+        ],
+      ),
+    ),
+  );
+  if (confirmed != true) return false;
+  await prefs.setBool(_kSkipHideConfirmKey, skipNextTime);
+  return true;
+}
+
+/// Hides the current card. Explains itself in a dialog first, until the user
+/// ticks "Don't show this again"; from then on it hides in one tap.
+class HideCardButton extends StatelessWidget {
+  const HideCardButton({super.key, required this.color});
+
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppIconButton(
+      icon: LucideIcons.eyeOff,
+      onPressed: () => _hideCard(context),
+      color: color,
+      tooltip: AppLocalizations.of(context)!.hideCard,
+    );
+  }
 }

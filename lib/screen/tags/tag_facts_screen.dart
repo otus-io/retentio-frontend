@@ -74,7 +74,7 @@ class _TagFactsScreenState extends State<TagFactsScreen> {
               Text(
                 widget.tag.description,
                 style: theme.textTheme.labelSmall?.copyWith(
-                  color: scheme.onSurface.withValues(alpha: 0.55),
+                  color: scheme.onSurfaceVariant,
                 ),
               ),
           ],
@@ -114,15 +114,11 @@ class _TagFactsScreenState extends State<TagFactsScreen> {
           mainAxisSize: MainAxisSize.min,
           spacing: 12,
           children: [
-            Icon(
-              LucideIcons.fileX2,
-              size: 48,
-              color: scheme.onSurface.withValues(alpha: 0.25),
-            ),
+            Icon(LucideIcons.fileX2, size: 48, color: scheme.onSurfaceVariant),
             Text(
               loc.noFactsInTag,
               style: theme.textTheme.bodyMedium?.copyWith(
-                color: scheme.onSurface.withValues(alpha: 0.5),
+                color: scheme.onSurfaceVariant,
               ),
             ),
           ],
@@ -170,7 +166,7 @@ class _FactRefCard extends StatelessWidget {
           Text(
             loc.tagFactRefLabel(row.ref.deckId, row.ref.factId),
             style: theme.textTheme.labelSmall?.copyWith(
-              color: scheme.onSurface.withValues(alpha: 0.5),
+              color: scheme.onSurfaceVariant,
             ),
           ),
           if (row.loadError != null)
@@ -195,7 +191,7 @@ class _FactRefCard extends StatelessWidget {
                     Text(
                       label,
                       style: theme.textTheme.labelSmall?.copyWith(
-                        color: scheme.onSurface.withValues(alpha: 0.5),
+                        color: scheme.onSurfaceVariant,
                       ),
                     ),
                     const SizedBox(height: 2),

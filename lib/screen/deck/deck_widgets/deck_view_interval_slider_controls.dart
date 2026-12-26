@@ -31,7 +31,7 @@ final deckStudyStateProvider = StreamProvider.autoDispose<DeckStudyState>((
   yield* bloc.stream;
 });
 
-DeckStudyBloc _readDeckStudyBloc(BuildContext context) {
+DeckStudyBloc readDeckStudyBloc(BuildContext context) {
   try {
     return context.read<DeckStudyBloc>();
   } catch (_) {
@@ -44,32 +44,27 @@ void requestDeckStudyIntervalSelected(
   BuildContext context,
   double intervalSeconds,
 ) {
-  _readDeckStudyBloc(context).add(DeckStudyIntervalSelected(intervalSeconds));
+  readDeckStudyBloc(context).add(DeckStudyIntervalSelected(intervalSeconds));
 }
 
-void requestDeckStudyNextCard(
-  BuildContext context, {
-  bool hideCurrentCard = false,
-}) {
-  _readDeckStudyBloc(
-    context,
-  ).add(DeckStudyNextCardRequested(hideCurrentCard: hideCurrentCard));
+void requestDeckStudyNextCard(BuildContext context) {
+  readDeckStudyBloc(context).add(const DeckStudyNextCardRequested());
 }
 
 void requestDeckStudyDeleteCurrentCard(BuildContext context) {
-  _readDeckStudyBloc(context).add(const DeckStudyDeleteCurrentCardRequested());
+  readDeckStudyBloc(context).add(const DeckStudyDeleteCurrentCardRequested());
 }
 
 void requestDeckStudyReloadCurrentCard(BuildContext context) {
-  _readDeckStudyBloc(context).add(const DeckStudyReloadRequested());
+  readDeckStudyBloc(context).add(const DeckStudyReloadRequested());
 }
 
 void requestDeckStudyReviewAgain(BuildContext context) {
-  _readDeckStudyBloc(context).add(const DeckStudyReviewAgainRequested());
+  readDeckStudyBloc(context).add(const DeckStudyReviewAgainRequested());
 }
 
 void requestDeckStudyTagFilterChanged(BuildContext context, String? tagId) {
-  _readDeckStudyBloc(context).add(DeckStudyTagFilterChanged(tagId));
+  readDeckStudyBloc(context).add(DeckStudyTagFilterChanged(tagId));
 }
 
 /// Preferred size for the interval thumb at [textScaleFactor].
@@ -84,6 +79,11 @@ Size intervalLabelThumbPreferredSize(double textScaleFactor) {
 /// flash a number.
 @visibleForTesting
 const intervalHoldRevealDelay = Duration(milliseconds: 300);
+
+/// Dark green eyes and mouth, same as the webapp: at least 4.5:1 on every scale
+/// colour, unlike white.
+@visibleForTesting
+const intervalFaceInk = Color(0xFF14261E);
 
 /// Face badge thumb: filled with the scale colour, frowning at the hard end
 /// and smiling at the easy end. Paints the interval pill above it only when
@@ -149,7 +149,7 @@ class _IntervalFaceThumbShape extends SliderComponentShape {
       );
     }
 
-    final white = Paint()..color = Colors.white;
+    final ink = Paint()..color = intervalFaceInk;
     final stroke = Paint()
       ..color = Colors.white
       ..style = PaintingStyle.stroke
@@ -167,8 +167,8 @@ class _IntervalFaceThumbShape extends SliderComponentShape {
       )
       ..drawCircle(Offset.zero, faceRadius - 1.5, Paint()..color = color)
       ..drawCircle(Offset.zero, faceRadius - 1.5, stroke..strokeWidth = 2)
-      ..drawCircle(const Offset(-4, -2), 1.6, white)
-      ..drawCircle(const Offset(4, -2), 1.6, white)
+      ..drawCircle(const Offset(-4, -2), 1.6, ink)
+      ..drawCircle(const Offset(4, -2), 1.6, ink)
       ..drawPath(
         Path()
           ..moveTo(-5, 4.5)
@@ -178,7 +178,9 @@ class _IntervalFaceThumbShape extends SliderComponentShape {
             5,
             4.5,
           ),
-        stroke..strokeWidth = 1.8,
+        stroke
+          ..color = intervalFaceInk
+          ..strokeWidth = 1.8,
       )
       ..restore();
   }
@@ -325,11 +327,17 @@ class _DeckViewIntervalSliderControlsState
     super.dispose();
   }
 
+  /// While a hide is being sent, a rating would land on the next card.
+  bool _isHiding(DeckStudyState state) =>
+      state.isHide && state.loadingPhase == DeckStudyLoadingPhase.initial;
+
   /// Commits [value], or the bloc's current selection when null (Enter or a
   /// screen-reader tap may land before the widget rebuilds from an arrow step).
   void _commit([double? value]) {
     if (_committing) return;
-    final state = _readDeckStudyBloc(context).state;
+    final state = readDeckStudyBloc(context).state;
+    // The scale may not have redrawn since the hide started.
+    if (_isHiding(state)) return;
     final seconds = (value ?? state.selectedInterval)
         .clamp(state.minInterval, state.maxInterval)
         .toDouble();
@@ -411,7 +419,7 @@ class _DeckViewIntervalSliderControlsState
           disabledThumbColor: color,
           overlayColor: color.withValues(alpha: 0.12),
           valueIndicatorTextStyle: theme.textTheme.labelSmall?.copyWith(
-            color: Colors.white,
+            color: Colors.black,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -473,7 +481,7 @@ class _DeckViewIntervalSliderControlsState
     }
 
     return BlocConsumer<DeckStudyBloc, DeckStudyState>(
-      bloc: _readDeckStudyBloc(context),
+      bloc: readDeckStudyBloc(context),
       // A new card, or a failed submit that left the card in place, makes the
       // scale usable again.
       listenWhen: (previous, current) =>
@@ -483,9 +491,9 @@ class _DeckViewIntervalSliderControlsState
           (previous.isLoading && !current.isLoading),
       listener: (context, state) => setState(() => _committing = false),
       builder: (context, state) {
-        final hidden = _committing || state.isLoading;
+        final hidden = _committing || state.isLoading || _isHiding(state);
         final captionStyle = theme.textTheme.labelSmall?.copyWith(
-          color: scheme.onSurface.withValues(alpha: 0.45),
+          color: scheme.onSurfaceVariant,
         );
 
         Widget buildScale() {

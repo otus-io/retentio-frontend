@@ -256,13 +256,9 @@
   "@themeDark": {
     "description": "Dark theme"
   },
-  "themeSystem": "System",
-  "@themeSystem": {
-    "description": "System theme"
-  },
-  "themeSepia": "Sepia",
+  "themeSepia": "Forest",
   "@themeSepia": {
-    "description": "Sepia theme"
+    "description": "Name of the deep green theme"
   },
   "totalCards": "Total",
   "@totalCards": {
@@ -486,7 +482,11 @@
   },
   "hideCard": "Hide Card",
   "@hideCard": {
-    "description": "Menu item to hide card"
+    "description": "Tooltip, menu item and confirm button to hide the current card"
+  },
+  "dontShowAgain": "Don't show this again",
+  "@dontShowAgain": {
+    "description": "Checkbox in a confirmation dialog: skip the dialog from now on"
   },
   "deleteCard": "Delete Card",
   "@deleteCard": {

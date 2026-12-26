@@ -14,10 +14,10 @@ class AppTheme {
 
   static ThemeData sepia() {
     final colorScheme = AppThemeColorScheme.sepia();
-    final textTheme = AppThemeTypography.build(Brightness.light);
+    final textTheme = AppThemeTypography.build(Brightness.dark);
     final baseTheme = ThemeData(
       useMaterial3: true,
-      brightness: Brightness.light,
+      brightness: Brightness.dark,
       colorScheme: colorScheme,
       textTheme: textTheme,
       extensions: <ThemeExtension<dynamic>>[
@@ -27,7 +27,7 @@ class AppTheme {
     );
     return AppThemeComponents.apply(
       base: baseTheme,
-      brightness: Brightness.light,
+      brightness: Brightness.dark,
       colorScheme: colorScheme,
       textTheme: textTheme,
     );

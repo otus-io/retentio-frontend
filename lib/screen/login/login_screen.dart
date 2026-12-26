@@ -51,10 +51,7 @@ class LoginScreen extends HookConsumerWidget {
     final themeMode = ref.watch(themeModeProvider);
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final isDark =
-        themeMode == AppThemeMode.dark ||
-        (themeMode == AppThemeMode.system &&
-            MediaQuery.of(context).platformBrightness == Brightness.dark);
+    final isDark = themeMode == AppThemeMode.dark;
 
     return Scaffold(
       body: Stack(
@@ -66,6 +63,7 @@ class LoginScreen extends HookConsumerWidget {
               children: [
                 _LoginPanel(
                   isDark: isDark,
+                  isForest: themeMode == AppThemeMode.sepia,
                   isLoading: isLoading.value,
                   loc: loc,
                   theme: theme,
@@ -150,6 +148,7 @@ class _LoginScrollBody extends StatelessWidget {
 class _LoginPanel extends StatelessWidget {
   const _LoginPanel({
     required this.isDark,
+    required this.isForest,
     required this.isLoading,
     required this.loc,
     required this.theme,
@@ -161,6 +160,7 @@ class _LoginPanel extends StatelessWidget {
   });
 
   final bool isDark;
+  final bool isForest;
   final bool isLoading;
   final AppLocalizations loc;
   final ThemeData theme;
@@ -197,7 +197,12 @@ class _LoginPanel extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _LoginBrandHeader(loc: loc, theme: theme, scheme: scheme),
+            _LoginBrandHeader(
+              isForest: isForest,
+              loc: loc,
+              theme: theme,
+              scheme: scheme,
+            ),
             const SizedBox(height: LoginTokens.spaceXl),
             _LoginForm(
               isDark: isDark,
@@ -283,11 +288,13 @@ class _LoginDiscoveryEntry extends StatelessWidget {
 
 class _LoginBrandHeader extends StatelessWidget {
   const _LoginBrandHeader({
+    required this.isForest,
     required this.loc,
     required this.theme,
     required this.scheme,
   });
 
+  final bool isForest;
   final AppLocalizations loc;
   final ThemeData theme;
   final ColorScheme scheme;
@@ -299,6 +306,7 @@ class _LoginBrandHeader extends StatelessWidget {
       children: [
         Image.asset(
           'assets/images/rete_app_icon_mark.png',
+          color: isForest ? scheme.primary : null,
           width: LoginTokens.brandBadgeSize,
           height: LoginTokens.brandBadgeSize,
           filterQuality: FilterQuality.high,
@@ -342,7 +350,7 @@ class _LoginForm extends StatelessWidget {
   OutlineInputBorder get _inputBorder => OutlineInputBorder(
     borderRadius: LoginTokens.fieldRadius,
     borderSide: BorderSide(
-      color: scheme.outline.withValues(alpha: isDark ? 0.52 : 0.46),
+      color: scheme.outline,
       width: LoginTokens.hairlineBorderWidth,
     ),
   );
@@ -353,8 +361,8 @@ class _LoginForm extends StatelessWidget {
       enabledBorder: border,
       focusedBorder: border.copyWith(
         borderSide: BorderSide(
-          color: scheme.primary.withValues(alpha: 0.62),
-          width: LoginTokens.hairlineBorderWidth,
+          color: scheme.primary,
+          width: AppThemeTokens.borderWidthFocused,
         ),
       ),
       labelStyle: theme.textTheme.bodyMedium?.copyWith(

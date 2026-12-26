@@ -785,7 +785,7 @@ class WikiRubyContentEditorState extends State<WikiRubyContentEditor> {
                   decoration: _kPlainSlotDecoration.copyWith(
                     hintText: widget.readingHint,
                     hintStyle: activeRubyStyle.copyWith(
-                      color: scheme.onSurfaceVariant.withValues(alpha: 0.7),
+                      color: scheme.onSurfaceVariant,
                     ),
                   ),
                   textInputAction: readingInputAction,

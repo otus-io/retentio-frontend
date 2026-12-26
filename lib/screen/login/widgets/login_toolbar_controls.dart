@@ -46,7 +46,6 @@ class LoginToolbarControls extends HookConsumerWidget {
               AppThemeMode.light => LucideIcons.sunMedium,
               AppThemeMode.dark => LucideIcons.moonStar,
               AppThemeMode.sepia => LucideIcons.bookOpen,
-              AppThemeMode.system => LucideIcons.sunMoon,
             },
             size: _kThemeIconSize,
             outlined: true,
@@ -63,7 +62,7 @@ class LoginToolbarControls extends HookConsumerWidget {
               color: scheme.surface.withValues(alpha: 0.9),
               borderRadius: AppThemeTokens.borderRadiusS,
               border: Border.all(
-                color: scheme.outline.withValues(alpha: 0.46),
+                color: scheme.outline,
                 width: AppThemeTokens.borderWidthHairline,
               ),
             ),
