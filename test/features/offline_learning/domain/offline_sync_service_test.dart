@@ -542,6 +542,22 @@ void main() {
       expect(remote.patched, isEmpty);
     });
 
+    test('a new login uploads the rest after the old flush stops', () async {
+      queue([_review('a', 1), _review('b', 2, cardId: 'c2')]);
+      remote.gate = Completer<void>();
+      final sync = service();
+      final old = sync.flush(force: true);
+      await pumpEventQueue();
+      token = 'alice again';
+      final renewed = sync.flush(force: true);
+      remote.gate!.complete();
+
+      expect((await old).status, OfflineSyncStatus.partial);
+      expect((await renewed).status, OfflineSyncStatus.synced);
+      expect(remote.patched, ['a', 'b']);
+      expect(store.ops, isEmpty);
+    });
+
     test('the same login uploads the rest later', () async {
       queue([_review('a', 1)]);
       token = 'alice again';

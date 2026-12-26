@@ -62,6 +62,7 @@ class OfflineSyncService {
   Future<OfflineSyncResult>? _inFlight;
   var _inFlightForce = false;
   var _inFlightRetryNow = false;
+  String? _inFlightToken;
   var _halts = 0;
 
   /// Decks whose server counters failed to load after an upload.
@@ -69,7 +70,8 @@ class OfflineSyncService {
 
   /// Uploads when [force] or the queue reached [threshold]. [retryNow] also
   /// sends operations still waiting out their backoff (manual retry). A
-  /// stronger request arriving during a weaker flush runs after it.
+  /// stronger request arriving during a weaker flush runs after it, as does
+  /// one under a new login, since the running flush stops.
   Future<OfflineSyncResult> flush({bool force = false, bool retryNow = false}) {
     if (_halts > 0) {
       return Future.value(const OfflineSyncResult(OfflineSyncStatus.skipped));
@@ -78,7 +80,9 @@ class OfflineSyncService {
     final token = _authToken?.call();
     final running = _inFlight;
     if (running != null) {
-      if ((!forced || _inFlightForce) && (!retryNow || _inFlightRetryNow)) {
+      if (token == _inFlightToken &&
+          (!forced || _inFlightForce) &&
+          (!retryNow || _inFlightRetryNow)) {
         return running;
       }
       Future<OfflineSyncResult> again() async => _authToken?.call() == token
@@ -88,6 +92,7 @@ class OfflineSyncService {
     }
     _inFlightForce = forced;
     _inFlightRetryNow = retryNow;
+    _inFlightToken = token;
     return _inFlight = _flushAndReport(
       forced,
       retryNow,
