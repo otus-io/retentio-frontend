@@ -62,7 +62,7 @@ class OfflineLearningSession {
   /// the app, keeping the data. Used when logging out with the data kept, so
   /// no transfer of this account goes on under the next account's login.
   Future<void> stopTransfers() =>
-      downloader.whileHalted(null, () => sync.whilePaused(() async {}));
+      sync.whilePaused(() => downloader.whileHalted(null, () async {}));
 
   /// Deletes the account's offline data, unsynced reviews and media files,
   /// after stopping running downloads and uploads.

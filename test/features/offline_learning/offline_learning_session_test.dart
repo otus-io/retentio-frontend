@@ -493,10 +493,11 @@ void main() {
       final (download, flush) = await startWork();
 
       final stopped = session.stopTransfers();
-      deckGate.complete();
+      // The upload must stop even while the download is still winding down.
       patchGate.complete();
-      await stopped;
       await flush;
+      deckGate.complete();
+      await stopped;
       await download;
 
       // op2 would otherwise be sent with the next account's login.
