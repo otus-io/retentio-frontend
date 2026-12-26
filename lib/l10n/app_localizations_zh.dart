@@ -44,7 +44,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get registerPageTitle => '创建账号';
 
   @override
-  String get registerPageSubtitle => '开始构建你的长期记忆卡组';
+  String get registerPageSubtitle => '从一组卡片开始，让知识记得更久';
 
   @override
   String get email => '邮箱';
@@ -53,7 +53,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get confirmPassword => '确认密码';
 
   @override
-  String get pleaseFillAllFields => '请填写所有字段';
+  String get pleaseFillAllFields => '请填写完整信息';
 
   @override
   String get passwordNotMatch => '两次密码输入不一致';
@@ -86,7 +86,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get passwordTooLong => '密码最多 64 个字符';
 
   @override
-  String get passwordTooManyBytes => '密码按编码计算过长（多字节字符过多）';
+  String get passwordTooManyBytes => '密码占用的字节数过多，请缩短密码';
 
   @override
   String get registerSuccess => '注册成功';
@@ -104,7 +104,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get resetPassword => '重置密码';
 
   @override
-  String get resetPasswordSent => '若账户存在，重置链接已发送。';
+  String get resetPasswordSent => '如果该邮箱已注册，密码重置邮件已发送。';
 
   @override
   String get home => '首页';
@@ -128,7 +128,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get words => '单词';
 
   @override
-  String get progress => '覆盖率';
+  String get progress => '进度';
 
   @override
   String get cards => '卡片';
@@ -260,13 +260,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get createInputDeckName => '卡组名称';
 
   @override
-  String get createInputDeckNameHint => '为你的deck设置name';
-
-  @override
   String get createInputDeckDescription => '简介';
 
   @override
-  String get createInputDeckDescriptionHint => '为发现此卡组的用户添加简介';
+  String get createInputDeckDescriptionHint => '简单介绍一下这个卡组';
 
   @override
   String get deckEditorDescriptionRequired => '请输入卡组简介';
@@ -383,7 +380,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String newCardEveryMinutes(int interval) {
-    return '每$interval分钟引入一张新卡片';
+    return '每 $interval 分钟安排一张新卡片';
   }
 
   @override
@@ -434,10 +431,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get addFactGalleryMediaTooltip => '从相册选择照片或视频；长按可移除。';
 
   @override
-  String get addFactRecordAudioTooltip => '使用麦克风录音；再次点击结束并附加。录音时长按可放弃。';
+  String get addFactRecordAudioTooltip => '点击录音，再点一次保存；录音时长按可取消。';
 
   @override
-  String get addFactStopRecordingTooltip => '停止录音并将音频附加到此列';
+  String get addFactStopRecordingTooltip => '结束录音并添加到此列';
 
   @override
   String get addFactRecordingTargetHint => '正在录音…';
@@ -452,7 +449,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get addFactSubmit => '保存卡片';
 
   @override
-  String get addFactMarkVerified => '我已检查此卡片（标记为已核验）';
+  String get addFactMarkVerified => '我已核对这张卡片的内容';
 
   @override
   String get addFactUploadFailed => '上传失败，请重试。';
@@ -463,7 +460,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get addFactEntryNeedsContent => '每一行至少需要填写文本或添加一种附件。';
+  String get addFactEntryNeedsContent => '每行至少填写文字或添加一个媒体文件。';
 
   @override
   String get addFactFileTypeNotSupported => '不支持此文件类型。';
@@ -565,7 +562,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get statisticsPeriodReviews => '期间复习';
+  String get statisticsPeriodReviews => '所选时段复习次数';
 
   @override
   String get statisticsTodayReviews => '今日复习';
@@ -580,7 +577,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get statisticsDailyActivity => '每日复习趋势';
 
   @override
-  String get statisticsWeekdayDistribution => '星期分布';
+  String get statisticsWeekdayDistribution => '按星期统计';
 
   @override
   String statisticsTimezoneNote(String timezone) {
@@ -851,7 +848,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get errorUnknown => '发生意外错误';
 
   @override
-  String get authInvalidCredentials => '用户名或密码错误';
+  String get authInvalidCredentials => '用户名、邮箱或密码有误';
 
   @override
   String get authUsernameAlreadyExists => '用户名已被使用';
@@ -957,7 +954,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get apiRegisterFieldsRequired => '请填写用户名、密码和邮箱';
 
   @override
-  String get apiLoginFieldsRequired => '请填写用户名和密码';
+  String get apiLoginFieldsRequired => '请输入用户名或邮箱，以及密码';
 
   @override
   String get apiServerCheckUsername => '无法验证用户名，请重试';
@@ -1452,7 +1449,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get apiFactNotOnSourceDeck => '源卡组中找不到该卡片';
 
   @override
-  String get apiReportCannotBeAccepted => '无法接受贡献反馈';
+  String get apiReportCannotBeAccepted => '问题反馈不能直接采纳';
 
   @override
   String get apiServerAcceptFeedback => '无法接受反馈，请重试';
@@ -1563,7 +1560,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get reportIssueSubmit => '提交';
 
   @override
-  String get reportIssueSuccess => '问题已报告';
+  String get reportIssueSuccess => '问题反馈已提交';
 
   @override
   String get factEditNoEntries => '该卡片没有可编辑内容';
@@ -1600,13 +1597,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get deckUpdatesAccept => '接受';
 
   @override
-  String get deckUpdatesKeepLocal => '拒绝';
+  String get deckUpdatesKeepLocal => '保留本地内容';
 
   @override
-  String get deckUpdatesAligned => '已对齐';
+  String get deckUpdatesAligned => '已与作者版本一致';
 
   @override
-  String get deckUpdatesLocalOverlay => '本地 overlay';
+  String get deckUpdatesLocalOverlay => '有本地修改';
 
   @override
   String get deckUpdatesKeepHint => '有本地 overlay';
@@ -1642,7 +1639,37 @@ class AppLocalizationsZh extends AppLocalizations {
   String get contributeNoTagChanges => '请先修改标签再提交';
 
   @override
-  String get contributeOptionalMessageHint => '给作者的可选留言';
+  String get contributeOptionalMessageHint => '给作者留言（选填）';
+
+  @override
+  String get contributionTypeFactEdit => '词条修改';
+
+  @override
+  String get contributionTypeFactAdd => '新增词条';
+
+  @override
+  String get contributionTypeFactTags => '词条标签修改';
+
+  @override
+  String get contributionTypeDeckTags => '卡组标签修改';
+
+  @override
+  String get contributionTypeTemplateAdd => '新增模板';
+
+  @override
+  String get contributionTypeFieldRename => '列名修改';
+
+  @override
+  String get contributionTypeDescriptionEdit => '简介修改';
+
+  @override
+  String get contributionTypeReport => '问题反馈';
+
+  @override
+  String get contributionTypeOther => '其他贡献';
+
+  @override
+  String get videoLoadFailed => '视频加载失败';
 
   @override
   String get contributionsInbox => '收件箱';
@@ -1663,7 +1690,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String contributionsAcceptAllConfirmMessage(int count) {
-    return '将 $count 条贡献接受进工作副本？报告不会被接受。';
+    return '确定采纳这 $count 条贡献？问题反馈不在本次采纳范围内。采纳的修改会保存到卡组草稿，发布后其他学习者才能看到。';
   }
 
   @override
@@ -1750,7 +1777,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get contributionKindQaReviews => 'QA 审核';
 
   @override
-  String get contributionKindQaFacts => 'QA 词条签署次数';
+  String get contributionKindQaFacts => '词条核对次数';
 
   @override
   String get contributionKindReports => '已修复的报告';
@@ -1774,7 +1801,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get contributionsAfter => '修改后';
 
   @override
-  String get contributionsProposed => '提议内容';
+  String get contributionsProposed => '建议修改';
 
   @override
   String get contributionsReported => '报告内容';
@@ -1901,10 +1928,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get qaModeChooseColumns => '选择列';
 
   @override
-  String get qaModeChooseColumnsHint => '本次质量检查只显示所选列。选择会为本卡组记住。';
+  String get qaModeChooseColumnsHint => '本次只检查所选列，下次检查此卡组时会保留你的选择。';
 
   @override
-  String get qaModeStartWalk => '开始 QA';
+  String get qaModeStartWalk => '开始检查';
 
   @override
   String qaModeColumnComplete(String label, int percent) {
@@ -1923,10 +1950,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get qaModeSkip => '跳过';
 
   @override
-  String get qaModeVerify => '已核验';
+  String get qaModeVerify => '确认并继续';
 
   @override
-  String get qaModeWalkComplete => '这些列已核验完成，谢谢。';
+  String get qaModeWalkComplete => '所选列已全部核对完成，感谢你的帮助！';
 
   @override
   String get qaModeDeleteFact => '删除卡片';
@@ -1953,7 +1980,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get qaModeFactHidden => '卡片已隐藏';
 
   @override
-  String get qaReviewType => 'QA 校验审核';
+  String get qaReviewType => '内容核对';
 
   @override
   String qaReviewSummary(int facts, int aspects) {
@@ -1976,7 +2003,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String qaReviewAccepted(int signed) {
-    return '已签署 $signed 项校验';
+    return '已确认 $signed 项核对结果';
   }
 
   @override
@@ -1988,7 +2015,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get qaReviewStatusReady => '可签署';
+  String get qaReviewStatusReady => '待确认';
 
   @override
   String get qaReviewStatusChanged => '内容已变更';
@@ -2006,7 +2033,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get qaReviewAspectAudio => '音频';
 
   @override
-  String get qaReviewNoFields => '此请求中没有校验。';
+  String get qaReviewNoFields => '暂无核对记录。';
 
   @override
   String get qaVerifyConfirmTitle => '发送核验';
@@ -2015,9 +2042,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String qaVerifyConfirmFields(String fields) {
     return '将核验：$fields';
   }
-
-  @override
-  String get qaVerifySuccess => '质量已保存';
 
   @override
   String get qaEditSubmitted => '编辑已发送给作者';
@@ -2096,7 +2120,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get pendingKindReport => '报告';
 
   @override
-  String get pendingNotSubmittable => '暂无法从发件箱发送';
+  String get pendingNotSubmittable => '暂时无法发送此项贡献';
 
   @override
   String get forgotPasswordHint => '输入账户邮箱，我们将发送重置链接。';
@@ -2274,7 +2298,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get invalidEmailAddress => '邮箱地址无效';
 
   @override
-  String get changeEmailSame => '这已经是你的邮箱';
+  String get changeEmailSame => '该邮箱与你当前的邮箱相同';
 
   @override
   String get changeEmail => '修改邮箱';
@@ -2341,10 +2365,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get apiDisplayNameWait => '显示名称每 7 天只能修改一次';
 
   @override
-  String get sharedSuggestionsTitle => '已验证匹配';
+  String get sharedSuggestionsTitle => '匹配建议';
 
   @override
-  String get sharedSuggestionsEnable => '接收可信签署人的录音与文本更正建议';
+  String get sharedSuggestionsEnable => '接收来自可信核对者的录音和文字修改建议';
 
   @override
   String sharedSuggestionsSummary(
@@ -2379,7 +2403,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String sharedSuggestionsUnsigns(String columns) {
-    return '接受后将移除这些列的确认：$columns';
+    return '采纳后，以下列需要重新核对：$columns';
   }
 
   @override

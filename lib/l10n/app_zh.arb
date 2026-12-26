@@ -11,10 +11,10 @@
   "loginOr": "或",
   "loginBrowseDiscovery": "浏览公开卡组",
   "registerPageTitle": "创建账号",
-  "registerPageSubtitle": "开始构建你的长期记忆卡组",
+  "registerPageSubtitle": "从一组卡片开始，让知识记得更久",
   "email": "邮箱",
   "confirmPassword": "确认密码",
-  "pleaseFillAllFields": "请填写所有字段",
+  "pleaseFillAllFields": "请填写完整信息",
   "passwordNotMatch": "两次密码输入不一致",
   "usernameContainsSpaces": "用户名不能包含空白字符",
   "usernameContainsAt": "用户名不能包含 @",
@@ -40,7 +40,7 @@
   "@passwordTooLong": {
     "description": "Password longer than 64 characters"
   },
-  "passwordTooManyBytes": "密码按编码计算过长（多字节字符过多）",
+  "passwordTooManyBytes": "密码占用的字节数过多，请缩短密码",
   "@passwordTooManyBytes": {
     "description": "Password longer than bcrypt's 72-byte limit"
   },
@@ -49,7 +49,7 @@
   "loginFailed": "登录失败",
   "backToLogin": "返回登录",
   "resetPassword": "重置密码",
-  "resetPasswordSent": "若账户存在，重置链接已发送。",
+  "resetPasswordSent": "如果该邮箱已注册，密码重置邮件已发送。",
   "home": "首页",
   "decks": "卡组",
   "deckListSubtitle": "你的学习卡组",
@@ -57,7 +57,7 @@
   "noDecksAvailable": "暂无卡组",
   "retry": "重试",
   "words": "单词",
-  "progress": "覆盖率",
+  "progress": "进度",
   "cards": "卡片",
   "newCards": "新卡片",
   "totalReviews": "累计复习",
@@ -99,9 +99,8 @@
   "manage": "管理",
   "createDeck": "创建卡组",
   "createInputDeckName": "卡组名称",
-  "createInputDeckNameHint": "为你的deck设置name",
   "createInputDeckDescription": "简介",
-  "createInputDeckDescriptionHint": "为发现此卡组的用户添加简介",
+  "createInputDeckDescriptionHint": "简单介绍一下这个卡组",
   "deckEditorDescriptionRequired": "请输入卡组简介",
   "deckEditorFieldHint": "例如：英语",
   "deckEditorFieldHintSecond": "例如：日语",
@@ -139,7 +138,7 @@
   "deleteDeckConfirm": "「{deckName}」及其所有卡片将被永久删除。",
   "noCardsInThisDeck": "这个卡组中没有卡片",
   "save": "保存",
-  "newCardEveryMinutes": "每{interval}分钟引入一张新卡片",
+  "newCardEveryMinutes": "每 {interval} 分钟安排一张新卡片",
   "addFact": "添加卡片",
   "addFactAddRow": "添加一行",
   "addFactRemoveRow": "删除该行",
@@ -155,18 +154,18 @@
   "addFactClearAttachment": "清除",
   "addFactAttachMediaTooltip": "添加图片、视频或音频；长按可移除。",
   "addFactGalleryMediaTooltip": "从相册选择照片或视频；长按可移除。",
-  "addFactRecordAudioTooltip": "使用麦克风录音；再次点击结束并附加。录音时长按可放弃。",
-  "addFactStopRecordingTooltip": "停止录音并将音频附加到此列",
+  "addFactRecordAudioTooltip": "点击录音，再点一次保存；录音时长按可取消。",
+  "addFactStopRecordingTooltip": "结束录音并添加到此列",
   "addFactRecordingTargetHint": "正在录音…",
   "addFactMicPermissionDenied": "录音需要麦克风权限。",
   "addFactRecordingFailed": "录音失败，请重试。",
   "addFactSubmit": "保存卡片",
   "addFactUploadFailed": "上传失败，请重试。",
   "addFactFileTooLarge": "文件过大（最大 {maxMb} MB）。",
-  "addFactEntryNeedsContent": "每一行至少需要填写文本或添加一种附件。",
+  "addFactEntryNeedsContent": "每行至少填写文字或添加一个媒体文件。",
   "addFactFileTypeNotSupported": "不支持此文件类型。",
   "addFactFileWrongSlot": "请选择与附件类型匹配的文件。",
-  "addFactMarkVerified": "我已检查此卡片（标记为已核验）",
+  "addFactMarkVerified": "我已核对这张卡片的内容",
   "addFactFailed": "无法添加卡片",
   "addFactSuccess": "已添加卡片",
   "addFactSentToAuthor": "卡片已添加并发送给作者",
@@ -196,12 +195,12 @@
   "statisticsDeckFilter": "卡组",
   "statisticsDeckCards": "“{deck}”的卡片",
   "statisticsRangeDays": "{count} 天",
-  "statisticsPeriodReviews": "期间复习",
+  "statisticsPeriodReviews": "所选时段复习次数",
   "statisticsTodayReviews": "今日复习",
   "statisticsActiveDays": "活跃天数",
   "statisticsDailyAverage": "日均复习",
   "statisticsDailyActivity": "每日复习趋势",
-  "statisticsWeekdayDistribution": "星期分布",
+  "statisticsWeekdayDistribution": "按星期统计",
   "statisticsTimezoneNote": "日期和每日边界均以 {timezone} 计算。",
   "statisticsLearning": "学习中",
   "statisticsRemembered": "已记住",
@@ -284,7 +283,7 @@
   "publishDeckAlreadyPublished": "已发布",
   "publishDeckUpdate": "发布更新",
   "errorUnknown": "发生意外错误",
-  "authInvalidCredentials": "用户名或密码错误",
+  "authInvalidCredentials": "用户名、邮箱或密码有误",
   "authUsernameAlreadyExists": "用户名已被使用",
   "authEmailAlreadyInUse": "邮箱已被注册",
   "authSessionExpired": "登录已过期，请重新登录",
@@ -348,7 +347,7 @@
   "@apiRegisterFieldsRequired": {
     "description": "API error: apiRegisterFieldsRequired"
   },
-  "apiLoginFieldsRequired": "请填写用户名和密码",
+  "apiLoginFieldsRequired": "请输入用户名或邮箱，以及密码",
   "@apiLoginFieldsRequired": {
     "description": "API error: apiLoginFieldsRequired"
   },
@@ -1008,7 +1007,7 @@
   "@apiFactNotOnSourceDeck": {
     "description": "API error: apiFactNotOnSourceDeck"
   },
-  "apiReportCannotBeAccepted": "无法接受贡献反馈",
+  "apiReportCannotBeAccepted": "问题反馈不能直接采纳",
   "@apiReportCannotBeAccepted": {
     "description": "API error: apiReportCannotBeAccepted"
   },
@@ -1182,7 +1181,7 @@
   "@reportIssueSubmit": {
     "description": "Primary button on report issue dialog"
   },
-  "reportIssueSuccess": "问题已报告",
+  "reportIssueSuccess": "问题反馈已提交",
   "@reportIssueSuccess": {
     "description": "Toast after report issue submission succeeds"
   },
@@ -1218,15 +1217,15 @@
   "@deckUpdatesAccept": {
     "description": "Accept author publish for this fact on sync"
   },
-  "deckUpdatesKeepLocal": "拒绝",
+  "deckUpdatesKeepLocal": "保留本地内容",
   "@deckUpdatesKeepLocal": {
     "description": "Reject the author publish for this fact and keep the local overlay when syncing"
   },
-  "deckUpdatesAligned": "已对齐",
+  "deckUpdatesAligned": "已与作者版本一致",
   "@deckUpdatesAligned": {
     "description": "Hint that a fact update is already aligned with local overlay"
   },
-  "deckUpdatesLocalOverlay": "本地 overlay",
+  "deckUpdatesLocalOverlay": "有本地修改",
   "@deckUpdatesLocalOverlay": {
     "description": "Hint that the fact has a private local overlay"
   },
@@ -1259,7 +1258,17 @@
   },
   "contributeFactTagsSuccess": "标签变更已提交",
   "contributeNoTagChanges": "请先修改标签再提交",
-  "contributeOptionalMessageHint": "给作者的可选留言",
+  "contributeOptionalMessageHint": "给作者留言（选填）",
+  "contributionTypeFactEdit": "词条修改",
+  "contributionTypeFactAdd": "新增词条",
+  "contributionTypeFactTags": "词条标签修改",
+  "contributionTypeDeckTags": "卡组标签修改",
+  "contributionTypeTemplateAdd": "新增模板",
+  "contributionTypeFieldRename": "列名修改",
+  "contributionTypeDescriptionEdit": "简介修改",
+  "contributionTypeReport": "问题反馈",
+  "contributionTypeOther": "其他贡献",
+  "videoLoadFailed": "视频加载失败",
   "contributionsInbox": "收件箱",
   "@contributionsInbox": {
     "description": "Author inbox menu for source decks"
@@ -1268,7 +1277,7 @@
   "contributionsAccept": "接受",
   "contributionsAcceptAll": "全部接受（{count}）",
   "contributionsAcceptAllConfirmTitle": "全部接受？",
-  "contributionsAcceptAllConfirmMessage": "将 {count} 条贡献接受进工作副本？报告不会被接受。",
+  "contributionsAcceptAllConfirmMessage": "确定采纳这 {count} 条贡献？问题反馈不在本次采纳范围内。采纳的修改会保存到卡组草稿，发布后其他学习者才能看到。",
   "contributionsAcceptAllSuccess": "{count, plural, =1{已接受 1 条贡献} other{已接受 {count} 条贡献}}",
   "contributionsAcceptAllPartial": "已接受 {sent} 条；{failed} 条失败",
   "contributionsAcceptAllProgress": "正在接受 {done}/{total}…",
@@ -1373,7 +1382,7 @@
   "@contributionKindQaReviews": {
     "description": "Contribution count label: QA reviews accepted"
   },
-  "contributionKindQaFacts": "QA 词条签署次数",
+  "contributionKindQaFacts": "词条核对次数",
   "@contributionKindQaFacts": {
     "description": "Contribution count label: entry sign-offs from accepted QA reviews; an entry signed again counts again"
   },
@@ -1396,7 +1405,7 @@
   "@contributionsAfter": {
     "description": "Label for proposed fact content in author contribution review"
   },
-  "contributionsProposed": "提议内容",
+  "contributionsProposed": "建议修改",
   "contributionsReported": "报告内容",
   "contributionsFields": "列名",
   "contributionsDescription": "描述",
@@ -1476,8 +1485,8 @@
   },
   "qaModeColumnEmpty": "该列没有可核验的内容",
   "qaModeChooseColumns": "选择列",
-  "qaModeChooseColumnsHint": "本次质量检查只显示所选列。选择会为本卡组记住。",
-  "qaModeStartWalk": "开始 QA",
+  "qaModeChooseColumnsHint": "本次只检查所选列，下次检查此卡组时会保留你的选择。",
+  "qaModeStartWalk": "开始检查",
   "qaModeColumnComplete": "{label} {percent}%",
   "@qaModeColumnComplete": {
     "placeholders": {
@@ -1491,8 +1500,8 @@
   },
   "qaModePrevious": "上一条",
   "qaModeSkip": "跳过",
-  "qaModeVerify": "已核验",
-  "qaModeWalkComplete": "这些列已核验完成，谢谢。",
+  "qaModeVerify": "确认并继续",
+  "qaModeWalkComplete": "所选列已全部核对完成，感谢你的帮助！",
   "qaModeDeleteFact": "删除卡片",
   "qaModeDeleteFactTitle": "删除这张卡片？",
   "qaModeDeleteFactConfirm": "该卡片及其所有关联内容（包括复习记录）将被永久删除。",
@@ -1501,28 +1510,27 @@
   "qaModeHideFactConfirm": "这张卡片将不再出现在你的复习队列中。",
   "qaModeFactDeleted": "卡片已删除",
   "qaModeFactHidden": "卡片已隐藏",
-  "qaReviewType": "QA 校验审核",
+  "qaReviewType": "内容核对",
   "qaReviewSummary": "已校验 {facts} 个词条（{aspects} 项校验）",
   "qaReviewSharedNotice": "离开质量检查时，你的校验会分享给卡组作者。",
   "qaReviewSent": "已向作者发送 {aspects} 项校验",
   "qaReviewNothingToSend": "暂无可发送的内容。只有与作者当前版本一致的校验才能发送。",
   "qaReviewOwnDeck": "这是你自己的卡组，你的校验已经生效。",
-  "qaReviewAccepted": "已签署 {signed} 项校验",
+  "qaReviewAccepted": "已确认 {signed} 项核对结果",
   "qaReviewViewFields": "查看校验",
   "qaReviewPreviewSummary": "{total} 项校验中有 {ready} 项可签署",
-  "qaReviewStatusReady": "可签署",
+  "qaReviewStatusReady": "待确认",
   "qaReviewStatusChanged": "内容已变更",
   "qaReviewStatusVerified": "已校验",
   "qaReviewStatusRemoved": "词条已删除",
   "qaReviewAspectText": "文本",
   "qaReviewAspectAudio": "音频",
-  "qaReviewNoFields": "此请求中没有校验。",
+  "qaReviewNoFields": "暂无核对记录。",
   "qaVerifyConfirmTitle": "发送核验",
   "qaVerifyConfirmFields": "将核验：{fields}",
   "@qaVerifyConfirmFields": {
     "placeholders": { "fields": { "type": "String" } }
   },
-  "qaVerifySuccess": "质量已保存",
   "qaEditSubmitted": "编辑已发送给作者",
   "pendingSendSuccess": "{count, plural, =1{已发送 1 条贡献} other{已发送 {count} 条贡献}}",
   "@pendingSendSuccess": {
@@ -1555,7 +1563,7 @@
   "pendingKindFieldRename": "列修改",
   "pendingKindDescription": "卡组描述",
   "pendingKindReport": "报告",
-  "pendingNotSubmittable": "暂无法从发件箱发送",
+  "pendingNotSubmittable": "暂时无法发送此项贡献",
   "forgotPasswordHint": "输入账户邮箱，我们将发送重置链接。",
   "resetPasswordTitle": "设置新密码",
   "resetPasswordHint": "为你的账户选择一个新密码。",
@@ -1612,7 +1620,7 @@
   "apiTooManyDeleteAttempts": "尝试次数过多，请稍后再试。",
   "emailVerificationRequired": "请先验证邮箱。可在“我的”页面重新发送链接或修改邮箱。",
   "invalidEmailAddress": "邮箱地址无效",
-  "changeEmailSame": "这已经是你的邮箱",
+  "changeEmailSame": "该邮箱与你当前的邮箱相同",
   "changeEmail": "修改邮箱",
   "changeEmailMessage": "当前邮箱：{email}。我们会向新邮箱发送确认链接，打开链接前邮箱保持不变。",
   "newEmail": "新邮箱",
@@ -1632,8 +1640,8 @@
   "apiDisplayNameLength": "显示名称须为 2–32 个字符",
   "apiDisplayNameInvalid": "显示名称不能以 @ 开头，也不能包含换行或不可见字符",
   "apiDisplayNameWait": "显示名称每 7 天只能修改一次",
-  "sharedSuggestionsTitle": "已验证匹配",
-  "sharedSuggestionsEnable": "接收可信签署人的录音与文本更正建议",
+  "sharedSuggestionsTitle": "匹配建议",
+  "sharedSuggestionsEnable": "接收来自可信核对者的录音和文字修改建议",
   "sharedSuggestionsSummary": "待处理 {open} · 已接受 {accepted} · 已忽略 {dismissed} · 已撤回 {withdrawn}",
   "sharedSuggestionsEmpty": "没有待处理的建议",
   "sharedSuggestionKindAdd": "新增录音",
@@ -1642,7 +1650,7 @@
   "sharedSuggestionsBefore": "当前",
   "sharedSuggestionsAfter": "建议",
   "sharedSuggestionsNoRecording": "无录音",
-  "sharedSuggestionsUnsigns": "接受后将移除这些列的确认：{columns}",
+  "sharedSuggestionsUnsigns": "采纳后，以下列需要重新核对：{columns}",
   "sharedSuggestionsFrom": "由 {signer} 在 {deck} 中确认",
   "sharedSuggestionsAcceptAll": "全部接受（{count}）",
   "sharedSuggestionsDismissAll": "全部忽略",
