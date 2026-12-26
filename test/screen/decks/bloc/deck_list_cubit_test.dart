@@ -7,6 +7,7 @@ import 'package:retentio/core/error/api_error_messages.dart';
 import 'package:retentio/core/network/network.dart';
 import 'package:retentio/features/offline_learning/data/offline_deck_catalog.dart';
 import 'package:retentio/features/offline_learning/domain/entities/offline_deck.dart';
+import 'package:retentio/features/offline_learning/domain/entities/study_sync_operation.dart';
 import 'package:retentio/features/offline_learning/domain/repositories/offline_learning_store.dart';
 import 'package:retentio/features/offline_learning/offline_learning_session.dart';
 import 'package:retentio/models/deck.dart';
@@ -80,6 +81,31 @@ class _ListCatalog extends _FakeCatalog {
   Future<List<Deck>> decks(Future<List<Deck>> Function() fetchRemote) async => [
     _deck,
   ];
+}
+
+/// Logs the upload queue being read.
+class _LogStore extends _EmptyStore {
+  _LogStore(this.log);
+
+  final List<String> log;
+
+  @override
+  Future<List<StudySyncOperation>> getOperations() async {
+    log.add('upload');
+    return [];
+  }
+}
+
+class _LogCatalog extends _ListCatalog {
+  _LogCatalog(this.log);
+
+  final List<String> log;
+
+  @override
+  Future<List<Deck>> decks(Future<List<Deck>> Function() fetchRemote) {
+    log.add('list');
+    return super.decks(fetchRemote);
+  }
 }
 
 class _FakeCatalog implements OfflineDeckCatalog {
@@ -255,6 +281,77 @@ void main() {
     await cubit.close();
 
     expect(api.requested, contains('/api/decks/d1'));
+  });
+
+  test('uploads queued reviews before reloading after study', () async {
+    networkDioClient.dio.interceptors.add(_DeckApi(deleteOk: true));
+    final log = <String>[];
+    final cubit = DeckListCubit(
+      offlineCatalog: _LogCatalog(log),
+      sessions: sessions(store: _LogStore(log)),
+    );
+    await pumpEventQueue();
+    log.clear();
+
+    await cubit.refreshAfterStudy();
+    await cubit.close();
+
+    expect(log.first, 'upload');
+    expect(log.last, 'list');
+  });
+
+  testWidgets('reloads after study while the upload is stuck', (tester) async {
+    final log = <String>[];
+    final cubit = DeckListCubit(
+      offlineCatalog: _LogCatalog(log),
+      sessions: sessions(readUsername: () => Completer<String?>().future),
+    );
+    await tester.pump();
+    log.clear();
+
+    unawaited(cubit.refreshAfterStudy());
+    await tester.pump(const Duration(seconds: 4));
+    expect(log, isEmpty);
+    await tester.pump(const Duration(seconds: 1));
+    expect(log, ['list']);
+    await cubit.close();
+  });
+
+  test('does not reload after study once closed', () async {
+    final log = <String>[];
+    final cubit = DeckListCubit(
+      offlineCatalog: _LogCatalog(log),
+      sessions: sessions(readUsername: () async => null),
+    );
+    await pumpEventQueue();
+    log.clear();
+
+    final refresh = cubit.refreshAfterStudy();
+    await cubit.close();
+    await refresh;
+
+    expect(log, isEmpty);
+  });
+
+  test('reloads on a new day only', () async {
+    final log = <String>[];
+    var now = DateTime(2026, 12, 26, 23, 50);
+    final cubit = DeckListCubit(
+      offlineCatalog: _LogCatalog(log),
+      sessions: sessions(readUsername: () async => null),
+      now: () => now,
+    );
+    await pumpEventQueue();
+    log.clear();
+
+    await cubit.refreshOnNewDay();
+    expect(log, isEmpty);
+
+    now = DateTime(2026, 12, 27, 0, 5);
+    await cubit.refreshOnNewDay();
+    await cubit.refreshOnNewDay();
+    expect(log, ['list']);
+    await cubit.close();
   });
 
   test('resumes nothing without a downloader', () async {

@@ -72,11 +72,13 @@ class DeckListCard extends StatelessWidget {
     );
 
     return InkWell(
-      onTap: () {
-        context.push(
+      onTap: () async {
+        final deckListCubit = context.read<DeckListCubit>();
+        await context.push(
           AppRoutes.study.path,
-          extra: {'deck': deck, 'deckListCubit': context.read<DeckListCubit>()},
+          extra: {'deck': deck, 'deckListCubit': deckListCubit},
         );
+        await deckListCubit.refreshAfterStudy();
       },
       borderRadius: AppThemeTokens.borderRadiusXl,
       splashColor: scheme.primary.withValues(alpha: 0.07),

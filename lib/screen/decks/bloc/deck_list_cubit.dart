@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/material.dart' show DateUtils;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:pull_to_refresh/pull_to_refresh.dart';
 import 'package:retentio/core/error/raw_api_error_message.dart';
@@ -49,8 +50,10 @@ class DeckListCubit extends Cubit<DeckListState> {
   DeckListCubit({
     OfflineDeckCatalog? offlineCatalog,
     OfflineLearningSessions? sessions,
+    DateTime Function()? now,
   }) : _offlineCatalog = offlineCatalog ?? OfflineDeckCatalog(),
        _sessions = sessions ?? OfflineLearningSessions.instance,
+       _now = now ?? DateTime.now,
        super(const DeckListState()) {
     unawaited(_loadDownloader());
     onRefresh();
@@ -58,10 +61,15 @@ class DeckListCubit extends Cubit<DeckListState> {
 
   final OfflineDeckCatalog _offlineCatalog;
   final OfflineLearningSessions _sessions;
+  final DateTime Function() _now;
+
+  /// Local day the listed numbers belong to.
+  DateTime? _loadedDay;
 
   final RefreshController refreshController = RefreshController();
 
   static const int _pageSize = 20;
+  static const _uploadWait = Duration(seconds: 5);
 
   bool _disposed = false;
   bool _noMore = false;
@@ -102,12 +110,39 @@ class DeckListCubit extends Cubit<DeckListState> {
     }
   }
 
+  DateTime get _today => DateUtils.dateOnly(_now());
+
+  /// Reloads the list after studying. Reviews still queued on this device are
+  /// uploaded first so they are counted; a long upload goes on in the
+  /// background.
+  Future<void> refreshAfterStudy() async {
+    try {
+      await _uploadQueuedReviews().timeout(_uploadWait);
+    } catch (e) {
+      logger.w('deck list review upload: $e');
+    }
+    if (_disposed) return;
+    await onRefresh();
+  }
+
+  Future<void> _uploadQueuedReviews() async {
+    final session = await _sessions.current(fetchMissingUsername: false);
+    await session?.sync.flush(force: true);
+  }
+
+  /// Reloads the list when today's numbers belong to an earlier day.
+  Future<void> refreshOnNewDay() async {
+    final loaded = _loadedDay;
+    if (loaded != null && loaded != _today) await onRefresh();
+  }
+
   Future<void> onRefresh() async {
     if (refreshController.isLoading) {
       _safe(refreshController.refreshCompleted);
       return;
     }
     try {
+      final day = _today;
       final decks = await _offlineCatalog.decks(
         () => DeckService.of.getDecks(throwOnError: true),
       );
@@ -123,6 +158,7 @@ class DeckListCubit extends Cubit<DeckListState> {
       if (_disposed) {
         return;
       }
+      _loadedDay = day;
       emit(
         state.copyWith(
           decks: decks,

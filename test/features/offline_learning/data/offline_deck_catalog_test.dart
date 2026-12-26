@@ -7,6 +7,7 @@ import 'package:retentio/features/offline_learning/data/offline_deck_catalog.dar
 import 'package:retentio/features/offline_learning/data/offline_package_downloader.dart';
 import 'package:retentio/features/offline_learning/domain/entities/offline_card.dart';
 import 'package:retentio/features/offline_learning/domain/entities/offline_deck.dart';
+import 'package:retentio/features/offline_learning/domain/entities/study_sync_operation.dart';
 import 'package:retentio/features/offline_learning/domain/services/offline_sync_service.dart';
 import 'package:retentio/features/offline_learning/offline_learning_session.dart';
 import 'package:retentio/models/deck.dart';
@@ -104,6 +105,31 @@ void main() {
       expect(decks[1].stats.dueCards, 99);
     },
   );
+
+  test('online: counts reviews of other devices and queued ones', () async {
+    await store.updateOperation(
+      const StudySyncOperation(
+        operationId: 'op1',
+        sequence: 1,
+        deckId: 'd1',
+        cardId: 'c1',
+        type: StudySyncType.review,
+        createdAt: 1000,
+        interval: 60,
+        lastReview: 1000,
+      ),
+    );
+    final remote = Deck.fromJson({
+      ..._remote('d1').toJson(),
+      'stats': {'total_reviews': 80, 'total_reviews_today': 30},
+    });
+
+    final stats = (await catalog().decks(() async => [remote])).single.stats;
+
+    expect(stats.totalReviewsToday, 31);
+    expect(stats.totalReviews, 81);
+    expect(stats.dueCards, 1, reason: 'card counts stay local');
+  });
 
   test('online: drops the copy of a deck the server no longer lists', () async {
     final decks = await catalog().decks(() async => [_remote('d3')]);

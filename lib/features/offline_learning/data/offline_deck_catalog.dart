@@ -47,7 +47,10 @@ class OfflineDeckCatalog {
     return [
       for (final remote in remoteDecks)
         if (local[remote.id] case final d?)
-          _deck(remote.toJson(), await _stats(store, d))
+          _deck(
+            remote.toJson(),
+            await _stats(store, _withRemoteCounts(d, remote.stats)),
+          )
         else
           remote,
     ];
@@ -104,6 +107,14 @@ class OfflineDeckCatalog {
   /// Drops the offline copy of a deck deleted on the server.
   Future<void> remove(String deckId) async =>
       (await _session())?.removeDeck(deckId);
+
+  /// The server also counts reviews done on other devices.
+  OfflineDeck _withRemoteCounts(OfflineDeck deck, DeckStats remote) =>
+      deck.copyWith(
+        totalReviews: remote.totalReviews,
+        totalReviewsToday: remote.totalReviewsToday,
+        lastSyncedAt: _nowSec(),
+      );
 
   static Deck _deck(Map<String, dynamic> json, DeckStats stats) =>
       Deck.fromJson({...json, 'stats': stats.toJson()});
