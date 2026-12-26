@@ -31,7 +31,7 @@ final deckStudyStateProvider = StreamProvider.autoDispose<DeckStudyState>((
   yield* bloc.stream;
 });
 
-DeckStudyBloc _readDeckStudyBloc(BuildContext context) {
+DeckStudyBloc readDeckStudyBloc(BuildContext context) {
   try {
     return context.read<DeckStudyBloc>();
   } catch (_) {
@@ -44,32 +44,27 @@ void requestDeckStudyIntervalSelected(
   BuildContext context,
   double intervalSeconds,
 ) {
-  _readDeckStudyBloc(context).add(DeckStudyIntervalSelected(intervalSeconds));
+  readDeckStudyBloc(context).add(DeckStudyIntervalSelected(intervalSeconds));
 }
 
-void requestDeckStudyNextCard(
-  BuildContext context, {
-  bool hideCurrentCard = false,
-}) {
-  _readDeckStudyBloc(
-    context,
-  ).add(DeckStudyNextCardRequested(hideCurrentCard: hideCurrentCard));
+void requestDeckStudyNextCard(BuildContext context) {
+  readDeckStudyBloc(context).add(const DeckStudyNextCardRequested());
 }
 
 void requestDeckStudyDeleteCurrentCard(BuildContext context) {
-  _readDeckStudyBloc(context).add(const DeckStudyDeleteCurrentCardRequested());
+  readDeckStudyBloc(context).add(const DeckStudyDeleteCurrentCardRequested());
 }
 
 void requestDeckStudyReloadCurrentCard(BuildContext context) {
-  _readDeckStudyBloc(context).add(const DeckStudyReloadRequested());
+  readDeckStudyBloc(context).add(const DeckStudyReloadRequested());
 }
 
 void requestDeckStudyReviewAgain(BuildContext context) {
-  _readDeckStudyBloc(context).add(const DeckStudyReviewAgainRequested());
+  readDeckStudyBloc(context).add(const DeckStudyReviewAgainRequested());
 }
 
 void requestDeckStudyTagFilterChanged(BuildContext context, String? tagId) {
-  _readDeckStudyBloc(context).add(DeckStudyTagFilterChanged(tagId));
+  readDeckStudyBloc(context).add(DeckStudyTagFilterChanged(tagId));
 }
 
 /// Preferred size for the interval thumb at [textScaleFactor].
@@ -336,7 +331,7 @@ class _DeckViewIntervalSliderControlsState
   /// screen-reader tap may land before the widget rebuilds from an arrow step).
   void _commit([double? value]) {
     if (_committing) return;
-    final state = _readDeckStudyBloc(context).state;
+    final state = readDeckStudyBloc(context).state;
     final seconds = (value ?? state.selectedInterval)
         .clamp(state.minInterval, state.maxInterval)
         .toDouble();
@@ -480,7 +475,7 @@ class _DeckViewIntervalSliderControlsState
     }
 
     return BlocConsumer<DeckStudyBloc, DeckStudyState>(
-      bloc: _readDeckStudyBloc(context),
+      bloc: readDeckStudyBloc(context),
       // A new card, or a failed submit that left the card in place, makes the
       // scale usable again.
       listenWhen: (previous, current) =>
@@ -490,7 +485,10 @@ class _DeckViewIntervalSliderControlsState
           (previous.isLoading && !current.isLoading),
       listener: (context, state) => setState(() => _committing = false),
       builder: (context, state) {
-        final hidden = _committing || state.isLoading;
+        // While a hide is being sent, a rating would land on the next card.
+        final hiding =
+            state.isHide && state.loadingPhase == DeckStudyLoadingPhase.initial;
+        final hidden = _committing || state.isLoading || hiding;
         final captionStyle = theme.textTheme.labelSmall?.copyWith(
           color: scheme.onSurfaceVariant,
         );

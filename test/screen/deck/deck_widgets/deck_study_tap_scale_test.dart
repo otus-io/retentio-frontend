@@ -34,6 +34,16 @@ class _GatedRepository extends FakeDeckStudyRepository {
 
   final gate = Completer<void>();
 
+  /// When set, holds every submit until completed.
+  Completer<void>? submitGate;
+
+  @override
+  Future<bool> submitCard(DeckStudySubmitRequest request) async {
+    final result = await super.submitCard(request);
+    await submitGate?.future;
+    return result;
+  }
+
   @override
   Future<DeckStudyLoadResult> loadNextDueCard({
     required String deckId,
@@ -544,6 +554,42 @@ void main() {
     Finder inHiding(Finder matching) =>
         find.descendant(of: find.byKey(_hiding), matching: matching);
 
+    Future<(_GatedRepository, DeckStudyBloc)> pumpGated(
+      WidgetTester tester, {
+      String nextId = 'card-b',
+    }) async {
+      await setupTestEnvironment();
+      final repository = _GatedRepository(
+        loadResults: [
+          DeckStudyLoadResult(cardDetail: sampleCardDetail(id: 'card-a')),
+          DeckStudyLoadResult(cardDetail: sampleCardDetail(id: nextId)),
+        ],
+      );
+      final bloc = DeckStudyBloc(
+        deckId: 'deck-test-1',
+        getNextDueCardUseCase: GetNextDueCardUseCase(repository),
+        submitCardReviewUseCase: SubmitCardReviewUseCase(repository),
+        deleteStudyCardUseCase: DeleteStudyCardUseCase(repository),
+        loadDeckTagsUseCase: LoadDeckTagsUseCase(repository),
+      )..add(const DeckStudyStarted());
+      addTearDown(() async {
+        await bloc.close();
+        tearDownTestEnvironment();
+      });
+      final deck = sampleDeck(cardsCount: 3);
+      await tester.pumpWidget(
+        buildTestableWidgetWithOverrides(
+          DeckViewScreen(deck: deck),
+          overrides: [
+            currentDeckProvider.overrideWithValue(deck),
+            deckStudyBlocProvider.overrideWithValue(bloc),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+      return (repository, bloc);
+    }
+
     testWidgets('from the front keeps the field tab and never shows the '
         'answer or a spinner', (tester) async {
       await _pumpStudy(
@@ -614,6 +660,52 @@ void main() {
       expect(find.text('Show Answer'), findsOneWidget);
     });
 
+    testWidgets('the scale cannot rate the next card while a hide is sent', (
+      tester,
+    ) async {
+      final (repository, bloc) = await pumpGated(tester);
+      repository.gate.complete();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Show Answer'));
+      await tester.pumpAndSettle();
+      final scale = _trackPoint(tester, 0);
+      repository.submitGate = Completer<void>();
+
+      await tapHide(tester);
+      await tester.tapAt(scale);
+      await tester.pump();
+      repository.submitGate!.complete();
+      await tester.pumpAndSettle();
+
+      expect(repository.hideSubmitCalls, 1);
+      expect(repository.reviewSubmitCalls, 0);
+      expect(bloc.state.cardDetail?.card.id, 'card-b');
+    });
+
+    for (final (name, reloadedId, hides) in [
+      ('still hides the same card', 'card-a', 1),
+      ('leaves a different card alone', 'card-b', 0),
+    ]) {
+      testWidgets('a reload behind the open dialog $name', (tester) async {
+        final (repository, bloc) = await pumpGated(tester, nextId: reloadedId);
+        await tester.tap(find.byTooltip('Hide Card').hitTestable());
+        await tester.pumpAndSettle();
+        expect(find.text('Hide this card?'), findsOneWidget);
+
+        bloc.add(const DeckStudyReloadRequested());
+        await tester.pump();
+        await tester.pump();
+        expect(find.byType(CircularProgressIndicator), findsOneWidget);
+        repository.gate.complete();
+        await tester.pumpAndSettle();
+        expect(bloc.state.cardDetail?.card.id, reloadedId);
+        await tester.tap(find.text('Hide Card'));
+        await tester.pumpAndSettle();
+
+        expect(repository.hideSubmitCalls, hides);
+      });
+    }
+
     testWidgets('a double tap hides only one card', (tester) async {
       final harness = await _pumpStudy(tester, showAnswer: false);
       final hide = tester.getCenter(find.byTooltip('Hide Card').hitTestable());
@@ -631,35 +723,7 @@ void main() {
     testWidgets('a slow load shows the spinner only once the card is gone', (
       tester,
     ) async {
-      await setupTestEnvironment();
-      final repository = _GatedRepository(
-        loadResults: [
-          DeckStudyLoadResult(cardDetail: sampleCardDetail(id: 'card-a')),
-          DeckStudyLoadResult(cardDetail: sampleCardDetail(id: 'card-b')),
-        ],
-      );
-      final bloc = DeckStudyBloc(
-        deckId: 'deck-test-1',
-        getNextDueCardUseCase: GetNextDueCardUseCase(repository),
-        submitCardReviewUseCase: SubmitCardReviewUseCase(repository),
-        deleteStudyCardUseCase: DeleteStudyCardUseCase(repository),
-        loadDeckTagsUseCase: LoadDeckTagsUseCase(repository),
-      )..add(const DeckStudyStarted());
-      addTearDown(() async {
-        await bloc.close();
-        tearDownTestEnvironment();
-      });
-      final deck = sampleDeck(cardsCount: 3);
-      await tester.pumpWidget(
-        buildTestableWidgetWithOverrides(
-          DeckViewScreen(deck: deck),
-          overrides: [
-            currentDeckProvider.overrideWithValue(deck),
-            deckStudyBlocProvider.overrideWithValue(bloc),
-          ],
-        ),
-      );
-      await tester.pumpAndSettle();
+      final (repository, bloc) = await pumpGated(tester);
 
       await tapHide(tester);
       await tester.pump(studyCardHideDuration ~/ 2);

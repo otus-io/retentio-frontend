@@ -194,14 +194,18 @@ class EditCardButton extends StatelessWidget {
 /// Hides the current card, asking first unless the user turned that off.
 /// [alwaysAsk] shows the dialog regardless, so it can be turned back on there.
 Future<void> _hideCard(BuildContext context, {bool alwaysAsk = false}) async {
+  // Read up front: a reload behind the dialog unmounts [context].
+  final bloc = readDeckStudyBloc(context);
+  final cardId = bloc.state.cardDetail?.card.id;
   final prefs = await SharedPreferences.getInstance();
   if (!context.mounted) return;
   final skipsDialog = prefs.getBool(_kSkipHideConfirmKey) ?? false;
-  if (alwaysAsk || !skipsDialog) {
-    if (!await _confirmHide(context, prefs, skipsDialog)) return;
-    if (!context.mounted) return;
+  if ((alwaysAsk || !skipsDialog) &&
+      !await _confirmHide(context, prefs, skipsDialog)) {
+    return;
   }
-  requestDeckStudyNextCard(context, hideCurrentCard: true);
+  if (bloc.state.cardDetail?.card.id != cardId) return;
+  bloc.add(const DeckStudyNextCardRequested(hideCurrentCard: true));
 }
 
 /// Ticking "Don't show this again" counts only when the card gets hidden;
