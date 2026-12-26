@@ -7,7 +7,7 @@ const _kResendWaitSeconds = 60;
 
 /// Finishes a sign-up with the code emailed for it, then logs in. Pops `true` when the account exists but the login
 /// has to be done by hand.
-class SignupCodeScreen extends HookWidget {
+class SignupCodeScreen extends HookConsumerWidget {
   const SignupCodeScreen({
     super.key,
     required this.email,
@@ -24,7 +24,7 @@ class SignupCodeScreen extends HookWidget {
   final String? returnTo;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final codeController = useTextEditingController();
     final currentSignupId = useState(signupId);
     final isVerifying = useState(false);
@@ -76,10 +76,7 @@ class SignupCodeScreen extends HookWidget {
         Navigator.of(context).pop(true);
         return;
       }
-      ProviderScope.containerOf(
-        context,
-        listen: false,
-      ).read(selectedTabIndexProvider.notifier).setIndex(0);
+      ref.read(selectedTabIndexProvider.notifier).setIndex(0);
       context.go(returnTo ?? AppRoutes.main.path);
     }
 
