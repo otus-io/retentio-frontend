@@ -1,5 +1,14 @@
 part of 'register_screen.dart';
 
+/// A sign-up whose code was emailed at `sentAt`.
+typedef PendingSignup = ({
+  String email,
+  String username,
+  String password,
+  String signupId,
+  DateTime sentAt,
+});
+
 class RegisterController {
   static const _usernameTaken = 'Username already exists';
   static const _maxUsernameAttempts = 3;
@@ -14,10 +23,12 @@ class RegisterController {
     required String password,
     required Function(bool) setLoading,
     required VoidCallback onSuccess,
+    required ObjectRef<PendingSignup?> pending,
     String? returnTo,
   }) async {
     final loc = AppLocalizations.of(context)!;
 
+    email = email.trim();
     if (email.isEmpty || password.isEmpty) {
       showSnack(context, loc.pleaseFillAllFields);
       return;
@@ -26,6 +37,22 @@ class RegisterController {
     if (limitMessage != null) {
       showSnack(context, limitMessage);
       return;
+    }
+
+    Future<void> enterCode() async {
+      final accountCreated = await Navigator.of(context).push<bool>(
+        MaterialPageRoute(
+          builder: (_) =>
+              SignupCodeScreen(pending: pending, returnTo: returnTo),
+        ),
+      );
+      if (accountCreated == true) onSuccess();
+    }
+
+    // Back from the code screen: the emailed code still works, and the server would refuse to send another so soon.
+    final previous = pending.value;
+    if (previous?.email == email && previous?.password == password) {
+      return enterCode();
     }
 
     setLoading(true);
@@ -53,18 +80,14 @@ class RegisterController {
       final signupId = outcome.signupId;
       if (signupId != null) {
         setLoading(false);
-        final accountCreated = await Navigator.of(context).push<bool>(
-          MaterialPageRoute(
-            builder: (_) => SignupCodeScreen(
-              email: email,
-              username: username,
-              password: password,
-              signupId: signupId,
-              returnTo: returnTo,
-            ),
-          ),
+        pending.value = (
+          email: email,
+          username: username,
+          password: password,
+          signupId: signupId,
+          sentAt: clock.now(),
         );
-        if (accountCreated == true) onSuccess();
+        await enterCode();
       } else if (outcome.ok) {
         // No code: the server is older, or created the account right away.
         showSnack(context, loc.registerSuccessCheckEmail);

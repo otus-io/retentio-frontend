@@ -45,6 +45,7 @@ class RegisterScreen extends HookWidget {
     final emailController = useTextEditingController();
     final passwordController = useTextEditingController();
     final isLoading = useState(false);
+    final pendingSignup = useRef<PendingSignup?>(null);
 
     final loc = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
@@ -116,6 +117,7 @@ class RegisterScreen extends HookWidget {
                                   context: context,
                                   email: emailController.text,
                                   password: passwordController.text,
+                                  pending: pendingSignup,
                                   returnTo: returnTo,
                                   setLoading: (loading) {
                                     isLoading.value = loading;

@@ -25,6 +25,7 @@ class _Api extends Interceptor {
   String? registerError;
   String verifyError = 'Invalid or expired code';
   bool loginWorks = true;
+  bool accountCreated = false;
   Completer<void>? hold;
 
   @override
@@ -48,8 +49,9 @@ class _Api extends Interceptor {
       if (body['code'] == '012345' &&
           body['signup_id'] == 'sid-${registers.length}') {
         data = {'msg': 'Email verified successfully'};
+        accountCreated = true;
       }
-    } else if (path == '/auth/login' && loginWorks) {
+    } else if (path == '/auth/login' && loginWorks && accountCreated) {
       data = {'token': 'server-token-123'};
     } else if (path == '/api/decks/catalog/src-1') {
       data = {
@@ -245,6 +247,49 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(RegisterScreen), findsOneWidget);
     expect(find.text('a@example.com'), findsOneWidget);
+    await close(tester);
+  });
+
+  testWidgets('registering again after back reopens the code screen', (
+    tester,
+  ) async {
+    await openCodeScreen(tester);
+    await tester.pump(const Duration(seconds: 61));
+    await tester.tap(find.text('Send a new code'));
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(AppButton, 'Register'));
+    await tester.pumpAndSettle();
+    expect(api.registers, hasLength(2), reason: 'no third email');
+    expect(find.textContaining('Send a new code in'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), '012345');
+    await tester.pumpAndSettle();
+    expect(api.verifies.single['signup_id'], 'sid-2');
+    expect(find.byType(DiscoveryDetailScreen), findsOneWidget);
+    await close(tester);
+  });
+
+  testWidgets('changed details after back start a new sign-up', (tester) async {
+    await openCodeScreen(tester);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).at(0), ' b@example.com ');
+    await tester.tap(find.widgetWithText(AppButton, 'Register'));
+    await tester.pumpAndSettle();
+    expect(api.registers, hasLength(2));
+    expect(api.registers.last['email'], 'b@example.com');
+    expect(find.textContaining('b@example.com'), findsOneWidget);
+    await close(tester);
+  });
+
+  testWidgets('a used code signs in when the account exists', (tester) async {
+    await openCodeScreen(tester);
+    api.accountCreated = true; // by the emailed link
+    await tester.enterText(find.byType(TextField), '999999');
+    await tester.pumpAndSettle();
+    expect(find.byType(DiscoveryDetailScreen), findsOneWidget);
     await close(tester);
   });
 
