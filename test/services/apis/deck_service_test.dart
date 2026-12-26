@@ -7,12 +7,15 @@ import 'package:retentio/services/apis/deck_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _OfflineAdapter implements HttpClientAdapter {
+  RequestOptions? lastRequest;
+
   @override
   Future<ResponseBody> fetch(
     RequestOptions options,
     Stream<Uint8List>? requestStream,
     Future<void>? cancelFuture,
   ) async {
+    lastRequest = options;
     throw DioException.connectionError(
       requestOptions: options,
       reason: 'Failed host lookup',
@@ -47,4 +50,24 @@ void main() {
       );
     },
   );
+
+  test('deck requests send the device UTC offset', () async {
+    final adapter = _OfflineAdapter();
+    NetworkDioClient.instance.dio.httpClientAdapter = adapter;
+    final offset = DateTime.now().timeZoneOffset.inMinutes;
+
+    await expectLater(
+      DeckService.of.getDecks(throwOnError: true),
+      throwsA(isA<DioException>()),
+    );
+    expect(adapter.lastRequest?.path, '/api/decks');
+    expect(adapter.lastRequest?.queryParameters['utc_offset'], offset);
+
+    await expectLater(
+      DeckService.of.getDeckDetail('deck-1'),
+      throwsA(isA<DioException>()),
+    );
+    expect(adapter.lastRequest?.path, '/api/decks/deck-1');
+    expect(adapter.lastRequest?.queryParameters['utc_offset'], offset);
+  });
 }

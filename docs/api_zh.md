@@ -665,6 +665,7 @@ Authorization: Bearer <token>
 **参数:**
 
 - `id`: `a1b2c3d4e5f6`（您的卡组 ID）
+- `utc_offset`（查询参数，可选）：`stats.total_reviews_today` 使用的时区，见 [按日复习统计](#按日复习统计)
 
 **响应:**
 
@@ -682,6 +683,7 @@ Authorization: Bearer <token>
       "facts_count": 0,
       "unseen_cards": 0,
       "reviewed_cards": 0,
+      "remembered_cards": 0,
       "due_cards": 0,
       "hidden_cards": 0,
       "new_cards_today": 0,
@@ -720,6 +722,8 @@ Authorization: Bearer <token>
 
 **接口:** `GET /api/decks`
 
+**查询参数（可选）：** `utc_offset` — `stats.total_reviews_today` 使用的时区，见 [按日复习统计](#按日复习统计)。
+
 **响应:**
 
 ```json
@@ -737,6 +741,7 @@ Authorization: Bearer <token>
           "facts_count": 0,
           "unseen_cards": 0,
           "reviewed_cards": 0,
+          "remembered_cards": 0,
           "due_cards": 0,
           "hidden_cards": 0,
           "new_cards_today": 0,
@@ -774,6 +779,7 @@ Authorization: Bearer <token>
 > | `facts_count`（词条总数）          | 卡组中的词条总数                               |
 > | `unseen_cards`（未学习卡片）       | 从未复习过的新卡片数量                         |
 > | `reviewed_cards`（已学习卡片）     | 已学习过至少一次的卡片数量                     |
+> | `remembered_cards`（已记住卡片）   | 已隐藏或间隔不少于 28 天的卡片数量             |
 > | `due_cards`（待复习卡片）          | 当前待复习的卡片数量（due_date <= 当前时间）   |
 > | `hidden_cards`（已隐藏卡片）       | 被用户隐藏的卡片数量                           |
 > | `new_cards_today`（今日新增卡片）  | 今天添加的卡片数量（从午夜开始计算）           |
@@ -783,7 +789,9 @@ Authorization: Bearer <token>
 >
 > 与上面的卡片计数不同，`total_reviews` / `total_reviews_today` 统计的是**复习动作**：每次通过 `PATCH /api/decks/{id}/card` 更新间隔计 1 次。隐藏卡片不算复习；此功能上线前的复习不会回填，计数从 `0` 开始。即使 `tag_id` 缩小了其他统计范围，这两个计数始终是整个卡组的。
 >
-> `new_cards_today` 与 `total_reviews_today` 以 **UTC** 午夜为界。按日复习桶见 `deck:{id}:reviews_by_day`；可用 [按日复习统计](#按日复习统计)（`GET /api/decks/{id}/reviews/by-day?days=7`）读取稠密序列。
+> `remembered_cards` 是 `reviewed_cards` 的子集；间隔为 `due_date - last_review`，逾期卡片仍计入。仍在学习中的卡片数：`reviewed_cards - remembered_cards`。
+>
+> `new_cards_today` 以 **UTC** 午夜为界；`total_reviews_today` 默认也是，除非设置了 `utc_offset`（见 [按日复习统计](#按日复习统计)）。按日复习桶见 `deck:{id}:reviews_by_day`；可用 [按日复习统计](#按日复习统计)（`GET /api/decks/{id}/reviews/by-day?days=7`）读取稠密序列。
 >
 > 当卡组至少有一个 text/audio 方面且全部由可信签署人人工核验时，**`qa_verified`** 为 `true`。可信签署人为所有者，
 > 导入卡组上还包括源作者（导入卡组的本地词条不计入）。最多缓存 10 分钟；质量写入、词条增删改与同步会立即刷新。
@@ -3221,6 +3229,7 @@ Accept: application/json
 |--------------|------|
 | `tag_id`     | 标签 ID。提供后，仅统计当前卡组中、其 `fact_id` 对应到该标签词条的卡片。 |
 | `stats_only` | 为 `true`（或 `1`）时省略 `cards`，只返回 `stats`。默认仍为完整 `{ stats, cards }`。 |
+| `utc_offset` | `stats.total_reviews_today` 使用的时区，见 [按日复习统计](#按日复习统计)。 |
 
 示例：`GET /api/decks/{id}/cards?tag_id=Kt8QmNz2&stats_only=true`
 
@@ -3234,6 +3243,7 @@ Accept: application/json
       "facts_count": 10,
       "unseen_cards": 5,
       "reviewed_cards": 15,
+      "remembered_cards": 5,
       "due_cards": 7,
       "hidden_cards": 3,
       "new_cards_today": 4,
@@ -3265,6 +3275,7 @@ Accept: application/json
       "facts_count": 10,
       "unseen_cards": 5,
       "reviewed_cards": 15,
+      "remembered_cards": 5,
       "due_cards": 7,
       "hidden_cards": 3,
       "new_cards_today": 4,
@@ -3281,13 +3292,20 @@ Accept: application/json
 
 **调用方：** 卡组所有者（源卡组或导入卡组）。计数按**卡组 ID** 分开 — 导入者的直方图在其导入卡组上，作者的在源卡组上，互不合并。
 
-**用途：** 活动直方图。返回以今天（含）结尾的 **稠密** UTC 日历日序列；无复习的日期仍返回且 `count` 为 `0`。在卡片间隔更新时写入（`PATCH /api/decks/{id}/card` 带 `interval`）；可见性更新不计次。与 `stats.total_reviews` / `stats.total_reviews_today` 同源。
+**用途：** 活动直方图。返回以今天（含）结尾的 **稠密** 日历日序列（默认 UTC，可用 `utc_offset` 指定时区）；无复习的日期仍返回且 `count` 为 `0`。在卡片间隔更新时写入（`PATCH /api/decks/{id}/card` 带 `interval`）；可见性更新不计次。与 `stats.total_reviews` / `stats.total_reviews_today` 同源。
 
 **查询参数：**
 
 | 参数   | 说明 |
 |--------|------|
-| `days` | 截止今天的 UTC 日历日数。默认 **7**。范围 **1–366**。省略则用默认值。 |
+| `days` | 截止今天的日历日数。默认 **7**。范围 **1–366**。省略则用默认值。 |
+| `utc_offset` | 客户端时区，以相对 UTC 向东的分钟数表示，如 UTC+8 为 `480`，UTC-5 为 `-300`。默认 **0**。范围 **-720 至 840**。 |
+
+**使用 `utc_offset` 时的日期划分：**
+
+- 整个范围使用同一个偏移量，因此夏令时切换另一侧的日期会相差一小时。
+- 复习次数按 UTC 小时存储。偏移量不是整小时时（如 `330`），包含本地午夜的那个小时内的复习计入前一天。
+- 按小时存储上线之前的复习仍归在其 UTC 日期。
 
 示例：`GET /api/decks/{id}/reviews/by-day?days=7`
 
@@ -3314,13 +3332,13 @@ Accept: application/json
 | 字段 | 含义 |
 |------|------|
 | `days` | 从旧到新。长度等于查询参数 `days`（或默认 7）。 |
-| `days[].day` | UTC 日期 `YYYYMMDD` |
+| `days[].day` | `timezone` 时区下的日期 `YYYYMMDD` |
 | `days[].count` | 当日复习次数（无存储则为 `0`） |
-| `timezone` | 恒为 `"UTC"` |
+| `timezone` | `"UTC"`，或请求的偏移量，如 `"UTC+08:00"` |
 
 | 状态 | 典型 `msg` |
 |------|------------|
-| **400** | `days must be between 1 and 366` |
+| **400** | `days must be between 1 and 366`、`utc_offset must be between -720 and 840 minutes` |
 | **403** | `Not authorized to access this deck` |
 | **404** | `Deck not found` |
 | **500** | `Error retrieving deck`、`Error parsing deck data`、`Error retrieving review stats` |
@@ -3989,6 +4007,7 @@ QA 走查使用 `GET /api/decks/{id}/facts/ids?unverified_columns=0,2`：按升�
 | `GET /api/decks/{id}/cards` | **404** | `tag not found`（设置了 `tag_id` 查询参数时） |
 | | **500** | `Error retrieving cards`、`Error retrieving facts`、`Error retrieving tag` |
 | `GET /api/decks/{id}/reviews/by-day` | **400** | `days must be between 1 and 366` |
+| `GET /api/decks`、`GET /api/decks/{id}`、`GET /api/decks/{id}/cards`、`GET /api/decks/{id}/reviews/by-day` | **400** | `utc_offset must be between -720 and 840 minutes` |
 | | **403** | `Not authorized to access this deck` |
 | | **404** | `Deck not found` |
 | | **500** | `Error retrieving deck`、`Error parsing deck data`、`Error retrieving review stats` |

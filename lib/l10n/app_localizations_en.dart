@@ -212,9 +212,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get todaysDue => 'Today\'s due';
 
   @override
-  String get learned => 'Learned';
-
-  @override
   String get noCardsInDeck => 'No cards in this deck';
 
   @override
@@ -612,7 +609,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get statisticsWeekdayDistribution => 'Reviews by weekday';
 
   @override
-  String get statisticsUtcNote => 'Dates and day boundaries use UTC.';
+  String statisticsTimezoneNote(String timezone) {
+    return 'Dates and day boundaries use $timezone.';
+  }
+
+  @override
+  String get statisticsLearning => 'Learning';
+
+  @override
+  String get statisticsRemembered => 'Remembered';
 
   @override
   String get statisticsNoDecks =>
@@ -635,12 +640,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String statisticsDailyChartSemantics(String details) {
-    return 'Daily review activity in UTC: $details';
+    return 'Daily review activity: $details';
   }
 
   @override
   String statisticsWeekdayChartSemantics(String details) {
-    return 'Reviews by UTC weekday: $details';
+    return 'Reviews by weekday: $details';
   }
 
   @override

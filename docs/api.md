@@ -681,6 +681,7 @@ Omit both fields or use `[]` for an untagged deck. Sending **`tags` and `tag_ids
 **Parameters:**
 
 - `id`: `a1b2c3d4e5f6` (your deck ID)
+- `utc_offset` (query, optional): time zone for `stats.total_reviews_today`, see [Reviews by day](#reviews-by-day)
 
 **Response:**
 
@@ -698,6 +699,7 @@ Omit both fields or use `[]` for an untagged deck. Sending **`tags` and `tag_ids
       "facts_count": 0,
       "unseen_cards": 0,
       "reviewed_cards": 0,
+      "remembered_cards": 0,
       "due_cards": 0,
       "hidden_cards": 0,
       "new_cards_today": 0,
@@ -736,6 +738,8 @@ Omit both fields or use `[]` for an untagged deck. Sending **`tags` and `tag_ids
 
 **Endpoint:** `GET /api/decks`
 
+**Query (optional):** `utc_offset` — time zone for `stats.total_reviews_today`, see [Reviews by day](#reviews-by-day).
+
 **Response:**
 
 ```json
@@ -753,6 +757,7 @@ Omit both fields or use `[]` for an untagged deck. Sending **`tags` and `tag_ids
           "facts_count": 0,
           "unseen_cards": 0,
           "reviewed_cards": 0,
+          "remembered_cards": 0,
           "due_cards": 0,
           "hidden_cards": 0,
           "new_cards_today": 0,
@@ -790,6 +795,7 @@ Omit both fields or use `[]` for an untagged deck. Sending **`tags` and `tag_ids
 > | `facts_count`      | Total number of facts in the deck                                |
 > | `unseen_cards`     | New cards that have never been reviewed                          |
 > | `reviewed_cards`   | Cards that have been studied at least once                       |
+> | `remembered_cards` | Cards that are hidden or have an interval of at least 28 days    |
 > | `due_cards`        | Cards currently due for review (due_date <= now)                 |
 > | `hidden_cards`     | Cards hidden from review by the user                             |
 > | `new_cards_today`  | Cards that were added today (since midnight)                     |
@@ -799,7 +805,9 @@ Omit both fields or use `[]` for an untagged deck. Sending **`tags` and `tag_ids
 >
 > Unlike the card counts above, `total_reviews` / `total_reviews_today` count **review actions**: each interval update via `PATCH /api/decks/{id}/card` adds one. Hiding a card is not a review, and the counters start at `0` for decks reviewed before this was added. They are always deck-wide, even when `tag_id` narrows the other stats.
 >
-> `new_cards_today` and `total_reviews_today` use midnight **UTC**. Per-day review buckets live in `deck:{id}:reviews_by_day`; read a dense series via [Reviews by day](#reviews-by-day) (`GET /api/decks/{id}/reviews/by-day?days=7`).
+> `remembered_cards` is a subset of `reviewed_cards`; the interval is `due_date - last_review`, and an overdue card still counts. Cards still being learned: `reviewed_cards - remembered_cards`.
+>
+> `new_cards_today` uses midnight **UTC**. `total_reviews_today` also does, unless `utc_offset` is set (see [Reviews by day](#reviews-by-day)). Per-day review buckets live in `deck:{id}:reviews_by_day`; read a dense series via [Reviews by day](#reviews-by-day) (`GET /api/decks/{id}/reviews/by-day?days=7`).
 >
 > **`qa_verified`** is `true` when the deck has at least one text/audio aspect and every one is human-verified by a
 > trusted signer — the owner, plus the source author on imports (an import's local facts are not counted). Cached
@@ -3253,6 +3261,7 @@ Permanently remove a single card from a deck. The fact and any other cards for t
 |--------------|-------------|
 | `tag_id`     | Tag ID. When provided, only cards whose `fact_id` belongs to facts tagged with this tag **in the same deck** are included in all counts/lists. |
 | `stats_only` | If `true` (or `1`), omit `cards` and return `stats` only. Default is the full `{ stats, cards }` payload. |
+| `utc_offset` | Time zone for `stats.total_reviews_today`, see [Reviews by day](#reviews-by-day). |
 
 Example: `GET /api/decks/{id}/cards?tag_id=Kt8QmNz2&stats_only=true`
 
@@ -3266,6 +3275,7 @@ Example: `GET /api/decks/{id}/cards?tag_id=Kt8QmNz2&stats_only=true`
       "facts_count": 10,
       "unseen_cards": 5,
       "reviewed_cards": 15,
+      "remembered_cards": 5,
       "due_cards": 7,
       "hidden_cards": 3,
       "new_cards_today": 4,
@@ -3297,6 +3307,7 @@ Example: `GET /api/decks/{id}/cards?tag_id=Kt8QmNz2&stats_only=true`
       "facts_count": 10,
       "unseen_cards": 5,
       "reviewed_cards": 15,
+      "remembered_cards": 5,
       "due_cards": 7,
       "hidden_cards": 3,
       "new_cards_today": 4,
@@ -3313,13 +3324,20 @@ Example: `GET /api/decks/{id}/cards?tag_id=Kt8QmNz2&stats_only=true`
 
 **Who:** Deck owner (source or imported). Counts are **per deck ID** — an importer’s histogram is on their import deck; the author’s is on the source deck. They are not merged.
 
-**Purpose:** Activity histogram for charts. Returns a **dense** UTC calendar-day series ending today (inclusive). Days with no reviews still appear with `count: 0`. Written when a card interval is updated (`PATCH /api/decks/{id}/card` with `interval`); visibility updates do not count. Same counters as `stats.total_reviews` / `stats.total_reviews_today`.
+**Purpose:** Activity histogram for charts. Returns a **dense** calendar-day series (UTC unless `utc_offset` is set) ending today (inclusive). Days with no reviews still appear with `count: 0`. Written when a card interval is updated (`PATCH /api/decks/{id}/card` with `interval`); visibility updates do not count. Same counters as `stats.total_reviews` / `stats.total_reviews_today`.
 
 **Query:**
 
 | Query  | Description |
 |--------|-------------|
-| `days` | Number of UTC calendar days ending today. Default **7**. Range **1–366**. Omit for the default. |
+| `days` | Number of calendar days ending today. Default **7**. Range **1–366**. Omit for the default. |
+| `utc_offset` | Client time zone as minutes east of UTC, e.g. `480` for UTC+8 or `-300` for UTC-5. Default **0**. Range **-720 to 840**. |
+
+**Days at a `utc_offset`:**
+
+- One offset applies to the whole range, so days on the other side of a daylight-saving change are shifted by an hour.
+- Reviews are stored per UTC hour. For offsets that are not whole hours (e.g. `330`), reviews in the hour that contains local midnight count toward the earlier day.
+- Reviews recorded before hourly storage was added stay on their UTC date.
 
 Example: `GET /api/decks/{id}/reviews/by-day?days=7`
 
@@ -3346,13 +3364,13 @@ Example: `GET /api/decks/{id}/reviews/by-day?days=7`
 | Field | Meaning |
 |-------|---------|
 | `days` | Oldest → newest. Length equals `days` query (or 7). |
-| `days[].day` | UTC date `YYYYMMDD` |
+| `days[].day` | Date `YYYYMMDD` in `timezone` |
 | `days[].count` | Review events that day (`0` if none stored) |
-| `timezone` | Always `"UTC"` |
+| `timezone` | `"UTC"`, or the requested offset, e.g. `"UTC+08:00"` |
 
 | Status | Typical `msg` |
 |--------|----------------|
-| **400** | `days must be between 1 and 366` |
+| **400** | `days must be between 1 and 366`, `utc_offset must be between -720 and 840 minutes` |
 | **403** | `Not authorized to access this deck` |
 | **404** | `Deck not found` |
 | **500** | `Error retrieving deck`, `Error parsing deck data`, `Error retrieving review stats` |
@@ -4019,6 +4037,7 @@ Tag **name** validation (`POST /api/tags`, `PATCH /api/tags/{tagId}`, tag names 
 | `GET /api/decks/{id}/cards` | **404** | `tag not found` (when `tag_id` query is set) |
 | | **500** | `Error retrieving cards`, `Error retrieving facts`, `Error retrieving tag` |
 | `GET /api/decks/{id}/reviews/by-day` | **400** | `days must be between 1 and 366` |
+| `GET /api/decks`, `GET /api/decks/{id}`, `GET /api/decks/{id}/cards`, `GET /api/decks/{id}/reviews/by-day` | **400** | `utc_offset must be between -720 and 840 minutes` |
 | | **403** | `Not authorized to access this deck` |
 | | **404** | `Deck not found` |
 | | **500** | `Error retrieving deck`, `Error parsing deck data`, `Error retrieving review stats` |

@@ -4,6 +4,7 @@ import 'package:retentio/features/offline_learning/domain/repositories/offline_l
 import 'package:retentio/features/offline_learning/domain/services/offline_deck_stats.dart';
 import 'package:retentio/features/offline_learning/offline_learning_session.dart';
 import 'package:retentio/models/deck.dart';
+import 'package:retentio/utils/utc_offset.dart';
 
 /// Deck list with local stats for downloaded decks; offline, only the
 /// downloaded decks are listed.
@@ -116,5 +117,6 @@ class OfflineDeckCatalog {
     factsCount: (await store.getFacts(deck.id)).length,
     queued: await store.getOperations(),
     nowSec: _nowSec(),
+    utcOffsetSec: utcOffsetMinutes() * 60,
   );
 }

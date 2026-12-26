@@ -27,6 +27,9 @@ class ReviewDay {
   }
 }
 
+/// `UTC`, or a fixed offset such as `UTC+08:00`.
+final _timezonePattern = RegExp(r'^UTC([+-]\d{2}:\d{2})?$');
+
 class ReviewStatsSeries {
   const ReviewStatsSeries({required this.days, required this.timezone});
 
@@ -42,7 +45,9 @@ class ReviewStatsSeries {
     }
     final rawDays = data['days'];
     final timezone = data['timezone'];
-    if (rawDays is! List || timezone != 'UTC') {
+    if (rawDays is! List ||
+        timezone is! String ||
+        !_timezonePattern.hasMatch(timezone)) {
       throw const FormatException('Invalid review stats payload');
     }
     if (rawDays.length != expectedDays) {
@@ -63,7 +68,7 @@ class ReviewStatsSeries {
         throw const FormatException('Review days are not dense and ordered');
       }
     }
-    return ReviewStatsSeries(days: parsed, timezone: timezone as String);
+    return ReviewStatsSeries(days: parsed, timezone: timezone);
   }
 
   int get totalReviews => days.fold(0, (total, day) => total + day.count);
@@ -85,7 +90,8 @@ class ReviewStatsSeries {
     }
     final baseline = series.first;
     for (final item in series.skip(1)) {
-      if (item.timezone != 'UTC' || item.days.length != baseline.days.length) {
+      if (item.timezone != baseline.timezone ||
+          item.days.length != baseline.days.length) {
         throw const FormatException('Review series do not align');
       }
       for (var i = 0; i < baseline.days.length; i++) {
@@ -96,7 +102,7 @@ class ReviewStatsSeries {
     }
 
     return ReviewStatsSeries(
-      timezone: 'UTC',
+      timezone: baseline.timezone,
       days: List<ReviewDay>.generate(
         baseline.days.length,
         (index) => ReviewDay(

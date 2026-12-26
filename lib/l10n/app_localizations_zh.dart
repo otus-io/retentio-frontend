@@ -205,9 +205,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get todaysDue => '今日待复习';
 
   @override
-  String get learned => '已学习';
-
-  @override
   String get noCardsInDeck => '卡组中没有卡片';
 
   @override
@@ -586,7 +583,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get statisticsWeekdayDistribution => '星期分布';
 
   @override
-  String get statisticsUtcNote => '日期和每日边界均以 UTC 计算。';
+  String statisticsTimezoneNote(String timezone) {
+    return '日期和每日边界均以 $timezone 计算。';
+  }
+
+  @override
+  String get statisticsLearning => '学习中';
+
+  @override
+  String get statisticsRemembered => '已记住';
 
   @override
   String get statisticsNoDecks => '创建卡组后即可开始记录复习活动。';
@@ -607,12 +612,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String statisticsDailyChartSemantics(String details) {
-    return 'UTC 每日复习活动：$details';
+    return '每日复习活动：$details';
   }
 
   @override
   String statisticsWeekdayChartSemantics(String details) {
-    return '按 UTC 星期统计的复习次数：$details';
+    return '按星期统计的复习次数：$details';
   }
 
   @override

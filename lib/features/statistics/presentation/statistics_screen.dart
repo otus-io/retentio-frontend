@@ -112,7 +112,7 @@ class _StatisticsBody extends StatelessWidget {
                 ],
                 const SizedBox(height: AppThemeTokens.spaceMd),
                 Text(
-                  loc.statisticsUtcNote,
+                  loc.statisticsTimezoneNote(series.timezone),
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -345,34 +345,38 @@ class _DeckCardCounts extends StatelessWidget {
     final counts = [
       (loc.totalCards, deck.totalCards),
       (loc.newCards, deck.stats.unseenCards),
-      (loc.learned, deck.learnedCards),
+      (loc.statisticsLearning, deck.learningCards),
+      (loc.statisticsRemembered, deck.stats.rememberedCards),
       (loc.dueCards, deck.reviewCards),
     ];
     return _ChartCard(
       title: loc.statisticsDeckCards(deck.name),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          for (final (label, count) in counts)
-            Expanded(
-              child: MergeSemantics(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(label, style: theme.textTheme.bodySmall),
-                    const SizedBox(height: AppThemeTokens.spaceXs),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        '$count',
-                        style: theme.textTheme.headlineSmall,
+      child: LayoutBuilder(
+        builder: (context, constraints) => Wrap(
+          runSpacing: AppThemeTokens.spaceMd,
+          children: [
+            for (final (label, count) in counts)
+              SizedBox(
+                width: constraints.maxWidth / 3,
+                child: MergeSemantics(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(label, style: theme.textTheme.bodySmall),
+                      const SizedBox(height: AppThemeTokens.spaceXs),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          '$count',
+                          style: theme.textTheme.headlineSmall,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }

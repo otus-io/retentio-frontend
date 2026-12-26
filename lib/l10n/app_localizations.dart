@@ -484,12 +484,6 @@ abstract class AppLocalizations {
   /// **'Today\'s due'**
   String get todaysDue;
 
-  /// Learned cards label
-  ///
-  /// In en, this message translates to:
-  /// **'Learned'**
-  String get learned;
-
   /// Message shown when deck has no cards
   ///
   /// In en, this message translates to:
@@ -1210,11 +1204,23 @@ abstract class AppLocalizations {
   /// **'Reviews by weekday'**
   String get statisticsWeekdayDistribution;
 
-  /// No description provided for @statisticsUtcNote.
+  /// No description provided for @statisticsTimezoneNote.
   ///
   /// In en, this message translates to:
-  /// **'Dates and day boundaries use UTC.'**
-  String get statisticsUtcNote;
+  /// **'Dates and day boundaries use {timezone}.'**
+  String statisticsTimezoneNote(String timezone);
+
+  /// No description provided for @statisticsLearning.
+  ///
+  /// In en, this message translates to:
+  /// **'Learning'**
+  String get statisticsLearning;
+
+  /// No description provided for @statisticsRemembered.
+  ///
+  /// In en, this message translates to:
+  /// **'Remembered'**
+  String get statisticsRemembered;
 
   /// No description provided for @statisticsNoDecks.
   ///
@@ -1249,13 +1255,13 @@ abstract class AppLocalizations {
   /// No description provided for @statisticsDailyChartSemantics.
   ///
   /// In en, this message translates to:
-  /// **'Daily review activity in UTC: {details}'**
+  /// **'Daily review activity: {details}'**
   String statisticsDailyChartSemantics(String details);
 
   /// No description provided for @statisticsWeekdayChartSemantics.
   ///
   /// In en, this message translates to:
-  /// **'Reviews by UTC weekday: {details}'**
+  /// **'Reviews by weekday: {details}'**
   String statisticsWeekdayChartSemantics(String details);
 
   /// Single tag label

@@ -207,9 +207,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get todaysDue => '今日の要復習';
 
   @override
-  String get learned => '学習済み';
-
-  @override
   String get noCardsInDeck => 'このデッキにカードがありません';
 
   @override
@@ -588,7 +585,15 @@ class AppLocalizationsJa extends AppLocalizations {
   String get statisticsWeekdayDistribution => '曜日別の復習';
 
   @override
-  String get statisticsUtcNote => '日付と日の区切りは UTC です。';
+  String statisticsTimezoneNote(String timezone) {
+    return '日付と日の区切りは $timezone です。';
+  }
+
+  @override
+  String get statisticsLearning => '学習中';
+
+  @override
+  String get statisticsRemembered => '記憶済み';
 
   @override
   String get statisticsNoDecks => 'デッキを作成すると復習活動の記録が始まります。';
@@ -609,12 +614,12 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String statisticsDailyChartSemantics(String details) {
-    return 'UTC の日別復習活動：$details';
+    return '日別復習活動：$details';
   }
 
   @override
   String statisticsWeekdayChartSemantics(String details) {
-    return 'UTC の曜日別復習回数：$details';
+    return '曜日別復習回数：$details';
   }
 
   @override

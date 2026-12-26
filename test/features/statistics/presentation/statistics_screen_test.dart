@@ -195,10 +195,16 @@ void main() {
       loadDecks: () async => [
         _deck(
           'a',
-          stats: {'cards_count': 120, 'unseen_cards': 45, 'due_cards': 8},
+          stats: {
+            'cards_count': 120,
+            'unseen_cards': 40,
+            'remembered_cards': 30,
+            'due_cards': 8,
+          },
         ),
       ],
-      loadReviewStats: (deckId, days) async => _series(days, 1),
+      loadReviewStats: (deckId, days) async =>
+          _series(days, 0, timezone: 'UTC+08:00'),
     );
     addTearDown(cubit.close);
     await tester.pumpWidget(
@@ -212,8 +218,9 @@ void main() {
     expect(find.text('Cards in Deck a'), findsOneWidget);
     for (final (label, count) in [
       ('Total', '120'),
-      ('New', '45'),
-      ('Learned', '75'),
+      ('New', '40'),
+      ('Learning', '50'),
+      ('Remembered', '30'),
       ('Due', '8'),
     ]) {
       final column = find.ancestor(
@@ -229,6 +236,13 @@ void main() {
     expect(find.byKey(const Key('statistics_deck_filter')), findsNothing);
     expect(find.text('7 days'), findsOneWidget);
     expect(find.text('Reviews in period'), findsOneWidget);
+    final note = find.text('Dates and day boundaries use UTC+08:00.');
+    await tester.scrollUntilVisible(
+      note,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(note, findsOneWidget);
   });
 
   test('localizes the deck card title', () {
@@ -442,7 +456,9 @@ void main() {
       expect(loc.statisticsDailyAverage, isNotEmpty);
       expect(loc.statisticsDailyActivity, isNotEmpty);
       expect(loc.statisticsWeekdayDistribution, isNotEmpty);
-      expect(loc.statisticsUtcNote, isNotEmpty);
+      expect(loc.statisticsTimezoneNote('UTC+08:00'), contains('UTC+08:00'));
+      expect(loc.statisticsLearning, isNotEmpty);
+      expect(loc.statisticsRemembered, isNotEmpty);
       expect(loc.statisticsNoDecks, isNotEmpty);
       expect(loc.statisticsNoActivity, isNotEmpty);
       expect(loc.statisticsLoadFailed, isNotEmpty);
@@ -490,10 +506,10 @@ Deck _deck(String id, {Map<String, dynamic>? stats}) => Deck.fromJson({
   'fields': ['Front', 'Back'],
 });
 
-ReviewStatsSeries _series(int days, int count) {
+ReviewStatsSeries _series(int days, int count, {String timezone = 'UTC'}) {
   final end = DateTime.utc(2026, 9, 19);
   return ReviewStatsSeries(
-    timezone: 'UTC',
+    timezone: timezone,
     days: List.generate(
       days,
       (index) => ReviewDay(

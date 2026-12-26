@@ -272,10 +272,6 @@
   "@todaysDue": {
     "description": "Study-session due-clearing progress label under the progress bar"
   },
-  "learned": "Learned",
-  "@learned": {
-    "description": "Learned cards label"
-  },
   "noCardsInDeck": "No cards in this deck",
   "@noCardsInDeck": {
     "description": "Message shown when deck has no cards"
@@ -737,7 +733,12 @@
   "statisticsDailyAverage": "Daily average",
   "statisticsDailyActivity": "Daily activity",
   "statisticsWeekdayDistribution": "Reviews by weekday",
-  "statisticsUtcNote": "Dates and day boundaries use UTC.",
+  "statisticsTimezoneNote": "Dates and day boundaries use {timezone}.",
+  "@statisticsTimezoneNote": {
+    "placeholders": {"timezone": {"type": "String"}}
+  },
+  "statisticsLearning": "Learning",
+  "statisticsRemembered": "Remembered",
   "statisticsNoDecks": "Create a deck to start tracking review activity.",
   "statisticsNoActivity": "No review activity in this period.",
   "statisticsLoadFailed": "Could not load review statistics.",
@@ -746,11 +747,11 @@
   "@statisticsReviewsCount": {
     "placeholders": {"count": {"type": "int"}}
   },
-  "statisticsDailyChartSemantics": "Daily review activity in UTC: {details}",
+  "statisticsDailyChartSemantics": "Daily review activity: {details}",
   "@statisticsDailyChartSemantics": {
     "placeholders": {"details": {"type": "String"}}
   },
-  "statisticsWeekdayChartSemantics": "Reviews by UTC weekday: {details}",
+  "statisticsWeekdayChartSemantics": "Reviews by weekday: {details}",
   "@statisticsWeekdayChartSemantics": {
     "placeholders": {"details": {"type": "String"}}
   },

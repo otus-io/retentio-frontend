@@ -27,6 +27,7 @@ DeckStats _$DeckStatsFromJson(Map<String, dynamic> json) => DeckStats(
   totalReviews: (json['total_reviews'] as num?)?.toInt() ?? 0,
   totalReviewsToday: (json['total_reviews_today'] as num?)?.toInt() ?? 0,
   lastReviewedAt: (json['last_reviewed_at'] as num?)?.toInt() ?? 0,
+  rememberedCards: (json['remembered_cards'] as num?)?.toInt() ?? 0,
 );
 
 Map<String, dynamic> _$DeckStatsToJson(DeckStats instance) => <String, dynamic>{
@@ -40,6 +41,7 @@ Map<String, dynamic> _$DeckStatsToJson(DeckStats instance) => <String, dynamic>{
   'total_reviews': instance.totalReviews,
   'total_reviews_today': instance.totalReviewsToday,
   'last_reviewed_at': instance.lastReviewedAt,
+  'remembered_cards': instance.rememberedCards,
 };
 
 Deck _$DeckFromJson(Map<String, dynamic> json) => Deck(

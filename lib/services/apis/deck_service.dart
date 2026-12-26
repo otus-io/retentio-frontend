@@ -1,4 +1,5 @@
 import 'package:retentio/services/index.dart';
+import 'package:retentio/utils/utc_offset.dart';
 
 import '../../models/api_response.dart';
 import 'api_service.dart';
@@ -12,7 +13,10 @@ class DeckService {
   /// 获取所有 decks；[throwOnError] 时请求失败抛出异常而不是返回空列表
   Future<List<Deck>> getDecks({bool throwOnError = false}) async {
     try {
-      final res = await ApiService.get(Api.decks);
+      final res = await ApiService.get(
+        Api.decks,
+        queryParams: {'utc_offset': utcOffsetMinutes()},
+      );
       final error = res?.exception;
       if (throwOnError && error != null) throw error;
       final data = res?.data;
@@ -33,7 +37,11 @@ class DeckService {
   /// 获取单个 deck 的详细信息（包含 facts）
   Future<Deck> getDeckDetail(String deckId) async {
     try {
-      final res = await ApiService.get(Api.deck, pathParams: {'id': deckId});
+      final res = await ApiService.get(
+        Api.deck,
+        pathParams: {'id': deckId},
+        queryParams: {'utc_offset': utcOffsetMinutes()},
+      );
       final error = res?.exception;
       if (error != null) throw error;
       final raw = res?.data;
