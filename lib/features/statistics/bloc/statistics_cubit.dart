@@ -67,6 +67,8 @@ class StatisticsState {
   }
 }
 
+const _uploadWait = Duration(seconds: 5);
+
 class StatisticsCubit extends Cubit<StatisticsState> {
   StatisticsCubit({
     this.deckId,
@@ -136,11 +138,13 @@ class StatisticsCubit extends Cubit<StatisticsState> {
   }
 
   /// The single-deck view opens from the study screen, whose latest reviews
-  /// may still be queued on this device; upload them so they are counted.
+  /// may still be queued on this device; upload them so they are counted. A
+  /// long upload goes on in the background instead of holding up the screen.
   Future<List<Deck>> _fetchDecks() async {
     if (deckId != null) {
       try {
-        await (await _offlineSession())?.sync.flush(force: true);
+        final session = await _offlineSession();
+        await session?.sync.flush(force: true).timeout(_uploadWait);
       } catch (error) {
         logger.w('statistics review upload: $error');
       }
@@ -244,8 +248,12 @@ class StatisticsCubit extends Cubit<StatisticsState> {
       for (final deckId in selectedIds) {
         _cache.remove((deckId, current.rangeDays));
       }
-      // The single-deck view also shows card counts, so reload the deck.
-      final decks = deckId == null ? current.decks : await _fetchDecks();
+      var decks = current.decks;
+      if (deckId != null) {
+        // The reloaded card counts must match every range shown next to them.
+        _cache.clear();
+        decks = await _fetchDecks();
+      }
       final series = await _loadSelection(
         decks: decks,
         selectedDeckId: current.selectedDeckId,

@@ -12,14 +12,14 @@ import 'package:retentio/models/review_stats.dart';
 class _FakeSync implements OfflineSyncService {
   _FakeSync(this.onFlush);
 
-  final void Function(bool force) onFlush;
+  final FutureOr<void> Function(bool force) onFlush;
 
   @override
   Future<OfflineSyncResult> flush({
     bool force = false,
     bool retryNow = false,
   }) async {
-    onFlush(force);
+    await onFlush(force);
     return const OfflineSyncResult(OfflineSyncStatus.synced);
   }
 
@@ -37,7 +37,7 @@ class _FakeDownloader implements OfflinePackageDownloader {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-OfflineLearningSession _session(void Function(bool force) onFlush) =>
+OfflineLearningSession _session(FutureOr<void> Function(bool force) onFlush) =>
     OfflineLearningSession(
       accountId: 'alice',
       store: _FakeStore(),
@@ -435,6 +435,30 @@ void main() {
     await cubit.close();
   });
 
+  testWidgets('single deck loads while a long upload continues', (
+    tester,
+  ) async {
+    final log = <String>[];
+    final upload = Completer<void>();
+    final cubit = _loggingCubit(
+      log,
+      deckId: 'a',
+      onFlush: (_) => upload.future,
+    );
+    await tester.pump(const Duration(seconds: 4));
+    expect(log, isEmpty);
+
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump();
+    expect(log, ['deck', 'reviews']);
+    expect(cubit.state.status, StatisticsStatus.loaded);
+
+    upload.completeError(StateError('late failure'));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    await cubit.close();
+  });
+
   test('single-deck refresh reloads the deck and keeps the range', () async {
     var loads = 0;
     final calls = <(String, int)>[];
@@ -453,6 +477,9 @@ void main() {
     expect(cubit.state.decks.single.name, 'load 2');
     expect(cubit.state.rangeDays, 7);
     expect(calls, [('a', 30), ('a', 7), ('a', 7)]);
+
+    await cubit.selectRange(30);
+    expect(calls.last, ('a', 30), reason: 'no range survives a refresh');
     await cubit.close();
   });
 }
@@ -460,7 +487,7 @@ void main() {
 StatisticsCubit _loggingCubit(
   List<String> log, {
   required String? deckId,
-  void Function(bool force)? onFlush,
+  FutureOr<void> Function(bool force)? onFlush,
 }) => StatisticsCubit(
   deckId: deckId,
   offlineSession: () async =>
