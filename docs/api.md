@@ -219,8 +219,9 @@ web. `POST /auth/resend-verification` and `PATCH /api/profile/email` accept the 
 Optional `"send_code": true` adds a 6-digit code to the email, and `signup_id` to the response `data`. Send both to
 [Verify Email](#verify-email) to create the account without opening the link. A taken email gets a `signup_id` too,
 which no code matches. With `send_code`, a repeat inside the 60 s returns **429** instead of a **201** that sends
-nothing. To send a new code, register again; only the new `signup_id` works with it. `signup_id` is absent when the
-account was created right away (development without a mailer).
+nothing, and an email that cannot be sent returns **500** `Error creating user`. To send a new code, register again;
+only the new `signup_id` works with it. `signup_id` is absent when the account was created right away (development
+without a mailer).
 
 ### Login
 
@@ -369,8 +370,8 @@ To verify a sign-up by its emailed code instead, send the `signup_id` from regis
 ```
 
 The response is the same. A code lasts 15 minutes and works once. A wrong or expired code returns **400**
-`Invalid or expired code`; after 10 attempts for one email within an hour, codes return **429** while the link still
-works.
+`Invalid or expired code`. After 5 attempts for one `signup_id`, or 50 for one email within an hour, codes return
+**429** while the link still works; a new code gets 5 new attempts.
 
 A token from a register email creates the account (verified); a token from an email-change email applies the
 change. If another sign-up claimed the username or email
