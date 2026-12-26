@@ -271,7 +271,7 @@ void main() {
     await close(tester);
   });
 
-  testWidgets('registering again after the code expired sends a new one', (
+  testWidgets('registering again as the code expires sends a new one', (
     tester,
   ) async {
     final real = clock;
@@ -280,7 +280,7 @@ void main() {
       await openCodeScreen(tester);
       await tester.pageBack();
       await tester.pumpAndSettle();
-      away = const Duration(minutes: 15);
+      away = const Duration(minutes: 14);
       await tester.tap(find.widgetWithText(AppButton, 'Register'));
       await tester.pumpAndSettle();
       expect(api.registers, hasLength(2));

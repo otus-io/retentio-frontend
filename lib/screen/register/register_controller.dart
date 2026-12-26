@@ -13,8 +13,8 @@ class RegisterController {
   static const _usernameTaken = 'Username already exists';
   static const _maxUsernameAttempts = 3;
 
-  /// How long the server accepts an emailed code.
-  static const _codeLifetime = Duration(minutes: 15);
+  /// How long to reuse an emailed code. The server's 15 minutes start before its response arrives, hence the margin.
+  static const _codeLifetime = Duration(minutes: 14);
   static const _usernamePrefix = 'user';
   static const _randomUsernameLength = 10;
   static const _usernameChars = 'abcdefghijklmnopqrstuvwxyz0123456789';
