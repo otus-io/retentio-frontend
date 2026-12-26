@@ -207,23 +207,44 @@ void main() {
       expect(find.text('secret123'), findsOneWidget);
     });
 
+    testWidgets('logo matches Forest and keeps its own color elsewhere', (
+      tester,
+    ) async {
+      // Drops the theme picked below so it doesn't reach the next test.
+      addTearDown(() => HydratedStorage.instance = null);
+      await tester.pumpWidget(buildTestableWidget(const LoginScreen()));
+      await tester.pumpAndSettle();
+
+      final logo = find.byType(Image);
+      final scheme = Theme.of(tester.element(logo)).colorScheme;
+      expect(tester.widget<Image>(logo).color, scheme.primary);
+
+      for (final label in ['Dark', 'Light']) {
+        await tester.tap(find.byTooltip('Change Theme'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(label));
+        await tester.pumpAndSettle();
+        expect(tester.widget<Image>(logo).color, isNull);
+      }
+    });
+
     testWidgets('theme button offers every theme before signing in', (
       tester,
     ) async {
       await tester.pumpWidget(buildTestableWidget(const LoginScreen()));
       await tester.pumpAndSettle();
 
-      // Dark is the default theme.
-      expect(find.byIcon(LucideIcons.moonStar), findsOneWidget);
+      // Forest is the default theme.
+      expect(find.byIcon(LucideIcons.bookOpen), findsOneWidget);
       await tester.tap(find.byTooltip('Change Theme'));
       await tester.pumpAndSettle();
       for (final label in ['Light', 'Dark', 'Forest', 'System']) {
         expect(find.text(label), findsOneWidget);
       }
 
-      await tester.tap(find.text('Forest'));
+      await tester.tap(find.text('Dark'));
       await tester.pumpAndSettle();
-      expect(find.byIcon(LucideIcons.bookOpen), findsOneWidget);
+      expect(find.byIcon(LucideIcons.moonStar), findsOneWidget);
 
       for (final (label, icon) in [
         ('System', LucideIcons.sunMoon),

@@ -6,7 +6,7 @@ enum AppThemeMode { light, dark, sepia, system }
 
 class ThemeModeNotifier extends HydratedNotifier<AppThemeMode> {
   @override
-  AppThemeMode build() => hydrate() ?? AppThemeMode.dark;
+  AppThemeMode build() => hydrate() ?? AppThemeMode.sepia;
 
   void setThemeMode(AppThemeMode mode) => state = mode;
 

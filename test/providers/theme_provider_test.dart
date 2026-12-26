@@ -19,14 +19,14 @@ void main() {
   });
 
   group('ThemeModeNotifier', () {
-    test('defaults to dark when nothing is hydrated', () {
+    test('defaults to Forest when nothing is hydrated', () {
       final container = ProviderContainer();
       addTearDown(container.dispose);
 
-      expect(container.read(themeModeProvider), AppThemeMode.dark);
+      expect(container.read(themeModeProvider), AppThemeMode.sepia);
     });
 
-    test('a persisted theme wins over the dark default', () {
+    test('a persisted theme wins over the default', () {
       final first = ProviderContainer();
       first.read(themeModeProvider.notifier).setThemeMode(AppThemeMode.light);
       first.dispose();
@@ -37,7 +37,7 @@ void main() {
       expect(second.read(themeModeProvider), AppThemeMode.light);
     });
 
-    test('a persisted system theme is not overridden by the dark default', () {
+    test('a persisted system theme is not overridden by the default', () {
       final first = ProviderContainer();
       first.read(themeModeProvider.notifier).setThemeMode(AppThemeMode.system);
       first.dispose();
