@@ -44,7 +44,7 @@ class SignupCodeScreen extends HookWidget {
 
     Future<void> verify() async {
       if (isVerifying.value || isResending.value) return;
-      final code = codeController.text.trim();
+      final code = codeController.text;
       if (code.length != _kCodeLength) {
         error.value = loc.signupCodeIncomplete;
         return;
@@ -134,6 +134,8 @@ class SignupCodeScreen extends HookWidget {
                       errorText: error.value,
                       keyboardType: TextInputType.number,
                       autofillHints: const [AutofillHints.oneTimeCode],
+                      // Runs before maxLength, so a pasted "123 456" keeps all its digits.
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                       maxLength: _kCodeLength,
                       onChanged: (value) {
                         if (value.length == _kCodeLength) verify();

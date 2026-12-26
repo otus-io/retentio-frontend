@@ -148,6 +148,16 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('a pasted code may contain spaces', (tester) async {
+    await openCodeScreen(tester);
+    await tester.enterText(find.byType(TextField), ' 012 345');
+    await tester.pumpAndSettle();
+
+    expect(api.verifies.single['code'], '012345');
+    expect(find.byType(DiscoveryDetailScreen), findsOneWidget);
+    await close(tester);
+  });
+
   testWidgets('a short or wrong code shows why', (tester) async {
     await openCodeScreen(tester);
     await tester.enterText(find.byType(TextField), '123');
