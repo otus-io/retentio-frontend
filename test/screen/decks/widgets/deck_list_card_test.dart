@@ -191,7 +191,7 @@ void main() {
       expect(find.text('6/2387 (0.25%)'), findsOneWidget);
     });
 
-    testWidgets('shows how many cards are mastered', (tester) async {
+    testWidgets('shows reviews done today and mastered cards', (tester) async {
       final deck = Deck.fromJson({
         'id': 'deck-test-cards',
         'name': 'Two-way',
@@ -200,6 +200,8 @@ void main() {
           'facts_count': 100,
           'unseen_cards': 50,
           'remembered_cards': 70,
+          'total_reviews': 900,
+          'total_reviews_today': 12,
         },
         'owner': {'username': 'u', 'email': 'u@t.com'},
         'fields': ['Front', 'Back'],
@@ -207,14 +209,20 @@ void main() {
 
       await tester.pumpWidget(_wrapCard(deck));
 
-      final box = find.ancestor(
-        of: find.text('Mastered'),
-        matching: find.byType(Column),
-      );
-      expect(
-        find.descendant(of: box.first, matching: find.text('70')),
-        findsOneWidget,
-      );
+      for (final (label, value) in [
+        ('Reviewed Today', '12'),
+        ('Mastered', '70'),
+      ]) {
+        final box = find.ancestor(
+          of: find.text(label),
+          matching: find.byType(Column),
+        );
+        expect(
+          find.descendant(of: box.first, matching: find.text(value)),
+          findsOneWidget,
+        );
+      }
+      expect(find.text('900'), findsNothing);
       expect(find.text('Cards'), findsNothing);
       expect(find.textContaining('150/200'), findsOneWidget);
     });

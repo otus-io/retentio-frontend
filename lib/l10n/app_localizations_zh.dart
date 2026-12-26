@@ -137,7 +137,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get newCards => '新卡片';
 
   @override
-  String get totalReviews => '累计复习';
+  String get reviewedToday => '今日复习';
 
   @override
   String get review => '复习';

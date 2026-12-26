@@ -352,11 +352,11 @@ abstract class AppLocalizations {
   /// **'New'**
   String get newCards;
 
-  /// Lifetime card review count for a deck
+  /// Card reviews done today in a deck
   ///
   /// In en, this message translates to:
-  /// **'Total Reviews'**
-  String get totalReviews;
+  /// **'Reviewed Today'**
+  String get reviewedToday;
 
   /// Learn tab label in bottom navigation
   ///

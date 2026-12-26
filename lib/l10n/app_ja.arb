@@ -42,7 +42,7 @@
   "progress": "カバー率",
   "cards": "カード",
   "newCards": "新規",
-  "totalReviews": "総復習数",
+  "reviewedToday": "今日の復習",
   "review": "復習",
   "facts": "カード",
   "openDeck": "デッキを開く：{deckName}",

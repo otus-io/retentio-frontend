@@ -224,8 +224,8 @@ class DeckListCard extends StatelessWidget {
             Row(
               children: [
                 _StatBox(
-                  value: deck.stats.totalReviews,
-                  label: loc.totalReviews,
+                  value: deck.stats.totalReviewsToday,
+                  label: loc.reviewedToday,
                   color: scheme.primary,
                   theme: theme,
                   scheme: scheme,
@@ -326,12 +326,13 @@ class _StatBox extends StatelessWidget {
                       ),
             ),
             const SizedBox(height: 2),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: scheme.onSurfaceVariant,
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
               ),
             ),
           ],

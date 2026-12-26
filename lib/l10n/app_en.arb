@@ -178,9 +178,9 @@
   "@newCards": {
     "description": "New cards label"
   },
-  "totalReviews": "Total Reviews",
-  "@totalReviews": {
-    "description": "Lifetime card review count for a deck"
+  "reviewedToday": "Reviewed Today",
+  "@reviewedToday": {
+    "description": "Card reviews done today in a deck"
   },
   "review": "Review",
   "@review": {

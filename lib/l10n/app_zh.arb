@@ -60,7 +60,7 @@
   "progress": "进度",
   "cards": "卡片",
   "newCards": "新卡片",
-  "totalReviews": "累计复习",
+  "reviewedToday": "今日复习",
   "review": "复习",
   "facts": "卡片",
   "openDeck": "打开卡组：{deckName}",

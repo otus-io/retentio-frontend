@@ -139,7 +139,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get newCards => '新規';
 
   @override
-  String get totalReviews => '総復習数';
+  String get reviewedToday => '今日の復習';
 
   @override
   String get review => '復習';

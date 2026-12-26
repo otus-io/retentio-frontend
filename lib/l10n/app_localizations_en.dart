@@ -144,7 +144,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get newCards => 'New';
 
   @override
-  String get totalReviews => 'Total Reviews';
+  String get reviewedToday => 'Reviewed Today';
 
   @override
   String get review => 'Review';
