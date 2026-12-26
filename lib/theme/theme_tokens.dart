@@ -20,9 +20,9 @@ class AppThemeTokens {
   static const Color lightOnSurface = Color(0xFF111827);
   static const Color darkOnSurface = Color(0xFFF1F5FF);
 
-  // Sepia theme tokens: deep green with a yellow accent
-  static const Color sepiaPrimary = Color(0xFFFFF27A);
-  static const Color sepiaSecondary = Color(0xFF8FD9B6);
+  // Sepia theme tokens: deep green with sage and gold accents
+  static const Color sepiaPrimary = Color(0xFFA8D5BA);
+  static const Color sepiaSecondary = Color(0xFFE3D08A);
   static const Color sepiaTertiary = Color(0xFFF2B5A7);
   static const Color sepiaSurface = Color(0xFF2C5545);
   static const Color sepiaSurfaceHigh = Color(0xFF1E4032);
