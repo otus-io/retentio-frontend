@@ -47,9 +47,9 @@ class AuthService {
   /// Marks requests whose emailed verify link should open the app (`/app/verify-email`); web builds stay on the web.
   static const _appClient = kIsWeb ? <String, String>{} : {'client': 'app'};
 
-  /// Asks for the email in the language the app is shown in.
+  /// Asks for the email in the language chosen in the app. Without a choice, the server uses the account's language.
   static Future<Map<String, String>> _emailLanguage() async => {
-    'language': await LocaleNotifier.savedCode() ?? LocaleNotifier.defaultCode,
+    'language': ?await LocaleNotifier.savedCode(),
   };
 
   static Future<ApiResponse?> register({

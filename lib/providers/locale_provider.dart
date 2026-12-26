@@ -11,8 +11,6 @@ final localeProvider = NotifierProvider<LocaleNotifier, Locale>(
 /// 负责管理应用本地化状态的 Notifier 类。
 /// 用于加载和设置应用的语言环境。
 class LocaleNotifier extends Notifier<Locale> {
-  static const defaultCode = 'en';
-
   /// 构建并初始化本地化状态。
   /// 在构建时会调用 [_load] 方法从持久化存储中加载语言代码，
   /// 如果没有找到则默认返回英文（'en'）作为初始语言环境。
@@ -21,7 +19,7 @@ class LocaleNotifier extends Notifier<Locale> {
   @override
   Locale build() {
     _load();
-    return Locale(defaultCode);
+    return Locale('en');
   }
 
   /// 从 SharedPreferences 中异步加载已保存的语言代码。

@@ -235,7 +235,6 @@ void main() {
         'email': 'new@example.com',
         'password': 'valid-password',
         'client': 'app',
-        'language': 'en',
       });
     });
 
@@ -253,12 +252,10 @@ void main() {
         'password': 'pw-123456',
         'send_code': true,
         'client': 'app',
-        'language': 'en',
       });
       expect(adapter.posts['/auth/resend-verification'], {
         'email': 'a@example.com',
         'client': 'app',
-        'language': 'en',
       });
     });
 
