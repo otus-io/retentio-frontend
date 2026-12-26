@@ -94,7 +94,8 @@ Tabs: **Decks** | **Discover** | **Profile**
 - [ ] Statistics row opens the review statistics screen
 - [ ] Statistics defaults to All decks / 30 days; 7 / 30 / 90 / 365 day filters reload correctly
 - [ ] Deck filter switches between the complete aggregate and one deck
-- [ ] Metrics, daily activity, weekday distribution, UTC note, empty/error/retry states are correct
+- [ ] Metrics fit in one row; one chart shows daily activity first and switches to reviews by weekday
+- [ ] Time zone note (e.g. UTC+08:00), empty/error/retry states are correct
 - [ ] Tags row opens Tags screen
 - [ ] Logout: Cancel keeps session; Confirm logs out
 - [ ] App version label visible at bottom
@@ -207,8 +208,8 @@ Tabs: **Decks** | **Discover** | **Profile**
 
 ### Statistics (Deck menu → Statistics)
 
-- [ ] Shows this deck's card counts (Total / New / Learned / Due), review metrics and charts; no deck filter
-- [ ] Range filters reload the charts; pull to refresh also updates the card counts
+- [ ] Shows this deck's card counts (Total / New / Learning / Remembered / Due), review metrics and chart; no deck filter
+- [ ] Range filters reload the chart; pull to refresh also updates the card counts
 
 ### Add fact (Deck menu)
 

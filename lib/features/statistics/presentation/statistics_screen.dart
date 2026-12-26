@@ -44,8 +44,16 @@ class StatisticsView extends StatelessWidget {
   }
 }
 
-class _StatisticsBody extends StatelessWidget {
+class _StatisticsBody extends StatefulWidget {
   const _StatisticsBody();
+
+  @override
+  State<_StatisticsBody> createState() => _StatisticsBodyState();
+}
+
+class _StatisticsBodyState extends State<_StatisticsBody> {
+  // Kept here so the choice survives a range or deck change.
+  var _byWeekday = false;
 
   @override
   Widget build(BuildContext context) {
@@ -80,10 +88,10 @@ class _StatisticsBody extends StatelessWidget {
             children: [
               if (context.read<StatisticsCubit>().deckId != null) ...[
                 _DeckCardCounts(deck: state.decks.single),
-                const SizedBox(height: AppThemeTokens.spaceLg),
+                const SizedBox(height: AppThemeTokens.spaceMd),
               ],
               _Filters(state: state),
-              const SizedBox(height: AppThemeTokens.spaceLg),
+              const SizedBox(height: AppThemeTokens.spaceMd),
               if (state.isRefreshing)
                 const SizedBox(
                   height: 240,
@@ -101,15 +109,16 @@ class _StatisticsBody extends StatelessWidget {
                   ),
                   const SizedBox(height: AppThemeTokens.spaceLg),
                 ],
-                _MetricsGrid(series: series),
-                const SizedBox(height: AppThemeTokens.spaceLg),
+                _ReviewMetrics(series: series),
+                const SizedBox(height: AppThemeTokens.spaceMd),
                 if (series.totalReviews == 0)
                   _StatisticsEmpty(message: loc.statisticsNoActivity)
-                else ...[
-                  _DailyActivityChart(series: series),
-                  const SizedBox(height: AppThemeTokens.spaceLg),
-                  _WeekdayChart(series: series),
-                ],
+                else
+                  _ActivityCard(
+                    series: series,
+                    byWeekday: _byWeekday,
+                    onChanged: (value) => setState(() => _byWeekday = value),
+                  ),
                 const SizedBox(height: AppThemeTokens.spaceMd),
                 Text(
                   loc.statisticsTimezoneNote(series.timezone),
@@ -143,19 +152,29 @@ class _Filters extends StatelessWidget {
           _DeckFilterButton(state: state, onSelected: cubit.selectDeck),
           const SizedBox(height: AppThemeTokens.spaceMd),
         ],
-        Wrap(
+        Row(
           spacing: AppThemeTokens.spaceSm,
-          runSpacing: AppThemeTokens.spaceSm,
           children: _ranges
               .map(
-                (days) => ChoiceChip(
-                  label: Text(loc.statisticsRangeDays(days)),
-                  selected: state.rangeDays == days,
-                  onSelected: state.isRefreshing
-                      ? null
-                      : (selected) {
-                          if (selected) cubit.selectRange(days);
-                        },
+                (days) => Expanded(
+                  child: ChoiceChip(
+                    showCheckmark: false,
+                    padding: const EdgeInsets.symmetric(
+                      vertical: AppThemeTokens.spaceSm,
+                    ),
+                    label: Center(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(loc.statisticsRangeDays(days)),
+                      ),
+                    ),
+                    selected: state.rangeDays == days,
+                    onSelected: state.isRefreshing
+                        ? null
+                        : (selected) {
+                            if (selected) cubit.selectRange(days);
+                          },
+                  ),
                 ),
               )
               .toList(growable: false),
@@ -341,125 +360,142 @@ class _DeckCardCounts extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
-    final counts = [
-      (loc.totalCards, deck.totalCards),
-      (loc.newCards, deck.stats.unseenCards),
-      (loc.statisticsLearning, deck.learningCards),
-      (loc.statisticsRemembered, deck.stats.rememberedCards),
-      (loc.dueCards, deck.reviewCards),
-    ];
-    return _ChartCard(
+    return _StatRow(
       title: loc.statisticsDeckCards(deck.name),
-      child: LayoutBuilder(
-        builder: (context, constraints) => Wrap(
-          runSpacing: AppThemeTokens.spaceMd,
-          children: [
-            for (final (label, count) in counts)
-              SizedBox(
-                width: constraints.maxWidth / 3,
-                child: MergeSemantics(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(label, style: theme.textTheme.bodySmall),
-                      const SizedBox(height: AppThemeTokens.spaceXs),
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          '$count',
-                          style: theme.textTheme.headlineSmall,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
+      stats: [
+        (loc.totalCards, '${deck.totalCards}'),
+        (loc.newCards, '${deck.stats.unseenCards}'),
+        (loc.statisticsLearning, '${deck.learningCards}'),
+        (loc.statisticsRemembered, '${deck.stats.rememberedCards}'),
+        (loc.dueCards, '${deck.reviewCards}'),
+      ],
     );
   }
 }
 
-class _MetricsGrid extends StatelessWidget {
-  const _MetricsGrid({required this.series});
+class _ReviewMetrics extends StatelessWidget {
+  const _ReviewMetrics({required this.series});
 
   final ReviewStatsSeries series;
 
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final width = (constraints.maxWidth - AppThemeTokens.spaceMd) / 2;
-        return Wrap(
-          spacing: AppThemeTokens.spaceMd,
-          runSpacing: AppThemeTokens.spaceMd,
-          children: [
-            _MetricCard(
-              width: width,
-              label: loc.statisticsPeriodReviews,
-              value: '${series.totalReviews}',
-            ),
-            _MetricCard(
-              width: width,
-              label: loc.statisticsTodayReviews,
-              value: '${series.todayReviews}',
-            ),
-            _MetricCard(
-              width: width,
-              label: loc.statisticsActiveDays,
-              value: '${series.activeDays}',
-            ),
-            _MetricCard(
-              width: width,
-              label: loc.statisticsDailyAverage,
-              value: series.dailyAverage.toStringAsFixed(1),
-            ),
-          ],
-        );
-      },
+    return _StatRow(
+      stats: [
+        (loc.statisticsPeriodReviews, '${series.totalReviews}'),
+        (loc.statisticsTodayReviews, '${series.todayReviews}'),
+        (loc.statisticsActiveDays, '${series.activeDays}'),
+        (loc.statisticsDailyAverage, series.dailyAverage.toStringAsFixed(1)),
+      ],
     );
   }
 }
 
-class _MetricCard extends StatelessWidget {
-  const _MetricCard({
-    required this.width,
-    required this.label,
-    required this.value,
-  });
+/// One slim card with every (label, value) pair side by side.
+class _StatRow extends StatelessWidget {
+  const _StatRow({this.title, required this.stats});
 
-  final double width;
-  final String label;
-  final String value;
+  final String? title;
+  final List<(String, String)> stats;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return SizedBox(
-      width: width,
-      child: Material(
-        color: theme.colorScheme.surfaceContainerHighest,
-        shape: RoundedRectangleBorder(
-          borderRadius: AppThemeTokens.borderRadiusLg,
-          side: BorderSide(
-            color: theme.colorScheme.outlineVariant,
-            width: AppThemeTokens.borderWidthHairline,
-          ),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(AppThemeTokens.spaceLg),
-          child: Column(
+    final labelStyle = theme.textTheme.labelSmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    return _Card(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppThemeTokens.spaceSm,
+        vertical: AppThemeTokens.spaceSm,
+      ),
+      child: Column(
+        children: [
+          if (title case final title?) ...[
+            Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: labelStyle,
+            ),
+            const SizedBox(height: AppThemeTokens.spaceXs),
+          ],
+          Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(label, style: theme.textTheme.bodySmall),
-              const SizedBox(height: AppThemeTokens.spaceXs),
-              Text(value, style: theme.textTheme.headlineSmall),
+              for (final (label, value) in stats)
+                Expanded(
+                  child: MergeSemantics(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 2),
+                      child: Column(
+                        children: [
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              value,
+                              style: theme.textTheme.titleMedium,
+                            ),
+                          ),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(label, style: labelStyle),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
             ],
           ),
-        ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One chart at a time: daily activity, or the same reviews by weekday.
+class _ActivityCard extends StatelessWidget {
+  const _ActivityCard({
+    required this.series,
+    required this.byWeekday,
+    required this.onChanged,
+  });
+
+  final ReviewStatsSeries series;
+  final bool byWeekday;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final loc = AppLocalizations.of(context)!;
+    Widget segment(String label) => FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(label, style: Theme.of(context).textTheme.labelLarge),
+    );
+    return _Card(
+      padding: const EdgeInsets.all(AppThemeTokens.spaceLg),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          CupertinoSlidingSegmentedControl<bool>(
+            groupValue: byWeekday,
+            thumbColor: Theme.of(context).colorScheme.surface,
+            onValueChanged: (value) => onChanged(value!),
+            children: {
+              false: segment(loc.statisticsDailyActivity),
+              true: segment(loc.statisticsWeekdayDistribution),
+            },
+          ),
+          const SizedBox(height: AppThemeTokens.spaceLg),
+          SizedBox(
+            height: 250,
+            child: byWeekday
+                ? _WeekdayChart(series: series)
+                : _DailyActivityChart(series: series),
+          ),
+        ],
       ),
     );
   }
@@ -481,34 +517,28 @@ class _DailyActivityChart extends StatelessWidget {
               '${dateFormat.format(entry.day)} ${loc.statisticsReviewsCount(entry.count)}',
         )
         .join(', ');
-    return _ChartCard(
-      title: loc.statisticsDailyActivity,
-      child: Semantics(
-        label: loc.statisticsDailyChartSemantics(details),
-        child: ExcludeSemantics(
-          child: SizedBox(
-            height: 250,
-            child: _BarChart(
-              values: series.days.map((day) => day.count).toList(),
-              bottomLabel: (index) {
-                final step = switch (series.days.length) {
-                  <= 7 => 1,
-                  <= 30 => 5,
-                  <= 90 => 15,
-                  _ => 60,
-                };
-                if (index != 0 &&
-                    index != series.days.length - 1 &&
-                    index % step != 0) {
-                  return '';
-                }
-                return dateFormat.format(series.days[index].day);
-              },
-              tooltip: (index) =>
-                  '${dateFormat.format(series.days[index].day)}\n'
-                  '${loc.statisticsReviewsCount(series.days[index].count)}',
-            ),
-          ),
+    return Semantics(
+      label: loc.statisticsDailyChartSemantics(details),
+      child: ExcludeSemantics(
+        child: _BarChart(
+          values: series.days.map((day) => day.count).toList(),
+          bottomLabel: (index) {
+            final step = switch (series.days.length) {
+              <= 7 => 1,
+              <= 30 => 5,
+              <= 90 => 15,
+              _ => 60,
+            };
+            final last = series.days.length - 1;
+            // The last day is always labelled, so skip one too close to it.
+            if (index != last && (index % step != 0 || last - index < step)) {
+              return '';
+            }
+            return dateFormat.format(series.days[index].day);
+          },
+          tooltip: (index) =>
+              '${dateFormat.format(series.days[index].day)}\n'
+              '${loc.statisticsReviewsCount(series.days[index].count)}',
         ),
       ),
     );
@@ -537,55 +567,39 @@ class _WeekdayChart extends StatelessWidget {
       (index) =>
           '${labels[index]} ${loc.statisticsReviewsCount(values[index])}',
     ).join(', ');
-    return _ChartCard(
-      title: loc.statisticsWeekdayDistribution,
-      child: Semantics(
-        label: loc.statisticsWeekdayChartSemantics(details),
-        child: ExcludeSemantics(
-          child: SizedBox(
-            height: 220,
-            child: _BarChart(
-              values: values,
-              bottomLabel: (index) => labels[index],
-              tooltip: (index) =>
-                  '${labels[index]}\n${loc.statisticsReviewsCount(values[index])}',
-            ),
-          ),
+    return Semantics(
+      label: loc.statisticsWeekdayChartSemantics(details),
+      child: ExcludeSemantics(
+        child: _BarChart(
+          values: values,
+          bottomLabel: (index) => labels[index],
+          tooltip: (index) =>
+              '${labels[index]}\n${loc.statisticsReviewsCount(values[index])}',
         ),
       ),
     );
   }
 }
 
-class _ChartCard extends StatelessWidget {
-  const _ChartCard({required this.title, required this.child});
+class _Card extends StatelessWidget {
+  const _Card({required this.padding, required this.child});
 
-  final String title;
+  final EdgeInsets padding;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final scheme = Theme.of(context).colorScheme;
     return Material(
-      color: theme.colorScheme.surfaceContainerHighest,
+      color: scheme.surfaceContainerHighest,
       shape: RoundedRectangleBorder(
         borderRadius: AppThemeTokens.borderRadiusLg,
         side: BorderSide(
-          color: theme.colorScheme.outlineVariant,
+          color: scheme.outlineVariant,
           width: AppThemeTokens.borderWidthHairline,
         ),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(AppThemeTokens.spaceLg),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(title, style: theme.textTheme.titleMedium),
-            const SizedBox(height: AppThemeTokens.spaceLg),
-            child,
-          ],
-        ),
-      ),
+      child: Padding(padding: padding, child: child),
     );
   }
 }

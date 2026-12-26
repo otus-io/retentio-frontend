@@ -37,13 +37,83 @@ void main() {
     expect(find.text('30 days'), findsOneWidget);
     expect(find.text('Reviews in period'), findsOneWidget);
     expect(find.text('Daily activity'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('Reviews by weekday'),
-      250,
-      scrollable: find.byType(Scrollable).first,
-    );
-    expect(find.text('Reviews by weekday'), findsOneWidget);
     await cubit.close();
+  });
+
+  testWidgets('shows daily activity first and one chart at a time', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final cubit = StatisticsCubit(
+      loadDecks: () async => [_deck('a')],
+      loadReviewStats: (deckId, days) async => _series(days, 1),
+    );
+    addTearDown(cubit.close);
+    await tester.pumpWidget(
+      buildTestableWidget(
+        BlocProvider.value(value: cubit, child: const StatisticsView()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    int bars() =>
+        tester.widget<BarChart>(find.byType(BarChart)).data.barGroups.length;
+
+    expect(bars(), 30);
+    expect(find.text('9/15'), findsNothing, reason: 'too close to 9/19');
+    expect(find.text('9/19'), findsOneWidget);
+    expect({
+      for (final days in [7, 30, 90, 365])
+        tester.getCenter(find.text('$days days')).dy.round(),
+    }, hasLength(1));
+    expect(tester.getRect(find.byType(BarChart)).bottom, lessThan(844));
+
+    await tester.tap(find.text('Reviews by weekday'));
+    await tester.pumpAndSettle();
+    expect(bars(), 7);
+
+    await tester.tap(find.text('90 days'));
+    await tester.pumpAndSettle();
+    expect(bars(), 7, reason: 'a new range keeps the chosen chart');
+
+    await tester.tap(find.text('Daily activity'));
+    await tester.pumpAndSettle();
+    expect(bars(), 90);
+  });
+
+  testWidgets('shows the review metrics side by side', (tester) async {
+    final cubit = StatisticsCubit(
+      loadDecks: () async => [_deck('a')],
+      loadReviewStats: (deckId, days) async => _series(days, 2),
+    );
+    addTearDown(cubit.close);
+    await tester.pumpWidget(
+      buildTestableWidget(
+        BlocProvider.value(value: cubit, child: const StatisticsView()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final tops = <double>{};
+    for (final (label, value) in [
+      ('Reviews in period', '60'),
+      ('Reviews today', '2'),
+      ('Active days', '30'),
+      ('Daily average', '2.0'),
+    ]) {
+      final metric = find.ancestor(
+        of: find.text(label),
+        matching: find.byType(MergeSemantics),
+      );
+      tops.add(
+        tester
+            .getTopLeft(
+              find.descendant(of: metric.first, matching: find.text(value)),
+            )
+            .dy,
+      );
+    }
+    expect(tops, hasLength(1));
   });
 
   testWidgets('switches to a single deck and a different range', (
@@ -423,8 +493,10 @@ void main() {
 
     await tester.tap(find.text('7 days'));
     await tester.pumpAndSettle();
-    await _pressChart(tester, 0);
-    await _pressChart(tester, 1);
+    await _pressChart(tester);
+    await tester.tap(find.text('Reviews by weekday'));
+    await tester.pumpAndSettle();
+    await _pressChart(tester);
     expect(find.text('Daily activity'), findsOneWidget);
     await cubit.close();
   });
@@ -470,8 +542,8 @@ void main() {
   });
 }
 
-Future<void> _pressChart(WidgetTester tester, int index) async {
-  final chart = find.byType(BarChart).at(index);
+Future<void> _pressChart(WidgetTester tester) async {
+  final chart = find.byType(BarChart);
   await tester.ensureVisible(chart);
   await tester.pumpAndSettle();
   final rect = tester.getRect(chart);
