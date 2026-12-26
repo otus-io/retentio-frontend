@@ -271,6 +271,24 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('registering again after the code expired sends a new one', (
+    tester,
+  ) async {
+    final real = clock;
+    var away = Duration.zero;
+    await withClock(Clock(() => real.now().add(away)), () async {
+      await openCodeScreen(tester);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      away = const Duration(minutes: 15);
+      await tester.tap(find.widgetWithText(AppButton, 'Register'));
+      await tester.pumpAndSettle();
+      expect(api.registers, hasLength(2));
+      expect(find.byType(SignupCodeScreen), findsOneWidget);
+      await close(tester);
+    });
+  });
+
   testWidgets('changed details after back start a new sign-up', (tester) async {
     await openCodeScreen(tester);
     await tester.pageBack();

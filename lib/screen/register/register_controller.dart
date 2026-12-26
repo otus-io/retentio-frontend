@@ -12,6 +12,9 @@ typedef PendingSignup = ({
 class RegisterController {
   static const _usernameTaken = 'Username already exists';
   static const _maxUsernameAttempts = 3;
+
+  /// How long the server accepts an emailed code.
+  static const _codeLifetime = Duration(minutes: 15);
   static const _usernamePrefix = 'user';
   static const _randomUsernameLength = 10;
   static const _usernameChars = 'abcdefghijklmnopqrstuvwxyz0123456789';
@@ -51,7 +54,10 @@ class RegisterController {
 
     // Back from the code screen: the emailed code still works, and the server would refuse to send another so soon.
     final previous = pending.value;
-    if (previous?.email == email && previous?.password == password) {
+    if (previous != null &&
+        previous.email == email &&
+        previous.password == password &&
+        clock.now().difference(previous.sentAt) < _codeLifetime) {
       return enterCode();
     }
 
