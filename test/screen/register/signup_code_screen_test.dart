@@ -176,6 +176,21 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('back waits for a code that is being checked', (tester) async {
+    await openCodeScreen(tester);
+    api.hold = Completer();
+    await tester.enterText(find.byType(TextField), '012345');
+    await tester.pump();
+    await tester.binding.handlePopRoute();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(SignupCodeScreen), findsOneWidget);
+
+    api.hold!.complete();
+    await tester.pumpAndSettle();
+    expect(find.byType(DiscoveryDetailScreen), findsOneWidget);
+    await close(tester);
+  });
+
   testWidgets('goes back to login when signing in fails', (tester) async {
     api.loginWorks = false;
     await openCodeScreen(tester);

@@ -104,62 +104,69 @@ class SignupCodeScreen extends HookWidget {
           : ApiErrorMessages.resolve(outcome.msg, loc);
     }
 
-    return Scaffold(
-      appBar: AppBar(title: Text(loc.verifyEmailTitle)),
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(_kContentPadding),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: _kCardMaxWidth),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(loc.signupCodeTitle, style: theme.textTheme.titleLarge),
-                  const SizedBox(height: _kSubtitleSpacing),
-                  Text(
-                    loc.signupCodeSentTo(email),
-                    style: theme.textTheme.bodyMedium,
-                  ),
-                  const SizedBox(height: _kIntroSpacing),
-                  AppInput(
-                    controller: codeController,
-                    label: loc.signupCodeLabel,
-                    errorText: error.value,
-                    keyboardType: TextInputType.number,
-                    autofillHints: const [AutofillHints.oneTimeCode],
-                    maxLength: _kCodeLength,
-                    onChanged: (value) {
-                      if (value.length == _kCodeLength) verify();
-                    },
-                  ),
-                  const SizedBox(height: _kPrimaryButtonTopSpacing),
-                  AppButton(
-                    label: loc.signupCodeSubmit,
-                    variant: AppButtonVariant.primary,
-                    size: AppButtonSize.lg,
-                    fullWidth: true,
-                    isLoading: isVerifying.value,
-                    onPressed: isVerifying.value || isResending.value
-                        ? null
-                        : verify,
-                  ),
-                  const SizedBox(height: _kBottomActionSpacing),
-                  AppButton(
-                    label: resendWait.value > 0
-                        ? loc.signupCodeResendIn(resendWait.value)
-                        : loc.signupCodeResend,
-                    variant: AppButtonVariant.ghost,
-                    fullWidth: true,
-                    isLoading: isResending.value,
-                    onPressed:
-                        resendWait.value > 0 ||
-                            isVerifying.value ||
-                            isResending.value
-                        ? null
-                        : resend,
-                  ),
-                ],
+    // Leaving mid-request would create the account without logging in.
+    return PopScope(
+      canPop: !isVerifying.value,
+      child: Scaffold(
+        appBar: AppBar(title: Text(loc.verifyEmailTitle)),
+        body: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(_kContentPadding),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: _kCardMaxWidth),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      loc.signupCodeTitle,
+                      style: theme.textTheme.titleLarge,
+                    ),
+                    const SizedBox(height: _kSubtitleSpacing),
+                    Text(
+                      loc.signupCodeSentTo(email),
+                      style: theme.textTheme.bodyMedium,
+                    ),
+                    const SizedBox(height: _kIntroSpacing),
+                    AppInput(
+                      controller: codeController,
+                      label: loc.signupCodeLabel,
+                      errorText: error.value,
+                      keyboardType: TextInputType.number,
+                      autofillHints: const [AutofillHints.oneTimeCode],
+                      maxLength: _kCodeLength,
+                      onChanged: (value) {
+                        if (value.length == _kCodeLength) verify();
+                      },
+                    ),
+                    const SizedBox(height: _kPrimaryButtonTopSpacing),
+                    AppButton(
+                      label: loc.signupCodeSubmit,
+                      variant: AppButtonVariant.primary,
+                      size: AppButtonSize.lg,
+                      fullWidth: true,
+                      isLoading: isVerifying.value,
+                      onPressed: isVerifying.value || isResending.value
+                          ? null
+                          : verify,
+                    ),
+                    const SizedBox(height: _kBottomActionSpacing),
+                    AppButton(
+                      label: resendWait.value > 0
+                          ? loc.signupCodeResendIn(resendWait.value)
+                          : loc.signupCodeResend,
+                      variant: AppButtonVariant.ghost,
+                      fullWidth: true,
+                      isLoading: isResending.value,
+                      onPressed:
+                          resendWait.value > 0 ||
+                              isVerifying.value ||
+                              isResending.value
+                          ? null
+                          : resend,
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
