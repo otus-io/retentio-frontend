@@ -130,7 +130,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get words => '単語';
 
   @override
-  String get progress => 'カバー率';
+  String get progress => '学習済み';
 
   @override
   String get cards => 'カード';

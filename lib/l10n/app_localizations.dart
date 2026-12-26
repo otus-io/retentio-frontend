@@ -334,10 +334,10 @@ abstract class AppLocalizations {
   /// **'words'**
   String get words;
 
-  /// Deck card coverage label (seen cards / total cards)
+  /// Label for cards studied at least once / total cards
   ///
   /// In en, this message translates to:
-  /// **'Coverage'**
+  /// **'Studied'**
   String get progress;
 
   /// Cards label

@@ -135,7 +135,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get words => 'words';
 
   @override
-  String get progress => 'Coverage';
+  String get progress => 'Studied';
 
   @override
   String get cards => 'cards';

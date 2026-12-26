@@ -224,6 +224,7 @@ void main() {
       }
       expect(find.text('900'), findsNothing);
       expect(find.text('Cards'), findsNothing);
+      expect(find.text('Studied'), findsOneWidget);
       expect(find.textContaining('150/200'), findsOneWidget);
     });
 
