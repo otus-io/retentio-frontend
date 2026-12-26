@@ -92,9 +92,9 @@ Tabs: **Decks** | **Discover** | **Profile**
 - [ ] Change theme: Light / Dark / Forest — applies immediately
 - [ ] Theme persists after app restart
 - [ ] Statistics row opens the review statistics screen
-- [ ] Statistics defaults to All decks / 30 days; 7 / 30 / 90 / 365 day filters reload correctly
+- [ ] Statistics defaults to All decks / 7 days; 7 / 30 / 90 / 365 day filters reload correctly
 - [ ] Deck filter switches between the complete aggregate and one deck
-- [ ] Metrics fit in one row; one chart shows daily activity first and switches to reviews by weekday
+- [ ] Metrics fit in one row; one chart shows reviews by weekday first and switches to daily activity
 - [ ] Time zone note (e.g. UTC+08:00), empty/error/retry states are correct
 - [ ] Tags row opens Tags screen
 - [ ] Logout: Cancel keeps session; Confirm logs out

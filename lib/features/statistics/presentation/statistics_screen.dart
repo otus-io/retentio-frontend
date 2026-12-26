@@ -53,7 +53,7 @@ class _StatisticsBody extends StatefulWidget {
 
 class _StatisticsBodyState extends State<_StatisticsBody> {
   // Kept here so the choice survives a range or deck change.
-  var _byWeekday = false;
+  var _byWeekday = true;
 
   @override
   Widget build(BuildContext context) {
@@ -455,7 +455,7 @@ class _StatRow extends StatelessWidget {
   }
 }
 
-/// One chart at a time: daily activity, or the same reviews by weekday.
+/// One chart at a time: reviews by weekday, or the same reviews by day.
 class _ActivityCard extends StatelessWidget {
   const _ActivityCard({
     required this.series,
@@ -484,8 +484,8 @@ class _ActivityCard extends StatelessWidget {
             thumbColor: Theme.of(context).colorScheme.surface,
             onValueChanged: (value) => onChanged(value!),
             children: {
-              false: segment(loc.statisticsDailyActivity),
               true: segment(loc.statisticsWeekdayDistribution),
+              false: segment(loc.statisticsDailyActivity),
             },
           ),
           const SizedBox(height: AppThemeTokens.spaceLg),

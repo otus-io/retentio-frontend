@@ -18,7 +18,7 @@ void main() {
   setUpAll(setupTestEnvironment);
   tearDownAll(tearDownTestEnvironment);
 
-  testWidgets('shows the default all-decks 30-day dashboard', (tester) async {
+  testWidgets('shows the default all-decks 7-day dashboard', (tester) async {
     final cubit = StatisticsCubit(
       loadDecks: () async => [_deck('a'), _deck('b')],
       loadReviewStats: (deckId, days) async => _series(days, 1),
@@ -34,15 +34,13 @@ void main() {
     expect(find.text('All decks'), findsOneWidget);
     expect(find.byKey(const Key('statistics_deck_filter')), findsOneWidget);
     expect(find.byType(DropdownButtonFormField<String>), findsNothing);
-    expect(find.text('30 days'), findsOneWidget);
+    expect(cubit.state.rangeDays, 7);
     expect(find.text('Reviews in period'), findsOneWidget);
     expect(find.text('Daily activity'), findsOneWidget);
     await cubit.close();
   });
 
-  testWidgets('shows daily activity first and one chart at a time', (
-    tester,
-  ) async {
+  testWidgets('shows weekdays first and one chart at a time', (tester) async {
     await tester.binding.setSurfaceSize(const Size(390, 844));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final cubit = StatisticsCubit(
@@ -59,26 +57,26 @@ void main() {
     int bars() =>
         tester.widget<BarChart>(find.byType(BarChart)).data.barGroups.length;
 
-    expect(bars(), 30);
+    expect(bars(), 7);
+    expect(tester.getRect(find.byType(BarChart)).bottom, lessThan(844));
+
+    await tester.tap(find.text('Daily activity'));
+    await tester.pumpAndSettle();
+    expect(bars(), 7);
+
+    await tester.tap(find.text('30 days'));
+    await tester.pumpAndSettle();
+    expect(bars(), 30, reason: 'a new range keeps the chosen chart');
     expect(find.text('9/15'), findsNothing, reason: 'too close to 9/19');
     expect(find.text('9/19'), findsOneWidget);
     expect({
       for (final days in [7, 30, 90, 365])
         tester.getCenter(find.text('$days days')).dy.round(),
     }, hasLength(1));
-    expect(tester.getRect(find.byType(BarChart)).bottom, lessThan(844));
 
     await tester.tap(find.text('Reviews by weekday'));
     await tester.pumpAndSettle();
     expect(bars(), 7);
-
-    await tester.tap(find.text('90 days'));
-    await tester.pumpAndSettle();
-    expect(bars(), 7, reason: 'a new range keeps the chosen chart');
-
-    await tester.tap(find.text('Daily activity'));
-    await tester.pumpAndSettle();
-    expect(bars(), 90);
   });
 
   testWidgets('shows the review metrics side by side', (tester) async {
@@ -96,9 +94,9 @@ void main() {
 
     final tops = <double>{};
     for (final (label, value) in [
-      ('Reviews in period', '60'),
+      ('Reviews in period', '14'),
       ('Reviews today', '2'),
-      ('Active days', '30'),
+      ('Active days', '7'),
       ('Daily average', '2.0'),
     ]) {
       final metric = find.ancestor(
@@ -144,12 +142,12 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('statistics_deck_picker_done')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('7 days'));
+    await tester.tap(find.text('30 days'));
     await tester.pumpAndSettle();
 
     expect(cubit.state.selectedDeckId, 'a');
-    expect(cubit.state.rangeDays, 7);
-    expect(calls, contains(('a', 7)));
+    expect(cubit.state.rangeDays, 30);
+    expect(calls, contains(('a', 30)));
     await cubit.close();
   });
 
@@ -160,7 +158,7 @@ void main() {
     final cubit = StatisticsCubit(
       loadDecks: () async => [_deck('a')],
       loadReviewStats: (deckId, days) =>
-          days == 7 ? pendingRange.future : Future.value(_series(days, 1)),
+          days == 30 ? pendingRange.future : Future.value(_series(days, 1)),
     );
     await tester.pumpWidget(
       buildTestableWidget(
@@ -169,17 +167,17 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('7 days'));
+    await tester.tap(find.text('30 days'));
     await tester.pump();
 
     expect(find.byKey(const Key('statistics_deck_filter')), findsOneWidget);
-    expect(find.text('7 days'), findsOneWidget);
+    expect(find.text('30 days'), findsOneWidget);
     expect(find.byKey(const Key('statistics_content_loading')), findsOneWidget);
     expect(find.byType(CupertinoActivityIndicator), findsOneWidget);
     expect(find.byType(LinearProgressIndicator), findsNothing);
     expect(find.text('Reviews in period'), findsNothing);
 
-    pendingRange.complete(_series(7, 1));
+    pendingRange.complete(_series(30, 1));
     await tester.pumpAndSettle();
     await cubit.close();
   });
@@ -481,6 +479,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    await tester.tap(find.text('Daily activity'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('90 days'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('90 days'));
