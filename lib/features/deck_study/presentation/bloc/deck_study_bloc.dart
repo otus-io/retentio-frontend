@@ -12,6 +12,7 @@ import 'package:retentio/features/deck_study/presentation/bloc/deck_study_state.
 import 'package:retentio/models/card.dart';
 import 'package:retentio/utils/audio_cache_utils.dart';
 import 'package:retentio/utils/log.dart';
+import 'package:retentio/utils/natural_sort.dart';
 
 class DeckStudyBloc extends Cubit<DeckStudyState> {
   DeckStudyBloc({
@@ -396,7 +397,9 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
     try {
       final tags = await _loadDeckTagsUseCase(deckId: state.deckId);
       if (tags.isNotEmpty) {
-        _emit(state.copyWith(deckTags: tags));
+        // The API and offline copies list tags by id.
+        final sorted = sortedNaturally(tags, (tag) => tag.name);
+        _emit(state.copyWith(deckTags: sorted));
       }
     } catch (_) {
       // Keep tag preload best-effort so it never bubbles as an uncaught future.
