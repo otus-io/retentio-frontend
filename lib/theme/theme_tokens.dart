@@ -20,14 +20,14 @@ class AppThemeTokens {
   static const Color lightOnSurface = Color(0xFF111827);
   static const Color darkOnSurface = Color(0xFFF1F5FF);
 
-  // Sepia (warm) theme tokens
-  static const Color sepiaPrimary = Color(0xFF6B4E2F);
-  static const Color sepiaSecondary = Color(0xFF38604A);
-  static const Color sepiaTertiary = Color(0xFF7A5A7A);
-  static const Color sepiaSurface = Color(0xFFEDE0BF);
-  static const Color sepiaSurfaceHigh = Color(0xFFF9F3E4);
-  static const Color sepiaOutline = Color(0xFF806C4A);
-  static const Color sepiaOnSurface = Color(0xFF2D2014);
+  // Sepia theme tokens: deep green with a yellow accent
+  static const Color sepiaPrimary = Color(0xFFFFF27A);
+  static const Color sepiaSecondary = Color(0xFF8FD9B6);
+  static const Color sepiaTertiary = Color(0xFFF2B5A7);
+  static const Color sepiaSurface = Color(0xFF2C5545);
+  static const Color sepiaSurfaceHigh = Color(0xFF1E4032);
+  static const Color sepiaOutline = Color(0xFF9DBBAC);
+  static const Color sepiaOnSurface = Color(0xFFFAF9F5);
 
   static const double radiusXs = 6;
   static const double radiusS = 8;

@@ -163,7 +163,7 @@ class _DiscoveryDetailScreenState extends State<DiscoveryDetailScreen> {
                     icon: LucideIcons.heart,
                     color: state.isFavorite
                         ? scheme.error
-                        : scheme.onSurfaceVariant,
+                        : scheme.onSurface.withValues(alpha: 0.5),
                     tooltip: state.isFavorite
                         ? loc.discoveryUnfavorite
                         : loc.discoveryFavorite,

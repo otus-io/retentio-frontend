@@ -75,6 +75,55 @@ void main() {
         }
       });
 
+      test('text on filled colors is readable', () {
+        final pairs = {
+          'primary': (scheme.onPrimary, scheme.primary),
+          'primaryContainer': (
+            scheme.onPrimaryContainer,
+            scheme.primaryContainer,
+          ),
+          'secondaryContainer': (
+            scheme.onSecondaryContainer,
+            scheme.secondaryContainer,
+          ),
+          'errorContainer': (scheme.onErrorContainer, scheme.errorContainer),
+        };
+        for (final MapEntry(key: label, value: (foreground, background))
+            in pairs.entries) {
+          expect(
+            _contrast(foreground, background),
+            greaterThanOrEqualTo(_minTextContrast),
+            reason: label,
+          );
+        }
+      });
+
+      test('selected tab has a visible indicator behind a readable icon', () {
+        final bar = scheme.surfaceContainerHighest;
+        final indicator = Color.alphaBlend(
+          theme.navigationBarTheme.indicatorColor!,
+          bar,
+        );
+        expect(_contrast(indicator, bar), greaterThan(1.2));
+        expect(
+          _contrast(scheme.primary, indicator),
+          greaterThanOrEqualTo(_minControlContrast),
+        );
+      });
+
+      test('favorite and unfavorite hearts are visible and distinct', () {
+        final surface = scheme.surfaceContainerHighest;
+        final off = Color.alphaBlend(
+          scheme.onSurface.withValues(alpha: 0.5),
+          surface,
+        );
+        expect(
+          _contrast(off, surface),
+          greaterThanOrEqualTo(_minControlContrast),
+        );
+        expect(_contrast(scheme.error, off), greaterThan(1.5));
+      });
+
       testWidgets('navigation labels meet the text contrast guideline', (
         tester,
       ) async {

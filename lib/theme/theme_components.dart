@@ -118,7 +118,7 @@ class AppThemeComponents {
         height: 68,
         elevation: 0,
         backgroundColor: colorScheme.surfaceContainerHighest,
-        indicatorColor: Colors.transparent,
+        indicatorColor: colorScheme.primary.withValues(alpha: 0.16),
         overlayColor: WidgetStateProperty.all(Colors.transparent),
         iconTheme: WidgetStateProperty.resolveWith((states) {
           final isSelected = states.contains(WidgetState.selected);

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:retentio/widgets/app_icon_button.dart';
 import 'package:retentio/widgets/qa_verified_badge.dart';
 import 'package:retentio/features/discovery/presentation/widgets/shared_catalog_deck_card.dart';
 import 'package:retentio/models/catalog_deck.dart';
@@ -10,6 +11,7 @@ void main() {
   Widget card({
     required bool verified,
     bool unavailable = false,
+    bool favorite = false,
     DateTime? publishedAt,
     int? cardCount,
     String? ownerDisplayName,
@@ -32,7 +34,7 @@ void main() {
           cardCount: cardCount,
           ownerDisplayName: ownerDisplayName,
         ),
-        isFavorite: false,
+        isFavorite: favorite,
         onFavoriteToggle: () {},
         onTap: () {},
         isUnavailable: unavailable,
@@ -100,5 +102,36 @@ void main() {
     final scheme = Theme.of(tester.element(find.text('Basics'))).colorScheme;
     final text = tester.widget<Text>(find.text('Basics'));
     expect(text.style?.color, scheme.onSurfaceVariant);
+  });
+
+  testWidgets('dims all secondary text of an unavailable deck', (tester) async {
+    Future<void> expectDimmed(Widget widget, List<String> texts) async {
+      await tester.pumpWidget(widget);
+      for (final text in texts) {
+        final color = tester.widget<Text>(find.text(text)).style?.color;
+        expect(color?.a, lessThan(0.4), reason: text);
+      }
+    }
+
+    await expectDimmed(
+      card(verified: false, unavailable: true, description: 'Basics'),
+      ['@alice', 'Basics'],
+    );
+    await expectDimmed(
+      card(verified: false, unavailable: true, tagNames: const ['a', 'b', 'c']),
+      ['+1'],
+    );
+  });
+
+  testWidgets('colors the heart only for a favorite deck', (tester) async {
+    Color? heart() =>
+        tester.widget<AppIconButton>(find.byType(AppIconButton)).color;
+
+    await tester.pumpWidget(card(verified: false, favorite: true));
+    final scheme = Theme.of(tester.element(find.text('N5'))).colorScheme;
+    expect(heart(), scheme.error);
+
+    await tester.pumpWidget(card(verified: false));
+    expect(heart(), isNot(scheme.error));
   });
 }

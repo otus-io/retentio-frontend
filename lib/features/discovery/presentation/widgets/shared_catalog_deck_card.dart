@@ -62,6 +62,9 @@ class SharedCatalogDeckCard extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final time = _relativeTime(loc);
+    final mutedColor = isUnavailable
+        ? scheme.onSurface.withValues(alpha: 0.35)
+        : scheme.onSurfaceVariant;
 
     return Semantics(
       label: loc.discoveryCardSemantics(
@@ -140,7 +143,9 @@ class SharedCatalogDeckCard extends StatelessWidget {
                   AppIconButton(
                     variant: AppIconButtonVariant.subtle,
                     icon: LucideIcons.heart,
-                    color: isFavorite ? scheme.error : scheme.onSurfaceVariant,
+                    color: isFavorite
+                        ? scheme.error
+                        : scheme.onSurface.withValues(alpha: 0.5),
                     tooltip: isFavorite
                         ? loc.discoveryUnfavorite
                         : loc.discoveryFavorite,
@@ -156,25 +161,20 @@ class SharedCatalogDeckCard extends StatelessWidget {
                   loc.discoveryDetailFactCount(deck.cardTotal),
                   if (time.isNotEmpty) time,
                 ].join(' · '),
-                style: theme.textTheme.labelMedium?.copyWith(
-                  color: isUnavailable
-                      ? scheme.onSurface.withValues(alpha: 0.35)
-                      : scheme.onSurfaceVariant,
-                ),
+                style: theme.textTheme.labelMedium?.copyWith(color: mutedColor),
               ),
               const SizedBox(height: 3),
               // ── Row ③: @owner ─────────────────────────────────────────────
               Text(
                 deck.ownerLabel,
-                style: theme.textTheme.labelMedium?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                ),
+                style: theme.textTheme.labelMedium?.copyWith(color: mutedColor),
               ),
               // ── Row ④ (optional): tags / description / chevron ───────────
               if (deck.deckTagNames.isNotEmpty) ...[
                 const SizedBox(height: 8),
                 _BottomRow(
                   tagNames: deck.deckTagNames,
+                  mutedColor: mutedColor,
                   scheme: scheme,
                   theme: theme,
                 ),
@@ -188,7 +188,7 @@ class SharedCatalogDeckCard extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
+                          color: mutedColor,
                         ),
                       ),
                     ),
@@ -257,6 +257,7 @@ class _StatusBadge extends StatelessWidget {
 class _BottomRow extends StatelessWidget {
   const _BottomRow({
     required this.tagNames,
+    required this.mutedColor,
     required this.scheme,
     required this.theme,
   });
@@ -264,6 +265,7 @@ class _BottomRow extends StatelessWidget {
   static const int _maxVisible = 2;
 
   final List<String> tagNames;
+  final Color mutedColor;
   final ColorScheme scheme;
   final ThemeData theme;
 
@@ -283,9 +285,7 @@ class _BottomRow extends StatelessWidget {
         if (overflow > 0) ...[
           Text(
             '+$overflow',
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: scheme.onSurfaceVariant,
-            ),
+            style: theme.textTheme.labelSmall?.copyWith(color: mutedColor),
           ),
         ],
         const Spacer(),

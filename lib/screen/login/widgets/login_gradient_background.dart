@@ -10,8 +10,8 @@ class LoginGradientBackground extends HookWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    // Light themes take their tints from the active scheme, so sepia gets warm
-    // tones; the light theme's surfaces match its original gradient.
+    // Light and sepia take their tints from the active scheme, so sepia gets
+    // green tones; the light theme's surfaces match its original gradient.
     final colors = isDark
         ? AppThemeTokens.loginDarkBackground
         : [
