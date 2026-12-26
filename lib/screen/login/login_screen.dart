@@ -353,7 +353,7 @@ class _LoginForm extends StatelessWidget {
   OutlineInputBorder get _inputBorder => OutlineInputBorder(
     borderRadius: LoginTokens.fieldRadius,
     borderSide: BorderSide(
-      color: scheme.outline.withValues(alpha: isDark ? 0.52 : 0.46),
+      color: scheme.outline,
       width: LoginTokens.hairlineBorderWidth,
     ),
   );

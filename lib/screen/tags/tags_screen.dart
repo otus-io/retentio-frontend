@@ -193,7 +193,7 @@ class _TagsScreenState extends State<TagsScreen> {
                     Icon(
                       LucideIcons.tag,
                       size: 48,
-                      color: scheme.onSurface.withValues(alpha: 0.25),
+                      color: scheme.onSurfaceVariant,
                     ),
                     Text(
                       loc.noTags,
@@ -261,7 +261,7 @@ class _TagsScreenState extends State<TagsScreen> {
                               Icon(
                                 LucideIcons.searchX,
                                 size: 40,
-                                color: scheme.onSurface.withValues(alpha: 0.28),
+                                color: scheme.onSurfaceVariant,
                               ),
                               Text(
                                 loc.tagPickerNoMatch(query),

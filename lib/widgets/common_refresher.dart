@@ -10,7 +10,6 @@ const double _kFooterSpacing = 15;
 const int _kFooterCompleteDurationMs = 300;
 const double _kFooterContentIconSize = 25;
 const double _kFooterLoadingStrokeWidth = 2;
-const double _kFooterOnSurfaceOpacity = 0.56;
 
 class CommonRefresher extends StatelessWidget {
   const CommonRefresher({
@@ -142,20 +141,14 @@ class CustomClassicFooter extends LoadIndicator {
 }
 
 class _ClassicFooterState extends LoadIndicatorState<CustomClassicFooter> {
-  TextStyle _textStyle(BuildContext context, ColorScheme scheme) =>
+  TextStyle? _textStyle(BuildContext context, ColorScheme scheme) =>
       widget.textStyle ??
-      (Theme.of(context).textTheme.bodyMedium?.copyWith(
-            color: scheme.onSurface.withValues(alpha: _kFooterOnSurfaceOpacity),
-          ) ??
-          TextStyle(
-            color: scheme.onSurface.withValues(alpha: _kFooterOnSurfaceOpacity),
-          ));
+      Theme.of(
+        context,
+      ).textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant);
 
   Widget _statusIcon({required ColorScheme scheme, required IconData icon}) =>
-      Icon(
-        icon,
-        color: scheme.onSurface.withValues(alpha: _kFooterOnSurfaceOpacity),
-      );
+      Icon(icon, color: scheme.onSurfaceVariant);
 
   Widget _buildText(LoadStatus? mode) {
     final scheme = Theme.of(context).colorScheme;

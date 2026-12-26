@@ -98,11 +98,11 @@ class DeckColumnsPreview extends StatelessWidget {
     required String name,
     required String placeholder,
   }) {
-    final color = theme.colorScheme.onSurface;
+    final scheme = theme.colorScheme;
     return _cell(
       name.isEmpty ? placeholder : name,
       theme.textTheme.labelLarge?.copyWith(
-        color: name.isEmpty ? color.withValues(alpha: 0.5) : color,
+        color: name.isEmpty ? scheme.onSurfaceVariant : scheme.onSurface,
       ),
     );
   }

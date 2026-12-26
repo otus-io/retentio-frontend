@@ -45,7 +45,6 @@ class CardSideContent extends StatelessWidget {
           cards: sideCards,
           color: isFront ? accentColor : contentColor,
           accentColor: accentColor,
-          textColor: contentColor,
           trailing: sideCards.isNotEmpty
               ? CardMenu(
                   color: scheme.onSurface.withValues(alpha: _kMenuColorAlpha),

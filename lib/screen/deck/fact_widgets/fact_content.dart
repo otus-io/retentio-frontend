@@ -178,7 +178,7 @@ class FactContent extends ConsumerWidget {
                     fontWeight: FontWeight.bold,
                   ),
                   unselectedLabelStyle: TextStyle(
-                    color: Colors.black.withValues(alpha: 0.5),
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                     fontWeight: FontWeight.bold,
                   ),
                   tabs: tabWidgets,

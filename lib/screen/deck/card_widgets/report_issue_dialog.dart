@@ -269,9 +269,7 @@ class _KindTile extends StatelessWidget {
     final scheme = theme.colorScheme;
     final fg = selected ? scheme.onPrimary : scheme.onSurfaceVariant;
     final bg = selected ? scheme.primary : Colors.transparent;
-    final borderColor = selected
-        ? scheme.primary
-        : scheme.outline.withValues(alpha: 0.35);
+    final borderColor = selected ? scheme.primary : scheme.outline;
 
     return Semantics(
       selected: selected,

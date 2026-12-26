@@ -17,6 +17,8 @@ class AppThemeColorScheme {
       onPrimaryContainer: const Color(0xFFE0F2E6),
       secondary: AppThemeTokens.sepiaSecondary,
       onSecondary: const Color(0xFF2B2408),
+      secondaryContainer: const Color(0xFF47715F),
+      onSecondaryContainer: const Color(0xFFF0FAF3),
       tertiary: AppThemeTokens.sepiaTertiary,
       onTertiary: const Color(0xFF3B140B),
       error: const Color(0xFFFFB09C),

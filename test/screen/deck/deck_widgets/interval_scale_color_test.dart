@@ -18,17 +18,17 @@ void main() {
   });
 
   group('intervalScaleColor', () {
-    test('runs red at hard, green in the middle, blue at easy', () {
+    test('runs red at hard, amber in the middle, green at easy', () {
       final hard = intervalScaleColorAt(0);
       final middle = intervalScaleColorAt(0.5);
       final easy = intervalScaleColorAt(1);
 
       expect(hard.r, greaterThan(hard.g));
       expect(hard.r, greaterThan(hard.b));
-      expect(middle.g, greaterThan(middle.r));
+      expect(middle.r, greaterThan(middle.b));
       expect(middle.g, greaterThan(middle.b));
-      expect(easy.b, greaterThan(easy.r));
-      expect(easy.b, greaterThan(easy.g));
+      expect(easy.g, greaterThan(easy.r));
+      expect(easy.g, greaterThan(easy.b));
       expect(hard.a, 1);
     });
 

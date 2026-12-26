@@ -346,11 +346,7 @@ class _ContributionsInboxSheetState extends State<ContributionsInboxSheet> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              LucideIcons.inbox,
-              size: 40,
-              color: scheme.onSurface.withValues(alpha: 0.35),
-            ),
+            Icon(LucideIcons.inbox, size: 40, color: scheme.onSurfaceVariant),
             const SizedBox(height: 10),
             Text(loc.contributionsEmpty, style: theme.textTheme.bodyMedium),
           ],

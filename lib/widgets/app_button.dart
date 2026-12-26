@@ -88,6 +88,9 @@ class AppButton extends StatelessWidget {
     );
     final colorScheme = Theme.of(context).colorScheme;
     final effectiveOnPressed = isLoading ? null : onPressed;
+    final disabledColor = colorScheme.onSurface.withValues(alpha: 0.6);
+    Color contentColor(Color enabledColor) =>
+        effectiveOnPressed == null ? disabledColor : enabledColor;
     final padding = EdgeInsets.symmetric(horizontal: _hPadding);
     final fixedSize = Size.fromHeight(_height);
 
@@ -101,8 +104,9 @@ class AppButton extends StatelessWidget {
         style: ElevatedButton.styleFrom(
           padding: padding,
           fixedSize: fixedSize,
+          disabledForegroundColor: disabledColor,
         ).merge(style),
-        child: _buildChild(context, colorScheme.onPrimary),
+        child: _buildChild(context, contentColor(colorScheme.onPrimary)),
       );
       if (fullWidth) {
         button = SizedBox(width: double.infinity, child: button);
@@ -116,19 +120,21 @@ class AppButton extends StatelessWidget {
         style: FilledButton.styleFrom(
           padding: padding,
           fixedSize: fixedSize,
+          disabledForegroundColor: disabledColor,
           backgroundColor: colorScheme.primary,
           foregroundColor: colorScheme.onPrimary,
           shape: RoundedRectangleBorder(
             borderRadius: AppThemeTokens.borderRadiusMd,
           ),
         ).merge(style),
-        child: _buildChild(context, colorScheme.onPrimary),
+        child: _buildChild(context, contentColor(colorScheme.onPrimary)),
       ),
       AppButtonVariant.secondary => OutlinedButton(
         onPressed: effectiveOnPressed,
         style: OutlinedButton.styleFrom(
           padding: padding,
           fixedSize: fixedSize,
+          disabledForegroundColor: disabledColor,
           foregroundColor: colorScheme.primary,
           side: BorderSide(
             color: colorScheme.outline,
@@ -138,32 +144,34 @@ class AppButton extends StatelessWidget {
             borderRadius: AppThemeTokens.borderRadiusMd,
           ),
         ).merge(style),
-        child: _buildChild(context, colorScheme.primary),
+        child: _buildChild(context, contentColor(colorScheme.primary)),
       ),
       AppButtonVariant.ghost => TextButton(
         onPressed: effectiveOnPressed,
         style: TextButton.styleFrom(
           padding: padding,
           fixedSize: fixedSize,
+          disabledForegroundColor: disabledColor,
           foregroundColor: colorScheme.primary,
           shape: RoundedRectangleBorder(
             borderRadius: AppThemeTokens.borderRadiusSm,
           ),
         ).merge(style),
-        child: _buildChild(context, colorScheme.primary),
+        child: _buildChild(context, contentColor(colorScheme.primary)),
       ),
       AppButtonVariant.danger => FilledButton(
         onPressed: effectiveOnPressed,
         style: FilledButton.styleFrom(
           padding: padding,
           fixedSize: fixedSize,
+          disabledForegroundColor: disabledColor,
           backgroundColor: colorScheme.error,
           foregroundColor: colorScheme.onError,
           shape: RoundedRectangleBorder(
             borderRadius: AppThemeTokens.borderRadiusMd,
           ),
         ).merge(style),
-        child: _buildChild(context, colorScheme.onError),
+        child: _buildChild(context, contentColor(colorScheme.onError)),
       ),
     };
 

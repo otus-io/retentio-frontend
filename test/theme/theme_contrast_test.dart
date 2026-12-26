@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:retentio/screen/deck/deck_widgets/deck_view_interval_slider_controls.dart';
+import 'package:retentio/screen/deck/deck_widgets/interval_scale_color.dart';
 import 'package:retentio/theme/app_theme.dart';
 
 const _minTextContrast = 4.5;
@@ -105,6 +107,24 @@ void main() {
         }
       });
 
+      test('selected chips and slider tracks stand out', () {
+        for (final MapEntry(key: name, value: surface) in surfaces.entries) {
+          expect(
+            _contrast(scheme.secondaryContainer, surface),
+            greaterThan(1.15),
+            reason: name,
+          );
+        }
+        final removeIcon = Color.alphaBlend(
+          scheme.onSecondaryContainer.withValues(alpha: 0.7),
+          scheme.secondaryContainer,
+        );
+        expect(
+          _contrast(removeIcon, scheme.secondaryContainer),
+          greaterThanOrEqualTo(_minControlContrast),
+        );
+      });
+
       test('focused input borders differ from resting ones', () {
         final input = theme.inputDecorationTheme;
         expect(
@@ -168,6 +188,18 @@ void main() {
       });
     });
   }
+
+  test('interval labels and faces are readable along the whole scale', () {
+    for (var i = 0; i <= 20; i++) {
+      for (final ink in [Colors.black, intervalFaceInk]) {
+        expect(
+          _contrast(ink, intervalScaleColorAt(i / 20)),
+          greaterThanOrEqualTo(_minTextContrast),
+          reason: '$ink at ${i / 20}',
+        );
+      }
+    }
+  });
 
   test('dark cards stand out from the page background', () {
     final scheme = themes['dark']!.colorScheme;

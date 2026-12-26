@@ -114,11 +114,7 @@ class _TagFactsScreenState extends State<TagFactsScreen> {
           mainAxisSize: MainAxisSize.min,
           spacing: 12,
           children: [
-            Icon(
-              LucideIcons.fileX2,
-              size: 48,
-              color: scheme.onSurface.withValues(alpha: 0.25),
-            ),
+            Icon(LucideIcons.fileX2, size: 48, color: scheme.onSurfaceVariant),
             Text(
               loc.noFactsInTag,
               style: theme.textTheme.bodyMedium?.copyWith(

@@ -21,7 +21,6 @@ class CardContentContainer extends StatelessWidget {
     required this.cards,
     required this.color,
     this.accentColor,
-    this.textColor,
     this.trailing,
     this.typographyDeckId,
     this.typographyIsFront = true,
@@ -30,7 +29,6 @@ class CardContentContainer extends StatelessWidget {
   final List<CardSlot> cards;
   final Color color;
   final Color? accentColor;
-  final Color? textColor;
   final Widget? trailing;
   final String? typographyDeckId;
   final bool typographyIsFront;
@@ -48,7 +46,6 @@ class CardContentContainer extends StatelessWidget {
     final scheme = theme.colorScheme;
     final textTheme = theme.textTheme;
     final effectiveAccentColor = accentColor ?? color;
-    final effectiveTextColor = textColor ?? color;
 
     if (cards.isEmpty) {
       return _CardContentShell(
@@ -97,15 +94,10 @@ class CardContentContainer extends StatelessWidget {
                       color: effectiveAccentColor,
                       fontWeight: FontWeight.w600,
                     ),
-                unselectedLabelStyle:
-                    textTheme.labelMedium?.copyWith(
-                      color: effectiveTextColor.withValues(alpha: 0.4),
-                      fontWeight: FontWeight.w500,
-                    ) ??
-                    TextStyle(
-                      color: effectiveTextColor.withValues(alpha: 0.4),
-                      fontWeight: FontWeight.w500,
-                    ),
+                unselectedLabelStyle: textTheme.labelMedium?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                  fontWeight: FontWeight.w500,
+                ),
                 tabs: cards.map((e) => Tab(text: e.field)).toList(),
               ).expanded(),
               ?trailing,

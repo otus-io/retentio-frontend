@@ -85,6 +85,11 @@ Size intervalLabelThumbPreferredSize(double textScaleFactor) {
 @visibleForTesting
 const intervalHoldRevealDelay = Duration(milliseconds: 300);
 
+/// Dark green eyes and mouth, same as the webapp: at least 4.5:1 on every scale
+/// colour, unlike white.
+@visibleForTesting
+const intervalFaceInk = Color(0xFF14261E);
+
 /// Face badge thumb: filled with the scale colour, frowning at the hard end
 /// and smiling at the easy end. Paints the interval pill above it only when
 /// [showLabel]; the preferred size always includes the pill so the hit target
@@ -149,7 +154,7 @@ class _IntervalFaceThumbShape extends SliderComponentShape {
       );
     }
 
-    final white = Paint()..color = Colors.white;
+    final ink = Paint()..color = intervalFaceInk;
     final stroke = Paint()
       ..color = Colors.white
       ..style = PaintingStyle.stroke
@@ -167,8 +172,8 @@ class _IntervalFaceThumbShape extends SliderComponentShape {
       )
       ..drawCircle(Offset.zero, faceRadius - 1.5, Paint()..color = color)
       ..drawCircle(Offset.zero, faceRadius - 1.5, stroke..strokeWidth = 2)
-      ..drawCircle(const Offset(-4, -2), 1.6, white)
-      ..drawCircle(const Offset(4, -2), 1.6, white)
+      ..drawCircle(const Offset(-4, -2), 1.6, ink)
+      ..drawCircle(const Offset(4, -2), 1.6, ink)
       ..drawPath(
         Path()
           ..moveTo(-5, 4.5)
@@ -178,7 +183,9 @@ class _IntervalFaceThumbShape extends SliderComponentShape {
             5,
             4.5,
           ),
-        stroke..strokeWidth = 1.8,
+        stroke
+          ..color = intervalFaceInk
+          ..strokeWidth = 1.8,
       )
       ..restore();
   }
@@ -411,7 +418,7 @@ class _DeckViewIntervalSliderControlsState
           disabledThumbColor: color,
           overlayColor: color.withValues(alpha: 0.12),
           valueIndicatorTextStyle: theme.textTheme.labelSmall?.copyWith(
-            color: Colors.white,
+            color: Colors.black,
             fontWeight: FontWeight.w600,
           ),
         ),

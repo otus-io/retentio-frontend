@@ -218,9 +218,7 @@ class _FilterChip extends StatelessWidget {
           color: selected ? scheme.primary : Colors.transparent,
           borderRadius: AppThemeTokens.borderRadiusPill,
           border: Border.all(
-            color: selected
-                ? scheme.primary
-                : scheme.outline.withValues(alpha: 0.35),
+            color: selected ? scheme.primary : scheme.outline,
             width: 1.2,
           ),
         ),

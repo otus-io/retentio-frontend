@@ -102,6 +102,21 @@ double _leavingDx(WidgetTester tester) {
 
 void main() {
   group('tap-to-review interval scale', () {
+    testWidgets('draws the eyes and mouth in dark ink', (tester) async {
+      await _pumpStudy(tester);
+
+      bool inked(Symbol method, Symbol drawn, List<dynamic> args) =>
+          method == drawn &&
+          (args.last as Paint).color.toARGB32() == intervalFaceInk.toARGB32();
+      expect(
+        find.byType(Slider),
+        paints
+          ..something((method, args) => inked(method, #drawCircle, args))
+          ..something((method, args) => inked(method, #drawCircle, args))
+          ..something((method, args) => inked(method, #drawPath, args)),
+      );
+    });
+
     testWidgets('tapping the hard end submits a short interval and flies '
         'the card left', (tester) async {
       final harness = await _pumpStudy(tester);

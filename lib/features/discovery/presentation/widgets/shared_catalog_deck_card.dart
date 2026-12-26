@@ -195,7 +195,7 @@ class SharedCatalogDeckCard extends StatelessWidget {
                     Icon(
                       LucideIcons.chevronRight,
                       size: 14,
-                      color: scheme.onSurface.withValues(alpha: 0.28),
+                      color: scheme.onSurfaceVariant,
                     ),
                     const SizedBox(width: 4),
                   ],
@@ -292,7 +292,7 @@ class _BottomRow extends StatelessWidget {
         Icon(
           LucideIcons.chevronRight,
           size: 14,
-          color: scheme.onSurface.withValues(alpha: 0.28),
+          color: scheme.onSurfaceVariant,
         ),
         const SizedBox(width: 4),
       ],
