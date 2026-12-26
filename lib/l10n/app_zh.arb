@@ -132,6 +132,7 @@
   "editDeck": "编辑卡组",
   "editFact": "编辑卡片",
   "hideCard": "隐藏卡片",
+  "dontShowAgain": "不再显示此提示",
   "deleteCard": "删除卡片",
   "deleteCardConfirm": "这张卡片将被删除。",
   "deleteCardFailed": "无法删除卡片",

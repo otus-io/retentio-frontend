@@ -369,6 +369,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hideCard => 'Hide Card';
 
   @override
+  String get dontShowAgain => 'Don\'t show this again';
+
+  @override
   String get deleteCard => 'Delete Card';
 
   @override

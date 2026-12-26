@@ -40,15 +40,26 @@ class CardSideContent extends StatelessWidget {
         final scheme = Theme.of(context).colorScheme;
         final accentColor = scheme.primary;
         final contentColor = scheme.onSurface;
+        final actionColor = scheme.onSurface.withValues(
+          alpha: _kMenuColorAlpha,
+        );
         final cardId = detail?.card.id;
         final content = CardContentContainer(
           cards: sideCards,
           color: isFront ? accentColor : contentColor,
           accentColor: accentColor,
-          trailing: sideCards.isNotEmpty
-              ? CardMenu(
-                  color: scheme.onSurface.withValues(alpha: _kMenuColorAlpha),
-                  deck: deck,
+          trailing: detail != null && sideCards.isNotEmpty
+              ? Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    EditCardButton(
+                      color: actionColor,
+                      deck: deck,
+                      factId: detail.card.factId,
+                    ),
+                    HideCardButton(color: actionColor),
+                    CardMenu(color: actionColor, deck: deck),
+                  ],
                 )
               : null,
           typographyDeckId: deckId,

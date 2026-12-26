@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:retentio/l10n/app_localizations.dart';
 import 'package:retentio/screen/deck/card_widgets/card_audio.dart';
 import 'package:retentio/screen/deck/providers/audio_player.dart';
 import 'package:retentio/widgets/app_icon_button.dart';
@@ -14,6 +15,11 @@ class _CountingAudioPlayer extends AudioPlayerNotifier {
     builds++;
     return AudioPlayerState();
   }
+}
+
+class _FailedAudioPlayer extends AudioPlayerNotifier {
+  @override
+  AudioPlayerState build() => AudioPlayerState(loadFailed: true);
 }
 
 Future<void> _pump(
@@ -82,5 +88,36 @@ void main() {
       expect(find.byIcon(LucideIcons.volume2), findsOneWidget);
       expect(find.byType(Slider), findsNothing);
     });
+  });
+
+  testWidgets('compact load-failure icon follows the alignment', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          audioUrlProvider.overrideWithValue('https://example.com/a.mp3'),
+          audioPlayerProvider.overrideWith(_FailedAudioPlayer.new),
+        ],
+        child: const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: CardAudio(
+              audioUrl: 'https://example.com/a.mp3',
+              compact: true,
+              alignment: Alignment.centerLeft,
+              useExternalScope: true,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.getTopLeft(find.byIcon(LucideIcons.volumeX)).dx,
+      tester.getTopLeft(find.byType(CardAudio)).dx,
+    );
   });
 }

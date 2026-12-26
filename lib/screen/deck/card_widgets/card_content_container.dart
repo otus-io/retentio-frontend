@@ -14,7 +14,7 @@ class CardContentContainer extends StatelessWidget {
   );
 
   static const _kContentPadding = EdgeInsets.fromLTRB(14, 12, 14, 16);
-  static const _kContentPaddingWithMenu = EdgeInsets.fromLTRB(14, 40, 14, 16);
+  static const _kContentPaddingWithMenu = EdgeInsets.fromLTRB(14, 48, 14, 16);
 
   const CardContentContainer({
     super.key,
@@ -169,7 +169,7 @@ class _CardContentShell extends StatelessWidget {
               ? child
               : Padding(padding: padding!, child: child),
         ),
-        if (trailing != null) Positioned(top: 4, right: 4, child: trailing!),
+        if (trailing != null) Positioned(top: 0, right: 0, child: trailing!),
       ],
     );
   }

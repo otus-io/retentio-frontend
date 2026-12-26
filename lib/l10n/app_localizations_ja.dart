@@ -361,6 +361,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get hideCard => 'カードを非表示';
 
   @override
+  String get dontShowAgain => '今後は表示しない';
+
+  @override
   String get deleteCard => 'カードを削除';
 
   @override

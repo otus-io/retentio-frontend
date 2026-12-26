@@ -359,6 +359,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get hideCard => '隐藏卡片';
 
   @override
+  String get dontShowAgain => '不再显示此提示';
+
+  @override
   String get deleteCard => '删除卡片';
 
   @override

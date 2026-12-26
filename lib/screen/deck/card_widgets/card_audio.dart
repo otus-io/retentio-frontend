@@ -20,6 +20,7 @@ class CardAudio extends StatefulWidget {
     required this.audioUrl,
     this.color,
     this.compact = false,
+    this.alignment = Alignment.center,
     this.useExternalScope = false,
   });
 
@@ -28,6 +29,9 @@ class CardAudio extends StatefulWidget {
 
   /// Icon-only control for the field tab bar (next to the note icon); no waveform.
   final bool compact;
+
+  /// Where the compact icon sits inside its tap area.
+  final Alignment alignment;
 
   /// When true, [audioUrlProvider] is already overridden above (e.g. by [FactContent]).
   final bool useExternalScope;
@@ -130,7 +134,7 @@ class _CardAudioState extends State<CardAudio>
             child: SizedBox(
               width: _kCompactSize,
               height: _kCompactSize,
-              child: Center(child: failIcon),
+              child: Align(alignment: widget.alignment, child: failIcon),
             ),
           )
         : SizedBox(
@@ -152,6 +156,7 @@ class _CardAudioState extends State<CardAudio>
       height: _kCompactSize,
       child: IconButton(
         padding: EdgeInsets.zero,
+        alignment: widget.alignment,
         constraints: const BoxConstraints(
           minWidth: _kCompactSize,
           minHeight: _kCompactSize,

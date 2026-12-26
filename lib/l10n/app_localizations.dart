@@ -778,11 +778,17 @@ abstract class AppLocalizations {
   /// **'Edit Card'**
   String get editFact;
 
-  /// Menu item to hide card
+  /// Tooltip, menu item and confirm button to hide the current card
   ///
   /// In en, this message translates to:
   /// **'Hide Card'**
   String get hideCard;
+
+  /// Checkbox in a confirmation dialog: skip the dialog from now on
+  ///
+  /// In en, this message translates to:
+  /// **'Don\'t show this again'**
+  String get dontShowAgain;
 
   /// Menu item to delete current card
   ///

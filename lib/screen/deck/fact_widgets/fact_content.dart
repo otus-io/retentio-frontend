@@ -227,6 +227,8 @@ class FactContent extends ConsumerWidget {
             audioItems: audioItems,
             color: color,
             singleAudioScope: singleAudioScope,
+            // Lines the icon up with the column name above it.
+            alignment: Alignment.centerLeft,
           ),
         ),
       );
@@ -272,11 +274,13 @@ class _CombinedAudioTrailing extends StatelessWidget {
     required this.audioItems,
     required this.color,
     required this.singleAudioScope,
+    this.alignment = Alignment.center,
   });
 
   final List<Item> audioItems;
   final Color color;
   final bool singleAudioScope;
+  final Alignment alignment;
 
   @override
   Widget build(BuildContext context) {
@@ -288,6 +292,7 @@ class _CombinedAudioTrailing extends StatelessWidget {
             audioUrl: a.value,
             color: color,
             compact: true,
+            alignment: alignment,
             useExternalScope: singleAudioScope,
           ),
       ],
