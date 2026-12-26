@@ -36,10 +36,12 @@ class _GatedRepository extends FakeDeckStudyRepository {
 
   /// When set, holds every submit until completed.
   Completer<void>? submitGate;
+  Object? submitError;
 
   @override
   Future<bool> submitCard(DeckStudySubmitRequest request) async {
     final result = await super.submitCard(request);
+    if (submitError != null) throw submitError!;
     await submitGate?.future;
     return result;
   }
@@ -705,6 +707,43 @@ void main() {
         expect(repository.hideSubmitCalls, hides);
       });
     }
+
+    testWidgets('a hide confirmed during a reload spares the card it brings', (
+      tester,
+    ) async {
+      final (repository, bloc) = await pumpGated(tester);
+      await tester.tap(find.byTooltip('Hide Card').hitTestable());
+      await tester.pumpAndSettle();
+      bloc.add(const DeckStudyReloadRequested());
+      await tester.pump();
+      await tester.pump();
+
+      await tester.tap(find.text('Hide Card'));
+      await tester.pump();
+      repository.gate.complete();
+      await tester.pumpAndSettle();
+
+      expect(bloc.state.cardDetail?.card.id, 'card-b');
+      expect(repository.hideSubmitCalls, 0);
+    });
+
+    testWidgets('a hide that throws brings the card and the scale back', (
+      tester,
+    ) async {
+      final (repository, bloc) = await pumpGated(tester);
+      repository.gate.complete();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Show Answer'));
+      await tester.pumpAndSettle();
+      repository.submitError = Exception('store failed');
+
+      await tapHide(tester);
+      await tester.pumpAndSettle(const Duration(seconds: 5));
+
+      expect(bloc.state.cardDetail?.card.id, 'card-a');
+      expect(find.text('World').hitTestable(), findsOneWidget);
+      expect(find.byType(Slider).hitTestable(), findsOneWidget);
+    });
 
     testWidgets('a double tap hides only one card', (tester) async {
       final harness = await _pumpStudy(tester, showAnswer: false);

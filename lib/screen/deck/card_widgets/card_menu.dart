@@ -204,8 +204,7 @@ Future<void> _hideCard(BuildContext context, {bool alwaysAsk = false}) async {
       !await _confirmHide(context, prefs, skipsDialog)) {
     return;
   }
-  if (bloc.state.cardDetail?.card.id != cardId) return;
-  bloc.add(const DeckStudyNextCardRequested(hideCurrentCard: true));
+  bloc.add(DeckStudyNextCardRequested(hideCurrentCard: true, cardId: cardId));
 }
 
 /// Ticking "Don't show this again" counts only when the card gets hidden;
