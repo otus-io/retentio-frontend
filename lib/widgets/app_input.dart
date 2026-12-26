@@ -108,12 +108,12 @@ class _AppInputState extends State<AppInput> {
     minHeight: 44,
   );
 
-  OutlineInputBorder _border(Color color) => OutlineInputBorder(
+  OutlineInputBorder _border(
+    Color color, {
+    double width = AppThemeTokens.borderWidthHairline,
+  }) => OutlineInputBorder(
     borderRadius: AppThemeTokens.borderRadiusLg,
-    borderSide: BorderSide(
-      color: color,
-      width: AppThemeTokens.borderWidthHairline,
-    ),
+    borderSide: BorderSide(color: color, width: width),
   );
 
   @override
@@ -189,13 +189,19 @@ class _AppInputState extends State<AppInput> {
           : _border(colorScheme.outline),
       focusedBorder: _hasCustomBorder
           ? widget.border
-          : _border(colorScheme.primary),
+          : _border(
+              colorScheme.primary,
+              width: AppThemeTokens.borderWidthFocused,
+            ),
       errorBorder: _hasCustomBorder
           ? widget.border
           : _border(colorScheme.error),
       focusedErrorBorder: _hasCustomBorder
           ? widget.border
-          : _border(colorScheme.error),
+          : _border(
+              colorScheme.error,
+              width: AppThemeTokens.borderWidthFocused,
+            ),
       disabledBorder: _hasCustomBorder
           ? widget.border
           : _border(colorScheme.onSurface.withValues(alpha: 0.12)),

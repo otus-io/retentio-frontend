@@ -242,7 +242,7 @@ class _SuccessBanner extends StatelessWidget {
                 Text(
                   loc.publishDeckSuccess,
                   style: theme.textTheme.labelLarge?.copyWith(
-                    color: scheme.primary,
+                    color: scheme.onPrimaryContainer,
                     fontWeight: FontWeight.w600,
                   ),
                 ),

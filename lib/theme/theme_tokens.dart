@@ -26,7 +26,7 @@ class AppThemeTokens {
   static const Color sepiaTertiary = Color(0xFFF2B5A7);
   static const Color sepiaSurface = Color(0xFF2C5545);
   static const Color sepiaSurfaceHigh = Color(0xFF1E4032);
-  static const Color sepiaOutline = Color(0xFF9DBBAC);
+  static const Color sepiaOutline = Color(0xFF84A595);
   static const Color sepiaOnSurface = Color(0xFFFAF9F5);
 
   static const double radiusXs = 6;
@@ -39,6 +39,7 @@ class AppThemeTokens {
   static const double radiusPill = 1000;
   static const double radiusSheet = 28;
   static const double borderWidthHairline = 0.8;
+  static const double borderWidthFocused = 1.6;
   static const double spaceXs = 4;
   static const double spaceSm = 8;
   static const double spaceMd = 12;

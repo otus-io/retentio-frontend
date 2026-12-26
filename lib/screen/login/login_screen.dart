@@ -353,8 +353,8 @@ class _LoginForm extends StatelessWidget {
       enabledBorder: border,
       focusedBorder: border.copyWith(
         borderSide: BorderSide(
-          color: scheme.primary.withValues(alpha: 0.62),
-          width: LoginTokens.hairlineBorderWidth,
+          color: scheme.primary,
+          width: AppThemeTokens.borderWidthFocused,
         ),
       ),
       labelStyle: theme.textTheme.bodyMedium?.copyWith(

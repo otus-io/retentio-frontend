@@ -83,6 +83,37 @@ void main() {
         }
       });
 
+      test('text on tinted boxes is readable', () {
+        final recordingBox = Color.alphaBlend(
+          scheme.primary.withValues(alpha: 0.18),
+          scheme.surface,
+        );
+        expect(
+          _contrast(scheme.onSurface, recordingBox),
+          greaterThanOrEqualTo(_minTextContrast),
+        );
+
+        for (final sheet in [scheme.surface, scheme.surfaceContainerHigh]) {
+          final successBox = Color.alphaBlend(
+            scheme.primaryContainer.withValues(alpha: 0.5),
+            sheet,
+          );
+          expect(
+            _contrast(scheme.onPrimaryContainer, successBox),
+            greaterThanOrEqualTo(_minTextContrast),
+          );
+        }
+      });
+
+      test('focused input borders differ from resting ones', () {
+        final input = theme.inputDecorationTheme;
+        expect(
+          input.focusedBorder!.borderSide.width,
+          greaterThan(input.enabledBorder!.borderSide.width),
+        );
+        expect(_contrast(scheme.primary, scheme.outline), greaterThan(1.5));
+      });
+
       test('selected tab has a visible indicator behind a readable icon', () {
         final bar = scheme.surfaceContainerHighest;
         final indicator = Color.alphaBlend(

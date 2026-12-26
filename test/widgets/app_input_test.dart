@@ -31,6 +31,23 @@ double _textCenter(WidgetTester tester) {
 }
 
 void main() {
+  testWidgets('focused borders are thicker than resting ones', (tester) async {
+    await _pumpInDialog(
+      tester,
+      AppInput(controller: TextEditingController(), label: 'Name'),
+    );
+
+    final decoration = tester
+        .widget<TextField>(find.byType(TextField))
+        .decoration!;
+    final resting = decoration.enabledBorder!.borderSide.width;
+    expect(decoration.focusedBorder!.borderSide.width, greaterThan(resting));
+    expect(
+      decoration.focusedErrorBorder!.borderSide.width,
+      greaterThan(resting),
+    );
+  });
+
   group('AppInput below-field lines', () {
     testWidgets('a field without them keeps the fixed height', (tester) async {
       await _pumpInDialog(

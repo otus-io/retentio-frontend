@@ -87,7 +87,7 @@ class AppThemeComponents {
         focusedBorder: inputBorder.copyWith(
           borderSide: BorderSide(
             color: colorScheme.primary,
-            width: AppThemeTokens.borderWidthHairline,
+            width: AppThemeTokens.borderWidthFocused,
           ),
         ),
         errorBorder: inputBorder.copyWith(
@@ -99,7 +99,7 @@ class AppThemeComponents {
         focusedErrorBorder: inputBorder.copyWith(
           borderSide: BorderSide(
             color: colorScheme.error,
-            width: AppThemeTokens.borderWidthHairline,
+            width: AppThemeTokens.borderWidthFocused,
           ),
         ),
         contentPadding: AppThemeTokens.inputContentPadding,
