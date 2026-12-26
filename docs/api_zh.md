@@ -218,6 +218,10 @@
 `Error creating user`。需要新验证码时请重新注册，新验证码只对新的
 `signup_id` 有效。账号被直接创建时（开发环境且无邮件服务）不返回 `signup_id`。
 
+可选字段 `"language"` 设置邮件语言：`en`、`zh` 或 `ja`，可带地区（如 `zh-CN`），并随账号保存。
+`POST /auth/forgot-password`、`POST /auth/resend-verification` 和 `PATCH /api/profile/email` 支持同一字段，仅对该次邮件
+生效。不传或传其他语言时，邮件使用账号保存的语言，若没有则使用英文。“账号已存在”邮件优先使用账号所有者保存的语言。
+
 ### 登录
 
 **接口:** `POST /auth/login`
@@ -276,9 +280,12 @@ Authorization: Bearer <token>
 
 ```json
 {
-  "email": "swagger@example.com"
+  "email": "swagger@example.com",
+  "language": "zh"
 }
 ```
+
+`language` 为可选字段，见 [创建用户](#创建用户)。
 
 **响应（生产 / 已配置 Resend）：**
 
@@ -381,11 +388,12 @@ Authorization: Bearer <token>
 ```json
 {
   "email": "swagger@example.com",
-  "client": "app"
+  "client": "app",
+  "language": "zh"
 }
 ```
 
-`client` 为可选字段，见 [创建用户](#创建用户)。
+`client` 和 `language` 为可选字段，见 [创建用户](#创建用户)。
 
 **响应:**
 
@@ -410,11 +418,12 @@ Authorization: Bearer <token>
 {
   "email": "new@example.com",
   "password": "123456",
-  "client": "app"
+  "client": "app",
+  "language": "zh"
 }
 ```
 
-`client` 为可选字段，见 [创建用户](#创建用户)。
+`client` 和 `language` 为可选字段，见 [创建用户](#创建用户)。
 
 **响应:**
 

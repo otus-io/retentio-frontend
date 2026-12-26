@@ -7,6 +7,7 @@ import 'package:retentio/features/auth/presentation/bloc/auth_bloc.dart'
     as feature_auth;
 import 'package:retentio/features/auth/presentation/bloc/auth_event.dart';
 import 'package:retentio/features/auth/presentation/bloc/auth_state.dart';
+import 'package:retentio/providers/locale_provider.dart';
 import 'package:retentio/services/index.dart';
 import 'api_service.dart';
 
@@ -46,6 +47,11 @@ class AuthService {
   /// Marks requests whose emailed verify link should open the app (`/app/verify-email`); web builds stay on the web.
   static const _appClient = kIsWeb ? <String, String>{} : {'client': 'app'};
 
+  /// Asks for the email in the language the app is shown in.
+  static Future<Map<String, String>> _emailLanguage() async => {
+    'language': await LocaleNotifier.savedCode() ?? LocaleNotifier.defaultCode,
+  };
+
   static Future<ApiResponse?> register({
     required String email,
     required String username,
@@ -59,6 +65,7 @@ class AuthService {
         'password': password,
         'send_code': true,
         ..._appClient,
+        ...await _emailLanguage(),
       },
     );
   }
@@ -162,10 +169,15 @@ class AuthService {
   static Future<ApiResponse?> changeEmail({
     required String email,
     required String password,
-  }) {
+  }) async {
     return ApiService.patch(
       Api.profileEmail,
-      params: {'email': email, 'password': password, ..._appClient},
+      params: {
+        'email': email,
+        'password': password,
+        ..._appClient,
+        ...await _emailLanguage(),
+      },
       extra: {ResponseNormalizeInterceptor.keepSessionOn401: true},
     );
   }
@@ -186,7 +198,10 @@ class AuthService {
   /// Request password reset email (anti-enumeration; always 200 when email ok).
   /// In development without Resend, may include `reset_token` in data.
   static Future<ApiResponse?> forgotPassword({required String email}) async {
-    return ApiService.post(Api.forgotPassword, body: {'email': email});
+    return ApiService.post(
+      Api.forgotPassword,
+      body: {'email': email, ...await _emailLanguage()},
+    );
   }
 
   /// Reset password using token from email link or forgot-password response.
@@ -211,7 +226,7 @@ class AuthService {
   }) async {
     return ApiService.post(
       Api.resendVerification,
-      body: {'email': email, ..._appClient},
+      body: {'email': email, ..._appClient, ...await _emailLanguage()},
     );
   }
 }
