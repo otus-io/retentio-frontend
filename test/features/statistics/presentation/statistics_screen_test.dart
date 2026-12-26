@@ -316,7 +316,7 @@ void main() {
       ('Total', '120'),
       ('New', '40'),
       ('Learning', '50'),
-      ('Known', '30'),
+      ('Mastered', '30'),
       ('Due', '8'),
     ]) {
       final column = find.ancestor(

@@ -203,7 +203,7 @@
   "statisticsWeekdayDistribution": "按星期",
   "statisticsTimezoneNote": "时区：{timezone}",
   "statisticsLearning": "学习中",
-  "statisticsRemembered": "已记住",
+  "statisticsRemembered": "已掌握",
   "statisticsNoDecks": "创建卡组后即可查看统计。",
   "statisticsNoActivity": "该时间段内暂无复习记录。",
   "statisticsLoadFailed": "无法加载统计。",

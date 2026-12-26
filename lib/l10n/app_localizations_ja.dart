@@ -590,7 +590,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get statisticsLearning => '学習中';
 
   @override
-  String get statisticsRemembered => '記憶済み';
+  String get statisticsRemembered => '習得済み';
 
   @override
   String get statisticsNoDecks => 'デッキを作成すると統計が表示されます。';

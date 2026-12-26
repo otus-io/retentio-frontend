@@ -191,7 +191,7 @@ void main() {
       expect(find.text('6/2387 (0.25%)'), findsOneWidget);
     });
 
-    testWidgets('shows how many cards are known', (tester) async {
+    testWidgets('shows how many cards are mastered', (tester) async {
       final deck = Deck.fromJson({
         'id': 'deck-test-cards',
         'name': 'Two-way',
@@ -208,7 +208,7 @@ void main() {
       await tester.pumpWidget(_wrapCard(deck));
 
       final box = find.ancestor(
-        of: find.text('Known'),
+        of: find.text('Mastered'),
         matching: find.byType(Column),
       );
       expect(

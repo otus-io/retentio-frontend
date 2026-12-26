@@ -734,7 +734,7 @@
     "placeholders": {"timezone": {"type": "String"}}
   },
   "statisticsLearning": "Learning",
-  "statisticsRemembered": "Known",
+  "statisticsRemembered": "Mastered",
   "statisticsNoDecks": "Create a deck to see your statistics.",
   "statisticsNoActivity": "No reviews in this time range.",
   "statisticsLoadFailed": "Could not load statistics.",

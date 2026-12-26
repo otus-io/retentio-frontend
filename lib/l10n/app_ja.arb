@@ -185,7 +185,7 @@
   "statisticsWeekdayDistribution": "曜日別",
   "statisticsTimezoneNote": "タイムゾーン：{timezone}",
   "statisticsLearning": "学習中",
-  "statisticsRemembered": "記憶済み",
+  "statisticsRemembered": "習得済み",
   "statisticsNoDecks": "デッキを作成すると統計が表示されます。",
   "statisticsNoActivity": "この期間には復習記録がありません。",
   "statisticsLoadFailed": "統計を読み込めませんでした。",

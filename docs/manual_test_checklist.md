@@ -123,7 +123,7 @@ Tabs: **Decks** | **Discover** | **Profile**
 - [ ] Error + Retry when API fails
 - [ ] FAB opens Create Deck
 - [ ] Draggable FAB position persists (`fab_decks`)
-- [ ] Deck card shows name and stats (reviews / due / known / progress) correctly
+- [ ] Deck card shows name and stats (reviews / due / mastered / progress) correctly
 - [ ] Tap deck → Study screen for that deck
 - [ ] Published source: publish/update control + badge when unpublished changes exist
 - [ ] Imported deck: check-updates control + badge when updates available
@@ -208,7 +208,7 @@ Tabs: **Decks** | **Discover** | **Profile**
 
 ### Statistics (Deck menu → Statistics)
 
-- [ ] Shows this deck's card counts (Total / New / Learning / Known / Due), review metrics and chart; no deck filter
+- [ ] Shows this deck's card counts (Total / New / Learning / Mastered / Due), review metrics and chart; no deck filter
 - [ ] Range filters reload the chart; pull to refresh also updates the card counts
 
 ### Add fact (Deck menu)

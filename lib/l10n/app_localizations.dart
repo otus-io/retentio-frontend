@@ -1213,7 +1213,7 @@ abstract class AppLocalizations {
   /// No description provided for @statisticsRemembered.
   ///
   /// In en, this message translates to:
-  /// **'Known'**
+  /// **'Mastered'**
   String get statisticsRemembered;
 
   /// No description provided for @statisticsNoDecks.

@@ -614,7 +614,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get statisticsLearning => 'Learning';
 
   @override
-  String get statisticsRemembered => 'Known';
+  String get statisticsRemembered => 'Mastered';
 
   @override
   String get statisticsNoDecks => 'Create a deck to see your statistics.';
