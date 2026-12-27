@@ -76,6 +76,7 @@ class _StatisticsBodyState extends State<_StatisticsBody> {
         }
 
         final series = state.series!;
+        final deckId = context.read<StatisticsCubit>().deckId;
         return RefreshIndicator(
           onRefresh: context.read<StatisticsCubit>().refresh,
           child: ListView(
@@ -87,8 +88,9 @@ class _StatisticsBodyState extends State<_StatisticsBody> {
               AppThemeTokens.spaceXl,
             ),
             children: [
-              if (context.read<StatisticsCubit>().deckId != null) ...[
-                _DeckCardCounts(deck: state.decks.single),
+              if (state.decks.where((d) => d.id == deckId).firstOrNull
+                  case final deck?) ...[
+                _DeckCardCounts(deck: deck),
                 const SizedBox(height: AppThemeTokens.spaceMd),
               ],
               _Filters(state: state),

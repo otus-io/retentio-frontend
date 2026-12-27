@@ -354,6 +354,30 @@ void main() {
     expect(title('ja'), '「N5」のカード');
   });
 
+  for (final (ids, counts) in [
+    (['b', 'a'], findsOneWidget),
+    (['b'], findsNothing),
+  ]) {
+    testWidgets('one-deck card counts with decks $ids loaded', (tester) async {
+      final cubit = StatisticsCubit(
+        deckId: 'a',
+        loadDecks: () async => [for (final id in ids) _deck(id)],
+        loadReviewStats: (deckId, days) async => _series(days, 1),
+      );
+      addTearDown(cubit.close);
+      await tester.pumpWidget(
+        buildTestableWidget(
+          BlocProvider.value(value: cubit, child: const StatisticsView()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Cards in Deck a'), counts);
+      expect(find.text('Cards in Deck b'), findsNothing);
+    });
+  }
+
   testWidgets('shows a load error and retries it', (tester) async {
     var fail = true;
     final cubit = StatisticsCubit(
