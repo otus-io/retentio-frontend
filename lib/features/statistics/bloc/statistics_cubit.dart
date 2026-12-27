@@ -102,7 +102,8 @@ class StatisticsCubit extends Cubit<StatisticsState> {
   final LoadReviewStats _loadReviewStats;
   final Future<OfflineLearningSession?> Function() _offlineSession;
   final int Function() _utcOffset;
-  final Map<(String, int, int), ReviewStatsSeries> _cache = {};
+  final Map<(String, int), ReviewStatsSeries> _cache = {};
+  int? _cacheUtcOffset;
   (String?, int)? _failedSelection;
   int _requestId = 0;
 
@@ -254,7 +255,7 @@ class StatisticsCubit extends Cubit<StatisticsState> {
           ? current.decks.map((deck) => deck.id)
           : [current.selectedDeckId!];
       for (final deckId in selectedIds) {
-        _cache.remove((deckId, current.rangeDays, _utcOffset()));
+        _cache.remove((deckId, current.rangeDays));
       }
       var decks = current.decks;
       if (deckId != null) {
@@ -314,14 +315,20 @@ class StatisticsCubit extends Cubit<StatisticsState> {
       // A failed aggregate is never reusable: clear the whole selection so a
       // retry cannot mix cached dates from before and after UTC midnight.
       for (final deck in decks) {
-        _cache.remove((deck.id, days, _utcOffset()));
+        _cache.remove((deck.id, days));
       }
       rethrow;
     }
   }
 
   Future<ReviewStatsSeries> _loadOne(String deckId, int days) async {
-    final key = (deckId, days, _utcOffset());
+    final utcOffset = _utcOffset();
+    if (utcOffset != _cacheUtcOffset) {
+      // Days of different time zones do not line up.
+      _cache.clear();
+      _cacheUtcOffset = utcOffset;
+    }
+    final key = (deckId, days);
     final cached = _cache[key];
     if (cached != null) return cached;
     final series = await _loadReviewStats(deckId, days);

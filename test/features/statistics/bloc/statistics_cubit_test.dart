@@ -327,11 +327,12 @@ void main() {
 
   test('all decks load after the time zone changes', () async {
     var offset = 480;
+    var count = 1;
     final cubit = StatisticsCubit(
       loadDecks: () async => [_deck('a'), _deck('b')],
       loadReviewStats: (deckId, days) async => ReviewStatsSeries(
         timezone: 'UTC+0${offset ~/ 60}:00',
-        days: _series(days, 1).days,
+        days: _series(days, count).days,
       ),
       utcOffset: () => offset,
     );
@@ -346,6 +347,11 @@ void main() {
     expect(cubit.state.selectedDeckId, isNull);
     expect(cubit.state.series?.timezone, 'UTC+09:00');
     expect(cubit.state.series?.days.first.count, 2);
+
+    offset = 480;
+    count = 5;
+    await cubit.selectDeck('a');
+    expect(cubit.state.series?.days.first.count, 5);
     await cubit.close();
   });
 
