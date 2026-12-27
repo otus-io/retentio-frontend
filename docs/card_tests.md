@@ -125,16 +125,6 @@ Run: `go test ./tests/integration/... -v`
 
 - Cross-verifies `card_index` matches `fact_id` in Redis, round-trip GetNext+Update modifies correct card, card_index consistent after AddFact with spread, idempotent without mutations, correct with multiple templates.
 
-## RescheduleDeck (`POST /api/decks/{id}/reschedule`)
+## ShiftSchedule (`POST /api/decks/{id}/schedule-shift`)
 
-### TestRescheduleDeck
-
-| Case | Status |
-|---|---|
-| Reschedule all cards by N days | 200 |
-| days=0 | 400 |
-| Negative days | 400 |
-| days > 365 | 400 |
-| Unauthorized access | 403 |
-| Non-existent deck | 404 |
-| Shift exceeds days away | 400 |
+Not implemented. Planned tests are in `retentio-backend/docs/WIP-schedule-shift.md`.

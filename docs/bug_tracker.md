@@ -80,7 +80,7 @@ with a `template_index` that no longer exists.
   happens to be in range of a different template)
 - Orphaned cards inflate `due_cards`, `unseen_cards`, and `cards_count` in stats
 - Orphaned cards are included in `GetCards` responses, confusing the frontend
-- `RescheduleDeck` shifts orphaned cards along with valid ones
+- The planned schedule shift (`ShiftSchedule`) would move orphaned cards along with valid ones
 
 ### Reproduction
 
