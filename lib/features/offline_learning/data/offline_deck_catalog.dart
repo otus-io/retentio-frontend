@@ -35,6 +35,7 @@ class OfflineDeckCatalog {
         if (d.isReady) d.id: d,
     };
     if (!await _isOnline()) return _localDecks(store, local.values);
+    final requestedAt = _nowSec();
     final List<Deck> remoteDecks;
     try {
       remoteDecks = await fetchRemote();
@@ -49,7 +50,10 @@ class OfflineDeckCatalog {
         if (local[remote.id] case final d?)
           _deck(
             remote.toJson(),
-            await _stats(store, _withRemoteCounts(d, remote.stats)),
+            await _stats(
+              store,
+              _withRemoteCounts(d, remote.stats, requestedAt),
+            ),
           )
         else
           remote,
@@ -108,13 +112,18 @@ class OfflineDeckCatalog {
   Future<void> remove(String deckId) async =>
       (await _session())?.removeDeck(deckId);
 
-  /// The server also counts reviews done on other devices.
-  OfflineDeck _withRemoteCounts(OfflineDeck deck, DeckStats remote) =>
-      deck.copyWith(
-        totalReviews: remote.totalReviews,
-        totalReviewsToday: remote.totalReviewsToday,
-        lastSyncedAt: _nowSec(),
-      );
+  /// The server also counts reviews done on other devices. Its count for today
+  /// belongs to the day of [requestedAt], even if the answer came after
+  /// midnight.
+  static OfflineDeck _withRemoteCounts(
+    OfflineDeck deck,
+    DeckStats remote,
+    int requestedAt,
+  ) => deck.copyWith(
+    totalReviews: remote.totalReviews,
+    totalReviewsToday: remote.totalReviewsToday,
+    lastSyncedAt: requestedAt,
+  );
 
   static Deck _deck(Map<String, dynamic> json, DeckStats stats) =>
       Deck.fromJson({...json, 'stats': stats.toJson()});

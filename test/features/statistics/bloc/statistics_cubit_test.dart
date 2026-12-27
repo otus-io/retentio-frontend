@@ -325,6 +325,30 @@ void main() {
     await cubit.close();
   });
 
+  test('all decks load after the time zone changes', () async {
+    var offset = 480;
+    final cubit = StatisticsCubit(
+      loadDecks: () async => [_deck('a'), _deck('b')],
+      loadReviewStats: (deckId, days) async => ReviewStatsSeries(
+        timezone: 'UTC+0${offset ~/ 60}:00',
+        days: _series(days, 1).days,
+      ),
+      utcOffset: () => offset,
+    );
+    await _waitForLoaded(cubit);
+    await cubit.selectDeck('a');
+
+    offset = 540;
+    await cubit.refresh();
+    await cubit.selectDeck(null);
+
+    expect(cubit.state.refreshError, isNull);
+    expect(cubit.state.selectedDeckId, isNull);
+    expect(cubit.state.series?.timezone, 'UTC+09:00');
+    expect(cubit.state.series?.days.first.count, 2);
+    await cubit.close();
+  });
+
   test('leaves an in-flight selection change running', () async {
     final pendingSeven = Completer<ReviewStatsSeries>();
     var loads = 0;

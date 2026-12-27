@@ -36,6 +36,8 @@ void main() {
   late HiveOfflineLearningStore store;
   late bool online;
 
+  late int now;
+
   OfflineDeckCatalog catalog({
     Future<OfflineLearningSession?>? session,
     bool realClock = false,
@@ -52,7 +54,7 @@ void main() {
           ),
         ),
     isOnline: () async => online,
-    nowSec: realClock ? null : () => 1000,
+    nowSec: realClock ? null : () => now,
   );
 
   setUp(() async {
@@ -60,6 +62,7 @@ void main() {
     Hive.init(dir.path);
     store = await HiveOfflineLearningStore.open(accountId: 'u1');
     online = true;
+    now = 1000;
     await store.putDeck(
       const OfflineDeck(
         id: 'd1',
@@ -129,6 +132,22 @@ void main() {
     expect(stats.totalReviewsToday, 31);
     expect(stats.totalReviews, 81);
     expect(stats.dueCards, 1, reason: 'card counts stay local');
+  });
+
+  test('online: a count loaded before midnight is not today\'s', () async {
+    now = DateTime(2026, 12, 26, 23, 59).millisecondsSinceEpoch ~/ 1000;
+    final remote = Deck.fromJson({
+      ..._remote('d1').toJson(),
+      'stats': {'total_reviews': 80, 'total_reviews_today': 30},
+    });
+
+    final decks = await catalog().decks(() async {
+      now += 2 * Duration.secondsPerMinute;
+      return [remote];
+    });
+
+    expect(decks.single.stats.totalReviewsToday, 0);
+    expect(decks.single.stats.totalReviews, 80);
   });
 
   test('online: drops the copy of a deck the server no longer lists', () async {

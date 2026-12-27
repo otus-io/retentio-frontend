@@ -6,6 +6,7 @@ import 'package:retentio/models/review_stats.dart';
 import 'package:retentio/services/apis/deck_service.dart';
 import 'package:retentio/services/apis/review_stats_service.dart';
 import 'package:retentio/utils/log.dart';
+import 'package:retentio/utils/utc_offset.dart';
 
 typedef LoadDecks = Future<List<Deck>> Function();
 typedef LoadReviewStats =
@@ -75,6 +76,7 @@ class StatisticsCubit extends Cubit<StatisticsState> {
     LoadDecks? loadDecks,
     LoadReviewStats? loadReviewStats,
     Future<OfflineLearningSession?> Function()? offlineSession,
+    int Function() utcOffset = utcOffsetMinutes,
   }) : _loadDecks =
            loadDecks ??
            (deckId == null
@@ -89,6 +91,7 @@ class StatisticsCubit extends Cubit<StatisticsState> {
            (() => OfflineLearningSessions.instance.current(
              fetchMissingUsername: false,
            )),
+       _utcOffset = utcOffset,
        super(const StatisticsState()) {
     loadInitial();
   }
@@ -98,7 +101,8 @@ class StatisticsCubit extends Cubit<StatisticsState> {
   final LoadDecks _loadDecks;
   final LoadReviewStats _loadReviewStats;
   final Future<OfflineLearningSession?> Function() _offlineSession;
-  final Map<(String, int), ReviewStatsSeries> _cache = {};
+  final int Function() _utcOffset;
+  final Map<(String, int, int), ReviewStatsSeries> _cache = {};
   (String?, int)? _failedSelection;
   int _requestId = 0;
 
@@ -250,7 +254,7 @@ class StatisticsCubit extends Cubit<StatisticsState> {
           ? current.decks.map((deck) => deck.id)
           : [current.selectedDeckId!];
       for (final deckId in selectedIds) {
-        _cache.remove((deckId, current.rangeDays));
+        _cache.remove((deckId, current.rangeDays, _utcOffset()));
       }
       var decks = current.decks;
       if (deckId != null) {
@@ -310,14 +314,14 @@ class StatisticsCubit extends Cubit<StatisticsState> {
       // A failed aggregate is never reusable: clear the whole selection so a
       // retry cannot mix cached dates from before and after UTC midnight.
       for (final deck in decks) {
-        _cache.remove((deck.id, days));
+        _cache.remove((deck.id, days, _utcOffset()));
       }
       rethrow;
     }
   }
 
   Future<ReviewStatsSeries> _loadOne(String deckId, int days) async {
-    final key = (deckId, days);
+    final key = (deckId, days, _utcOffset());
     final cached = _cache[key];
     if (cached != null) return cached;
     final series = await _loadReviewStats(deckId, days);
