@@ -29,7 +29,7 @@
   - [获取所有卡组](#获取所有卡组)
   - [更新卡组](#更新卡组)
   - [删除卡组](#删除卡组)
-  - [假期模式（平移复习计划）](#假期模式平移复习计划)
+  - [推迟复习](#推迟复习)
   - [卡组共享（概述）](#卡组共享概述)
   - [列标签列表](#列标签列表)
   - [卡组目录](#卡组目录)
@@ -167,7 +167,7 @@
 | `/api/decks/{id}/cards`                       | GET    | 获取卡片统计（嵌套 `stats`，形状与 GET /api/decks/{id} 相同）及 `cards` 数组。可选查询：`tag_id`，按当前卡组中该标签对应词条过滤卡片；`stats_only=true` 时省略 `cards`。 |
 | `/api/decks/{id}/reviews/by-day`              | GET    | 最近 `days` 个 UTC 日历日的稠密复习次数序列（默认 **7**，最大 **366**）。无数据的日期 `count` 为 0。见 [按日复习统计](#按日复习统计)。 |
 | `/api/decks/{id}/cards/{cardId}`              | DELETE | 删除单张卡片（词条及其他卡片不变）                                                                                                                   |
-| `/api/decks/{id}/schedule-shift`              | GET, POST | **未挂载** — 当前服务端未注册该路由；**404**（通常无 JSON `{ "msg" }` body）。见 [假期模式（平移复习计划）](#假期模式平移复习计划)。 |
+| `/api/decks/{id}/postpone`                    | GET, POST | **未挂载** — 当前服务端未注册该路由；**404**（通常无 JSON `{ "msg" }` body）。见 [推迟复习](#推迟复习)。 |
 | `/api/tags`                                   | POST   | 创建标签（`name`、可选 `description`）。成功时 **201**。                                                                                             |
 | `/api/tags`                                   | GET    | 列出当前用户全部标签。每条含 `deck_count`、`fact_count`、`used_on`。可选查询：`used_on=deck`（卡组选择器，含未使用）、`used_on=deck&deck_id={id}`（仅该卡组已关联）、`used_on=fact&deck_id={id}`（词条选择器；可选 `unused=exclude` / `unused=only`）。不带 `deck_id` 的 `used_on=fact` → **400**。 |
 | `/api/tags/{tagId}`                           | GET    | 获取单个标签                                                                                                                                         |
@@ -885,15 +885,15 @@ Authorization: Bearer <token>
 }
 ```
 
-### 假期模式（平移复习计划）
+### 推迟复习
 
-**接口：** `GET` 与 `POST /api/decks/{id}/schedule-shift`
+**接口：** `GET` 与 `POST /api/decks/{id}/postpone`
 
 > **当前服务端：** 该路由**未在** `retentio-backend/api/main.go` 中注册。请求由路由器返回 **404**，通常**没有** JSON `{ "msg" }` body。
 
-实现后，`GET` 将返回用户离开期间每一天对应的到期卡片数，`POST` 将把卡组的复习计划向后平移所选天数（1 到距上次复习的天数）。`POST` 计划请求体：`{ "days": 8, "last_reviewed_at": 1797296400 }`，其中 `last_reviewed_at` 取自 `GET` 响应。见 `retentio-backend/docs/WIP-schedule-shift.md`。
+实现后，`GET` 将返回到期复习数及最少可保留的数量，`POST` 将保留所选数量的到期复习，其余推迟，最早从次日起到期。`POST` 计划请求体：`{ "keep": 60, "version": 0 }`。见 `retentio-backend/docs/WIP-postpone-reviews.md`。
 
-**相关（当前可用）：** `GET /api/decks/{id}/card` 在逾期积压较大时可能在 `meta` 中返回 `reschedule_suggested` 与 `suggested_reschedule_days` — 仅为只读提示，不是本 POST 接口。请勿依赖这些字段：实现平移复习计划后，将由 `shift_suggested` 与 `days_away` 取代。
+**相关（当前可用）：** `GET /api/decks/{id}/card` 在逾期积压较大时可能在 `meta` 中返回 `reschedule_suggested` 与 `suggested_reschedule_days` — 仅为只读提示，不是本 POST 接口。请勿依赖这些字段：实现推迟复习后，将由 `postpone_suggested` 与 `due_seen` 取代。
 
 ---
 
@@ -3776,7 +3776,7 @@ QA 走查使用 `GET /api/decks/{id}/facts/ids?unverified_columns=0,2`：按升�
 | **304** | 未修改 — 媒体下载（`If-None-Match`） | 使用本地缓存（无 JSON body） |
 | **206** | 部分内容 — 媒体 Range 下载 | 使用返回的字节范围（无 JSON body） |
 
-未注册的路由（例如 **`POST /api/decks/{id}/schedule-shift`** — 文档中有描述但**当前服务端未挂载**）由路由器返回 **404**，通常**没有** JSON `{ "msg" }` body。
+未注册的路由（例如 **`POST /api/decks/{id}/postpone`** — 文档中有描述但**当前服务端未挂载**）由路由器返回 **404**，通常**没有** JSON `{ "msg" }` body。
 
 ### 通用错误
 
@@ -4143,7 +4143,7 @@ QA 走查使用 `GET /api/decks/{id}/facts/ids?unverified_columns=0,2`：按升�
 | `/api/decks/{id}/cards`                       | GET         | 可选查询 `tag_id`、`stats_only`。`{ "data": { "stats", "cards"? }, "meta": { "msg" } }` — `stats` 与 GET /api/decks/{id} 相同；`stats_only=true` 时省略 `cards` |
 | `/api/decks/{id}/reviews/by-day`              | GET         | 可选查询 `days`（默认 7，最大 366）。`{ "data": { "days": [ { "day", "count" } ], "timezone": "UTC" }, "meta": { "msg": "ok" } }` — 见 [按日复习统计](#按日复习统计) |
 | `/api/decks/{id}/cards/{cardId}`              | DELETE      | `{ "data": { "card_id" }, "meta": { "msg" } }`                                                                                                       |
-| `/api/decks/{id}/schedule-shift`              | GET, POST   | **未挂载** — **404**（通常无 JSON `{ "msg" }` body）。见 [假期模式（平移复习计划）](#假期模式平移复习计划)。 |
+| `/api/decks/{id}/postpone`                    | GET, POST   | **未挂载** — **404**（通常无 JSON `{ "msg" }` body）。见 [推迟复习](#推迟复习)。 |
 | `/api/decks/catalog`                          | GET         | `{ "data": { "decks": [ … ] }, "meta": { "msg", "count", "total", "limit", "offset", "has_more" } }` — 默认 `limit` 50、`offset` 0；可选 `query` |
 | `/api/decks/catalog/{id}`                     | GET         | `{ "data": { "id", "name", "description", "owner", "fields", "published_version", "fact_count", "card_count", "deck_tag_names", "published_at", "import_count", "importer_count" }, "meta": { "msg" } }` — 单条目录记录；不可导入时 **404** |
 | `/api/decks/import`                           | POST        | **201** — `{ "data": { "id", "source_deck_id", "source_version", "imported_at" }, "meta": { "msg" } }`                                               |

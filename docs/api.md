@@ -29,7 +29,7 @@ This guide is the Retentio REST API contract: endpoints, request bodies, and res
   - [List All Decks](#list-all-decks)
   - [Update a Deck](#update-a-deck)
   - [Delete a Deck](#delete-a-deck)
-  - [Schedule shift](#schedule-shift)
+  - [Postpone reviews](#postpone-reviews)
   - [Deck sharing (overview)](#deck-sharing-overview)
   - [Field tag list](#field-tag-list)
   - [Deck catalog](#deck-catalog)
@@ -168,7 +168,7 @@ This guide is the Retentio REST API contract: endpoints, request bodies, and res
 | `/api/decks/{id}/cards`                       | GET    | Get card stats (`stats` nested, same shape as GET /api/decks/{id}) and the `cards` array. Optional query: `tag_id` to filter cards by fact tag in this deck; `stats_only=true` omits `cards`. |
 | `/api/decks/{id}/reviews/by-day`              | GET    | Dense UTC day series of review counts for the last `days` calendar days (default **7**, max **366**). Missing days are `count: 0`. See [Reviews by day](#reviews-by-day). |
 | `/api/decks/{id}/cards/{cardId}`              | DELETE | Delete a single card (fact and other cards unchanged)                                                                                                                                           |
-| `/api/decks/{id}/schedule-shift`              | GET, POST | **Not wired** — route not registered on the current server; **404** (typically no JSON `{ "msg" }` body). See [Schedule shift](#schedule-shift). |
+| `/api/decks/{id}/postpone`                    | GET, POST | **Not wired** — route not registered on the current server; **404** (typically no JSON `{ "msg" }` body). See [Postpone reviews](#postpone-reviews). |
 | `/api/tags`                                   | POST   | Create a tag (`name`, optional `description`). **201** on success.                                                                                                                              |
 | `/api/tags`                                   | GET    | List all tags for the current user. Each tag includes `deck_count`, `fact_count`, `used_on`. Optional query: `used_on=deck` (deck picker, + unused), `used_on=deck&deck_id={id}` (tags on that deck only), or `used_on=fact&deck_id={id}` (fact picker; optional `unused=exclude` / `unused=only`). `used_on=fact` without `deck_id` → **400**. |
 | `/api/tags/{tagId}`                           | GET    | Get one tag                                                                                                                                                                                     |
@@ -904,15 +904,15 @@ See [done-rate-change-update.md](done-rate-change-update.md) for the full design
 }
 ```
 
-### Schedule shift
+### Postpone reviews
 
-**Endpoints:** `GET` and `POST /api/decks/{id}/schedule-shift`
+**Endpoints:** `GET` and `POST /api/decks/{id}/postpone`
 
 > **Current server:** These routes are **not registered** in `retentio-backend/api/main.go`. Requests return **404** from the router, typically **without** a JSON `{ "msg" }` body.
 
-When implemented, `GET` will return the due count for each day the user was away, and `POST` will move the deck's schedule forward by the chosen number of days, from 1 to the days since the last review. Planned `POST` body: `{ "days": 8, "last_reviewed_at": 1797296400 }`, where `last_reviewed_at` comes from the `GET` response. See `retentio-backend/docs/WIP-schedule-shift.md`.
+When implemented, `GET` will return the number of due reviews and the fewest that can be kept, and `POST` will keep the chosen number of due reviews and move the rest later, starting the next day. Planned `POST` body: `{ "keep": 60, "version": 0 }`. See `retentio-backend/docs/WIP-postpone-reviews.md`.
 
-**Related (available today):** `GET /api/decks/{id}/card` may include `meta.reschedule_suggested` and `meta.suggested_reschedule_days` when overdue backlog is large enough — that is read-only metadata, not this POST route. Do not build on these fields: `shift_suggested` and `days_away` will replace them when schedule shift is implemented.
+**Related (available today):** `GET /api/decks/{id}/card` may include `meta.reschedule_suggested` and `meta.suggested_reschedule_days` when overdue backlog is large enough — that is read-only metadata, not this POST route. Do not build on these fields: `postpone_suggested` and `due_seen` will replace them when postpone reviews is implemented.
 
 ---
 
@@ -3807,7 +3807,7 @@ Preview items: `fact_id`, `label`, `aspect` (`audio` or `text`), `kind` (`add`, 
 | **304** | Not modified — media download (`If-None-Match`) | Use cached bytes (no JSON body) |
 | **206** | Partial content — media range download | Use returned byte range (no JSON body) |
 
-Unregistered routes (e.g. **`POST /api/decks/{id}/schedule-shift`** — documented but **not wired** in the current server) return **404** from the router, typically **without** a JSON `{ "msg" }` body.
+Unregistered routes (e.g. **`POST /api/decks/{id}/postpone`** — documented but **not wired** in the current server) return **404** from the router, typically **without** a JSON `{ "msg" }` body.
 
 ### Cross-cutting errors
 
@@ -4174,7 +4174,7 @@ Contribution submit/inbox errors: [Deck sharing](#deck-sharing).
 | `/api/decks/{id}/cards`                       | GET         | Optional query `tag_id`, `stats_only`. `{ "data": { "stats", "cards"? }, "meta": { "msg" } }` — `stats` same shape as GET /api/decks/{id}; `cards` omitted when `stats_only=true` |
 | `/api/decks/{id}/reviews/by-day`              | GET         | Optional query `days` (default 7, max 366). `{ "data": { "days": [ { "day", "count" } ], "timezone": "UTC" }, "meta": { "msg": "ok" } }` — see [Reviews by day](#reviews-by-day) |
 | `/api/decks/{id}/cards/{cardId}`              | DELETE      | `{ "data": { "card_id" }, "meta": { "msg" } }`                                                                                                             |
-| `/api/decks/{id}/schedule-shift`              | GET, POST   | **Not wired** — **404** (typically no JSON `{ "msg" }` body). See [Schedule shift](#schedule-shift). |
+| `/api/decks/{id}/postpone`                    | GET, POST   | **Not wired** — **404** (typically no JSON `{ "msg" }` body). See [Postpone reviews](#postpone-reviews). |
 | `/api/decks/catalog`                          | GET         | `{ "data": { "decks": [ … ] }, "meta": { "msg", "count", "total", "limit", "offset", "has_more" } }` — defaults `limit` 50, `offset` 0; optional `query` |
 | `/api/decks/catalog/{id}`                     | GET         | `{ "data": { "id", "name", "description", "owner", "fields", "published_version", "fact_count", "card_count", "deck_tag_names", "published_at", "qa_verified", "import_count", "importer_count" }, "meta": { "msg" } }` — one catalog row; **404** if not importable |
 | `/api/decks/import`                           | POST        | **201** — `{ "data": { "id", "source_deck_id", "source_version", "imported_at" }, "meta": { "msg" } }`                                                    |

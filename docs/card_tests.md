@@ -125,6 +125,6 @@ Run: `go test ./tests/integration/... -v`
 
 - Cross-verifies `card_index` matches `fact_id` in Redis, round-trip GetNext+Update modifies correct card, card_index consistent after AddFact with spread, idempotent without mutations, correct with multiple templates.
 
-## ShiftSchedule (`POST /api/decks/{id}/schedule-shift`)
+## PostponeReviews (`POST /api/decks/{id}/postpone`)
 
-Not implemented. Planned tests are in `retentio-backend/docs/WIP-schedule-shift.md`.
+Not implemented. Planned tests are in `retentio-backend/docs/WIP-postpone-reviews.md`.
