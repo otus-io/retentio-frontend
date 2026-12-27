@@ -128,7 +128,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get words => '单词';
 
   @override
-  String get progress => '已学习';
+  String get progress => '进度';
 
   @override
   String get cards => '卡片';
