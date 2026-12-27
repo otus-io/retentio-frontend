@@ -277,6 +277,7 @@ class OfflineLearningSessions {
         remote: StudySyncRemoteDataSource(),
         isOnline: _isOnline,
         nowSec: () => DateTime.now().millisecondsSinceEpoch ~/ 1000,
+        authToken: () => ApiService.authorization,
       ),
       mediaRootDir: mediaRoot,
     );

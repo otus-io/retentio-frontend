@@ -20,6 +20,26 @@ void main() {
       expect(series.dailyAverage, 2);
     });
 
+    test('keeps a UTC offset and only aggregates matching time zones', () {
+      ReviewStatsSeries make(String timezone) => ReviewStatsSeries.fromData({
+        'timezone': timezone,
+        'days': [
+          {'day': '20260919', 'count': 2},
+        ],
+      }, expectedDays: 1);
+
+      final aggregate = ReviewStatsSeries.aggregate([
+        make('UTC+08:00'),
+        make('UTC+08:00'),
+      ]);
+      expect(aggregate.timezone, 'UTC+08:00');
+      expect(aggregate.todayReviews, 4);
+      expect(
+        () => ReviewStatsSeries.aggregate([make('UTC+08:00'), make('UTC')]),
+        throwsFormatException,
+      );
+    });
+
     test('rejects invalid dates, counts, timezone, and sparse days', () {
       expect(
         () => ReviewStatsSeries.fromData({

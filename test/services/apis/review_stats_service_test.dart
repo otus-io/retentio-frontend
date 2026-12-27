@@ -29,6 +29,10 @@ void main() {
     expect(Api.reviewsByDay, '/api/decks/{id}/reviews/by-day');
     expect(adapter.lastRequest?.path, '/api/decks/deck-1/reviews/by-day');
     expect(adapter.lastRequest?.queryParameters['days'], 7);
+    expect(
+      adapter.lastRequest?.queryParameters['utc_offset'],
+      DateTime.now().timeZoneOffset.inMinutes,
+    );
     expect(result.days, hasLength(7));
   });
 

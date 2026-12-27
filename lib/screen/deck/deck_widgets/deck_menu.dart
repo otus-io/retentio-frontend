@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:pull_down_button/pull_down_button.dart';
 import 'package:retentio/core/error/api_error_messages.dart';
 import 'package:retentio/core/error/raw_api_error_message.dart';
+import 'package:retentio/features/statistics/presentation/statistics_screen.dart';
 import 'package:retentio/features/tags/tag_manager_cubit.dart';
 import 'package:retentio/l10n/app_localizations.dart';
 import 'package:retentio/models/deck.dart';
@@ -183,6 +184,26 @@ class DeckMenu extends StatelessWidget {
               }
             },
             icon: LucideIcons.squarePen,
+            itemTheme: PullDownMenuItemTheme(
+              textStyle: menuItemStyle(scheme.onSurface),
+              onPressedBackgroundColor: scheme.surfaceContainerHighest,
+            ),
+          ),
+          PullDownMenuItem(
+            title: loc.statistics,
+            onTap: () async {
+              await _showSheetAfterMenuDismissed(
+                context,
+                showSheet: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => StatisticsScreen(deckId: deck.id),
+                    ),
+                  );
+                },
+              );
+            },
+            icon: LucideIcons.chartNoAxesColumnIncreasing,
             itemTheme: PullDownMenuItemTheme(
               textStyle: menuItemStyle(scheme.onSurface),
               onPressedBackgroundColor: scheme.surfaceContainerHighest,

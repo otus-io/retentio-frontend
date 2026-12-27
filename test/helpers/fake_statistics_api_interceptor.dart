@@ -23,6 +23,17 @@ class FakeStatisticsApiInterceptor extends Interceptor {
       return;
     }
 
+    if (options.method == 'GET' && path.endsWith('/api/decks/deck-1')) {
+      handler.resolve(
+        Response(
+          requestOptions: options,
+          statusCode: 200,
+          data: {'code': 0, 'msg': 'ok', 'data': _deck},
+        ),
+      );
+      return;
+    }
+
     if (options.method == 'GET' && path.endsWith('/reviews/by-day')) {
       final days = int.parse('${options.queryParameters['days']}');
       handler.resolve(

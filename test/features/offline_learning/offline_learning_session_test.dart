@@ -20,6 +20,7 @@ import 'package:retentio/features/offline_learning/domain/entities/offline_fact.
 import 'package:retentio/features/offline_learning/domain/entities/study_sync_operation.dart';
 import 'package:retentio/models/deck.dart';
 import 'package:retentio/models/fact.dart';
+import 'package:retentio/services/apis/api_service.dart';
 import 'package:retentio/services/index.dart';
 import 'package:retentio/features/offline_learning/domain/services/offline_sync_service.dart';
 import 'package:retentio/features/offline_learning/offline_learning_session.dart';
@@ -165,6 +166,49 @@ void main() {
 
     expect(result.status, OfflineSyncStatus.synced);
     expect(result.sent, 0);
+  });
+
+  test('session sync stops when another login takes over', () async {
+    await ApiService.setToken('alice-token');
+    addTearDown(ApiService.clearToken);
+    final sent = <String>[];
+    final server = InterceptorsWrapper(
+      onRequest: (options, handler) async {
+        sent.add(ApiService.authorization);
+        await ApiService.setToken('bob-token');
+        handler.resolve(
+          Response(
+            requestOptions: options,
+            statusCode: 200,
+            data: {'code': 0, 'msg': 'ok', 'data': <String, dynamic>{}},
+          ),
+        );
+      },
+    );
+    networkDioClient.dio.interceptors.add(server);
+    addTearDown(() => networkDioClient.dio.interceptors.remove(server));
+    final session = (await OfflineLearningSessions(
+      readUsername: () async => 'alice',
+      isOnline: () async => true,
+    ).current())!;
+    for (final (id, sequence) in [('op1', 1), ('op2', 2)]) {
+      await session.store.updateOperation(
+        StudySyncOperation(
+          operationId: id,
+          sequence: sequence,
+          deckId: 'd1',
+          cardId: 'card-$id',
+          type: StudySyncType.hide,
+          createdAt: 0,
+          hidden: true,
+        ),
+      );
+    }
+
+    await session.sync.flush(force: true);
+
+    expect(sent, ['alice-token']);
+    expect((await session.store.getOperations()).single.operationId, 'op2');
   });
 
   test('study repository serves the session store and syncs changes', () async {

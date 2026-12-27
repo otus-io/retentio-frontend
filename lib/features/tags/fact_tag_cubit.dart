@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:retentio/core/error/raw_api_error_message.dart';
 import 'package:retentio/models/tag.dart';
 import 'package:retentio/services/apis/tag_service.dart';
+import 'package:retentio/utils/natural_sort.dart';
 
 // ── State ─────────────────────────────────────────────────────────────────────
 
@@ -103,6 +104,5 @@ class FactTagCubit extends Cubit<FactTagState> {
 
   bool hasTag(String tagId) => state.tags.any((t) => t.id == tagId);
 
-  List<Tag> _sorted(List<Tag> tags) =>
-      [...tags]..sort((a, b) => a.name.compareTo(b.name));
+  List<Tag> _sorted(List<Tag> tags) => sortedNaturally(tags, (t) => t.name);
 }

@@ -1,9 +1,50 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:retentio/features/offline_learning/data/offline_package_downloader.dart';
+import 'package:retentio/features/offline_learning/domain/repositories/offline_learning_store.dart';
+import 'package:retentio/features/offline_learning/domain/services/offline_sync_service.dart';
+import 'package:retentio/features/offline_learning/offline_learning_session.dart';
 import 'package:retentio/features/statistics/bloc/statistics_cubit.dart';
 import 'package:retentio/models/deck.dart';
 import 'package:retentio/models/review_stats.dart';
+
+class _FakeSync implements OfflineSyncService {
+  _FakeSync(this.onFlush);
+
+  final FutureOr<void> Function(bool force) onFlush;
+
+  @override
+  Future<OfflineSyncResult> flush({
+    bool force = false,
+    bool retryNow = false,
+  }) async {
+    await onFlush(force);
+    return const OfflineSyncResult(OfflineSyncStatus.synced);
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _FakeStore implements OfflineLearningStore {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _FakeDownloader implements OfflinePackageDownloader {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+OfflineLearningSession _session(FutureOr<void> Function(bool force) onFlush) =>
+    OfflineLearningSession(
+      accountId: 'alice',
+      store: _FakeStore(),
+      downloader: _FakeDownloader(),
+      sync: _FakeSync(onFlush),
+      mediaRootDir: '/tmp/none',
+    );
 
 void main() {
   test('copyWith keeps omitted fields and replaces nullable ones', () {
@@ -284,6 +325,36 @@ void main() {
     await cubit.close();
   });
 
+  test('all decks load after the time zone changes', () async {
+    var offset = 480;
+    var count = 1;
+    final cubit = StatisticsCubit(
+      loadDecks: () async => [_deck('a'), _deck('b')],
+      loadReviewStats: (deckId, days) async => ReviewStatsSeries(
+        timezone: 'UTC+0${offset ~/ 60}:00',
+        days: _series(days, count).days,
+      ),
+      utcOffset: () => offset,
+    );
+    await _waitForLoaded(cubit);
+    await cubit.selectDeck('a');
+
+    offset = 540;
+    await cubit.refresh();
+    await cubit.selectDeck(null);
+
+    expect(cubit.state.refreshError, isNull);
+    expect(cubit.state.selectedDeckId, isNull);
+    expect(cubit.state.series?.timezone, 'UTC+09:00');
+    expect(cubit.state.series?.days.first.count, 2);
+
+    offset = 480;
+    count = 5;
+    await cubit.selectDeck('a');
+    expect(cubit.state.series?.days.first.count, 5);
+    await cubit.close();
+  });
+
   test('leaves an in-flight selection change running', () async {
     final pendingSeven = Completer<ReviewStatsSeries>();
     var loads = 0;
@@ -361,7 +432,137 @@ void main() {
 
     expect(cubit.isClosed, isTrue);
   });
+
+  test('single deck uploads queued reviews before every load', () async {
+    final log = <String>[];
+    final cubit = _loggingCubit(log, deckId: 'a');
+    await _waitForLoaded(cubit);
+    await cubit.refresh();
+
+    const load = ['flush true', 'deck', 'reviews'];
+    expect(log, [...load, ...load]);
+    await cubit.close();
+  });
+
+  test('all decks load without uploading queued reviews', () async {
+    final log = <String>[];
+    final cubit = _loggingCubit(log, deckId: null);
+    await _waitForLoaded(cubit);
+
+    expect(log, ['deck', 'reviews']);
+    await cubit.close();
+  });
+
+  test('single deck still loads when the upload fails', () async {
+    final cubit = _loggingCubit(
+      [],
+      deckId: 'a',
+      onFlush: (_) => throw StateError('offline'),
+    );
+    await _waitForLoaded(cubit);
+
+    expect(cubit.state.status, StatisticsStatus.loaded);
+    await cubit.close();
+  });
+
+  testWidgets('single deck loads while a long upload continues', (
+    tester,
+  ) async {
+    final log = <String>[];
+    final upload = Completer<void>();
+    final cubit = _loggingCubit(
+      log,
+      deckId: 'a',
+      onFlush: (_) => upload.future,
+    );
+    await tester.pump(const Duration(seconds: 4));
+    expect(log, isEmpty);
+
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump();
+    expect(log, ['deck', 'reviews']);
+    expect(cubit.state.status, StatisticsStatus.loaded);
+
+    upload.completeError(StateError('late failure'));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    await cubit.close();
+  });
+
+  testWidgets('single deck loads while the offline session is stuck', (
+    tester,
+  ) async {
+    final log = <String>[];
+    final cubit = _loggingCubit(
+      log,
+      deckId: 'a',
+      offlineSession: () => Completer<OfflineLearningSession?>().future,
+    );
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pump();
+
+    expect(log, ['deck', 'reviews']);
+    expect(cubit.state.status, StatisticsStatus.loaded);
+    await cubit.close();
+  });
+
+  test('single deck loads without an offline session', () async {
+    final log = <String>[];
+    final cubit = _loggingCubit(
+      log,
+      deckId: 'a',
+      offlineSession: () async => null,
+    );
+    await _waitForLoaded(cubit);
+
+    expect(log, ['deck', 'reviews']);
+    await cubit.close();
+  });
+
+  test('single-deck refresh reloads the deck and keeps the range', () async {
+    var loads = 0;
+    final calls = <(String, int)>[];
+    final cubit = StatisticsCubit(
+      deckId: 'a',
+      loadDecks: () async => [_deck('a').copyWith(name: 'load ${++loads}')],
+      loadReviewStats: (deckId, days) async {
+        calls.add((deckId, days));
+        return _series(days, 1);
+      },
+    );
+    await _waitForLoaded(cubit);
+    await cubit.selectRange(7);
+    await cubit.refresh();
+
+    expect(cubit.state.decks.single.name, 'load 2');
+    expect(cubit.state.rangeDays, 7);
+    expect(calls, [('a', 30), ('a', 7), ('a', 7)]);
+
+    await cubit.selectRange(30);
+    expect(calls.last, ('a', 30), reason: 'no range survives a refresh');
+    await cubit.close();
+  });
 }
+
+StatisticsCubit _loggingCubit(
+  List<String> log, {
+  required String? deckId,
+  FutureOr<void> Function(bool force)? onFlush,
+  Future<OfflineLearningSession?> Function()? offlineSession,
+}) => StatisticsCubit(
+  deckId: deckId,
+  offlineSession:
+      offlineSession ??
+      () async => _session(onFlush ?? (force) => log.add('flush $force')),
+  loadDecks: () async {
+    log.add('deck');
+    return [_deck('a')];
+  },
+  loadReviewStats: (deckId, days) async {
+    log.add('reviews');
+    return _series(days, 1);
+  },
+);
 
 Future<void> _waitForLoaded(StatisticsCubit cubit) async {
   if (cubit.state.status == StatisticsStatus.loaded) return;

@@ -6,6 +6,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:retentio/l10n/app_localizations.dart';
+import 'package:retentio/routers/routers.dart';
 import 'package:retentio/widgets/qa_verified_badge.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:retentio/core/network/network.dart';
@@ -86,6 +89,11 @@ class _CountingDeckListCubit extends DeckListCubit {
 
   @override
   Future<void> onRefresh() async => refreshes++;
+
+  int refreshesAfterStudy = 0;
+
+  @override
+  Future<void> refreshAfterStudy() async => refreshesAfterStudy++;
 }
 
 class _ProgressDownloader implements OfflinePackageDownloader {
@@ -191,19 +199,87 @@ void main() {
       expect(find.text('6/2387 (0.25%)'), findsOneWidget);
     });
 
-    testWidgets('the Cards box counts cards, not facts', (tester) async {
+    testWidgets('reloads the list after returning from study', (tester) async {
+      final list = _CountingDeckListCubit();
+      addTearDown(list.close);
+      final deck = Deck.fromJson({
+        'id': 'd1',
+        'name': 'N5',
+        'fields': ['F'],
+      });
+      final router = GoRouter(
+        routes: [
+          GoRoute(
+            path: '/',
+            builder: (_, _) => MultiBlocProvider(
+              providers: [
+                BlocProvider<DeckListCubit>.value(value: list),
+                BlocProvider(create: (_) => DeckSharingStatusCubit()),
+              ],
+              child: Scaffold(body: DeckListCard(deck: deck)),
+            ),
+          ),
+          GoRoute(
+            path: AppRoutes.study.path,
+            builder: (_, _) => const Text('studying'),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        MaterialApp.router(
+          routerConfig: router,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('N5'));
+      await tester.pumpAndSettle();
+      expect(find.text('studying'), findsOneWidget);
+      expect(list.refreshesAfterStudy, 0);
+
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(list.refreshesAfterStudy, 1);
+    });
+
+    testWidgets('shows reviews done today and mastered cards', (tester) async {
       final deck = Deck.fromJson({
         'id': 'deck-test-cards',
         'name': 'Two-way',
-        'stats': {'cards_count': 200, 'facts_count': 100},
+        'stats': {
+          'cards_count': 200,
+          'facts_count': 100,
+          'unseen_cards': 50,
+          'remembered_cards': 70,
+          'total_reviews': 900,
+          'total_reviews_today': 12,
+        },
         'owner': {'username': 'u', 'email': 'u@t.com'},
         'fields': ['Front', 'Back'],
       });
 
       await tester.pumpWidget(_wrapCard(deck));
 
-      expect(find.text('200'), findsOneWidget);
-      expect(find.text('100'), findsNothing);
+      for (final (label, value) in [
+        ('Reviewed Today', '12'),
+        ('Mastered', '70'),
+      ]) {
+        final box = find.ancestor(
+          of: find.text(label),
+          matching: find.byType(Column),
+        );
+        expect(
+          find.descendant(of: box.first, matching: find.text(value)),
+          findsOneWidget,
+        );
+      }
+      expect(find.text('900'), findsNothing);
+      expect(find.text('Cards'), findsNothing);
+      expect(find.text('Studied'), findsOneWidget);
+      expect(find.textContaining('150/200'), findsOneWidget);
     });
 
     testWidgets('never-published deck shows no publish or inbox icon', (

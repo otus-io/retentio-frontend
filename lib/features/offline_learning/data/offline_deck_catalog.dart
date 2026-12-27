@@ -4,6 +4,7 @@ import 'package:retentio/features/offline_learning/domain/repositories/offline_l
 import 'package:retentio/features/offline_learning/domain/services/offline_deck_stats.dart';
 import 'package:retentio/features/offline_learning/offline_learning_session.dart';
 import 'package:retentio/models/deck.dart';
+import 'package:retentio/utils/utc_offset.dart';
 
 /// Deck list with local stats for downloaded decks; offline, only the
 /// downloaded decks are listed.
@@ -34,6 +35,7 @@ class OfflineDeckCatalog {
         if (d.isReady) d.id: d,
     };
     if (!await _isOnline()) return _localDecks(store, local.values);
+    final requestedAt = _nowSec();
     final List<Deck> remoteDecks;
     try {
       remoteDecks = await fetchRemote();
@@ -46,7 +48,13 @@ class OfflineDeckCatalog {
     return [
       for (final remote in remoteDecks)
         if (local[remote.id] case final d?)
-          _deck(remote.toJson(), await _stats(store, d))
+          _deck(
+            remote.toJson(),
+            await _stats(
+              store,
+              _withRemoteCounts(d, remote.stats, requestedAt),
+            ),
+          )
         else
           remote,
     ];
@@ -104,6 +112,19 @@ class OfflineDeckCatalog {
   Future<void> remove(String deckId) async =>
       (await _session())?.removeDeck(deckId);
 
+  /// The server also counts reviews done on other devices. Its count for today
+  /// belongs to the day of [requestedAt], even if the answer came after
+  /// midnight.
+  static OfflineDeck _withRemoteCounts(
+    OfflineDeck deck,
+    DeckStats remote,
+    int requestedAt,
+  ) => deck.copyWith(
+    totalReviews: remote.totalReviews,
+    totalReviewsToday: remote.totalReviewsToday,
+    lastSyncedAt: requestedAt,
+  );
+
   static Deck _deck(Map<String, dynamic> json, DeckStats stats) =>
       Deck.fromJson({...json, 'stats': stats.toJson()});
 
@@ -116,5 +137,6 @@ class OfflineDeckCatalog {
     factsCount: (await store.getFacts(deck.id)).length,
     queued: await store.getOperations(),
     nowSec: _nowSec(),
+    utcOffsetSec: utcOffsetMinutes() * 60,
   );
 }

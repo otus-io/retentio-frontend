@@ -263,6 +263,10 @@ void main() {
       final counts = await source.fetchDeckCounts('deck-1');
 
       expect(adapter.requests.single.path, '/api/decks/deck-1');
+      expect(
+        adapter.requests.single.queryParameters['utc_offset'],
+        DateTime.now().timeZoneOffset.inMinutes,
+      );
       expect(counts?.totalReviews, 7);
       expect(counts?.totalReviewsToday, 2);
     });

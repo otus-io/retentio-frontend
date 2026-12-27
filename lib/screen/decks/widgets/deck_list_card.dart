@@ -72,11 +72,13 @@ class DeckListCard extends StatelessWidget {
     );
 
     return InkWell(
-      onTap: () {
-        context.push(
+      onTap: () async {
+        final deckListCubit = context.read<DeckListCubit>();
+        await context.push(
           AppRoutes.study.path,
-          extra: {'deck': deck, 'deckListCubit': context.read<DeckListCubit>()},
+          extra: {'deck': deck, 'deckListCubit': deckListCubit},
         );
+        await deckListCubit.refreshAfterStudy();
       },
       borderRadius: AppThemeTokens.borderRadiusXl,
       splashColor: scheme.primary.withValues(alpha: 0.07),
@@ -224,8 +226,8 @@ class DeckListCard extends StatelessWidget {
             Row(
               children: [
                 _StatBox(
-                  value: deck.stats.totalReviews,
-                  label: loc.totalReviews,
+                  value: deck.stats.totalReviewsToday,
+                  label: loc.reviewedToday,
                   color: scheme.primary,
                   theme: theme,
                   scheme: scheme,
@@ -240,8 +242,8 @@ class DeckListCard extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 _StatBox(
-                  value: deck.totalCards,
-                  label: loc.facts,
+                  value: deck.stats.rememberedCards,
+                  label: loc.statisticsRemembered,
                   color: scheme.onSurface,
                   theme: theme,
                   scheme: scheme,
@@ -326,12 +328,13 @@ class _StatBox extends StatelessWidget {
                       ),
             ),
             const SizedBox(height: 2),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: scheme.onSurfaceVariant,
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
               ),
             ),
           ],

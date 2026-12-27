@@ -34,16 +34,112 @@ void main() {
     expect(find.text('All decks'), findsOneWidget);
     expect(find.byKey(const Key('statistics_deck_filter')), findsOneWidget);
     expect(find.byType(DropdownButtonFormField<String>), findsNothing);
-    expect(find.text('30 days'), findsOneWidget);
-    expect(find.text('Reviews in period'), findsOneWidget);
-    expect(find.text('Daily activity'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('Reviews by weekday'),
-      250,
-      scrollable: find.byType(Scrollable).first,
-    );
-    expect(find.text('Reviews by weekday'), findsOneWidget);
+    expect(cubit.state.rangeDays, 30);
+    expect(find.text('Days active'), findsOneWidget);
+    expect(find.text('By date'), findsOneWidget);
     await cubit.close();
+  });
+
+  testWidgets('shows weekdays first and one chart at a time', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final cubit = StatisticsCubit(
+      loadDecks: () async => [_deck('a')],
+      loadReviewStats: (deckId, days) async => _series(days, 1),
+    );
+    addTearDown(cubit.close);
+    await tester.pumpWidget(
+      buildTestableWidget(
+        BlocProvider.value(value: cubit, child: const StatisticsView()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    int bars() =>
+        tester.widget<BarChart>(find.byType(BarChart)).data.barGroups.length;
+
+    expect(bars(), 7);
+    expect(tester.getRect(find.byType(BarChart)).bottom, lessThan(844));
+
+    await tester.tap(find.text('By date'));
+    await tester.pumpAndSettle();
+    expect(bars(), 30);
+    expect(find.text('9/15'), findsNothing, reason: 'too close to 9/19');
+    expect(find.text('9/19'), findsOneWidget);
+    expect({
+      for (final days in [7, 30, 90, 365])
+        tester.getCenter(find.text('$days days')).dy.round(),
+    }, hasLength(1));
+
+    await tester.tap(find.text('90 days'));
+    await tester.pumpAndSettle();
+    expect(bars(), 90, reason: 'a new range keeps the chosen chart');
+
+    await tester.tap(find.text('By weekday'));
+    await tester.pumpAndSettle();
+    expect(bars(), 7);
+  });
+
+  testWidgets('shows two metrics per row with large system text', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(360, 800));
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(() {
+      tester.platformDispatcher.clearTextScaleFactorTestValue();
+      return tester.binding.setSurfaceSize(null);
+    });
+    final cubit = StatisticsCubit(
+      loadDecks: () async => [_deck('a')],
+      loadReviewStats: (deckId, days) async => _series(days, 2),
+    );
+    addTearDown(cubit.close);
+    await tester.pumpWidget(
+      buildTestableWidget(
+        BlocProvider.value(value: cubit, child: const StatisticsView()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    double top(String label) => tester.getRect(find.text(label)).top;
+    expect(tester.takeException(), isNull);
+    expect(top('Today'), closeTo(top('Reviews'), 1));
+    expect(top('Days active'), greaterThan(top('Reviews') + 20));
+    expect(top('Per day'), closeTo(top('Days active'), 1));
+  });
+
+  testWidgets('shows the review metrics side by side', (tester) async {
+    final cubit = StatisticsCubit(
+      loadDecks: () async => [_deck('a')],
+      loadReviewStats: (deckId, days) async => _series(days, 2),
+    );
+    addTearDown(cubit.close);
+    await tester.pumpWidget(
+      buildTestableWidget(
+        BlocProvider.value(value: cubit, child: const StatisticsView()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final tops = <double>{};
+    for (final (label, value) in [
+      ('Reviews', '60'),
+      ('Today', '2'),
+      ('Days active', '30'),
+      ('Per day', '2.0'),
+    ]) {
+      final metric = find.ancestor(
+        of: find.text(label),
+        matching: find.byType(MergeSemantics),
+      );
+      tops.add(
+        tester
+            .getTopLeft(
+              find.descendant(of: metric.first, matching: find.text(value)),
+            )
+            .dy,
+      );
+    }
+    expect(tops, hasLength(1));
   });
 
   testWidgets('switches to a single deck and a different range', (
@@ -107,7 +203,7 @@ void main() {
     expect(find.byKey(const Key('statistics_content_loading')), findsOneWidget);
     expect(find.byType(CupertinoActivityIndicator), findsOneWidget);
     expect(find.byType(LinearProgressIndicator), findsNothing);
-    expect(find.text('Reviews in period'), findsNothing);
+    expect(find.text('Days active'), findsNothing);
 
     pendingRange.complete(_series(7, 1));
     await tester.pumpAndSettle();
@@ -129,7 +225,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('创建卡组后即可开始记录复习活动。'), findsOneWidget);
+    expect(find.text('创建卡组后即可查看统计。'), findsOneWidget);
     await cubit.close();
   });
 
@@ -145,8 +241,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('No review activity in this period.'), findsOneWidget);
-    expect(find.text('Daily activity'), findsNothing);
+    expect(find.text('No reviews in this time range.'), findsOneWidget);
+    expect(find.text('By date'), findsNothing);
     await cubit.close();
   });
 
@@ -182,8 +278,105 @@ void main() {
 
     expect(find.text('Statistics'), findsOneWidget);
     expect(find.text('All decks'), findsOneWidget);
-    expect(find.text('Reviews in period'), findsOneWidget);
+    expect(find.text('Days active'), findsOneWidget);
   });
+
+  testWidgets('shows one deck with card counts and no deck filter', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(320, 700));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final cubit = StatisticsCubit(
+      deckId: 'a',
+      loadDecks: () async => [
+        _deck(
+          'a',
+          stats: {
+            'cards_count': 120,
+            'unseen_cards': 40,
+            'remembered_cards': 30,
+            'due_cards': 8,
+          },
+        ),
+      ],
+      loadReviewStats: (deckId, days) async =>
+          _series(days, 0, timezone: 'UTC+08:00'),
+    );
+    addTearDown(cubit.close);
+    await tester.pumpWidget(
+      buildTestableWidget(
+        BlocProvider.value(value: cubit, child: const StatisticsView()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('Cards in Deck a'), findsOneWidget);
+    for (final (label, count) in [
+      ('Total', '120'),
+      ('New', '40'),
+      ('Learning', '50'),
+      ('Mastered', '30'),
+      ('Due', '8'),
+    ]) {
+      final column = find.ancestor(
+        of: find.text(label),
+        matching: find.byType(MergeSemantics),
+      );
+      expect(
+        find.descendant(of: column.first, matching: find.text(count)),
+        findsOneWidget,
+        reason: label,
+      );
+    }
+    expect(find.byKey(const Key('statistics_deck_filter')), findsNothing);
+    expect(find.text('7 days'), findsOneWidget);
+    expect(find.text('Days active'), findsOneWidget);
+    final note = find.text('Time zone: UTC+08:00');
+    await tester.scrollUntilVisible(
+      note,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(note, findsOneWidget);
+  });
+
+  test('uses the singular for one review', () {
+    final loc = lookupAppLocalizations(const Locale('en'));
+    expect(loc.statisticsReviewsCount(1), '1 review');
+    expect(loc.statisticsReviewsCount(2), '2 reviews');
+  });
+
+  test('localizes the deck card title', () {
+    String title(String code) =>
+        lookupAppLocalizations(Locale(code)).statisticsDeckCards('N5');
+    expect(title('zh'), '“N5”的卡片');
+    expect(title('ja'), '「N5」のカード');
+  });
+
+  for (final (ids, counts) in [
+    (['b', 'a'], findsOneWidget),
+    (['b'], findsNothing),
+  ]) {
+    testWidgets('one-deck card counts with decks $ids loaded', (tester) async {
+      final cubit = StatisticsCubit(
+        deckId: 'a',
+        loadDecks: () async => [for (final id in ids) _deck(id)],
+        loadReviewStats: (deckId, days) async => _series(days, 1),
+      );
+      addTearDown(cubit.close);
+      await tester.pumpWidget(
+        buildTestableWidget(
+          BlocProvider.value(value: cubit, child: const StatisticsView()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Cards in Deck a'), counts);
+      expect(find.text('Cards in Deck b'), findsNothing);
+    });
+  }
 
   testWidgets('shows a load error and retries it', (tester) async {
     var fail = true;
@@ -207,7 +400,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('offline'), findsNothing);
-    expect(find.text('Reviews in period'), findsOneWidget);
+    expect(find.text('Days active'), findsOneWidget);
     await cubit.close();
   });
 
@@ -228,10 +421,10 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Could not load review statistics.'), findsOneWidget);
+    expect(find.text('Could not load statistics.'), findsOneWidget);
     await tester.tap(find.text('Retry'));
     await tester.pump();
-    expect(find.text('Could not load review statistics.'), findsOneWidget);
+    expect(find.text('Could not load statistics.'), findsOneWidget);
   });
 
   testWidgets('shows a refresh failure and retries the current selection', (
@@ -257,18 +450,15 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      find.text('Update failed. Showing previously loaded data.'),
+      find.text('Could not update. Showing earlier data.'),
       findsOneWidget,
     );
-    expect(find.text('Reviews in period'), findsOneWidget);
+    expect(find.text('Days active'), findsOneWidget);
 
     fail = false;
     await tester.tap(find.text('Retry'));
     await tester.pumpAndSettle();
-    expect(
-      find.text('Update failed. Showing previously loaded data.'),
-      findsNothing,
-    );
+    expect(find.text('Could not update. Showing earlier data.'), findsNothing);
     await cubit.close();
   });
 
@@ -344,6 +534,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    await tester.tap(find.text('By date'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('90 days'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('90 days'));
@@ -356,9 +548,11 @@ void main() {
 
     await tester.tap(find.text('7 days'));
     await tester.pumpAndSettle();
-    await _pressChart(tester, 0);
-    await _pressChart(tester, 1);
-    expect(find.text('Daily activity'), findsOneWidget);
+    await _pressChart(tester);
+    await tester.tap(find.text('By weekday'));
+    await tester.pumpAndSettle();
+    await _pressChart(tester);
+    expect(find.text('By date'), findsOneWidget);
     await cubit.close();
   });
 
@@ -389,11 +583,14 @@ void main() {
       expect(loc.statisticsDailyAverage, isNotEmpty);
       expect(loc.statisticsDailyActivity, isNotEmpty);
       expect(loc.statisticsWeekdayDistribution, isNotEmpty);
-      expect(loc.statisticsUtcNote, isNotEmpty);
+      expect(loc.statisticsTimezoneNote('UTC+08:00'), contains('UTC+08:00'));
+      expect(loc.statisticsLearning, isNotEmpty);
+      expect(loc.statisticsRemembered, isNotEmpty);
       expect(loc.statisticsNoDecks, isNotEmpty);
       expect(loc.statisticsNoActivity, isNotEmpty);
       expect(loc.statisticsLoadFailed, isNotEmpty);
       expect(loc.statisticsRefreshFailed, isNotEmpty);
+      expect(loc.statisticsReviewsCount(1), contains('1'));
       expect(loc.statisticsReviewsCount(3), contains('3'));
       expect(loc.statisticsDailyChartSemantics('monday'), contains('monday'));
       expect(loc.statisticsWeekdayChartSemantics('monday'), contains('monday'));
@@ -401,8 +598,8 @@ void main() {
   });
 }
 
-Future<void> _pressChart(WidgetTester tester, int index) async {
-  final chart = find.byType(BarChart).at(index);
+Future<void> _pressChart(WidgetTester tester) async {
+  final chart = find.byType(BarChart);
   await tester.ensureVisible(chart);
   await tester.pumpAndSettle();
   final rect = tester.getRect(chart);
@@ -429,17 +626,18 @@ class _PresetStatisticsCubit extends StatisticsCubit {
   Future<void> loadInitial() async {}
 }
 
-Deck _deck(String id) => Deck.fromJson({
+Deck _deck(String id, {Map<String, dynamic>? stats}) => Deck.fromJson({
+  'stats': ?stats,
   'id': id,
   'name': 'Deck $id',
   'rate': 10,
   'fields': ['Front', 'Back'],
 });
 
-ReviewStatsSeries _series(int days, int count) {
+ReviewStatsSeries _series(int days, int count, {String timezone = 'UTC'}) {
   final end = DateTime.utc(2026, 9, 19);
   return ReviewStatsSeries(
-    timezone: 'UTC',
+    timezone: timezone,
     days: List.generate(
       days,
       (index) => ReviewDay(

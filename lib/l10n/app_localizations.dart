@@ -334,10 +334,10 @@ abstract class AppLocalizations {
   /// **'words'**
   String get words;
 
-  /// Deck card coverage label (seen cards / total cards)
+  /// Label for cards studied at least once / total cards
   ///
   /// In en, this message translates to:
-  /// **'Coverage'**
+  /// **'Studied'**
   String get progress;
 
   /// Cards label
@@ -352,11 +352,11 @@ abstract class AppLocalizations {
   /// **'New'**
   String get newCards;
 
-  /// Lifetime card review count for a deck
+  /// Card reviews done today in a deck
   ///
   /// In en, this message translates to:
-  /// **'Total Reviews'**
-  String get totalReviews;
+  /// **'Reviewed Today'**
+  String get reviewedToday;
 
   /// Learn tab label in bottom navigation
   ///
@@ -483,12 +483,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Today\'s due'**
   String get todaysDue;
-
-  /// Learned cards label
-  ///
-  /// In en, this message translates to:
-  /// **'Learned'**
-  String get learned;
 
   /// Message shown when deck has no cards
   ///
@@ -1156,6 +1150,12 @@ abstract class AppLocalizations {
   /// **'Deck'**
   String get statisticsDeckFilter;
 
+  /// No description provided for @statisticsDeckCards.
+  ///
+  /// In en, this message translates to:
+  /// **'Cards in {deck}'**
+  String statisticsDeckCards(String deck);
+
   /// No description provided for @statisticsRangeDays.
   ///
   /// In en, this message translates to:
@@ -1165,85 +1165,97 @@ abstract class AppLocalizations {
   /// No description provided for @statisticsPeriodReviews.
   ///
   /// In en, this message translates to:
-  /// **'Reviews in period'**
+  /// **'Reviews'**
   String get statisticsPeriodReviews;
 
   /// No description provided for @statisticsTodayReviews.
   ///
   /// In en, this message translates to:
-  /// **'Reviews today'**
+  /// **'Today'**
   String get statisticsTodayReviews;
 
   /// No description provided for @statisticsActiveDays.
   ///
   /// In en, this message translates to:
-  /// **'Active days'**
+  /// **'Days active'**
   String get statisticsActiveDays;
 
   /// No description provided for @statisticsDailyAverage.
   ///
   /// In en, this message translates to:
-  /// **'Daily average'**
+  /// **'Per day'**
   String get statisticsDailyAverage;
 
   /// No description provided for @statisticsDailyActivity.
   ///
   /// In en, this message translates to:
-  /// **'Daily activity'**
+  /// **'By date'**
   String get statisticsDailyActivity;
 
   /// No description provided for @statisticsWeekdayDistribution.
   ///
   /// In en, this message translates to:
-  /// **'Reviews by weekday'**
+  /// **'By weekday'**
   String get statisticsWeekdayDistribution;
 
-  /// No description provided for @statisticsUtcNote.
+  /// No description provided for @statisticsTimezoneNote.
   ///
   /// In en, this message translates to:
-  /// **'Dates and day boundaries use UTC.'**
-  String get statisticsUtcNote;
+  /// **'Time zone: {timezone}'**
+  String statisticsTimezoneNote(String timezone);
+
+  /// No description provided for @statisticsLearning.
+  ///
+  /// In en, this message translates to:
+  /// **'Learning'**
+  String get statisticsLearning;
+
+  /// No description provided for @statisticsRemembered.
+  ///
+  /// In en, this message translates to:
+  /// **'Mastered'**
+  String get statisticsRemembered;
 
   /// No description provided for @statisticsNoDecks.
   ///
   /// In en, this message translates to:
-  /// **'Create a deck to start tracking review activity.'**
+  /// **'Create a deck to see your statistics.'**
   String get statisticsNoDecks;
 
   /// No description provided for @statisticsNoActivity.
   ///
   /// In en, this message translates to:
-  /// **'No review activity in this period.'**
+  /// **'No reviews in this time range.'**
   String get statisticsNoActivity;
 
   /// No description provided for @statisticsLoadFailed.
   ///
   /// In en, this message translates to:
-  /// **'Could not load review statistics.'**
+  /// **'Could not load statistics.'**
   String get statisticsLoadFailed;
 
   /// No description provided for @statisticsRefreshFailed.
   ///
   /// In en, this message translates to:
-  /// **'Update failed. Showing previously loaded data.'**
+  /// **'Could not update. Showing earlier data.'**
   String get statisticsRefreshFailed;
 
   /// No description provided for @statisticsReviewsCount.
   ///
   /// In en, this message translates to:
-  /// **'{count} reviews'**
+  /// **'{count, plural, =1{1 review} other{{count} reviews}}'**
   String statisticsReviewsCount(int count);
 
   /// No description provided for @statisticsDailyChartSemantics.
   ///
   /// In en, this message translates to:
-  /// **'Daily review activity in UTC: {details}'**
+  /// **'Reviews by date: {details}'**
   String statisticsDailyChartSemantics(String details);
 
   /// No description provided for @statisticsWeekdayChartSemantics.
   ///
   /// In en, this message translates to:
-  /// **'Reviews by UTC weekday: {details}'**
+  /// **'Reviews by weekday: {details}'**
   String statisticsWeekdayChartSemantics(String details);
 
   /// Single tag label

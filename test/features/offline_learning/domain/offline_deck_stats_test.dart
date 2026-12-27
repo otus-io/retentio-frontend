@@ -93,4 +93,48 @@ void main() {
     expect(stats.totalReviewsToday, 0);
     expect(stats.lastReviewedAt, 0);
   });
+
+  test('remembers hidden cards and intervals of at least 28 days', () {
+    const interval = 28 * _day;
+    final stats = computeOfflineDeckStats(
+      deck: const OfflineDeck(id: 'd1', name: 'N5', fields: []),
+      cards: [
+        _card('new', last: _now, due: _now + 1),
+        _card('short', last: _now, due: _now + interval - 1),
+        _card('exact', last: _now, due: _now + interval),
+        _card('overdue', last: _now - 2 * interval, due: _now - interval),
+        _card('hiddenNew', last: 5, due: 6, hidden: true),
+        _card('hiddenLong', last: 0, due: interval, hidden: true),
+      ],
+      factsCount: 1,
+      queued: const [],
+      nowSec: _now,
+    );
+
+    expect(stats.rememberedCards, 4);
+  });
+
+  test('counts today in the local calendar day', () {
+    // 500 s after UTC midnight: still yesterday at UTC-5, 08:08 at UTC+8.
+    int today(int offsetHours, {required int syncedAt}) =>
+        computeOfflineDeckStats(
+          deck: OfflineDeck(
+            id: 'd1',
+            name: 'N5',
+            fields: const [],
+            totalReviewsToday: 3,
+            lastSyncedAt: syncedAt,
+          ),
+          cards: const [],
+          factsCount: 0,
+          queued: [_op('beforeUtcMidnight', StudySyncType.review, _now - 1000)],
+          nowSec: _now,
+          utcOffsetSec: offsetHours * 3600,
+        ).totalReviewsToday;
+
+    expect(today(0, syncedAt: _now - 1000), 0);
+    expect(today(-5, syncedAt: _now - 1000), 4);
+    expect(today(8, syncedAt: _now - 1000), 4);
+    expect(today(8, syncedAt: _now - 9 * 3600), 1);
+  });
 }

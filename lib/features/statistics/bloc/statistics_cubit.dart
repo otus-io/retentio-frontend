@@ -1,9 +1,12 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:retentio/core/error/raw_api_error_message.dart';
+import 'package:retentio/features/offline_learning/offline_learning_session.dart';
 import 'package:retentio/models/deck.dart';
 import 'package:retentio/models/review_stats.dart';
 import 'package:retentio/services/apis/deck_service.dart';
 import 'package:retentio/services/apis/review_stats_service.dart';
+import 'package:retentio/utils/log.dart';
+import 'package:retentio/utils/utc_offset.dart';
 
 typedef LoadDecks = Future<List<Deck>> Function();
 typedef LoadReviewStats =
@@ -65,20 +68,42 @@ class StatisticsState {
   }
 }
 
+const _uploadWait = Duration(seconds: 5);
+
 class StatisticsCubit extends Cubit<StatisticsState> {
-  StatisticsCubit({LoadDecks? loadDecks, LoadReviewStats? loadReviewStats})
-    : _loadDecks = loadDecks ?? DeckService.of.getDecks,
-      _loadReviewStats =
-          loadReviewStats ??
-          ((deckId, days) =>
-              ReviewStatsService.of.getByDay(deckId: deckId, days: days)),
-      super(const StatisticsState()) {
+  StatisticsCubit({
+    this.deckId,
+    LoadDecks? loadDecks,
+    LoadReviewStats? loadReviewStats,
+    Future<OfflineLearningSession?> Function()? offlineSession,
+    int Function() utcOffset = utcOffsetMinutes,
+  }) : _loadDecks =
+           loadDecks ??
+           (deckId == null
+               ? DeckService.of.getDecks
+               : () async => [await DeckService.of.getDeckDetail(deckId)]),
+       _loadReviewStats =
+           loadReviewStats ??
+           ((deckId, days) =>
+               ReviewStatsService.of.getByDay(deckId: deckId, days: days)),
+       _offlineSession =
+           offlineSession ??
+           (() => OfflineLearningSessions.instance.current(
+             fetchMissingUsername: false,
+           )),
+       _utcOffset = utcOffset,
+       super(const StatisticsState()) {
     loadInitial();
   }
 
+  /// Limits the statistics to one deck; null covers every deck.
+  final String? deckId;
   final LoadDecks _loadDecks;
   final LoadReviewStats _loadReviewStats;
+  final Future<OfflineLearningSession?> Function() _offlineSession;
+  final int Function() _utcOffset;
   final Map<(String, int), ReviewStatsSeries> _cache = {};
+  int? _cacheUtcOffset;
   (String?, int)? _failedSelection;
   int _requestId = 0;
 
@@ -87,7 +112,7 @@ class StatisticsCubit extends Cubit<StatisticsState> {
     final requestId = ++_requestId;
     emit(const StatisticsState());
     try {
-      final decks = await _loadDecks();
+      final decks = await _fetchDecks();
       if (requestId != _requestId || isClosed) return;
       if (decks.isEmpty) {
         emit(const StatisticsState(status: StatisticsStatus.loaded, decks: []));
@@ -115,6 +140,25 @@ class StatisticsCubit extends Cubit<StatisticsState> {
         ),
       );
     }
+  }
+
+  /// The single-deck view opens from the study screen, whose latest reviews
+  /// may still be queued on this device; upload them so they are counted. A
+  /// long upload goes on in the background instead of holding up the screen.
+  Future<List<Deck>> _fetchDecks() async {
+    if (deckId != null) {
+      try {
+        await _uploadQueuedReviews().timeout(_uploadWait);
+      } catch (error) {
+        logger.w('statistics review upload: $error');
+      }
+    }
+    return _loadDecks();
+  }
+
+  Future<void> _uploadQueuedReviews() async {
+    final session = await _offlineSession();
+    await session?.sync.flush(force: true);
   }
 
   Future<void> selectDeck(String? deckId) async {
@@ -213,14 +257,21 @@ class StatisticsCubit extends Cubit<StatisticsState> {
       for (final deckId in selectedIds) {
         _cache.remove((deckId, current.rangeDays));
       }
+      var decks = current.decks;
+      if (deckId != null) {
+        // The reloaded card counts must match every range shown next to them.
+        _cache.clear();
+        decks = await _fetchDecks();
+      }
       final series = await _loadSelection(
-        decks: current.decks,
+        decks: decks,
         selectedDeckId: current.selectedDeckId,
         days: current.rangeDays,
       );
       if (requestId != _requestId || isClosed) return;
       emit(
         current.copyWith(
+          decks: decks,
           series: series,
           status: StatisticsStatus.loaded,
           isRefreshing: false,
@@ -271,6 +322,12 @@ class StatisticsCubit extends Cubit<StatisticsState> {
   }
 
   Future<ReviewStatsSeries> _loadOne(String deckId, int days) async {
+    final utcOffset = _utcOffset();
+    if (utcOffset != _cacheUtcOffset) {
+      // Days of different time zones do not line up.
+      _cache.clear();
+      _cacheUtcOffset = utcOffset;
+    }
     final key = (deckId, days);
     final cached = _cache[key];
     if (cached != null) return cached;

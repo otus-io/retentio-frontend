@@ -15,7 +15,9 @@ import '../../widgets/common_bottom_sheet.dart';
 const double _kDeckListHorizontalPadding = 16;
 
 class DeckListScreen extends StatefulWidget {
-  const DeckListScreen({super.key});
+  const DeckListScreen({super.key, @visibleForTesting this.createCubit});
+
+  final DeckListCubit Function()? createCubit;
 
   @override
   State<DeckListScreen> createState() => _DeckListScreenState();
@@ -30,7 +32,7 @@ class _DeckListScreenState extends State<DeckListScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _deckListCubit = DeckListCubit();
+    _deckListCubit = widget.createCubit?.call() ?? DeckListCubit();
     _sharingStatusCubit = DeckSharingStatusCubit();
     _sharingStatusCubit.startPolling();
   }
@@ -47,6 +49,7 @@ class _DeckListScreenState extends State<DeckListScreen>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _sharingStatusCubit.startPolling();
+      _deckListCubit.refreshOnNewDay();
     } else if (state == AppLifecycleState.paused) {
       _sharingStatusCubit.stopPolling();
     }

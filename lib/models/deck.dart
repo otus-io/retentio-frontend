@@ -45,6 +45,7 @@ class DeckStats {
     @JsonKey(defaultValue: 0) required this.totalReviewsToday,
     @JsonKey(defaultValue: 0, fromJson: _intFromJson)
     required this.lastReviewedAt,
+    @JsonKey(defaultValue: 0) this.rememberedCards = 0,
   });
 
   final int cardsCount;
@@ -57,6 +58,9 @@ class DeckStats {
   final int totalReviews;
   final int totalReviewsToday;
   final int lastReviewedAt;
+
+  /// Hidden cards and cards with an interval of at least 28 days.
+  final int rememberedCards;
 
   factory DeckStats.fromJson(Map<String, dynamic> json) =>
       _$DeckStatsFromJson(json);
@@ -172,6 +176,9 @@ class Deck {
   int get totalCards => stats.cardsCount;
 
   int get learnedCards => stats.cardsCount - stats.unseenCards;
+
+  /// Started cards that are not remembered yet.
+  int get learningCards => learnedCards - stats.rememberedCards;
 
   int get reviewCards => stats.dueCards;
 }

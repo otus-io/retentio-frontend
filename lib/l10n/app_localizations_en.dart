@@ -135,7 +135,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get words => 'words';
 
   @override
-  String get progress => 'Coverage';
+  String get progress => 'Studied';
 
   @override
   String get cards => 'cards';
@@ -144,7 +144,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get newCards => 'New';
 
   @override
-  String get totalReviews => 'Total Reviews';
+  String get reviewedToday => 'Reviewed Today';
 
   @override
   String get review => 'Review';
@@ -210,9 +210,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get todaysDue => 'Today\'s due';
-
-  @override
-  String get learned => 'Learned';
 
   @override
   String get noCardsInDeck => 'No cards in this deck';
@@ -581,58 +578,76 @@ class AppLocalizationsEn extends AppLocalizations {
   String get statisticsDeckFilter => 'Deck';
 
   @override
+  String statisticsDeckCards(String deck) {
+    return 'Cards in $deck';
+  }
+
+  @override
   String statisticsRangeDays(int count) {
     return '$count days';
   }
 
   @override
-  String get statisticsPeriodReviews => 'Reviews in period';
+  String get statisticsPeriodReviews => 'Reviews';
 
   @override
-  String get statisticsTodayReviews => 'Reviews today';
+  String get statisticsTodayReviews => 'Today';
 
   @override
-  String get statisticsActiveDays => 'Active days';
+  String get statisticsActiveDays => 'Days active';
 
   @override
-  String get statisticsDailyAverage => 'Daily average';
+  String get statisticsDailyAverage => 'Per day';
 
   @override
-  String get statisticsDailyActivity => 'Daily activity';
+  String get statisticsDailyActivity => 'By date';
 
   @override
-  String get statisticsWeekdayDistribution => 'Reviews by weekday';
+  String get statisticsWeekdayDistribution => 'By weekday';
 
   @override
-  String get statisticsUtcNote => 'Dates and day boundaries use UTC.';
+  String statisticsTimezoneNote(String timezone) {
+    return 'Time zone: $timezone';
+  }
 
   @override
-  String get statisticsNoDecks =>
-      'Create a deck to start tracking review activity.';
+  String get statisticsLearning => 'Learning';
 
   @override
-  String get statisticsNoActivity => 'No review activity in this period.';
+  String get statisticsRemembered => 'Mastered';
 
   @override
-  String get statisticsLoadFailed => 'Could not load review statistics.';
+  String get statisticsNoDecks => 'Create a deck to see your statistics.';
+
+  @override
+  String get statisticsNoActivity => 'No reviews in this time range.';
+
+  @override
+  String get statisticsLoadFailed => 'Could not load statistics.';
 
   @override
   String get statisticsRefreshFailed =>
-      'Update failed. Showing previously loaded data.';
+      'Could not update. Showing earlier data.';
 
   @override
   String statisticsReviewsCount(int count) {
-    return '$count reviews';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count reviews',
+      one: '1 review',
+    );
+    return '$_temp0';
   }
 
   @override
   String statisticsDailyChartSemantics(String details) {
-    return 'Daily review activity in UTC: $details';
+    return 'Reviews by date: $details';
   }
 
   @override
   String statisticsWeekdayChartSemantics(String details) {
-    return 'Reviews by UTC weekday: $details';
+    return 'Reviews by weekday: $details';
   }
 
   @override

@@ -94,7 +94,8 @@ Tabs: **Decks** | **Discover** | **Profile**
 - [ ] Statistics row opens the review statistics screen
 - [ ] Statistics defaults to All decks / 30 days; 7 / 30 / 90 / 365 day filters reload correctly
 - [ ] Deck filter switches between the complete aggregate and one deck
-- [ ] Metrics, daily activity, weekday distribution, UTC note, empty/error/retry states are correct
+- [ ] Metrics fit in one row; one chart opens on **By weekday** and switches to **By date**
+- [ ] Time zone note (e.g. UTC+08:00), empty/error/retry states are correct
 - [ ] Tags row opens Tags screen
 - [ ] Logout: Cancel keeps session; Confirm logs out
 - [ ] App version label visible at bottom
@@ -122,7 +123,7 @@ Tabs: **Decks** | **Discover** | **Profile**
 - [ ] Error + Retry when API fails
 - [ ] FAB opens Create Deck
 - [ ] Draggable FAB position persists (`fab_decks`)
-- [ ] Deck card shows name and stats (due / new / progress) correctly
+- [ ] Deck card shows name and stats (reviewed today / due / mastered / studied) correctly
 - [ ] Tap deck → Study screen for that deck
 - [ ] Published source: publish/update control + badge when unpublished changes exist
 - [ ] Imported deck: check-updates control + badge when updates available
@@ -204,6 +205,11 @@ Tabs: **Decks** | **Discover** | **Profile**
 ---
 
 ## 9. Add / edit facts
+
+### Statistics (Deck menu → Statistics)
+
+- [ ] Shows this deck's card counts (Total / New / Learning / Mastered / Due), review metrics and chart; no deck filter
+- [ ] Range filters reload the chart; pull to refresh also updates the card counts
 
 ### Add fact (Deck menu)
 

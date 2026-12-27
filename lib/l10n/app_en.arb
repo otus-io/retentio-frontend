@@ -166,9 +166,9 @@
   "@words": {
     "description": "Words label"
   },
-  "progress": "Coverage",
+  "progress": "Studied",
   "@progress": {
-    "description": "Deck card coverage label (seen cards / total cards)"
+    "description": "Label for cards studied at least once / total cards"
   },
   "cards": "cards",
   "@cards": {
@@ -178,9 +178,9 @@
   "@newCards": {
     "description": "New cards label"
   },
-  "totalReviews": "Total Reviews",
-  "@totalReviews": {
-    "description": "Lifetime card review count for a deck"
+  "reviewedToday": "Reviewed Today",
+  "@reviewedToday": {
+    "description": "Card reviews done today in a deck"
   },
   "review": "Review",
   "@review": {
@@ -271,10 +271,6 @@
   "todaysDue": "Today's due",
   "@todaysDue": {
     "description": "Study-session due-clearing progress label under the progress bar"
-  },
-  "learned": "Learned",
-  "@learned": {
-    "description": "Learned cards label"
   },
   "noCardsInDeck": "No cards in this deck",
   "@noCardsInDeck": {
@@ -719,30 +715,39 @@
   "statistics": "Statistics",
   "statisticsAllDecks": "All decks",
   "statisticsDeckFilter": "Deck",
+  "statisticsDeckCards": "Cards in {deck}",
+  "@statisticsDeckCards": {
+    "placeholders": {"deck": {"type": "String"}}
+  },
   "statisticsRangeDays": "{count} days",
   "@statisticsRangeDays": {
     "placeholders": {"count": {"type": "int"}}
   },
-  "statisticsPeriodReviews": "Reviews in period",
-  "statisticsTodayReviews": "Reviews today",
-  "statisticsActiveDays": "Active days",
-  "statisticsDailyAverage": "Daily average",
-  "statisticsDailyActivity": "Daily activity",
-  "statisticsWeekdayDistribution": "Reviews by weekday",
-  "statisticsUtcNote": "Dates and day boundaries use UTC.",
-  "statisticsNoDecks": "Create a deck to start tracking review activity.",
-  "statisticsNoActivity": "No review activity in this period.",
-  "statisticsLoadFailed": "Could not load review statistics.",
-  "statisticsRefreshFailed": "Update failed. Showing previously loaded data.",
-  "statisticsReviewsCount": "{count} reviews",
+  "statisticsPeriodReviews": "Reviews",
+  "statisticsTodayReviews": "Today",
+  "statisticsActiveDays": "Days active",
+  "statisticsDailyAverage": "Per day",
+  "statisticsDailyActivity": "By date",
+  "statisticsWeekdayDistribution": "By weekday",
+  "statisticsTimezoneNote": "Time zone: {timezone}",
+  "@statisticsTimezoneNote": {
+    "placeholders": {"timezone": {"type": "String"}}
+  },
+  "statisticsLearning": "Learning",
+  "statisticsRemembered": "Mastered",
+  "statisticsNoDecks": "Create a deck to see your statistics.",
+  "statisticsNoActivity": "No reviews in this time range.",
+  "statisticsLoadFailed": "Could not load statistics.",
+  "statisticsRefreshFailed": "Could not update. Showing earlier data.",
+  "statisticsReviewsCount": "{count, plural, =1{1 review} other{{count} reviews}}",
   "@statisticsReviewsCount": {
     "placeholders": {"count": {"type": "int"}}
   },
-  "statisticsDailyChartSemantics": "Daily review activity in UTC: {details}",
+  "statisticsDailyChartSemantics": "Reviews by date: {details}",
   "@statisticsDailyChartSemantics": {
     "placeholders": {"details": {"type": "String"}}
   },
-  "statisticsWeekdayChartSemantics": "Reviews by UTC weekday: {details}",
+  "statisticsWeekdayChartSemantics": "Reviews by weekday: {details}",
   "@statisticsWeekdayChartSemantics": {
     "placeholders": {"details": {"type": "String"}}
   },

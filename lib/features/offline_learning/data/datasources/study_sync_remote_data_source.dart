@@ -5,6 +5,7 @@ import 'package:retentio/models/api_response.dart';
 import 'package:retentio/models/deck.dart';
 import 'package:retentio/services/apis/api_service.dart';
 import 'package:retentio/services/index.dart';
+import 'package:retentio/utils/utc_offset.dart';
 
 typedef StudyPatchFn =
     Future<ApiResponse?> Function(
@@ -70,10 +71,15 @@ class StudySyncRemoteDataSource {
   };
 
   /// The 401 is kept from the global handler, so report it here.
-  static Future<ApiResponse?> _get(String endpoint, String deckId) async {
+  static Future<ApiResponse?> _get(
+    String endpoint,
+    String deckId, {
+    Map<String, dynamic>? queryParams,
+  }) async {
     final res = await ApiService.get(
       endpoint,
       pathParams: {'id': deckId},
+      queryParams: queryParams,
       extra: _keepSession,
     );
     if (res?.exception?.response?.statusCode == 401) {
@@ -83,7 +89,11 @@ class StudySyncRemoteDataSource {
   }
 
   static Future<Deck> _defaultDeckDetail(String deckId) async {
-    final raw = (await _get(Api.deck, deckId))?.data;
+    final raw = (await _get(
+      Api.deck,
+      deckId,
+      queryParams: {'utc_offset': utcOffsetMinutes()},
+    ))?.data;
     if (raw is! Map) throw StateError('deck response is not a map');
     return Deck.fromJson(Map<String, dynamic>.from(raw));
   }

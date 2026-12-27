@@ -1,6 +1,7 @@
 import 'package:retentio/models/review_stats.dart';
 import 'package:retentio/services/apis/api_service.dart';
 import 'package:retentio/services/index.dart';
+import 'package:retentio/utils/utc_offset.dart';
 
 class ReviewStatsService {
   static final ReviewStatsService of = ReviewStatsService._();
@@ -18,7 +19,7 @@ class ReviewStatsService {
     final response = await ApiService.get(
       Api.reviewsByDay,
       pathParams: {'id': deckId},
-      queryParams: {'days': days},
+      queryParams: {'days': days, 'utc_offset': utcOffsetMinutes()},
     );
     if (response == null || !response.isSuccess) {
       throw Exception(response?.msg ?? 'review_stats_load_failed');

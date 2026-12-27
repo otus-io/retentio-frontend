@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:retentio/core/error/raw_api_error_message.dart';
 import 'package:retentio/models/tag.dart';
 import 'package:retentio/services/apis/tag_service.dart';
+import 'package:retentio/utils/natural_sort.dart';
 
 // ── State ─────────────────────────────────────────────────────────────────────
 
@@ -96,6 +97,5 @@ class DeckTagCubit extends Cubit<DeckTagState> {
   /// Max 20 tags per deck (API limit).
   bool get isAtLimit => state.tags.length >= 20;
 
-  List<Tag> _sorted(List<Tag> tags) =>
-      [...tags]..sort((a, b) => a.name.compareTo(b.name));
+  List<Tag> _sorted(List<Tag> tags) => sortedNaturally(tags, (t) => t.name);
 }

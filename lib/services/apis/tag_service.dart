@@ -2,6 +2,7 @@ import 'package:retentio/models/api_response.dart';
 import 'package:retentio/models/tag.dart';
 import 'package:retentio/services/apis/api_service.dart';
 import 'package:retentio/services/index.dart';
+import 'package:retentio/utils/natural_sort.dart';
 
 class TagService {
   static final TagService of = TagService._();
@@ -44,13 +45,7 @@ class TagService {
         Api.tags,
         queryParams: query.isEmpty ? null : query,
       );
-      final data = res?.data;
-      if (data is Map && data['tags'] is List) {
-        return (data['tags'] as List)
-            .map((e) => Tag.fromJson(e as Map<String, dynamic>))
-            .toList();
-      }
-      return [];
+      return _parseTags(res?.data);
     } catch (e) {
       rethrow;
     }
@@ -209,11 +204,13 @@ class TagService {
 
   // ── helpers ───────────────────────────────────────────────
 
+  /// Tags in display order; the API lists some of them by id.
   List<Tag> _parseTags(dynamic data) {
     if (data is Map && data['tags'] is List) {
-      return (data['tags'] as List)
-          .map((e) => Tag.fromJson(e as Map<String, dynamic>))
-          .toList();
+      final tags = (data['tags'] as List).map(
+        (e) => Tag.fromJson(e as Map<String, dynamic>),
+      );
+      return sortedNaturally(tags, (tag) => tag.name);
     }
     return [];
   }
