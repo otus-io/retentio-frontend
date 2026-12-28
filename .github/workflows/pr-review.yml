@@ -430,10 +430,16 @@ jobs:
             With no findings at all, keep the header and status line and write
             "No issues found." instead of the table.
 
-      - name: Drop an unfinished GPT review
+      - name: Drop an unfinished or blank GPT review
         # Also when cancelled, since the publish step still runs then.
-        if: always() && steps.gpt.outcome != 'success'
-        run: rm -f .claude-review/review.md
+        if: always()
+        env:
+          GPT_OUTCOME: ${{ steps.gpt.outcome }}
+        run: |
+          if [ "$GPT_OUTCOME" != success ] ||
+            ! grep -qs '[^[:space:]]' .claude-review/review.md; then
+            rm -f .claude-review/review.md
+          fi
 
       - name: Fallback review with Claude
         id: claude
