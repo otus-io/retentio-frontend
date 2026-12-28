@@ -66,6 +66,10 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
   /// the one after a refused postpone.
   bool _offerOnLoad = true;
 
+  /// Latest review the deck has if the postpone refused last was applied
+  /// before, e.g. when its response was lost.
+  int? _refusedLatestReview;
+
   /// A postpone request failed without telling whether it was applied.
   bool _postponeUnconfirmed = false;
 
@@ -350,10 +354,11 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
       _emit(state.copyWith(isLoading: false, errorMessage: 'postpone_failed'));
       return;
     }
-    // After an unconfirmed request, a conflict means that one was applied.
-    await _reloadAfterPostpone(
-      isAnswered: outcome == PostponeOutcome.applied || _postponeUnconfirmed,
-    );
+    final isConflict = outcome == PostponeOutcome.conflict;
+    if (isConflict) {
+      _refusedLatestReview = preview.latestReview + steps * postponeStepSec;
+    }
+    await _reloadAfterPostpone(isAnswered: !isConflict);
   }
 
   Future<void> _handlePostponeDeclined() async {
@@ -460,17 +465,23 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
     required bool offerPostpone,
   }) async {
     _latestReview = result.latestReview ?? _latestReview;
+    var wasApplied = false;
     if (!result.loadFailed &&
         !result.needsDownload &&
         !result.localCopyOutdated) {
       _offerOnLoad = false;
+      if (_refusedLatestReview case final refused?) {
+        _refusedLatestReview = null;
+        wasApplied = result.latestReview == refused;
+        if (wasApplied) await _recordAnswer();
+      }
     }
     if (offerPostpone) {
       if (isPostponeBreak(result.latestReview, _nowSec())) {
         _breakCheckedOn = PostponePromptLog.localDay(_now());
       }
       final preview = await _postponePreview(
-        suggested: result.postponeSuggested,
+        suggested: result.postponeSuggested && !wasApplied,
       );
       _emit(
         state.copyWith(

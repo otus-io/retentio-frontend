@@ -88,7 +88,7 @@ OfflineCard applyHide(OfflineCard card) =>
 /// Never reviewed: `lastReview` is a queue placeholder.
 bool isUnseen(OfflineCard card) => card.dueDate - card.lastReview == 1;
 
-const _postponeStepSec = 12 * Duration.secondsPerHour;
+const _postponeStepSec = postponeStepSec;
 
 int _overdueSec(OfflineCard card, int nowSec) =>
     nowSec - math.max(card.dueDate, 0);

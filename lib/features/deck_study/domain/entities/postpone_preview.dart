@@ -8,6 +8,9 @@ const postponeAwayDays = 3;
 /// Days' worth of due cards (multiples of the deck rate) worth a prompt.
 const postponeDueRates = 3;
 
+/// One step of a postpone, which moves the latest review as far.
+const postponeStepSec = 12 * Duration.secondsPerHour;
+
 /// True when [latestReview] is at least [postponeAwayDays] before [nowSec].
 bool isPostponeBreak(int? latestReview, int nowSec) =>
     latestReview != null &&

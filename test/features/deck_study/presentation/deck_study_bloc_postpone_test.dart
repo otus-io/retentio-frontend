@@ -216,17 +216,48 @@ void main() {
       expect(state().cardDetail!.card.id, 'b');
     });
 
-    test('a conflict after a lost response does not ask again', () async {
-      await open([loaded('a'), loaded('b')]);
-      harness.repository.postponeOutcome = () async => PostponeOutcome.failed;
-      await send(const DeckStudyPostponeRequested(1));
-      harness.repository.postponeOutcome = () async => PostponeOutcome.conflict;
-      await send(const DeckStudyPostponeRequested(1));
+    /// The deck after a conflict, with its latest review at [latestReview].
+    DeckStudyLoadResult reloaded(int latestReview) => DeckStudyLoadResult(
+      cardDetail: sampleCardDetail(id: 'b'),
+      latestReview: latestReview,
+      postponeSuggested: true,
+    );
 
-      expect(state().postponePreview, isNull);
-      expect(state().cardDetail!.card.id, 'b');
-      expect(await const PostponePromptLog().isAnswered('d1', now), isTrue);
+    test('a conflict does not ask again when it was applied before', () async {
+      for (final log in [const PostponePromptLog(), const _BrokenLog()]) {
+        SharedPreferences.setMockInitialValues({});
+        await open([loaded('a'), reloaded(1000 + postponeStepSec)], log: log);
+        harness.repository.postponeOutcome = () async => PostponeOutcome.failed;
+        await send(const DeckStudyPostponeRequested(1));
+        harness.repository.postponeOutcome = () async =>
+            PostponeOutcome.conflict;
+        await send(const DeckStudyPostponeRequested(1));
+
+        expect(state().postponePreview, isNull);
+        expect(state().cardDetail!.card.id, 'b');
+        expect(
+          await const PostponePromptLog().isAnswered('d1', now),
+          log is! _BrokenLog,
+        );
+      }
     });
+
+    for (final (name, retried, latest) in [
+      ('nothing was applied', 1, 1000),
+      ('another amount was applied', 2, 1000 + postponeStepSec),
+    ]) {
+      test('a conflict after a failure asks again when $name', () async {
+        await open([loaded('a'), reloaded(latest)]);
+        harness.repository.postponeOutcome = () async => PostponeOutcome.failed;
+        await send(const DeckStudyPostponeRequested(1));
+        harness.repository.postponeOutcome = () async =>
+            PostponeOutcome.conflict;
+        await send(DeckStudyPostponeRequested(retried));
+
+        expect(state().postponePreview, _preview);
+        expect(await const PostponePromptLog().isAnswered('d1', now), isFalse);
+      });
+    }
 
     for (final (name, failure) in [
       ('failed', const DeckStudyLoadResult(cardDetail: null, loadFailed: true)),
