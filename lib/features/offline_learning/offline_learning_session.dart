@@ -111,6 +111,7 @@ DeckStudyRepository offlineFirstStudyRepository(
     'offline postpone',
   ),
   removalsOf: OfflinePackageDownloader.haltCount,
+  trackPostpone: OfflinePackageDownloader.whilePostponing,
   isOnline: isOnline,
 );
 

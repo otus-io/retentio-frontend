@@ -32,6 +32,11 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
     Future<void> Function(String deckId, Future<void> Function() write)?
     writeCards,
     Object Function(String deckId)? removalsOf,
+    Future<PostponeOutcome> Function(
+      String deckId,
+      Future<PostponeOutcome> Function() send,
+    )?
+    trackPostpone,
     Future<bool> Function()? isOnline,
     int Function()? nowSec,
     String Function()? newOperationId,
@@ -43,6 +48,7 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
        _refreshLocalCards = refreshLocalCards,
        _writeCards = writeCards ?? ((_, write) => write()),
        _removalsOf = removalsOf ?? ((_) => 0),
+       _trackPostpone = trackPostpone ?? ((_, send) => send()),
        _isOnline = isOnline ?? hasNetworkConnection,
        _nowSec = nowSec ?? _unixNow,
        _newOperationId = newOperationId ?? (() => 'op-${newMediaClientId()}');
@@ -60,6 +66,13 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
 
   /// Changes whenever the deck or its account is removed.
   final Object Function(String deckId) _removalsOf;
+
+  /// Runs an online postpone, so that a download knows of it.
+  final Future<PostponeOutcome> Function(
+    String deckId,
+    Future<PostponeOutcome> Function() send,
+  )
+  _trackPostpone;
 
   /// Postpones and local loads of each deck. Shared by all study screens: a
   /// deck left and opened again must not download the old cards, clear the
@@ -227,7 +240,10 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
             if (_removalsOf(deckId) == removals) await action();
           });
       return await _localDeck(deckId) == null
-          ? _sendPostpone(store, write, deckId, steps, latestReview)
+          ? _trackPostpone(
+              deckId,
+              () => _sendPostpone(store, write, deckId, steps, latestReview),
+            )
           : _postponeLocally(store, write, deckId, steps, latestReview);
     });
   }

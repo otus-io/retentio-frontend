@@ -1088,13 +1088,29 @@ void main() {
       });
     }
 
-    test('discarding it leaves the copy outdated', () async {
+    test('discarding it asks for the server schedule', () async {
       queue([_postpone.copyWith(status: StudySyncStatus.failed)]);
 
       await service().discardFailed();
 
       expect(store.ops, isEmpty);
       expect(store.decks['d1']!.cardsOutdated, isTrue);
+      expect(settled, ['d1']);
+    });
+
+    test('is reported by the next flush after an expired login', () async {
+      queue([_postpone, _review('b', 6, cardId: 'c2')]);
+      remote.statusByOp['b'] = 401;
+      final sync = service();
+
+      final result = await sync.flush(force: true);
+      expect(result.status, OfflineSyncStatus.needsLogin);
+      expect(settled, isEmpty);
+
+      remote.statusByOp.remove('b');
+      await sync.flush(force: true);
+      await sync.flush(force: true);
+      expect(settled, ['d1']);
     });
 
     test('a review confirmed before it keeps the moved schedule', () async {

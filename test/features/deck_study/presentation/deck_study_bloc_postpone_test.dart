@@ -137,6 +137,23 @@ void main() {
     );
   });
 
+  for (final (name, failure) in [
+    ('a failed', const DeckStudyLoadResult(cardDetail: null, loadFailed: true)),
+    (
+      'an offline',
+      const DeckStudyLoadResult(cardDetail: null, needsDownload: true),
+    ),
+  ]) {
+    test('$name first load leaves the prompt for the next one', () async {
+      await open([failure, loaded('a')]);
+      expect(state().postponePreview, isNull);
+
+      await send(const DeckStudyTagFilterChanged('t1'));
+
+      expect(state().postponePreview, _preview);
+    });
+  }
+
   group('answering', () {
     test('"Don\'t skip" shows the loaded card without a request', () async {
       await open([loaded('a')]);

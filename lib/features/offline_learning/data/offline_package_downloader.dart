@@ -155,6 +155,9 @@ class OfflinePackageDownloader {
   /// tell a card request or postpone made before a removal from one after it.
   /// Shared by all accounts, as a postpone may still wait for its session.
   static final Map<String?, int> _haltCounts = {};
+
+  /// Starts and ends of online postpones per deck, so odd while one runs.
+  static final Map<String, int> _postpones = {};
   final Map<String, ValueNotifier<double?>> _progress = {};
   final Map<String, ValueNotifier<bool>> _failed = {};
   final Set<String> _resumed = {};
@@ -341,6 +344,21 @@ class OfflinePackageDownloader {
     await _store.updateDeck(deckId, (d) => d?.copyWith(cardsOutdated: false));
   }
 
+  /// Runs [send], which postpones [deckId] on the server. Cards a download
+  /// requested before it ended may have the old schedule.
+  static Future<T> whilePostponing<T>(
+    String deckId,
+    Future<T> Function() send,
+  ) async {
+    void count() => _postpones.update(deckId, (n) => n + 1, ifAbsent: () => 1);
+    count();
+    try {
+      return await send();
+    } finally {
+      count();
+    }
+  }
+
   /// Runs [write], which changes the cards of [deckId], so that [whileHalted]
   /// waits for it. Does nothing once a removal has started.
   Future<void> writeCards(String deckId, Future<void> Function() write) async {
@@ -490,7 +508,7 @@ class OfflinePackageDownloader {
     final mediaComplete = await _downloadFactMedia(deckId, facts);
     // Last, so reviews made online while the deck was downloading (the
     // study screen serves it remotely until it is ready) are not lost.
-    await _seedCards(
+    final tookOver = await _seedDownload(
       deckId,
       commitFacts: () => _commitFacts(deckId, checkpoint),
     );
@@ -499,6 +517,7 @@ class OfflinePackageDownloader {
       checkpoint,
       tags,
       complete: mediaComplete && factsComplete,
+      tookOver: tookOver,
     );
     try {
       // Staged rows count as media users, also of facts deleted meanwhile.
@@ -529,10 +548,27 @@ class OfflinePackageDownloader {
   /// online session it runs beside, so reviews the server took meanwhile are
   /// picked up.
   Future<bool> _refreshCards(String deckId, _Checkpoint cp) async {
-    await _seedCards(deckId);
-    await _putDeck(deckId, cp, null, complete: true);
+    final tookOver = await _seedDownload(deckId);
+    await _putDeck(deckId, cp, null, complete: true, tookOver: tookOver);
     _report(deckId, 1);
     return true;
+  }
+
+  /// Seeds the cards of a download. The result tells whether they replaced
+  /// the outdated ones: the mark was set before they were requested, and no
+  /// postpone ran since.
+  Future<bool Function()> _seedDownload(
+    String deckId, {
+    Future<void> Function()? commitFacts,
+  }) async {
+    final marked = (await _store.getDeck(deckId))?.cardsOutdated == true;
+    final postpones = _postpones[deckId] ?? 0;
+    final seeded = await _seedCards(deckId, commitFacts: commitFacts);
+    return () =>
+        marked &&
+        seeded &&
+        postpones.isEven &&
+        postpones == (_postpones[deckId] ?? 0);
   }
 
   /// Writes the deck row; null [tags] keeps the stored ones. Not stopped by a
@@ -542,6 +578,7 @@ class OfflinePackageDownloader {
     _Checkpoint cp,
     List<Tag>? tags, {
     required bool complete,
+    required bool Function() tookOver,
   }) async {
     // The current row: sync flushes, tag loads and postpones may have written
     // it meanwhile.
@@ -558,7 +595,7 @@ class OfflinePackageDownloader {
             ? cp.fetchedAt
             : null,
         complete: complete,
-      ),
+      ).copyWith(cardsOutdated: tookOver() ? false : null),
     );
   }
 

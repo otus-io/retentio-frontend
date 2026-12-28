@@ -183,6 +183,8 @@ Future<void> _flagForRecheck(BuildContext context, Deck deck) async {
 }
 
 void _showFactEdit(BuildContext context, Deck deck, String factId) {
+  // Read up front: a reload behind the sheet unmounts [context].
+  final bloc = readDeckStudyBloc(context);
   showCommonBottomSheet(
     context: context,
     fullScreen: true,
@@ -193,7 +195,7 @@ void _showFactEdit(BuildContext context, Deck deck, String factId) {
       child: FactEdit(
         deck: deck,
         factId: factId,
-        onSaved: () async => requestDeckStudyReloadCurrentCard(context),
+        onSaved: () async => bloc.add(const DeckStudyReloadRequested()),
       ),
     ),
   );

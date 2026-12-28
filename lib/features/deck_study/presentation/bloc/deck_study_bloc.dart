@@ -62,6 +62,9 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
   /// next return tries again.
   bool _offerPending = false;
 
+  /// No card load has succeeded yet, so the next one still offers the prompt.
+  bool _isFirstLoad = true;
+
   /// A postpone request failed without telling whether it was applied.
   bool _postponeUnconfirmed = false;
 
@@ -425,7 +428,8 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
     await _showResult(
       await _fetchCard(),
       // An edit made while the prompt is open can change what it offers.
-      offerPostpone: offerPostpone || state.postponePreview != null,
+      offerPostpone:
+          offerPostpone || _isFirstLoad || state.postponePreview != null,
     );
   }
 
@@ -447,6 +451,7 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
     required bool offerPostpone,
   }) async {
     _latestReview = result.latestReview ?? _latestReview;
+    if (!result.loadFailed && !result.needsDownload) _isFirstLoad = false;
     if (offerPostpone) {
       if (isPostponeBreak(result.latestReview, _nowSec())) {
         _breakCheckedOn = PostponePromptLog.localDay(_now());

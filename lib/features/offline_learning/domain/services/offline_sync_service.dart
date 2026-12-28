@@ -58,9 +58,13 @@ class OfflineSyncService {
   /// reviews of this account are never sent under another one's login.
   final String Function()? _authToken;
 
-  /// Called after a flush in which the server applied or refused a postpone,
+  /// Called once the server applied or refused a postpone, or it was discarded,
   /// so the local cards can take over its schedule. Not waited for.
   final Future<void> Function(String deckId)? _onPostponeSettled;
+
+  /// Decks still to report to [_onPostponeSettled], kept for the next flush
+  /// when this one ends early.
+  final Set<String> _settledDecks = {};
   final int threshold;
 
   final ValueNotifier<OfflineSyncPhase> phase = ValueNotifier(
@@ -150,7 +154,9 @@ class OfflineSyncService {
     final discarded = await _failedOperations();
     for (final op in discarded) {
       // The server never moved these cards.
-      if (op.type == StudySyncType.postpone) await _markOutdated(op.deckId);
+      if (op.type != StudySyncType.postpone) continue;
+      await _markOutdated(op.deckId);
+      _settledDecks.add(op.deckId);
     }
     for (final op in discarded) {
       await _store.removeOperation(op.operationId);
@@ -172,6 +178,7 @@ class OfflineSyncService {
       ];
       if (released.isNotEmpty) await _store.putCards(released);
     }
+    _reportSettled();
     phase.value = await _phaseAfter(
       const OfflineSyncResult(OfflineSyncStatus.skipped),
       await _isOnline(),
@@ -237,7 +244,6 @@ class OfflineSyncService {
     // retried failed op overwrite the newer schedule.
     final heldCards = <(String, String)>{};
     final heldDecks = <String>{};
-    final settledDecks = <String>{};
     final syncedDecks = <String>{};
     final serverCards = <String, Future<List<OfflineCard>?>>{};
     var sent = 0;
@@ -287,12 +293,10 @@ class OfflineSyncService {
       }
       if (isPostpone) {
         final held = heldCards.contains(card);
-        (held ? heldDecks : settledDecks).add(op.deckId);
+        (held ? heldDecks : _settledDecks).add(op.deckId);
       }
     }
-    for (final deckId in settledDecks) {
-      unawaited(_onPostponeSettled?.call(deckId));
-    }
+    _reportSettled();
     _staleCountDecks.addAll(syncedDecks);
     for (final deckId in _staleCountDecks.toList()) {
       if (isStopped()) break;
@@ -312,6 +316,13 @@ class OfflineSyncService {
         ? OfflineSyncStatus.partial
         : OfflineSyncStatus.synced;
     return OfflineSyncResult(status, sent: sent, failed: failed);
+  }
+
+  void _reportSettled() {
+    for (final deckId in _settledDecks) {
+      unawaited(_onPostponeSettled?.call(deckId));
+    }
+    _settledDecks.clear();
   }
 
   Future<_OpOutcome> _process(

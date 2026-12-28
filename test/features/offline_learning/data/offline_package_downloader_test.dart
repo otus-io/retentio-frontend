@@ -709,6 +709,63 @@ void main() {
     expect(deck.totalReviews, _deck.stats.totalReviews);
   });
 
+  group('a download of a deck marked outdated', () {
+    Future<bool> isMarkedAfter(
+      Future<List<OfflineCard>> Function() cards, {
+      bool ready = false,
+    }) async {
+      await store.putDeck(
+        OfflineDeck(
+          id: 'd1',
+          name: '',
+          fields: const [],
+          downloadedAt: ready ? 1 : 0,
+          sourceVersion: 3,
+          remoteUpdatedAt: DateTime.utc(2026).toIso8601String(),
+          cardsOutdated: true,
+        ),
+      );
+      final downloader = build(
+        fetchDeck: (_) async => _remoteDeck(updatedAt: DateTime.utc(2026)),
+        fetchCards: (_) => cards(),
+      );
+      expect(await downloader.download('d1'), isTrue);
+      return store.decks['d1']!.cardsOutdated;
+    }
+
+    for (final ready in [false, true]) {
+      test('clears the mark (ready: $ready)', () async {
+        expect(
+          await isMarkedAfter(() async => [_card('c1')], ready: ready),
+          isFalse,
+        );
+        expect(factOffsets, hasLength(ready ? 0 : 1));
+      });
+    }
+
+    test('keeps the mark when a postpone runs meanwhile', () async {
+      final kept = await isMarkedAfter(() async {
+        await OfflinePackageDownloader.whilePostponing('d1', () async {});
+        return [_card('c1')];
+      });
+      expect(kept, isTrue);
+    });
+
+    test('keeps the mark when it starts during a postpone', () async {
+      late bool kept;
+      final sending = OfflinePackageDownloader.whilePostponing('d1', () async {
+        kept = await isMarkedAfter(() async => [_card('c1')]);
+        throw StateError('x');
+      });
+      await expectLater(sending, throwsStateError);
+      expect(kept, isTrue);
+      expect(
+        await isMarkedAfter(() async => [_card('c1')], ready: true),
+        isFalse,
+      );
+    });
+  });
+
   test('a disposed downloader starts no download', () async {
     final downloader = build()..dispose();
 
