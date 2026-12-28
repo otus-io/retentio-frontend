@@ -56,6 +56,22 @@ class PostponePreview extends Equatable {
 
   int get maxSteps => options.length - 1;
 
+  /// The steps worth offering, from the fewest due cards to all of them. Many
+  /// steps can leave the same number due; of those only the one closest to the
+  /// whole break is kept, and leaving every card due skips nothing.
+  List<int> get stops {
+    final stepsByDue = <int, int>{};
+    for (var steps = 0; steps < options.length; steps++) {
+      final kept = stepsByDue[options[steps].due];
+      if (kept == null ||
+          (steps - breakSteps).abs() < (kept - breakSteps).abs()) {
+        stepsByDue[options[steps].due] = steps;
+      }
+    }
+    stepsByDue[options.first.due] = 0;
+    return stepsByDue.values.toList()..sort((a, b) => b.compareTo(a));
+  }
+
   /// Null when the payload is malformed or leaves nothing to skip.
   static PostponePreview? tryFromApiData(dynamic data) {
     if (data
@@ -68,7 +84,7 @@ class PostponePreview extends Equatable {
             breakSteps >= 0 &&
             breakSteps < options.length &&
             options.every(_isOption)) {
-      return PostponePreview(
+      final preview = PostponePreview(
         latestReview: latestReview.toInt(),
         breakSteps: breakSteps.toInt(),
         options: [
@@ -76,6 +92,7 @@ class PostponePreview extends Equatable {
             PostponeOption.fromJson(Map<String, dynamic>.from(o as Map)),
         ],
       );
+      return preview.stops.length > 1 ? preview : null;
     }
     return null;
   }

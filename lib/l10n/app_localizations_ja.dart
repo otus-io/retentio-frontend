@@ -2528,39 +2528,21 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String postponeTitle(int days) {
-    return 'このデッキを $days 日間復習していません';
-  }
+  String get postponeHeading => '全部復習しなくても大丈夫。\n今日の枚数を選びましょう。';
 
   @override
-  String postponeBody(int count) {
-    return '$count 枚のカードが期限です。スライダーで、離れていた時間の一部をスキップできます。';
+  String postponeSummary(int days, int count) {
+    return '$days 日間復習していないので、\n$count 枚のカードがたまっています。';
   }
 
   @override
   String postponeDue(int count) {
-    return '期限 $count 枚';
-  }
-
-  @override
-  String postponeDueSemantics(int count) {
-    return '期限のカード $count 枚';
+    return '$count 枚';
   }
 
   @override
   String postponeSplit(int reviews, int newCards) {
-    return '復習 $reviews 枚、新規 $newCards 枚';
-  }
-
-  @override
-  String postponeOldest(int days) {
-    String _temp0 = intl.Intl.pluralLogic(
-      days,
-      locale: localeName,
-      other: '最も古い復習：$days 日遅れ',
-      zero: '最も古い復習：遅れは 1 日未満',
-    );
-    return '$_temp0';
+    return '要復習 $reviews 枚、新規 $newCards 枚';
   }
 
   @override
@@ -2569,16 +2551,21 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get postponeNoUndo => 'この操作は元に戻せません。';
+  String get postponeEncouragement => '少しずつ、続けていきましょう。';
 
   @override
-  String get postponeDecline => 'スキップしない';
+  String postponeApply(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '今日は $count 枚復習',
+      zero: 'すべて後日に回す',
+    );
+    return '$_temp0';
+  }
 
   @override
-  String get postponeApply => '時間をスキップ';
-
-  @override
-  String get postponeFailed => '時間をスキップできませんでした。もう一度お試しください。';
+  String get postponeFailed => 'カードを後日に回せませんでした。もう一度お試しください。';
 
   @override
   String get offlineCardsOutdated => 'ネットに接続して、このデッキの復習予定を更新してください';

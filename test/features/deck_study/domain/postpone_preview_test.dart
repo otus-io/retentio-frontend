@@ -37,6 +37,7 @@ void main() {
       _payload()..['break_steps'] = 3,
       _payload()..['break_steps'] = -1,
       onlyToday,
+      _payload()..['options'] = List.filled(3, _payload()['options'][0]),
       for (final bad in [
         null,
         <String, dynamic>{},
@@ -47,6 +48,44 @@ void main() {
     ]) {
       expect(PostponePreview.tryFromApiData(data), isNull, reason: '$data');
     }
+  });
+
+  group('stops', () {
+    PostponePreview preview(List<int> due, {required int breakSteps}) =>
+        PostponePreview(
+          latestReview: 1000,
+          breakSteps: breakSteps,
+          options: [
+            for (final count in due)
+              PostponeOption(dueReviews: count, dueNew: 0),
+          ],
+        );
+
+    test('a long flat stretch is one stop, not most of the slider', () {
+      // A real deck: 120 cards due for the first 313 of 323 steps.
+      final due = [
+        ...List.filled(313, 120),
+        for (var count = 113; count >= 23; count -= 10) count,
+      ];
+      final result = preview(due, breakSteps: 322);
+
+      expect(
+        [for (final steps in result.stops) result.options[steps].due],
+        [23, 33, 43, 53, 63, 73, 83, 93, 103, 113, 120],
+      );
+      expect(result.stops.first, 322);
+      expect(result.stops.last, 0);
+    });
+
+    test('equal counts keep the steps closest to the whole break', () {
+      final result = preview([90, 60, 60, 40, 40, 40, 20, 20], breakSteps: 4);
+
+      expect(result.stops, [6, 4, 2, 0]);
+    });
+
+    test('leaving every card due skips nothing', () {
+      expect(preview([90, 90, 90, 40], breakSteps: 2).stops, [3, 0]);
+    });
   });
 
   test('a break starts at exactly three days', () {

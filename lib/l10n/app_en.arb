@@ -2949,35 +2949,26 @@
   "fieldTagSearch": "Search languages or type a tag",
   "fieldTagUse": "Use tag \"{tag}\"",
   "@fieldTagUse": {"placeholders": {"tag": {"type": "String"}}},
-  "postponeTitle": "You haven't reviewed this deck for {days} days",
-  "@postponeTitle": {
-    "description": "Title of the prompt offering to skip time after a break",
-    "placeholders": {
-      "days": { "type": "int" }
-    }
+  "postponeHeading": "You don't have to review them all today. Choose how many.",
+  "@postponeHeading": {
+    "description": "Heading of the prompt offering to move cards to later days after a break"
   },
-  "postponeBody": "{count, plural, =1{1 card is due.} other{{count} cards are due.}} Use the slider to skip some of the time you were away.",
-  "@postponeBody": {
-    "description": "Explains the postpone slider",
+  "postponeSummary": "You haven't reviewed for {days} days, and {count, plural, =1{1 card has} other{{count} cards have}} piled up.",
+  "@postponeSummary": {
+    "description": "Above the heading: time since the last review and all due cards, new ones included",
     "placeholders": {
+      "days": { "type": "int" },
       "count": { "type": "int" }
     }
   },
-  "postponeDue": "{count} due",
+  "postponeDue": "{count, plural, =1{1 card} other{{count} cards}}",
   "@postponeDue": {
-    "description": "Due cards at the ends and handle of the postpone slider",
+    "description": "Cards to review today, at the ends and handle of the postpone slider",
     "placeholders": {
       "count": { "type": "int" }
     }
   },
-  "postponeDueSemantics": "{count, plural, =1{1 card due} other{{count} cards due}}",
-  "@postponeDueSemantics": {
-    "description": "Screen reader value of the postpone slider",
-    "placeholders": {
-      "count": { "type": "int" }
-    }
-  },
-  "postponeSplit": "{reviews, plural, =1{1 review} other{{reviews} reviews}} and {newCards, plural, =1{1 new card} other{{newCards} new cards}}",
+  "postponeSplit": "{reviews} due and {newCards} new",
   "@postponeSplit": {
     "description": "Due cards split by kind",
     "placeholders": {
@@ -2985,33 +2976,25 @@
       "newCards": { "type": "int" }
     }
   },
-  "postponeOldest": "{days, plural, =0{Oldest review: less than a day late} =1{Oldest review: 1 day late} other{Oldest review: {days} days late}}",
-  "@postponeOldest": {
-    "description": "How late the oldest due review is",
-    "placeholders": {
-      "days": { "type": "int" }
-    }
-  },
-  "postponeWholeDeck": "This covers the whole deck, not just {tag}.",
+  "postponeWholeDeck": "This changes the whole deck, not just {tag}.",
   "@postponeWholeDeck": {
     "description": "Shown in the postpone prompt while a tag filter is on",
     "placeholders": {
       "tag": { "type": "String" }
     }
   },
-  "postponeNoUndo": "This can't be undone.",
-  "@postponeNoUndo": {
-    "description": "Warning in the postpone prompt"
+  "postponeEncouragement": "Start small and keep going.",
+  "@postponeEncouragement": {
+    "description": "Under the postpone slider: reviewing only a few cards is fine"
   },
-  "postponeDecline": "Don't skip",
-  "@postponeDecline": {
-    "description": "Closes the postpone prompt without changes"
-  },
-  "postponeApply": "Skip time",
+  "postponeApply": "{count, plural, =0{Move all to later} other{Review {count} today}}",
   "@postponeApply": {
-    "description": "Applies the postpone"
+    "description": "Applies the postpone, leaving this many cards for today",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
   },
-  "postponeFailed": "Could not skip time. Try again.",
+  "postponeFailed": "Couldn't move your cards. Try again.",
   "@postponeFailed": {
     "description": "Error after a failed postpone request"
   },

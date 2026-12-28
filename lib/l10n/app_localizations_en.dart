@@ -2747,82 +2747,57 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String postponeTitle(int days) {
-    return 'You haven\'t reviewed this deck for $days days';
-  }
+  String get postponeHeading =>
+      'You don\'t have to review them all today. Choose how many.';
 
   @override
-  String postponeBody(int count) {
+  String postponeSummary(int days, int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count cards are due.',
-      one: '1 card is due.',
+      other: '$count cards have',
+      one: '1 card has',
     );
-    return '$_temp0 Use the slider to skip some of the time you were away.';
+    return 'You haven\'t reviewed for $days days, and $_temp0 piled up.';
   }
 
   @override
   String postponeDue(int count) {
-    return '$count due';
-  }
-
-  @override
-  String postponeDueSemantics(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count cards due',
-      one: '1 card due',
+      other: '$count cards',
+      one: '1 card',
     );
     return '$_temp0';
   }
 
   @override
   String postponeSplit(int reviews, int newCards) {
-    String _temp0 = intl.Intl.pluralLogic(
-      reviews,
-      locale: localeName,
-      other: '$reviews reviews',
-      one: '1 review',
-    );
-    String _temp1 = intl.Intl.pluralLogic(
-      newCards,
-      locale: localeName,
-      other: '$newCards new cards',
-      one: '1 new card',
-    );
-    return '$_temp0 and $_temp1';
+    return '$reviews due and $newCards new';
   }
 
   @override
-  String postponeOldest(int days) {
+  String postponeWholeDeck(String tag) {
+    return 'This changes the whole deck, not just $tag.';
+  }
+
+  @override
+  String get postponeEncouragement => 'Start small and keep going.';
+
+  @override
+  String postponeApply(int count) {
     String _temp0 = intl.Intl.pluralLogic(
-      days,
+      count,
       locale: localeName,
-      other: 'Oldest review: $days days late',
-      one: 'Oldest review: 1 day late',
-      zero: 'Oldest review: less than a day late',
+      other: 'Review $count today',
+      zero: 'Move all to later',
     );
     return '$_temp0';
   }
 
   @override
-  String postponeWholeDeck(String tag) {
-    return 'This covers the whole deck, not just $tag.';
-  }
-
-  @override
-  String get postponeNoUndo => 'This can\'t be undone.';
-
-  @override
-  String get postponeDecline => 'Don\'t skip';
-
-  @override
-  String get postponeApply => 'Skip time';
-
-  @override
-  String get postponeFailed => 'Could not skip time. Try again.';
+  String get postponeFailed => 'Couldn\'t move your cards. Try again.';
 
   @override
   String get offlineCardsOutdated =>

@@ -2512,39 +2512,21 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String postponeTitle(int days) {
-    return '你已经 $days 天没有复习这个卡组了';
-  }
+  String get postponeHeading => '不必今日全数攻克，量力而行就好。';
 
   @override
-  String postponeBody(int count) {
-    return '有 $count 张卡片到期。拖动滑块，跳过一部分离开的时间。';
+  String postponeSummary(int days, int count) {
+    return '$days天没碰复习，\n$count张卡片积攒成堆。';
   }
 
   @override
   String postponeDue(int count) {
-    return '$count 张到期';
-  }
-
-  @override
-  String postponeDueSemantics(int count) {
-    return '$count 张卡片到期';
+    return '$count 张';
   }
 
   @override
   String postponeSplit(int reviews, int newCards) {
-    return '$reviews 张复习卡，$newCards 张新卡';
-  }
-
-  @override
-  String postponeOldest(int days) {
-    String _temp0 = intl.Intl.pluralLogic(
-      days,
-      locale: localeName,
-      other: '最早的复习：逾期 $days 天',
-      zero: '最早的复习：逾期不到 1 天',
-    );
-    return '$_temp0';
+    return '$reviews 张待复习，$newCards 张新卡';
   }
 
   @override
@@ -2553,16 +2535,21 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get postponeNoUndo => '此操作无法撤销。';
+  String get postponeEncouragement => '从少量开始，坚持下去。';
 
   @override
-  String get postponeDecline => '不跳过';
+  String postponeApply(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '今天复习 $count 张',
+      zero: '全部推迟',
+    );
+    return '$_temp0';
+  }
 
   @override
-  String get postponeApply => '跳过时间';
-
-  @override
-  String get postponeFailed => '无法跳过时间，请重试。';
+  String get postponeFailed => '无法推迟卡片，请重试。';
 
   @override
   String get offlineCardsOutdated => '请联网更新此卡组的复习计划';

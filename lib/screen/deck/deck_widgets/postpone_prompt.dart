@@ -1,11 +1,13 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:retentio/features/deck_study/domain/entities/postpone_preview.dart';
 import 'package:retentio/l10n/app_localizations.dart';
 import 'package:retentio/theme/theme_tokens.dart';
 import 'package:retentio/widgets/app_button.dart';
 
-/// Shown in place of the first card after a break: the slider picks how much
-/// of the time away to skip, shown as the number of cards left due.
+/// Shown in place of the first card after a break: the slider picks how many
+/// cards stay due today, which sets how much of the time away is skipped.
 class PostponePrompt extends StatefulWidget {
   const PostponePrompt({
     super.key,
@@ -20,6 +22,8 @@ class PostponePrompt extends StatefulWidget {
   final PostponePreview preview;
   final int daysAway;
   final bool isBusy;
+
+  /// Called when every card stays due.
   final VoidCallback onDecline;
   final ValueChanged<int> onApply;
 
@@ -31,14 +35,32 @@ class PostponePrompt extends StatefulWidget {
 }
 
 class _PostponePromptState extends State<PostponePrompt> {
-  late int _steps = widget.preview.breakSteps;
+  late List<int> _stops;
+  late int _position;
+
+  int get _steps => _stops[_position];
+
+  @override
+  void initState() {
+    super.initState();
+    _reset();
+  }
+
+  /// Starts at the whole break, or at the nearest stop that moves any card.
+  void _reset() {
+    final PostponePreview(:options, :breakSteps, :stops) = widget.preview;
+    final due = options[breakSteps].due;
+    _stops = stops;
+    _position = min(
+      stops.indexWhere((steps) => options[steps].due == due),
+      stops.length - 2,
+    );
+  }
 
   @override
   void didUpdateWidget(PostponePrompt oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.preview != oldWidget.preview) {
-      _steps = widget.preview.breakSteps;
-    }
+    if (widget.preview != oldWidget.preview) _reset();
   }
 
   @override
@@ -51,57 +73,75 @@ class _PostponePromptState extends State<PostponePrompt> {
     final muted = textTheme.bodyMedium?.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
     );
-    const gap = SizedBox(height: AppThemeTokens.spaceMd);
     return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(AppThemeTokens.spaceLg),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 480),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              loc.postponeTitle(widget.daysAway),
-              style: textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.bold,
+            Expanded(
+              child: Center(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(AppThemeTokens.spaceXl),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        loc.postponeSummary(widget.daysAway, options.first.due),
+                        textAlign: TextAlign.center,
+                        style: textTheme.titleLarge?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: AppThemeTokens.spaceSm),
+                      Text(
+                        loc.postponeHeading,
+                        textAlign: TextAlign.center,
+                        style: textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: AppThemeTokens.spaceXl),
+                      _buildPicker(loc, theme, option),
+                      const SizedBox(height: AppThemeTokens.spaceLg),
+                      Text(
+                        loc.postponeEncouragement,
+                        textAlign: TextAlign.center,
+                        style: textTheme.titleMedium,
+                      ),
+                      if (widget.tagName case final tag?) ...[
+                        const SizedBox(height: AppThemeTokens.spaceXs),
+                        Text(
+                          loc.postponeWholeDeck(tag),
+                          textAlign: TextAlign.center,
+                          style: muted,
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
               ),
             ),
-            const SizedBox(height: AppThemeTokens.spaceSm),
-            Text(loc.postponeBody(options.first.due)),
-            const SizedBox(height: AppThemeTokens.spaceLg),
-            _buildScale(loc, theme, option),
-            gap,
-            if (options.first.dueNew > 0)
-              Text(loc.postponeSplit(option.dueReviews, option.dueNew)),
-            if (option.oldestDueDays case final days?)
-              Text(loc.postponeOldest(days)),
-            gap,
-            if (widget.tagName case final tag?)
-              Text(loc.postponeWholeDeck(tag), style: muted),
-            Text(loc.postponeNoUndo, style: muted),
-            const SizedBox(height: AppThemeTokens.spaceLg),
-            // Stacks the buttons when they do not fit side by side.
-            OverflowBar(
-              alignment: MainAxisAlignment.center,
-              overflowAlignment: OverflowBarAlignment.center,
-              spacing: AppThemeTokens.spaceMd,
-              overflowSpacing: AppThemeTokens.spaceSm,
-              children: [
-                IntrinsicWidth(
-                  child: AppButton(
-                    label: loc.postponeDecline,
-                    variant: AppButtonVariant.secondary,
-                    onPressed: widget.isBusy ? null : widget.onDecline,
+            SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppThemeTokens.spaceXl,
+                  AppThemeTokens.spaceSm,
+                  AppThemeTokens.spaceXl,
+                  AppThemeTokens.spaceMd,
+                ),
+                child: AppButton(
+                  size: AppButtonSize.lg,
+                  fullWidth: true,
+                  isLoading: widget.isBusy,
+                  onPressed: () =>
+                      _steps == 0 ? widget.onDecline() : widget.onApply(_steps),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(loc.postponeApply(option.due)),
                   ),
                 ),
-                IntrinsicWidth(
-                  child: AppButton(
-                    label: loc.postponeApply,
-                    isLoading: widget.isBusy,
-                    onPressed: _steps == 0
-                        ? null
-                        : () => widget.onApply(_steps),
-                  ),
-                ),
-              ],
+              ),
             ),
           ],
         ),
@@ -109,57 +149,80 @@ class _PostponePromptState extends State<PostponePrompt> {
     );
   }
 
-  /// Fewest due cards (most time skipped) on the left, all of them on the
-  /// right.
-  Widget _buildScale(
+  /// Fewest cards (most time skipped) on the left, all of them on the right.
+  /// Every position leaves a different number of cards.
+  Widget _buildPicker(
     AppLocalizations loc,
     ThemeData theme,
     PostponeOption option,
   ) {
     final options = widget.preview.options;
-    final maxSteps = widget.preview.maxSteps;
-    final position = maxSteps - _steps;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        // The slider announces the same number.
-        ExcludeSemantics(
-          child: Align(
-            alignment: Alignment(2 * position / maxSteps - 1, 0),
-            child: Text(
-              loc.postponeDue(option.due),
-              key: const Key('postpone_due'),
-              style: theme.textTheme.headlineMedium?.copyWith(
-                color: theme.colorScheme.primary,
-                fontWeight: FontWeight.bold,
+    final last = _stops.length - 1;
+    // Only the number is large; a unit like "张" would outweigh it.
+    final due = loc.postponeDue(option.due);
+    final number = '${option.due}';
+    final numberStart = due.indexOf(number);
+    final scheme = theme.colorScheme;
+    final muted = theme.textTheme.bodyMedium?.copyWith(
+      color: scheme.onSurfaceVariant,
+    );
+    return Container(
+      padding: const EdgeInsets.all(AppThemeTokens.spaceLg),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHigh,
+        borderRadius: AppThemeTokens.borderRadiusXl,
+      ),
+      child: Column(
+        children: [
+          // The slider announces the same number.
+          ExcludeSemantics(
+            child: Text.rich(
+              TextSpan(
+                style: theme.textTheme.titleMedium?.copyWith(
+                  color: scheme.primary,
+                ),
+                children: [
+                  TextSpan(text: due.substring(0, numberStart)),
+                  TextSpan(
+                    text: number,
+                    style: theme.textTheme.displaySmall?.copyWith(
+                      color: scheme.primary,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  TextSpan(text: due.substring(numberStart + number.length)),
+                ],
               ),
+              key: const Key('postpone_due'),
+              textAlign: TextAlign.center,
             ),
           ),
-        ),
-        Slider(
-          value: position.toDouble(),
-          max: maxSteps.toDouble(),
-          divisions: maxSteps,
-          semanticFormatterCallback: (value) =>
-              loc.postponeDueSemantics(options[maxSteps - value.round()].due),
-          onChanged: widget.isBusy
-              ? null
-              : (value) => setState(() => _steps = maxSteps - value.round()),
-        ),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
+          if (options.first.dueNew > 0)
             Text(
-              loc.postponeDue(options.last.due),
-              style: theme.textTheme.labelMedium,
+              loc.postponeSplit(option.dueReviews, option.dueNew),
+              textAlign: TextAlign.center,
+              style: muted,
             ),
-            Text(
-              loc.postponeDue(options.first.due),
-              style: theme.textTheme.labelMedium,
-            ),
-          ],
-        ),
-      ],
+          const SizedBox(height: AppThemeTokens.spaceSm),
+          Slider(
+            value: _position.toDouble(),
+            max: last.toDouble(),
+            divisions: last,
+            semanticFormatterCallback: (value) =>
+                loc.postponeDue(options[_stops[value.round()]].due),
+            onChanged: widget.isBusy
+                ? null
+                : (value) => setState(() => _position = value.round()),
+          ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text('${options.last.due}', style: muted),
+              Text('${options.first.due}', style: muted),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

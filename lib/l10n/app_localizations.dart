@@ -4647,70 +4647,52 @@ abstract class AppLocalizations {
   /// **'Use tag \"{tag}\"'**
   String fieldTagUse(String tag);
 
-  /// Title of the prompt offering to skip time after a break
+  /// Heading of the prompt offering to move cards to later days after a break
   ///
   /// In en, this message translates to:
-  /// **'You haven\'t reviewed this deck for {days} days'**
-  String postponeTitle(int days);
+  /// **'You don\'t have to review them all today. Choose how many.'**
+  String get postponeHeading;
 
-  /// Explains the postpone slider
+  /// Above the heading: time since the last review and all due cards, new ones included
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 card is due.} other{{count} cards are due.}} Use the slider to skip some of the time you were away.'**
-  String postponeBody(int count);
+  /// **'You haven\'t reviewed for {days} days, and {count, plural, =1{1 card has} other{{count} cards have}} piled up.'**
+  String postponeSummary(int days, int count);
 
-  /// Due cards at the ends and handle of the postpone slider
+  /// Cards to review today, at the ends and handle of the postpone slider
   ///
   /// In en, this message translates to:
-  /// **'{count} due'**
+  /// **'{count, plural, =1{1 card} other{{count} cards}}'**
   String postponeDue(int count);
-
-  /// Screen reader value of the postpone slider
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{1 card due} other{{count} cards due}}'**
-  String postponeDueSemantics(int count);
 
   /// Due cards split by kind
   ///
   /// In en, this message translates to:
-  /// **'{reviews, plural, =1{1 review} other{{reviews} reviews}} and {newCards, plural, =1{1 new card} other{{newCards} new cards}}'**
+  /// **'{reviews} due and {newCards} new'**
   String postponeSplit(int reviews, int newCards);
-
-  /// How late the oldest due review is
-  ///
-  /// In en, this message translates to:
-  /// **'{days, plural, =0{Oldest review: less than a day late} =1{Oldest review: 1 day late} other{Oldest review: {days} days late}}'**
-  String postponeOldest(int days);
 
   /// Shown in the postpone prompt while a tag filter is on
   ///
   /// In en, this message translates to:
-  /// **'This covers the whole deck, not just {tag}.'**
+  /// **'This changes the whole deck, not just {tag}.'**
   String postponeWholeDeck(String tag);
 
-  /// Warning in the postpone prompt
+  /// Under the postpone slider: reviewing only a few cards is fine
   ///
   /// In en, this message translates to:
-  /// **'This can\'t be undone.'**
-  String get postponeNoUndo;
+  /// **'Start small and keep going.'**
+  String get postponeEncouragement;
 
-  /// Closes the postpone prompt without changes
+  /// Applies the postpone, leaving this many cards for today
   ///
   /// In en, this message translates to:
-  /// **'Don\'t skip'**
-  String get postponeDecline;
-
-  /// Applies the postpone
-  ///
-  /// In en, this message translates to:
-  /// **'Skip time'**
-  String get postponeApply;
+  /// **'{count, plural, =0{Move all to later} other{Review {count} today}}'**
+  String postponeApply(int count);
 
   /// Error after a failed postpone request
   ///
   /// In en, this message translates to:
-  /// **'Could not skip time. Try again.'**
+  /// **'Couldn\'t move your cards. Try again.'**
   String get postponeFailed;
 
   /// Shown when the downloaded cards could not be updated after skipping time

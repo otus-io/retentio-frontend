@@ -59,11 +59,10 @@ void main() {
     locale: locale,
   );
 
-  String handle(WidgetTester tester) =>
-      tester.widget<Text>(find.byKey(const Key('postpone_due'))).data!;
-
-  AppButton button(WidgetTester tester, String label) =>
-      tester.widget(find.widgetWithText(AppButton, label));
+  String handle(WidgetTester tester) => tester
+      .widget<Text>(find.byKey(const Key('postpone_due')))
+      .textSpan!
+      .toPlainText();
 
   Future<void> slideTo(WidgetTester tester, double value) async {
     tester.widget<Slider>(find.byType(Slider)).onChanged!(value);
@@ -81,18 +80,22 @@ void main() {
     await tester.pumpWidget(prompt());
 
     expect(
-      find.text("You haven't reviewed this deck for 10 days"),
+      find.text(
+        "You haven't reviewed for 10 days, and 876 cards have piled up.",
+      ),
       findsOneWidget,
     );
-    expect(find.textContaining('876 cards are due.'), findsOneWidget);
-    expect(handle(tester), '321 due');
-    expect(find.text('240 reviews and 81 new cards'), findsOneWidget);
-    expect(find.text('Oldest review: 5 days late'), findsOneWidget);
-    expect(find.text("This can't be undone."), findsOneWidget);
+    expect(
+      find.text("You don't have to review them all today. Choose how many."),
+      findsOneWidget,
+    );
+    expect(handle(tester), '321 cards');
+    expect(find.text('240 due and 81 new'), findsOneWidget);
+    expect(find.text('Start small and keep going.'), findsOneWidget);
     expect(find.textContaining('whole deck'), findsNothing);
     expect(
-      tester.getCenter(find.text('21 due')).dx,
-      lessThan(tester.getCenter(find.text('876 due')).dx),
+      tester.getCenter(find.text('21')).dx,
+      lessThan(tester.getCenter(find.text('876')).dx),
     );
     final slider = tester.widget<Slider>(find.byType(Slider));
     expect((slider.value, slider.max, slider.divisions), (1, 3, 3));
@@ -102,17 +105,15 @@ void main() {
     await tester.pumpWidget(prompt());
 
     await slideTo(tester, 0);
-    expect(handle(tester), '21 due');
-    expect(find.textContaining('Oldest review'), findsNothing);
-    await tester.tap(find.text('Skip time'));
+    expect(handle(tester), '21 cards');
+    await tester.tap(find.text('Review 21 today'));
     expect(applied, [3]);
 
     await slideTo(tester, 3);
-    expect(handle(tester), '876 due');
-    expect(button(tester, 'Skip time').onPressed, isNull);
-
-    await tester.tap(find.text("Don't skip"));
+    expect(handle(tester), '876 cards');
+    await tester.tap(find.text('Review 876 today'));
     expect(declined, 1);
+    expect(applied, [3]);
   });
 
   testWidgets('arrow keys move one step and the value is announced', (
@@ -120,28 +121,121 @@ void main() {
   ) async {
     final semantics = tester.ensureSemantics();
     await tester.pumpWidget(prompt());
-    expect(find.semantics.byValue('321 cards due'), findsOne);
+    expect(find.semantics.byValue('321 cards'), findsOne);
 
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
     await tester.pumpAndSettle();
 
-    expect(handle(tester), '580 due');
+    expect(handle(tester), '580 cards');
     semantics.dispose();
   });
+
+  for (final locale in ['en', 'zh', 'ja']) {
+    testWidgets('the number is larger than its unit in $locale', (
+      tester,
+    ) async {
+      await tester.pumpWidget(prompt(locale: Locale(locale)));
+
+      final text = tester.widget<Text>(find.byKey(const Key('postpone_due')));
+      final sizes = <String, double>{};
+      text.textSpan!.visitChildren((span) {
+        final TextSpan(text: part, :style) = span as TextSpan;
+        if (part?.trim().isNotEmpty ?? false) {
+          sizes[part!.trim()] = (style ?? text.textSpan!.style)!.fontSize!;
+        }
+        return true;
+      });
+      expect(sizes, hasLength(2));
+      final number = sizes.remove('321')!;
+      expect(number, greaterThan(sizes.values.single * 1.5));
+    });
+  }
 
   testWidgets('hides the split without new cards', (tester) async {
     await tester.pumpWidget(prompt(preview: _onlyReviews));
 
-    expect(find.textContaining('new card'), findsNothing);
-    expect(find.text('Oldest review: less than a day late'), findsOneWidget);
+    expect(find.textContaining(' new'), findsNothing);
+  });
+
+  testWidgets('every slider position changes the number', (tester) async {
+    await tester.pumpWidget(
+      prompt(
+        preview: const PostponePreview(
+          latestReview: 1000,
+          breakSteps: 5,
+          options: [
+            PostponeOption(dueReviews: 1, dueNew: 119),
+            PostponeOption(dueReviews: 1, dueNew: 119),
+            PostponeOption(dueReviews: 1, dueNew: 119),
+            PostponeOption(dueReviews: 1, dueNew: 60),
+            PostponeOption(dueReviews: 1, dueNew: 60),
+            PostponeOption(dueReviews: 1, dueNew: 22),
+          ],
+        ),
+      ),
+    );
+    expect(tester.widget<Slider>(find.byType(Slider)).divisions, 2);
+    expect(handle(tester), '23 cards');
+
+    await slideTo(tester, 1);
+    expect(handle(tester), '61 cards');
+    await tester.tap(find.text('Review 61 today'));
+    expect(applied, [4]);
+
+    await slideTo(tester, 2);
+    expect(handle(tester), '120 cards');
+    await tester.tap(find.text('Review 120 today'));
+    expect(declined, 1);
+    expect(applied, [4]);
+  });
+
+  testWidgets('starts where cards move when the break moves none', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      prompt(
+        preview: const PostponePreview(
+          latestReview: 1000,
+          breakSteps: 1,
+          options: [
+            PostponeOption(dueReviews: 90, dueNew: 0),
+            PostponeOption(dueReviews: 90, dueNew: 0),
+            PostponeOption(dueReviews: 90, dueNew: 0),
+            PostponeOption(dueReviews: 40, dueNew: 0),
+            PostponeOption(dueReviews: 40, dueNew: 0),
+          ],
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Review 40 today'));
+    expect(applied, [3]);
+  });
+
+  testWidgets('offers to move everything when nothing stays', (tester) async {
+    await tester.pumpWidget(
+      prompt(
+        preview: const PostponePreview(
+          latestReview: 1000,
+          breakSteps: 1,
+          options: [
+            PostponeOption(dueReviews: 30, dueNew: 0),
+            PostponeOption(dueReviews: 0, dueNew: 0),
+          ],
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Move all to later'));
+    expect(applied, [1]);
   });
 
   testWidgets('names the active tag', (tester) async {
     await tester.pumpWidget(prompt(tagName: 'Chapter 3'));
 
     expect(
-      find.text('This covers the whole deck, not just Chapter 3.'),
+      find.text('This changes the whole deck, not just Chapter 3.'),
       findsOneWidget,
     );
   });
@@ -152,17 +246,19 @@ void main() {
     await tester.pumpWidget(prompt());
     await slideTo(tester, 0);
     await tester.pumpWidget(prompt(tagName: 'x'));
-    expect(handle(tester), '21 due');
+    expect(handle(tester), '21 cards');
 
     await tester.pumpWidget(prompt(preview: _onlyReviews));
-    expect(handle(tester), '10 due');
+    expect(handle(tester), '10 cards');
   });
 
   testWidgets('while busy nothing can be changed', (tester) async {
     await tester.pumpWidget(prompt(isBusy: true));
 
     expect(tester.widget<Slider>(find.byType(Slider)).onChanged, isNull);
-    expect(button(tester, "Don't skip").onPressed, isNull);
+    await tester.tap(find.byType(AppButton));
+    expect(declined, 0);
+    expect(applied, []);
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
   });
 
@@ -238,19 +334,20 @@ void main() {
       expect(find.byType(PostponePrompt), findsOneWidget);
       expect(find.byType(DeckStudyCardStage), findsNothing);
 
-      await tester.tap(find.text("Don't skip"));
+      await slideTo(tester, 3);
+      await tester.tap(find.text('Review 876 today'));
       await tester.pumpAndSettle();
       expect(find.byType(PostponePrompt), findsNothing);
       expect(find.byType(DeckStudyCardStage), findsOneWidget);
       expect(harness.repository.postponeRequests, isEmpty);
     });
 
-    testWidgets('"Skip time" sends the chosen steps', (tester) async {
+    testWidgets('the review button sends the chosen steps', (tester) async {
       await openDeck(tester, [loaded(daysAgo: 10, prompt: true)]);
       final gate = Completer<PostponeOutcome>();
       harness.repository.postponeOutcome = () => gate.future;
 
-      await tester.tap(find.text('Skip time'));
+      await tester.tap(find.text('Review 321 today'));
       await tester.pump();
       expect(
         tester.widget<PostponePrompt>(find.byType(PostponePrompt)).isBusy,
@@ -269,11 +366,11 @@ void main() {
       await openDeck(tester, [loaded(daysAgo: 10, prompt: true)]);
       harness.repository.postponeOutcome = () async => PostponeOutcome.failed;
 
-      await tester.tap(find.text('Skip time'));
+      await tester.tap(find.text('Review 321 today'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
 
-      expect(find.text('Could not skip time. Try again.'), findsOneWidget);
+      expect(find.text("Couldn't move your cards. Try again."), findsOneWidget);
       expect(find.byType(PostponePrompt), findsOneWidget);
       await tester.pumpAndSettle(const Duration(seconds: 5));
     });

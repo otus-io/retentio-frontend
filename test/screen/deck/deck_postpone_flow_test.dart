@@ -100,9 +100,11 @@ void main() {
       buildTestableWidget(DeckViewScreen(deck: sampleDeck())),
     );
     await until(find.byType(PostponePrompt));
-    expect(find.text('80 due'), findsOneWidget);
+    expect(find.text('80'), findsOneWidget);
 
-    await tester.tap(find.text('Skip time'));
+    await tester.tap(
+      find.textContaining(RegExp(r'^(Review \d+ today|Move all to later)$')),
+    );
     await until(find.byType(DeckStudyCardStage));
     expect(server.postponed, [
       {'steps': 1, 'latest_review': 1765360800},
