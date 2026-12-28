@@ -167,7 +167,7 @@
 | `/api/decks/{id}/cards`                       | GET    | 获取卡片统计（嵌套 `stats`，形状与 GET /api/decks/{id} 相同）及 `cards` 数组。可选查询：`tag_id`，按当前卡组中该标签对应词条过滤卡片；`stats_only=true` 时省略 `cards`。 |
 | `/api/decks/{id}/reviews/by-day`              | GET    | 最近 `days` 个 UTC 日历日的稠密复习次数序列（默认 **7**，最大 **366**）。无数据的日期 `count` 为 0。见 [按日复习统计](#按日复习统计)。 |
 | `/api/decks/{id}/cards/{cardId}`              | DELETE | 删除单张卡片（词条及其他卡片不变）                                                                                                                   |
-| `/api/decks/{id}/postpone`                    | GET, POST | **未挂载** — 当前服务端未注册该路由；**404**（通常无 JSON `{ "msg" }` body）。见 [推迟复习](#推迟复习)。 |
+| `/api/decks/{id}/postpone`                    | GET, POST | 预览并执行中断学习后的时间跳过。见 [推迟复习](#推迟复习)。 |
 | `/api/tags`                                   | POST   | 创建标签（`name`、可选 `description`）。成功时 **201**。                                                                                             |
 | `/api/tags`                                   | GET    | 列出当前用户全部标签。每条含 `deck_count`、`fact_count`、`used_on`。可选查询：`used_on=deck`（卡组选择器，含未使用）、`used_on=deck&deck_id={id}`（仅该卡组已关联）、`used_on=fact&deck_id={id}`（词条选择器；可选 `unused=exclude` / `unused=only`）。不带 `deck_id` 的 `used_on=fact` → **400**。 |
 | `/api/tags/{tagId}`                           | GET    | 获取单个标签                                                                                                                                         |
@@ -887,13 +887,58 @@ Authorization: Bearer <token>
 
 ### 推迟复习
 
-**接口：** `GET` 与 `POST /api/decks/{id}/postpone`
+中断学习一段时间后，将整个复习计划后移，相当于其中若干天没有过去。间隔与 `rate` 不变，且无法撤销。完整设计见 [WIP-postpone-reviews.md](WIP-postpone-reviews.md)。
 
-> **当前服务端：** 该路由**未在** `retentio-backend/api/main.go` 中注册。请求由路由器返回 **404**，通常**没有** JSON `{ "msg" }` body。
+#### 预览
 
-实现后，`GET` 将返回到期复习数及最少可保留的数量，`POST` 将保留所选数量的到期复习，其余推迟，最早从次日起到期。`POST` 计划请求体：`{ "keep": 60, "version": 0 }`。见 `retentio-backend/docs/WIP-postpone-reviews.md`。
+**接口：** `GET /api/decks/{id}/postpone`
 
-**相关（当前可用）：** `GET /api/decks/{id}/card` 在逾期积压较大时可能在 `meta` 中返回 `reschedule_suggested` 与 `suggested_reschedule_days` — 仅为只读提示，不是本 POST 接口。请勿依赖这些字段：实现推迟复习后，将由 `postpone_suggested` 与 `due_seen` 取代。
+```json
+{
+  "data": {
+    "latest_review": 1765360800,
+    "step_hours": 12,
+    "break_steps": 2,
+    "max_steps": 4,
+    "options": [
+      { "due_reviews": 675, "due_new": 41, "oldest_due_days": 12 },
+      { "due_reviews": 642, "due_new": 31, "oldest_due_days": 12 },
+      { "due_reviews": 610, "due_new": 21, "oldest_due_days": 11 },
+      { "due_reviews": 575, "due_new": 11, "oldest_due_days": 11 },
+      { "due_reviews": 540, "due_new": 1, "oldest_due_days": 10 }
+    ]
+  },
+  "meta": { "msg": "ok" }
+}
+```
+
+- 时间按每步 `step_hours` 小时跳过。`options[s]` 为跳过 `s` 步后的卡组情况，`s` 从 0 到 `max_steps`。不计隐藏卡片。
+- `due_reviews` 与 `due_new` 分别为已复习过的到期卡片数与到期的新卡片数。
+- `oldest_due_days` 为最早到期的复习已逾期的整天数；没有到期复习时为 `null`。
+- `latest_review`（Unix 秒）为该卡组最近一次复习时间；从未复习过时为 `null`。
+- `break_steps` 为距 `latest_review` 的完整步数，跳过这么多步即去除整个中断期。
+
+#### 执行
+
+**接口：** `POST /api/decks/{id}/postpone`
+
+```json
+{ "steps": 4, "latest_review": 1765360800 }
+```
+
+- `steps`：1 到 `max_steps` 的整数。
+- `latest_review`：预览返回的值。若此后卡组已被复习或推迟，服务端返回 **409** 且不做任何更改，因此重试不会重复跳过同一段时间。
+
+```json
+{
+  "data": { "steps": 4, "now": 1765540800 },
+  "meta": { "msg": "Reviews postponed successfully" }
+}
+```
+
+- `now`（Unix 秒）是移动卡片时使用的服务端时间，客户端可据此以相同方式移动本地副本。
+
+[获取下一张最紧急卡片](#获取下一张最紧急卡片) 通过 `meta.postpone_suggested` 告知客户端何时提示用户。
 
 ---
 
@@ -2898,6 +2943,14 @@ Accept: application/json
 
 **响应结构：** 以 `data.card` 返回**最紧急**的卡片；存在第二张符合条件（未隐藏）的卡片时，以 `data.next_card` 返回**第二紧急**的卡片。`data.urgency` 为主卡片的紧急度；`next_card` 自带 `urgency` 字段。`front` 与 `back` 为按 **template 顺序**排列的 **entry 对象数组**（正面/背面每一侧每个 fact entry 索引对应一个对象）。每个对象与 fact **entry** 一致：可选 **`field`**（列名标签）及可选 **`text`**、**`audio`**、**`image`**、**`video`**、**`json`** 字符串键（无内容则省略）。存在 **`field`** 时来自卡组 **`fields`**（entry 索引 `i` 对应 `fields[i]`）；卡组列名少于 entry 数时，部分对象可能无 `field`。正文与读音可在同一对象并列（如 `"text": "Hello"` 与 `"audio": "https://.../api/media/…"`）。媒体键在服务端能确定 base URL 时为**完整 URL**；用相同 `Authorization: Bearer <token>` 下载。
 
+**`meta`（所有成功响应均包含，未返回卡片时亦然）：** 按整个卡组计算，即使设置了 `tag_id`。
+
+| 字段 | 含义 |
+| ---- | ---- |
+| `latest_review` | 卡组最近一次复习的 Unix 秒。从未复习过时省略。 |
+| `postpone_suggested` | 应提示用户 [推迟复习](#推迟复习) 时为 `true`：距上次复习至少 3 天、到期卡片至少 `3 * rate` 张，且跳过时间能减少到期数量。否则省略。 |
+| `days_away` | 距上次复习的完整天数。仅与 `postpone_suggested` 一同返回。 |
+
 下列 JSON 示例均有对应集成测试：[`api/tests/integration/card_test.go`](https://github.com/otus-io/retentio-backend/blob/main/api/tests/integration/card_test.go) 中的 `TestGetNextCard`（含卡组字段名）与 `TestNextCardUrgencySelection`（卡组列名缺失/过短、text+audio+image、多正面、仅正面、分屏 template `[[0,1],[2,3]]`、完整 URL host 以及 `next_card` 排序）。
 
 **响应（无字段名）：**
@@ -3776,7 +3829,7 @@ QA 走查使用 `GET /api/decks/{id}/facts/ids?unverified_columns=0,2`：按升�
 | **304** | 未修改 — 媒体下载（`If-None-Match`） | 使用本地缓存（无 JSON body） |
 | **206** | 部分内容 — 媒体 Range 下载 | 使用返回的字节范围（无 JSON body） |
 
-未注册的路由（例如 **`POST /api/decks/{id}/postpone`** — 文档中有描述但**当前服务端未挂载**）由路由器返回 **404**，通常**没有** JSON `{ "msg" }` body。
+未注册的路由由路由器返回 **404**，通常**没有** JSON `{ "msg" }` body。
 
 ### 通用错误
 
@@ -4031,6 +4084,15 @@ QA 走查使用 `GET /api/decks/{id}/facts/ids?unverified_columns=0,2`：按升�
 | | **500** | `Error checking card`、`Error deleting card` |
 | `GET /api/decks/{id}/cards` | **404** | `tag not found`（设置了 `tag_id` 查询参数时） |
 | | **500** | `Error retrieving cards`、`Error retrieving facts`、`Error retrieving tag` |
+| `GET /api/decks/{id}/postpone`, `POST /api/decks/{id}/postpone` | **403** | `Not authorized to access this deck` |
+| | **404** | `Deck not found` |
+| | **500** | `Error retrieving deck`, `Error parsing deck data` |
+| `GET /api/decks/{id}/postpone` | **500** | `Error retrieving cards` |
+| `POST /api/decks/{id}/postpone` | **400** | `Invalid request payload` |
+| | **400** | `steps must be at least 1` / `steps must be at most {max_steps}` |
+| | **400** | `latest_review is required` |
+| | **409** | `Deck was reviewed or postponed since the preview` |
+| | **500** | `Error postponing reviews` |
 | `GET /api/decks/{id}/reviews/by-day` | **400** | `days must be between 1 and 366` |
 | `GET /api/decks`、`GET /api/decks/{id}`、`GET /api/decks/{id}/cards`、`GET /api/decks/{id}/reviews/by-day` | **400** | `utc_offset must be between -720 and 840 minutes` |
 | | **403** | `Not authorized to access this deck` |
@@ -4143,7 +4205,7 @@ QA 走查使用 `GET /api/decks/{id}/facts/ids?unverified_columns=0,2`：按升�
 | `/api/decks/{id}/cards`                       | GET         | 可选查询 `tag_id`、`stats_only`。`{ "data": { "stats", "cards"? }, "meta": { "msg" } }` — `stats` 与 GET /api/decks/{id} 相同；`stats_only=true` 时省略 `cards` |
 | `/api/decks/{id}/reviews/by-day`              | GET         | 可选查询 `days`（默认 7，最大 366）。`{ "data": { "days": [ { "day", "count" } ], "timezone": "UTC" }, "meta": { "msg": "ok" } }` — 见 [按日复习统计](#按日复习统计) |
 | `/api/decks/{id}/cards/{cardId}`              | DELETE      | `{ "data": { "card_id" }, "meta": { "msg" } }`                                                                                                       |
-| `/api/decks/{id}/postpone`                    | GET, POST   | **未挂载** — **404**（通常无 JSON `{ "msg" }` body）。见 [推迟复习](#推迟复习)。 |
+| `/api/decks/{id}/postpone`                    | GET, POST   | `GET`：`{ "data": { "latest_review", "step_hours", "break_steps", "max_steps", "options" }, "meta": { "msg": "ok" } }`；`POST`：`{ "data": { "steps", "now" }, "meta": { "msg" } }` — 见 [推迟复习](#推迟复习) |
 | `/api/decks/catalog`                          | GET         | `{ "data": { "decks": [ … ] }, "meta": { "msg", "count", "total", "limit", "offset", "has_more" } }` — 默认 `limit` 50、`offset` 0；可选 `query` |
 | `/api/decks/catalog/{id}`                     | GET         | `{ "data": { "id", "name", "description", "owner", "fields", "published_version", "fact_count", "card_count", "deck_tag_names", "published_at", "import_count", "importer_count" }, "meta": { "msg" } }` — 单条目录记录；不可导入时 **404** |
 | `/api/decks/import`                           | POST        | **201** — `{ "data": { "id", "source_deck_id", "source_version", "imported_at" }, "meta": { "msg" } }`                                               |

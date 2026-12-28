@@ -168,7 +168,7 @@ This guide is the Retentio REST API contract: endpoints, request bodies, and res
 | `/api/decks/{id}/cards`                       | GET    | Get card stats (`stats` nested, same shape as GET /api/decks/{id}) and the `cards` array. Optional query: `tag_id` to filter cards by fact tag in this deck; `stats_only=true` omits `cards`. |
 | `/api/decks/{id}/reviews/by-day`              | GET    | Dense UTC day series of review counts for the last `days` calendar days (default **7**, max **366**). Missing days are `count: 0`. See [Reviews by day](#reviews-by-day). |
 | `/api/decks/{id}/cards/{cardId}`              | DELETE | Delete a single card (fact and other cards unchanged)                                                                                                                                           |
-| `/api/decks/{id}/postpone`                    | GET, POST | **Not wired** — route not registered on the current server; **404** (typically no JSON `{ "msg" }` body). See [Postpone reviews](#postpone-reviews). |
+| `/api/decks/{id}/postpone`                    | GET, POST | Preview and apply skipping time after a break. See [Postpone reviews](#postpone-reviews). |
 | `/api/tags`                                   | POST   | Create a tag (`name`, optional `description`). **201** on success.                                                                                                                              |
 | `/api/tags`                                   | GET    | List all tags for the current user. Each tag includes `deck_count`, `fact_count`, `used_on`. Optional query: `used_on=deck` (deck picker, + unused), `used_on=deck&deck_id={id}` (tags on that deck only), or `used_on=fact&deck_id={id}` (fact picker; optional `unused=exclude` / `unused=only`). `used_on=fact` without `deck_id` → **400**. |
 | `/api/tags/{tagId}`                           | GET    | Get one tag                                                                                                                                                                                     |
@@ -906,13 +906,58 @@ See [done-rate-change-update.md](done-rate-change-update.md) for the full design
 
 ### Postpone reviews
 
-**Endpoints:** `GET` and `POST /api/decks/{id}/postpone`
+After a break, move the whole schedule later, as if some of the time away had not passed. Intervals and `rate` do not change, and there is no undo. Full design: [WIP-postpone-reviews.md](WIP-postpone-reviews.md).
 
-> **Current server:** These routes are **not registered** in `retentio-backend/api/main.go`. Requests return **404** from the router, typically **without** a JSON `{ "msg" }` body.
+#### Preview
 
-When implemented, `GET` will return the number of due reviews and the fewest that can be kept, and `POST` will keep the chosen number of due reviews and move the rest later, starting the next day. Planned `POST` body: `{ "keep": 60, "version": 0 }`. See `retentio-backend/docs/WIP-postpone-reviews.md`.
+**Endpoint:** `GET /api/decks/{id}/postpone`
 
-**Related (available today):** `GET /api/decks/{id}/card` may include `meta.reschedule_suggested` and `meta.suggested_reschedule_days` when overdue backlog is large enough — that is read-only metadata, not this POST route. Do not build on these fields: `postpone_suggested` and `due_seen` will replace them when postpone reviews is implemented.
+```json
+{
+  "data": {
+    "latest_review": 1765360800,
+    "step_hours": 12,
+    "break_steps": 2,
+    "max_steps": 4,
+    "options": [
+      { "due_reviews": 675, "due_new": 41, "oldest_due_days": 12 },
+      { "due_reviews": 642, "due_new": 31, "oldest_due_days": 12 },
+      { "due_reviews": 610, "due_new": 21, "oldest_due_days": 11 },
+      { "due_reviews": 575, "due_new": 11, "oldest_due_days": 11 },
+      { "due_reviews": 540, "due_new": 1, "oldest_due_days": 10 }
+    ]
+  },
+  "meta": { "msg": "ok" }
+}
+```
+
+- Time is skipped in steps of `step_hours` hours. `options[s]` describes the deck after skipping `s` steps, for `s` from 0 to `max_steps`. Hidden cards are not counted.
+- `due_reviews` and `due_new` count the due cards that were reviewed before and the due new cards.
+- `oldest_due_days` is how late the oldest due review is, in whole days, or `null` when no review is due.
+- `latest_review` (Unix seconds) is the last review in the deck, or `null` when it was never reviewed.
+- `break_steps` is the number of full steps since `latest_review`. Skipping that many removes the whole break.
+
+#### Apply
+
+**Endpoint:** `POST /api/decks/{id}/postpone`
+
+```json
+{ "steps": 4, "latest_review": 1765360800 }
+```
+
+- `steps`: whole number from 1 to `max_steps`.
+- `latest_review`: the value from the preview. If the deck was reviewed or postponed since, the server answers **409** and changes nothing, so a retry never skips the same time twice.
+
+```json
+{
+  "data": { "steps": 4, "now": 1765540800 },
+  "meta": { "msg": "Reviews postponed successfully" }
+}
+```
+
+- `now` (Unix seconds) is the server time the cards were moved at, so a client can move its local copy the same way.
+
+[Get Next Urgent Card](#get-next-urgent-card) tells clients when to offer this, in `meta.postpone_suggested`.
 
 ---
 
@@ -2929,6 +2974,14 @@ Example: `GET /api/decks/{id}/card?tag_id=Kt8QmNz2`
 
 **Response shape:** Returns the **most urgent** card as `data.card` and, when a second eligible (non-hidden) card exists, the **second-most urgent** as `data.next_card`. `data.urgency` is the primary card’s urgency; `next_card` includes its own `urgency` field. `front` and `back` are arrays of **entry objects** in **template order** (one object per fact entry index on that side). Each object matches a fact **entry**: optional **`field`** (label) and optional **`text`**, **`audio`**, **`image`**, **`video`**, **`json`** string keys (omitted when empty). When present, **`field`** comes from the deck’s **`fields`** list (`fields[i]` for entry index `i`); if the deck has fewer names than entries, some objects may omit `field`. Text and its pronunciation clip are explicit siblings on the same object (e.g. `"text": "Hello"` and `"audio": "https://.../api/media/…"`). For media keys, values are **full media URLs** when the server can determine a base URL. Use each URL with the same `Authorization: Bearer <token>` to download the file.
 
+**`meta` (every successful response, also when no card is returned):** computed from the whole deck, even with `tag_id`.
+
+| Field | Meaning |
+| ----- | ------- |
+| `latest_review` | Unix seconds of the last review in the deck. Omitted when it was never reviewed. |
+| `postpone_suggested` | `true` when the user should be offered to [postpone reviews](#postpone-reviews): at least 3 days since the last review, at least `3 * rate` cards due, and skipping time would lower that number. Omitted otherwise. |
+| `days_away` | Full days since the last review. Only with `postpone_suggested`. |
+
 Each JSON example below has a matching integration test in [`api/tests/integration/card_test.go`](https://github.com/otus-io/retentio-backend/blob/main/api/tests/integration/card_test.go): `TestGetNextCard` (with field names from the deck) and `TestNextCardUrgencySelection` (no field names when deck labels are missing/short, text+audio+image, multi-front, front-only, split template `[[0,1],[2,3]]`, full URL host, and `next_card` ranking).
 
 **Response (no field names):**
@@ -3807,7 +3860,7 @@ Preview items: `fact_id`, `label`, `aspect` (`audio` or `text`), `kind` (`add`, 
 | **304** | Not modified — media download (`If-None-Match`) | Use cached bytes (no JSON body) |
 | **206** | Partial content — media range download | Use returned byte range (no JSON body) |
 
-Unregistered routes (e.g. **`POST /api/decks/{id}/postpone`** — documented but **not wired** in the current server) return **404** from the router, typically **without** a JSON `{ "msg" }` body.
+Unregistered routes return **404** from the router, typically **without** a JSON `{ "msg" }` body.
 
 ### Cross-cutting errors
 
@@ -4062,6 +4115,15 @@ Tag **name** validation (`POST /api/tags`, `PATCH /api/tags/{tagId}`, tag names 
 | | **500** | `Error checking card`, `Error deleting card` |
 | `GET /api/decks/{id}/cards` | **404** | `tag not found` (when `tag_id` query is set) |
 | | **500** | `Error retrieving cards`, `Error retrieving facts`, `Error retrieving tag` |
+| `GET /api/decks/{id}/postpone`, `POST /api/decks/{id}/postpone` | **403** | `Not authorized to access this deck` |
+| | **404** | `Deck not found` |
+| | **500** | `Error retrieving deck`, `Error parsing deck data` |
+| `GET /api/decks/{id}/postpone` | **500** | `Error retrieving cards` |
+| `POST /api/decks/{id}/postpone` | **400** | `Invalid request payload` |
+| | **400** | `steps must be at least 1` / `steps must be at most {max_steps}` |
+| | **400** | `latest_review is required` |
+| | **409** | `Deck was reviewed or postponed since the preview` |
+| | **500** | `Error postponing reviews` |
 | `GET /api/decks/{id}/reviews/by-day` | **400** | `days must be between 1 and 366` |
 | `GET /api/decks`, `GET /api/decks/{id}`, `GET /api/decks/{id}/cards`, `GET /api/decks/{id}/reviews/by-day` | **400** | `utc_offset must be between -720 and 840 minutes` |
 | | **403** | `Not authorized to access this deck` |
@@ -4174,7 +4236,7 @@ Contribution submit/inbox errors: [Deck sharing](#deck-sharing).
 | `/api/decks/{id}/cards`                       | GET         | Optional query `tag_id`, `stats_only`. `{ "data": { "stats", "cards"? }, "meta": { "msg" } }` — `stats` same shape as GET /api/decks/{id}; `cards` omitted when `stats_only=true` |
 | `/api/decks/{id}/reviews/by-day`              | GET         | Optional query `days` (default 7, max 366). `{ "data": { "days": [ { "day", "count" } ], "timezone": "UTC" }, "meta": { "msg": "ok" } }` — see [Reviews by day](#reviews-by-day) |
 | `/api/decks/{id}/cards/{cardId}`              | DELETE      | `{ "data": { "card_id" }, "meta": { "msg" } }`                                                                                                             |
-| `/api/decks/{id}/postpone`                    | GET, POST   | **Not wired** — **404** (typically no JSON `{ "msg" }` body). See [Postpone reviews](#postpone-reviews). |
+| `/api/decks/{id}/postpone`                    | GET, POST   | `GET`: `{ "data": { "latest_review", "step_hours", "break_steps", "max_steps", "options" }, "meta": { "msg": "ok" } }`; `POST`: `{ "data": { "steps", "now" }, "meta": { "msg" } }` — see [Postpone reviews](#postpone-reviews) |
 | `/api/decks/catalog`                          | GET         | `{ "data": { "decks": [ … ] }, "meta": { "msg", "count", "total", "limit", "offset", "has_more" } }` — defaults `limit` 50, `offset` 0; optional `query` |
 | `/api/decks/catalog/{id}`                     | GET         | `{ "data": { "id", "name", "description", "owner", "fields", "published_version", "fact_count", "card_count", "deck_tag_names", "published_at", "qa_verified", "import_count", "importer_count" }, "meta": { "msg" } }` — one catalog row; **404** if not importable |
 | `/api/decks/import`                           | POST        | **201** — `{ "data": { "id", "source_deck_id", "source_version", "imported_at" }, "meta": { "msg" } }`                                                    |

@@ -91,9 +91,6 @@ Run: `go test ./tests/integration/... -v`
 | Correct intervals (not-yet-due, urgency < 1) | Scaled by strength factor |
 | All cards hidden returns message | 200 with explanation |
 | Minimum basis interval of 300s enforced | Floors interval < 300 to 300 before ruler math |
-| Suggest rescheduling (overdue > 1 day) | `reschedule_suggested: true` in meta |
-| No reschedule suggestion (overdue < 1 day) | Field absent from meta |
-| No reschedule fields (no overdue cards) | Field absent from meta |
 
 ## Review Cycle (GetUrgentCard + UpdateUrgentCard)
 
@@ -127,4 +124,5 @@ Run: `go test ./tests/integration/... -v`
 
 ## PostponeReviews (`POST /api/decks/{id}/postpone`)
 
-Not implemented. Planned tests are in `retentio-backend/docs/WIP-postpone-reviews.md`.
+Tests, also for the preview (`GET`) and the `postpone_suggested` meta of the next card, are in
+`retentio-backend/api/tests/integration/postpone_test.go` and `retentio-backend/api/tests/unit/postpone_test.go`.
