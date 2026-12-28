@@ -29,8 +29,9 @@
   - [获取所有卡组](#获取所有卡组)
   - [更新卡组](#更新卡组)
   - [删除卡组](#删除卡组)
-  - [假期模式（平移复习计划）](#假期模式平移复习计划)
+  - [推迟复习](#推迟复习)
   - [卡组共享（概述）](#卡组共享概述)
+  - [列标签列表](#列标签列表)
   - [卡组目录](#卡组目录)
   - [发布卡组](#发布卡组)
   - [发布预览（未发布的更改）](#发布预览未发布的更改)
@@ -126,6 +127,7 @@
 | `/api/decks/{id}`                             | PATCH  | 更新卡组。源卡组：首次发布前可改 `visibility`。导入卡组：**仅可改 `rate`**（不可改 `name`、`fields`、`field_tags`、`visibility`）。                              |
 | `/api/decks/{id}`                             | DELETE | 删除卡组。源卡组若 `published_version > 0` → **409**。导入卡组删除时撤销媒体授权。                                                                 |
 | `/api/decks/import`                           | POST   | **（共享）** 从已发布的公开源卡组创建导入学习副本。请求体：`source_deck_id`。**201**。                                                               |
+| `/api/field-tags` | GET | 列出按名称提供的列标签。**无需登录。** 见[列标签列表](#列标签列表)。 |
 | `/api/decks/catalog`                          | GET    | **（共享）** 列出可导入的公开已发布源卡组。**无需登录。** 查询：`limit`、`offset`，可选 `query`（名称、描述、所有者、卡组标签名）。按最新发布时间排序。`POST /api/decks/import` 导入仍需 JWT。 |
 | `/api/decks/catalog/{id}`                     | GET    | **（共享）** 按源卡组 ID 获取一条公开已发布目录记录（字段与列表行相同，另含 `contributors`：作者已接受其贡献的导入者，最多 10 人，按被接受次数从多到少、再按名字排序；`contributor_count` 为总人数；`contributor_counts` 为所列每人按类别统计的被接受贡献数：`total` 为总数（同一贡献重复接受只计一次），`new_clips`（为原本无音频的条目新增音频，或带音频的新词条）、`replaced_clips`（替换已有音频）、`text_edits`（修改文本）、`new_facts`（新词条）、`qa_reviews`（QA 审核）、`qa_facts`（作者接受这些 QA 审核时签署的词条数，一个覆盖 400 个词条的审核在 `qa_reviews` 计 1、在此计 400；词条修改后在之后的审核中再次签署会再计一次；该类别上线前接受的审核不计入）、`reports`（被作者标记为已解决即已修复的报告；被忽略的报告不计）、`other`（标签、字段名、简介、模板，以及只改图片/视频或删除音频的修改），一次修改可同时计入多个类别，为 0 的类别省略；计数功能上线前的接受不计入，无计数的名字不出现在其中。**无需登录。** 不可导入时 **404**。 |
 | `/api/decks/{id}/publish`                     | POST   | **（共享）** 作者：将工作副本快照为下一 `published_version`。首次发布须 `visibility: "public"`。**200**。                                            |
@@ -138,7 +140,7 @@
 | `/api/decks/{id}/contributions/facts/{factId}/templates` | POST | **（共享）** 导入者：提交卡片模板为 `template_add`。**201**。 |
 | `/api/decks/{id}/contributions/facts/{factId}/report` | POST | **（共享）** 导入者：仅留言的 `report`（不可 accept）。**201**。 |
 | `/api/decks/{id}/contributions/deck-tags`     | POST   | **（共享）** 导入者：提交卡组标签增删为 `deck_tag_update`。**201**。 |
-| `/api/decks/{id}/contributions/fields/rename` | POST   | **（共享）** 导入者：提交等长 `proposed_fields` 为 `field_rename`。**201**。 |
+| `/api/decks/{id}/contributions/fields/rename` | POST   | **（共享）** 导入者：提交等长 `proposed_fields`（可附 `proposed_field_tags`）为 `field_rename`。**201**。 |
 | `/api/decks/{id}/contributions/description` | POST   | **（共享）** 导入者：提交 `proposed_description` 为 `description_edit`。**201**。 |
 | `/api/decks/{id}/contributions/qa-review`     | POST   | **（共享）** 导入者：请作者采纳自己的 QA 校验，类型 `qa_review`。**201**。见 [QA 校验审核请求](#qa-校验审核请求)。 |
 | `/api/decks/{id}/contributions`               | GET    | **（共享）** 作者在**源**卡组上的贡献收件箱。查询：`status`、`type`、`reporter`、`fact_id`、`media_type`、`limit`、`offset`。 |
@@ -165,7 +167,7 @@
 | `/api/decks/{id}/cards`                       | GET    | 获取卡片统计（嵌套 `stats`，形状与 GET /api/decks/{id} 相同）及 `cards` 数组。可选查询：`tag_id`，按当前卡组中该标签对应词条过滤卡片；`stats_only=true` 时省略 `cards`。 |
 | `/api/decks/{id}/reviews/by-day`              | GET    | 最近 `days` 个 UTC 日历日的稠密复习次数序列（默认 **7**，最大 **366**）。无数据的日期 `count` 为 0。见 [按日复习统计](#按日复习统计)。 |
 | `/api/decks/{id}/cards/{cardId}`              | DELETE | 删除单张卡片（词条及其他卡片不变）                                                                                                                   |
-| `/api/decks/{id}/reschedule`                  | POST   | **未挂载** — 当前服务端未注册该路由；**404**（通常无 JSON `{ "msg" }` body）。见 [假期模式（平移复习计划）](#假期模式平移复习计划)。 |
+| `/api/decks/{id}/postpone`                    | GET, POST | 预览并执行中断学习后的时间跳过。见 [推迟复习](#推迟复习)。 |
 | `/api/tags`                                   | POST   | 创建标签（`name`、可选 `description`）。成功时 **201**。                                                                                             |
 | `/api/tags`                                   | GET    | 列出当前用户全部标签。每条含 `deck_count`、`fact_count`、`used_on`。可选查询：`used_on=deck`（卡组选择器，含未使用）、`used_on=deck&deck_id={id}`（仅该卡组已关联）、`used_on=fact&deck_id={id}`（词条选择器；可选 `unused=exclude` / `unused=only`）。不带 `deck_id` 的 `used_on=fact` → **400**。 |
 | `/api/tags/{tagId}`                           | GET    | 获取单个标签                                                                                                                                         |
@@ -200,7 +202,7 @@
 }
 ```
 
-`username` 不得包含空白或 `@`（**400**）。用户名已被占用返回 **409**。
+`username` 只能包含任意文字的字母和数字、`_` 和 `-`（**400**）；此规则之前创建的账号不受影响。用户名已被占用返回 **409**。
 
 注册不会立即创建账号。服务端会发送验证链接，账号在打开该链接时创建（`POST /auth/verify-email`）。在开发环境且未设置
 `RESEND_API_KEY` 时（没有可投递链接的邮件服务），注册会立即创建已验证的账号。已被占用的邮箱同样返回 **201**，该邮箱
@@ -709,6 +711,7 @@ Authorization: Bearer <token>
 | `visibility` | `private`（默认）或 `public`。发布后决定谁可导入。 |
 | `published_version` | 最新已发布快照版本。`0` = 从未发布。 |
 | `description` | 可选简介（为空时省略）。导入卡组上取自钉住的源快照（同步时更新）。 |
+| `field_tags` | 列匹配标签，按 `fields` 顺序每列一个（没有任何列打标签时省略）。卡组列表同样返回。 |
 
 **导入卡组（订阅者）** — 当设置了 `source_deck_id` 时的可选字段：
 
@@ -717,6 +720,7 @@ Authorization: Bearer <token>
 | `source_deck_id` | 作者源卡组 ID（12 位）。 |
 | `source_version` | 钉住的快照版本，用于读取词条/媒体。 |
 | `imported_at` | 创建导入时的 ISO 8601 时间戳。 |
+| `field_tags` | 取自钉住的已发布版本的作者列标签（没有时省略）。只读；新的标签随同步到达。 |
 
 ### 获取所有卡组
 
@@ -836,7 +840,7 @@ Authorization: Bearer <token>
 
 当请求体中的 **`rate`** 存在且与卡组当前 **`rate`** **不同** 时，服务器对**未学习**卡片（`DueDate - LastReview == 1`）做**仅调整间隔（gap）**的重排：未学习行按**引入顺序**（`DueDate` 升序，再 `card_id`）排列；该顺序中**第一张**（最早到期）保留时间戳；其后每张未学习的 `DueDate` 相对前一张未学习卡按 **`86400 / 新 rate`** 秒递增（与新增卡片引入间隔定义一致）。**已学习**卡片不变。卡组 JSON 与卡片键在**同一** Redis 事务中更新。省略 `rate` 或 `rate` 未变则不重写卡片时间戳。
 
-设计说明见 [rate-change-update.md](rate-change-update.md)。
+设计说明见 [done-rate-change-update.md](done-rate-change-update.md)。
 
 **响应:**
 
@@ -881,15 +885,60 @@ Authorization: Bearer <token>
 }
 ```
 
-### 假期模式（平移复习计划）
+### 推迟复习
 
-**接口：** `POST /api/decks/{id}/reschedule`
+中断学习一段时间后，将整个复习计划后移，相当于其中若干天没有过去。间隔与 `rate` 不变，且无法撤销。完整设计见 [WIP-postpone-reviews.md](WIP-postpone-reviews.md)。
 
-> **当前服务端：** 该路由**未在** `retentio-backend/api/main.go` 中注册。请求由路由器返回 **404**，通常**没有** JSON `{ "msg" }` body。
+#### 预览
 
-实现后将把卡组内所有卡片的 `due_date` 与 `last_review` 按 N 天（1–365）平移，且仅当卡组存在逾期卡片时允许调用。计划请求体：`{ "days": 5 }`。见 `retentio-backend/docs/WIP-card-rescheduling.md`。
+**接口：** `GET /api/decks/{id}/postpone`
 
-**相关（当前可用）：** `GET /api/decks/{id}/card` 在逾期积压较大时可能在 `meta` 中返回 `reschedule_suggested` 与 `suggested_reschedule_days` — 仅为只读提示，不是本 POST 接口。
+```json
+{
+  "data": {
+    "latest_review": 1765360800,
+    "step_hours": 12,
+    "break_steps": 2,
+    "max_steps": 4,
+    "options": [
+      { "due_reviews": 675, "due_new": 41, "oldest_due_days": 12 },
+      { "due_reviews": 642, "due_new": 31, "oldest_due_days": 12 },
+      { "due_reviews": 610, "due_new": 21, "oldest_due_days": 11 },
+      { "due_reviews": 575, "due_new": 11, "oldest_due_days": 11 },
+      { "due_reviews": 540, "due_new": 1, "oldest_due_days": 10 }
+    ]
+  },
+  "meta": { "msg": "ok" }
+}
+```
+
+- 时间按每步 `step_hours` 小时跳过。`options[s]` 为跳过 `s` 步后的卡组情况，`s` 从 0 到 `max_steps`。不计隐藏卡片。
+- `due_reviews` 与 `due_new` 分别为已复习过的到期卡片数与到期的新卡片数。
+- `oldest_due_days` 为最早到期的复习已逾期的整天数；没有到期复习时为 `null`。
+- `latest_review`（Unix 秒）为该卡组最近一次复习时间；从未复习过时为 `null`。
+- `break_steps` 为距 `latest_review` 的完整步数，跳过这么多步即去除整个中断期。
+
+#### 执行
+
+**接口：** `POST /api/decks/{id}/postpone`
+
+```json
+{ "steps": 4, "latest_review": 1765360800 }
+```
+
+- `steps`：1 到 `max_steps` 的整数。
+- `latest_review`：预览返回的值。若此后卡组已被复习或推迟，服务端返回 **409** 且不做任何更改，因此重试不会重复跳过同一段时间。
+
+```json
+{
+  "data": { "steps": 4, "now": 1765540800 },
+  "meta": { "msg": "Reviews postponed successfully" }
+}
+```
+
+- `now`（Unix 秒）是移动卡片时使用的服务端时间，客户端可据此以相同方式移动本地副本。
+
+[获取下一张最紧急卡片](#获取下一张最紧急卡片) 通过 `meta.postpone_suggested` 告知客户端何时提示用户。
 
 ---
 
@@ -918,6 +967,27 @@ Authorization: Bearer <token>
 - 再次发布采用**写时复制**：仅内容变化的词条/媒体获得新版本；未变行复用旧版本（更新差异仅列出真实变更）。
 
 多数共享接口需 **`Authorization: Bearer <token>`**（与其他 `/api` 路由相同）。**例外：** **`GET /api/decks/catalog`** 与 **`GET /api/decks/catalog/{id}`** 无需登录即可浏览；[导入](#导入已发布卡组) 仍需有效 JWT。
+
+---
+
+### 列标签列表
+
+**接口：** `GET /api/field-tags`
+
+**权限：** 任何人（无需 `Authorization` 头）。
+
+**用途：** 按名称提供的列标签（`field_tags`），使客户端与日后的搜索对标签含义保持一致。`kind` 表示标签描述的内容；目前所有条目均为 `language`，按母语使用人数排序，客户端应忽略不认识的类型。`en`、`zh`、`ja` 为对应界面语言下的名称；`native` 为该语言使用者的自称。普通话按书写系统分为两个标签（`zh-cn`、`zh-tw`）。列也可以使用未列出的标签。
+
+```json
+{
+  "data": {
+    "field_tags": [
+      { "tag": "ja", "kind": "language", "en": "Japanese", "zh": "日语", "ja": "日本語", "native": "日本語" }
+    ]
+  },
+  "meta": { "msg": "ok" }
+}
+```
 
 ---
 
@@ -1140,7 +1210,7 @@ Authorization: Bearer <token>
 （无更改）。从未发布的卡组（`published_version == 0`）没有可比较的快照，因此得到空预览（`has_unpublished_changes: false`，
 计数为零），但其首次 `POST /publish` 仍会成功。
 
-卡组 **name**、**description**、**fields** 和/或 **rate** 与上次清单不同时，`meta_changed` 为 true。所有卡组元数据都计入
+卡组 **name**、**description**、**fields**、**field_tags** 和/或 **rate** 与上次清单不同时，`meta_changed` 为 true。所有卡组元数据都计入
 发布指纹，因此仅修改元数据也会使 `has_unpublished_changes: true`，且 `POST /publish` 会成功。
 
 **错误：**
@@ -1789,7 +1859,7 @@ Authorization: Bearer <token>
 
 **接口：** `POST /api/decks/{importId}/contributions/fields/rename`
 
-`proposed_fields` 须与钉住卡组 `fields` 等长且不同。
+`proposed_fields` 须与钉住卡组 `fields` 等长。`proposed_field_tags`（可选）建议列标签，每列一个（`""` 表示不标注，格式同 `field_tags`）；省略表示不建议改标签。名称或标签须与钉住版本不同；只建议标签时请发送当前列名。同一导入者的后续建议会按列并入尚未处理的建议。采纳时仅在名称有改动时应用名称，标签仅应用于有改动的列。建议过标签的贡献在列表中另含 `proposed_field_tags` / `reported_field_tags`。
 
 **请求：**
 
@@ -2412,7 +2482,7 @@ ETag: "sha256:abc123"
 | `limit` | 每页条数。非法或非正数→默认；超过最大→**200**。 |
 | `offset` | 排序后（见 `sort`）跳过的条数。负数→**0**。 |
 | `sort` | **`id`**（升序）或 **`created_at`**（最早在前、最新在后；时间相同或无 `created_at` 时按 `id`）。其他值→**400**。 |
-| `preview` | **`true`** 返回卡组最早的 `limit` 条词条（按 `created_at` 排序），用于快速预览。服务器会记住这些词条的 id，因此某卡组首次调用之后，开销只取决于 `limit`，与卡组大小无关。忽略 `offset` 与 `sort`；词条不含 `tags` 与 `local`，`data` 不含 `media_versions`，`meta` 只有 `msg`、`count` 与 `limit`。 |
+| `preview` | **`true`** 返回卡组最早的 `limit` 条词条（按 `created_at` 排序），用于快速预览。服务器会记住这些词条的 id，因此除某卡组的首次调用、以及增删词条后的首次调用外，开销只取决于 `limit`，与卡组大小无关。忽略 `offset` 与 `sort`；词条不含 `tags` 与 `local`，`data` 不含 `media_versions`，`meta` 只有 `msg`、`count` 与 `limit`。 |
 
 **请求示例**（首页；省略查询串则使用默认 `limit` 与 `offset`）：
 
@@ -2873,6 +2943,14 @@ Accept: application/json
 
 **响应结构：** 以 `data.card` 返回**最紧急**的卡片；存在第二张符合条件（未隐藏）的卡片时，以 `data.next_card` 返回**第二紧急**的卡片。`data.urgency` 为主卡片的紧急度；`next_card` 自带 `urgency` 字段。`front` 与 `back` 为按 **template 顺序**排列的 **entry 对象数组**（正面/背面每一侧每个 fact entry 索引对应一个对象）。每个对象与 fact **entry** 一致：可选 **`field`**（列名标签）及可选 **`text`**、**`audio`**、**`image`**、**`video`**、**`json`** 字符串键（无内容则省略）。存在 **`field`** 时来自卡组 **`fields`**（entry 索引 `i` 对应 `fields[i]`）；卡组列名少于 entry 数时，部分对象可能无 `field`。正文与读音可在同一对象并列（如 `"text": "Hello"` 与 `"audio": "https://.../api/media/…"`）。媒体键在服务端能确定 base URL 时为**完整 URL**；用相同 `Authorization: Bearer <token>` 下载。
 
+**`meta`（所有成功响应均包含，未返回卡片时亦然）：** 按整个卡组计算，即使设置了 `tag_id`。
+
+| 字段 | 含义 |
+| ---- | ---- |
+| `latest_review` | 卡组最近一次复习的 Unix 秒。从未复习过时省略。 |
+| `postpone_suggested` | 应提示用户 [推迟复习](#推迟复习) 时为 `true`：距上次复习至少 3 天、到期卡片至少 `3 * rate` 张，且跳过时间能减少到期数量。否则省略。 |
+| `days_away` | 距上次复习的完整天数。仅与 `postpone_suggested` 一同返回。 |
+
 下列 JSON 示例均有对应集成测试：[`api/tests/integration/card_test.go`](https://github.com/otus-io/retentio-backend/blob/main/api/tests/integration/card_test.go) 中的 `TestGetNextCard`（含卡组字段名）与 `TestNextCardUrgencySelection`（卡组列名缺失/过短、text+audio+image、多正面、仅正面、分屏 template `[[0,1],[2,3]]`、完整 URL host 以及 `next_card` 排序）。
 
 **响应（无字段名）：**
@@ -3292,7 +3370,7 @@ Accept: application/json
 
 **调用方：** 卡组所有者（源卡组或导入卡组）。计数按**卡组 ID** 分开 — 导入者的直方图在其导入卡组上，作者的在源卡组上，互不合并。
 
-**用途：** 活动直方图。返回以今天（含）结尾的 **稠密** 日历日序列（默认 UTC，可用 `utc_offset` 指定时区）；无复习的日期仍返回且 `count` 为 `0`。在卡片间隔更新时写入（`PATCH /api/decks/{id}/card` 带 `interval`）；可见性更新不计次。与 `stats.total_reviews` / `stats.total_reviews_today` 同源。
+**用途：** 活动直方图。返回以今天（含）结尾的 **稠密** 日历日序列（默认 UTC，可用 `utc_offset` 指定时区）；无复习的日期仍返回且 `count` 为 `0`。在卡片间隔更新时写入（`PATCH /api/decks/{id}/card` 带 `interval`）；可见性更新不计次。复习按 `last_review` 所在日期计入，即使稍后才上传。与 `stats.total_reviews` / `stats.total_reviews_today` 同源。
 
 **查询参数：**
 
@@ -3723,7 +3801,7 @@ QA 走查使用 `GET /api/decks/{id}/facts/ids?unverified_columns=0,2`：按升�
 
 ### 共享建议
 
-非导入卡组在平台签核人已验证的录音或更正后的句子与某张卡片匹配时，会得到一个合并的收件箱条目 `type: "shared_suggestion"`（id 为 `shared-{deckId}`，没有 `reporter`）。所有路由仅限卡组所有者，使用**源**卡组 id，导入卡组会被拒绝。`{cid}` 必须是 `shared-{deckId}`。通用的 `POST …/{cid}/accept` 与 `PATCH …/{cid}` 对该类型返回 `400`。
+非导入卡组在平台签核人已验证的录音或更正后的句子与某张卡片匹配时，会得到一个合并的收件箱条目 `type: "shared_suggestion"`（id 为 `shared-{deckId}`，没有 `reporter`）。平台签核人在自己卡组上接受的签署视同其本人签署。音频已由平台签核人签署，或其签署已被卡组所有者接受的卡片，不会再收到其他录音的建议。所有路由仅限卡组所有者，使用**源**卡组 id，导入卡组会被拒绝。`{cid}` 必须是 `shared-{deckId}`。通用的 `POST …/{cid}/accept` 与 `PATCH …/{cid}` 对该类型返回 `400`。
 
 | 方法 | 路径 | 用途 |
 |------|------|------|
@@ -3733,7 +3811,7 @@ QA 走查使用 `GET /api/decks/{id}/facts/ids?unverified_columns=0,2`：按升�
 | `POST` | `…/shared-suggestions/accept` | 请求体按 scope：`{"scope":"entry","fact_id":"f1","label":"Word","aspect":"audio"}`（三项必填）、`{"scope":"fact","fact_id":"f1"}` 或 `{"scope":"all"}`。响应列出 `accepted`、`refreshed`（展示后已变化，未应用）、`withdrawn`、`failed`。 |
 | `POST` | `…/shared-suggestions/dismiss` | 请求体相同。返回 `{"dismissed": n}`；该部分不会再提供同一内容。 |
 
-预览项：`fact_id`、`label`、`aspect`（`audio` 或 `text`）、`kind`（`add`、`replace` 或 `correct`）、`signer`、`source_deck`、`source_deck_name`、`before`/`after`（`audio`、`text`），`correct` 另含 `translation`（其他列，接受后其签核会被移除）。接受时会把录音复制为本卡组的新媒体，写入带 `copied_from` 的签核人签核，并将卡组标记为已更新（未发布）。复制的签核不会使该卡片成为来源。
+预览项：`fact_id`、`label`、`aspect`（`audio` 或 `text`）、`kind`（`add`、`replace` 或 `correct`）、`signer`、`source_deck`、`source_deck_name`、`before`/`after`（`audio`、`text`），`correct` 另含 `translation`（其他列，接受后其签核会被移除）。接受时会把录音复制为本卡组的新媒体，写入带 `copied_from` 的签核人签核（当卡片文本与来源完全一致且尚无人签核时，一并复制来源的文本签核），并将卡组标记为已更新（未发布）。复制的签核不会使该卡片成为来源。
 
 ### HTTP 状态码
 
@@ -3751,7 +3829,7 @@ QA 走查使用 `GET /api/decks/{id}/facts/ids?unverified_columns=0,2`：按升�
 | **304** | 未修改 — 媒体下载（`If-None-Match`） | 使用本地缓存（无 JSON body） |
 | **206** | 部分内容 — 媒体 Range 下载 | 使用返回的字节范围（无 JSON body） |
 
-未注册的路由（例如 **`POST /api/decks/{id}/reschedule`** — 文档中有描述但**当前服务端未挂载**）由路由器返回 **404**，通常**没有** JSON `{ "msg" }` body。
+未注册的路由由路由器返回 **404**，通常**没有** JSON `{ "msg" }` body。
 
 ### 通用错误
 
@@ -3790,7 +3868,7 @@ QA 走查使用 `GET /api/decks/{id}/facts/ids?unverified_columns=0,2`：按升�
 | ---- | ---- | ----- |
 | `POST /auth/register` | **400** | `Invalid request payload` |
 | `POST /auth/register` | **429** | `Please wait a minute before requesting another code`（仅 `send_code`） |
-| | **400** | `Username, password, and email are required`、`Username must be between 2 and 32 characters`、`Username must not contain whitespace`、`Invalid email address`、`Password must be at least 8 characters`、`Password must not contain whitespace`、`Password must be at most 64 characters`、`Password is too long when encoded (contains too many multi-byte characters)` |
+| | **400** | `Username, password, and email are required`、`Username must be between 2 and 32 characters`、`Username must not contain whitespace`、`Username must not contain @`、`Username may only contain letters, numbers, _ and -`、`Invalid email address`、`Password must be at least 8 characters`、`Password must not contain whitespace`、`Password must be at most 64 characters`、`Password is too long when encoded (contains too many multi-byte characters)` |
 | | **409** | `Username already exists` |
 | | **500** | `Error checking username`、`Error checking email`、`Could not hash password`、`Error serializing user data`、`Error creating user` |
 | `POST /auth/login` | **400** | `Invalid request payload` |
@@ -3804,7 +3882,7 @@ QA 走查使用 `GET /api/decks/{id}/facts/ids?unverified_columns=0,2`：按升�
 | `POST /auth/reset-password` | **400** | `Invalid request payload`、`Token and new password are required`、`Password must be at least 8 characters`、`Password must not contain whitespace`、`Password must be at most 64 characters`、`Password is too long when encoded (contains too many multi-byte characters)`、`Invalid or expired reset token`、`User not found for reset token` |
 | | **500** | `Error validating reset token`、`Error retrieving user data`、`Error parsing user data`、`Could not hash password`、`Error serializing user data`、`Error resetting password` |
 
-> **`POST /auth/forgot-password`** 在邮箱不存在时仍返回 **200**（防枚举）。该情况下无错误 body。**`POST /auth/resend-verification`** 同理。
+> **`POST /auth/forgot-password`** 在邮箱不存在时仍返回 **200**（防枚举）。该情况下无错误 body。同一邮箱每 60 秒最多发送一封重置邮件，重复请求同样返回 **200** 但不发送。**`POST /auth/resend-verification`** 同理。
 
 | `POST /auth/verify-email` | **400** | `Invalid request payload`、`Token is required`、`Invalid or expired verification token`、`Invalid or expired code`、`User not found for verification token` |
 | `POST /auth/verify-email` | **409** | `Username already exists; sign up again with another username`、`An account with this email already exists`（注册令牌） |
@@ -4006,6 +4084,15 @@ QA 走查使用 `GET /api/decks/{id}/facts/ids?unverified_columns=0,2`：按升�
 | | **500** | `Error checking card`、`Error deleting card` |
 | `GET /api/decks/{id}/cards` | **404** | `tag not found`（设置了 `tag_id` 查询参数时） |
 | | **500** | `Error retrieving cards`、`Error retrieving facts`、`Error retrieving tag` |
+| `GET /api/decks/{id}/postpone`, `POST /api/decks/{id}/postpone` | **403** | `Not authorized to access this deck` |
+| | **404** | `Deck not found` |
+| | **500** | `Error retrieving deck`, `Error parsing deck data` |
+| `GET /api/decks/{id}/postpone` | **500** | `Error retrieving cards` |
+| `POST /api/decks/{id}/postpone` | **400** | `Invalid request payload` |
+| | **400** | `steps must be at least 1` / `steps must be at most {max_steps}` |
+| | **400** | `latest_review is required` |
+| | **409** | `Deck was reviewed or postponed since the preview` |
+| | **500** | `Error postponing reviews` |
 | `GET /api/decks/{id}/reviews/by-day` | **400** | `days must be between 1 and 366` |
 | `GET /api/decks`、`GET /api/decks/{id}`、`GET /api/decks/{id}/cards`、`GET /api/decks/{id}/reviews/by-day` | **400** | `utc_offset must be between -720 and 840 minutes` |
 | | **403** | `Not authorized to access this deck` |
@@ -4118,7 +4205,7 @@ QA 走查使用 `GET /api/decks/{id}/facts/ids?unverified_columns=0,2`：按升�
 | `/api/decks/{id}/cards`                       | GET         | 可选查询 `tag_id`、`stats_only`。`{ "data": { "stats", "cards"? }, "meta": { "msg" } }` — `stats` 与 GET /api/decks/{id} 相同；`stats_only=true` 时省略 `cards` |
 | `/api/decks/{id}/reviews/by-day`              | GET         | 可选查询 `days`（默认 7，最大 366）。`{ "data": { "days": [ { "day", "count" } ], "timezone": "UTC" }, "meta": { "msg": "ok" } }` — 见 [按日复习统计](#按日复习统计) |
 | `/api/decks/{id}/cards/{cardId}`              | DELETE      | `{ "data": { "card_id" }, "meta": { "msg" } }`                                                                                                       |
-| `/api/decks/{id}/reschedule`                  | POST        | **未挂载** — **404**（通常无 JSON `{ "msg" }` body）。见 [假期模式（平移复习计划）](#假期模式平移复习计划)。 |
+| `/api/decks/{id}/postpone`                    | GET, POST   | `GET`：`{ "data": { "latest_review", "step_hours", "break_steps", "max_steps", "options" }, "meta": { "msg": "ok" } }`；`POST`：`{ "data": { "steps", "now" }, "meta": { "msg" } }` — 见 [推迟复习](#推迟复习) |
 | `/api/decks/catalog`                          | GET         | `{ "data": { "decks": [ … ] }, "meta": { "msg", "count", "total", "limit", "offset", "has_more" } }` — 默认 `limit` 50、`offset` 0；可选 `query` |
 | `/api/decks/catalog/{id}`                     | GET         | `{ "data": { "id", "name", "description", "owner", "fields", "published_version", "fact_count", "card_count", "deck_tag_names", "published_at", "import_count", "importer_count" }, "meta": { "msg" } }` — 单条目录记录；不可导入时 **404** |
 | `/api/decks/import`                           | POST        | **201** — `{ "data": { "id", "source_deck_id", "source_version", "imported_at" }, "meta": { "msg" } }`                                               |

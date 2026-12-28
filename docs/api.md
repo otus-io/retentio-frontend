@@ -29,8 +29,9 @@ This guide is the Retentio REST API contract: endpoints, request bodies, and res
   - [List All Decks](#list-all-decks)
   - [Update a Deck](#update-a-deck)
   - [Delete a Deck](#delete-a-deck)
-  - [Reschedule deck](#reschedule-deck)
+  - [Postpone reviews](#postpone-reviews)
   - [Deck sharing (overview)](#deck-sharing-overview)
+  - [Field tag list](#field-tag-list)
   - [Deck catalog](#deck-catalog)
   - [Publish a deck](#publish-a-deck)
   - [Publish preview (unpublished changes)](#publish-preview-unpublished-changes)
@@ -127,6 +128,7 @@ This guide is the Retentio REST API contract: endpoints, request bodies, and res
 | `/api/decks/{id}`                             | PATCH  | Update deck. Source: optional `visibility` before first publish. Import: **`rate` only** (not `name`, `fields`, `field_tags`, or `visibility`).                                                              |
 | `/api/decks/{id}`                             | DELETE | Delete deck. **409** if source deck has `published_version > 0`. Import decks revoke media grants on delete.                                                                                    |
 | `/api/decks/import`                           | POST   | **(Sharing)** Create an import study copy from a published public source deck. Body: `source_deck_id`. **201**.                                                  |
+| `/api/field-tags` | GET | List the column tags offered by name. **No login required.** See [Field tag list](#field-tag-list). |
 | `/api/decks/catalog`                          | GET    | **(Sharing)** List public published source decks (importable catalog). **No login required.** Query: `limit`, `offset`, optional `query` (name, description, owner, deck tag names). Newest publish first. Import via `POST /api/decks/import` requires JWT. |
 | `/api/decks/catalog/{id}`                     | GET    | **(Sharing)** Get one public published source deck by source deck ID (same row shape as list entries). **No login required.** **404** if not importable. |
 | `/api/decks/{id}/publish`                     | POST   | **(Sharing)** Author: snapshot working copy into next `published_version`. First publish requires `visibility: "public"`. **200**.                             |
@@ -166,7 +168,7 @@ This guide is the Retentio REST API contract: endpoints, request bodies, and res
 | `/api/decks/{id}/cards`                       | GET    | Get card stats (`stats` nested, same shape as GET /api/decks/{id}) and the `cards` array. Optional query: `tag_id` to filter cards by fact tag in this deck; `stats_only=true` omits `cards`. |
 | `/api/decks/{id}/reviews/by-day`              | GET    | Dense UTC day series of review counts for the last `days` calendar days (default **7**, max **366**). Missing days are `count: 0`. See [Reviews by day](#reviews-by-day). |
 | `/api/decks/{id}/cards/{cardId}`              | DELETE | Delete a single card (fact and other cards unchanged)                                                                                                                                           |
-| `/api/decks/{id}/reschedule`                  | POST   | **Not wired** — route not registered on the current server; **404** (typically no JSON `{ "msg" }` body). See [Reschedule deck](#reschedule-deck). |
+| `/api/decks/{id}/postpone`                    | GET, POST | Preview and apply skipping time after a break. See [Postpone reviews](#postpone-reviews). |
 | `/api/tags`                                   | POST   | Create a tag (`name`, optional `description`). **201** on success.                                                                                                                              |
 | `/api/tags`                                   | GET    | List all tags for the current user. Each tag includes `deck_count`, `fact_count`, `used_on`. Optional query: `used_on=deck` (deck picker, + unused), `used_on=deck&deck_id={id}` (tags on that deck only), or `used_on=fact&deck_id={id}` (fact picker; optional `unused=exclude` / `unused=only`). `used_on=fact` without `deck_id` → **400**. |
 | `/api/tags/{tagId}`                           | GET    | Get one tag                                                                                                                                                                                     |
@@ -201,7 +203,8 @@ This guide is the Retentio REST API contract: endpoints, request bodies, and res
 }
 ```
 
-`username` must not contain whitespace or `@` (**400**). A taken username returns **409**.
+`username` may only contain letters and numbers of any script, `_` and `-` (**400**); accounts created before this rule
+keep theirs. A taken username returns **409**.
 
 Register does not create the account. It emails a verification link, and the account is created when that
 link is opened (`POST /auth/verify-email`). In development without `RESEND_API_KEY` (no mailer can deliver the
@@ -725,6 +728,7 @@ Omit both fields or use `[]` for an untagged deck. Sending **`tags` and `tag_ids
 | `visibility` | `private` (default) or `public`. Who may import once published. |
 | `published_version` | Latest published snapshot version. `0` = never published. |
 | `description` | Optional blurb (omitted when empty). On import decks, pinned from the source snapshot (updated on sync). |
+| `field_tags`  | Column match tags, one per column in `fields` order (omitted when no column is tagged). Also returned by the deck list. |
 
 **Import deck (subscriber)** — optional fields when `source_deck_id` is set:
 
@@ -733,6 +737,7 @@ Omit both fields or use `[]` for an untagged deck. Sending **`tags` and `tag_ids
 | `source_deck_id` | Author’s source deck ID (12 characters). |
 | `source_version` | Pinned snapshot version for fact/media reads. |
 | `imported_at` | ISO 8601 timestamp when the import was created. |
+| `field_tags` | The author’s column tags from the pinned published version (omitted when none). Read-only; a newer tag arrives with a sync. |
 
 ### List All Decks
 
@@ -854,7 +859,7 @@ Omit both fields or use `[]` for an untagged deck. Sending **`tags` and `tag_ids
 
 When **`rate`** is present and **differs** from the stored deck rate, the server applies a **gap-only restagger** to **unseen** cards (`DueDate - LastReview == 1`): unseen rows are ordered by **introduction queue** (`DueDate` ascending, then `card_id`); the **first** in that order (earliest due) keeps its timestamps; each following unseen gets `DueDate` spaced by **`86400 / new_rate`** seconds from the previous unseen’s `DueDate` (same gap definition as new-card introduction). **Seen** cards are unchanged. Deck JSON and card keys are updated in **one** Redis transaction. If `rate` is omitted or unchanged, card timestamps are not rewritten.
 
-See [rate-change-update.md](rate-change-update.md) for the full design.
+See [done-rate-change-update.md](done-rate-change-update.md) for the full design.
 
 **Response:**
 
@@ -899,15 +904,60 @@ See [rate-change-update.md](rate-change-update.md) for the full design.
 }
 ```
 
-### Reschedule deck
+### Postpone reviews
 
-**Endpoint:** `POST /api/decks/{id}/reschedule`
+After a break, move the whole schedule later, as if some of the time away had not passed. Intervals and `rate` do not change, and there is no undo. Full design: [WIP-postpone-reviews.md](WIP-postpone-reviews.md).
 
-> **Current server:** This route is **not registered** in `retentio-backend/api/main.go`. Requests return **404** from the router, typically **without** a JSON `{ "msg" }` body.
+#### Preview
 
-When implemented, this endpoint will shift `due_date` and `last_review` of all cards in the deck by N days (1–365), only when the deck has overdue cards. Planned request body: `{ "days": 5 }`. See `retentio-backend/docs/WIP-card-rescheduling.md`.
+**Endpoint:** `GET /api/decks/{id}/postpone`
 
-**Related (available today):** `GET /api/decks/{id}/card` may include `meta.reschedule_suggested` and `meta.suggested_reschedule_days` when overdue backlog is large enough — that is read-only metadata, not this POST route.
+```json
+{
+  "data": {
+    "latest_review": 1765360800,
+    "step_hours": 12,
+    "break_steps": 2,
+    "max_steps": 4,
+    "options": [
+      { "due_reviews": 675, "due_new": 41, "oldest_due_days": 12 },
+      { "due_reviews": 642, "due_new": 31, "oldest_due_days": 12 },
+      { "due_reviews": 610, "due_new": 21, "oldest_due_days": 11 },
+      { "due_reviews": 575, "due_new": 11, "oldest_due_days": 11 },
+      { "due_reviews": 540, "due_new": 1, "oldest_due_days": 10 }
+    ]
+  },
+  "meta": { "msg": "ok" }
+}
+```
+
+- Time is skipped in steps of `step_hours` hours. `options[s]` describes the deck after skipping `s` steps, for `s` from 0 to `max_steps`. Hidden cards are not counted.
+- `due_reviews` and `due_new` count the due cards that were reviewed before and the due new cards.
+- `oldest_due_days` is how late the oldest due review is, in whole days, or `null` when no review is due.
+- `latest_review` (Unix seconds) is the last review in the deck, or `null` when it was never reviewed.
+- `break_steps` is the number of full steps since `latest_review`. Skipping that many removes the whole break.
+
+#### Apply
+
+**Endpoint:** `POST /api/decks/{id}/postpone`
+
+```json
+{ "steps": 4, "latest_review": 1765360800 }
+```
+
+- `steps`: whole number from 1 to `max_steps`.
+- `latest_review`: the value from the preview. If the deck was reviewed or postponed since, the server answers **409** and changes nothing, so a retry never skips the same time twice.
+
+```json
+{
+  "data": { "steps": 4, "now": 1765540800 },
+  "meta": { "msg": "Reviews postponed successfully" }
+}
+```
+
+- `now` (Unix seconds) is the server time the cards were moved at, so a client can move its local copy the same way.
+
+[Get Next Urgent Card](#get-next-urgent-card) tells clients when to offer this, in `meta.postpone_suggested`.
 
 ---
 
@@ -936,6 +986,27 @@ See [deck-sharing-feature.md](deck-sharing-feature.md) for the full design.
 - Republish uses **copy-on-write**: only facts/media whose content changed get a new version in the manifest; unchanged rows reuse prior versions (so update diffs list only real changes).
 
 Most sharing routes require **`Authorization: Bearer <token>`** (same as other `/api` routes). **`GET /api/decks/catalog`** and **`GET /api/decks/catalog/{id}`** are exceptions: anyone may browse the catalog without logging in; [import](#import-a-published-deck) still requires a valid JWT.
+
+---
+
+### Field tag list
+
+**Endpoint:** `GET /api/field-tags`
+
+**Who:** Anyone (no `Authorization` header required).
+
+**Purpose:** The column tags (`field_tags`) offered by name, so clients and a future search agree on what a tag means. `kind` says what a tag describes; every entry is currently a `language`, ordered by number of native speakers, and clients should skip kinds they do not know. `en`, `zh` and `ja` are the name in that app language; `native` is the name its speakers use. Mandarin has one tag per script (`zh-cn`, `zh-tw`). A column may also carry a tag that is not listed.
+
+```json
+{
+  "data": {
+    "field_tags": [
+      { "tag": "ja", "kind": "language", "en": "Japanese", "zh": "日语", "ja": "日本語", "native": "日本語" }
+    ]
+  },
+  "meta": { "msg": "ok" }
+}
+```
 
 ---
 
@@ -1158,7 +1229,7 @@ For a deck that has been published before, `has_unpublished_changes` matches whe
 clean preview (`has_unpublished_changes: false`, zero counts) because there is no snapshot to diff, but its first
 `POST /publish` still succeeds.
 
-`meta_changed` is true when the deck **name**, **description**, **fields**, and/or **rate** differ from the last manifest. All deck metadata is in the publish fingerprint, so a metadata-only edit also sets `has_unpublished_changes: true` and `POST /publish` succeeds.
+`meta_changed` is true when the deck **name**, **description**, **fields**, **field_tags**, and/or **rate** differ from the last manifest. All deck metadata is in the publish fingerprint, so a metadata-only edit also sets `has_unpublished_changes: true` and `POST /publish` succeeds.
 
 **Errors:**
 
@@ -2439,7 +2510,7 @@ edit, tag or delete them without listing the deck. The response does **not** ech
 | `limit` | Page size. Invalid or non-positive values → default **50**; above max → **200**. |
 | `offset` | Facts to skip after sorting (see `sort`). Negative → **0**. |
 | `sort` | **`id`** (ascending) or **`created_at`** (oldest first, newest last; ties and facts without `created_at` by `id`). Other values → **400**. |
-| `preview` | **`true`** returns the deck's `limit` oldest facts (`created_at` order) for a quick preview. The server remembers their ids, so after the first call for a deck the cost depends on `limit`, not on the deck size. Ignores `offset` and `sort`; facts carry no `tags` or `local`, `data` has no `media_versions`, and `meta` has only `msg`, `count` and `limit`. |
+| `preview` | **`true`** returns the deck's `limit` oldest facts (`created_at` order) for a quick preview. The server remembers their ids, so after the first call for a deck, or the first since facts were added or removed, the cost depends on `limit`, not on the deck size. Ignores `offset` and `sort`; facts carry no `tags` or `local`, `data` has no `media_versions`, and `meta` has only `msg`, `count` and `limit`. |
 
 **Request example** (first page; omit query string to use default `limit` and `offset`):
 
@@ -2903,6 +2974,14 @@ Example: `GET /api/decks/{id}/card?tag_id=Kt8QmNz2`
 
 **Response shape:** Returns the **most urgent** card as `data.card` and, when a second eligible (non-hidden) card exists, the **second-most urgent** as `data.next_card`. `data.urgency` is the primary card’s urgency; `next_card` includes its own `urgency` field. `front` and `back` are arrays of **entry objects** in **template order** (one object per fact entry index on that side). Each object matches a fact **entry**: optional **`field`** (label) and optional **`text`**, **`audio`**, **`image`**, **`video`**, **`json`** string keys (omitted when empty). When present, **`field`** comes from the deck’s **`fields`** list (`fields[i]` for entry index `i`); if the deck has fewer names than entries, some objects may omit `field`. Text and its pronunciation clip are explicit siblings on the same object (e.g. `"text": "Hello"` and `"audio": "https://.../api/media/…"`). For media keys, values are **full media URLs** when the server can determine a base URL. Use each URL with the same `Authorization: Bearer <token>` to download the file.
 
+**`meta` (every successful response, also when no card is returned):** computed from the whole deck, even with `tag_id`.
+
+| Field | Meaning |
+| ----- | ------- |
+| `latest_review` | Unix seconds of the last review in the deck. Omitted when it was never reviewed. |
+| `postpone_suggested` | `true` when the user should be offered to [postpone reviews](#postpone-reviews): at least 3 days since the last review, at least `3 * rate` cards due, and skipping time would lower that number. Omitted otherwise. |
+| `days_away` | Full days since the last review. Only with `postpone_suggested`. |
+
 Each JSON example below has a matching integration test in [`api/tests/integration/card_test.go`](https://github.com/otus-io/retentio-backend/blob/main/api/tests/integration/card_test.go): `TestGetNextCard` (with field names from the deck) and `TestNextCardUrgencySelection` (no field names when deck labels are missing/short, text+audio+image, multi-front, front-only, split template `[[0,1],[2,3]]`, full URL host, and `next_card` ranking).
 
 **Response (no field names):**
@@ -3324,7 +3403,7 @@ Example: `GET /api/decks/{id}/cards?tag_id=Kt8QmNz2&stats_only=true`
 
 **Who:** Deck owner (source or imported). Counts are **per deck ID** — an importer’s histogram is on their import deck; the author’s is on the source deck. They are not merged.
 
-**Purpose:** Activity histogram for charts. Returns a **dense** calendar-day series (UTC unless `utc_offset` is set) ending today (inclusive). Days with no reviews still appear with `count: 0`. Written when a card interval is updated (`PATCH /api/decks/{id}/card` with `interval`); visibility updates do not count. Same counters as `stats.total_reviews` / `stats.total_reviews_today`.
+**Purpose:** Activity histogram for charts. Returns a **dense** calendar-day series (UTC unless `utc_offset` is set) ending today (inclusive). Days with no reviews still appear with `count: 0`. Written when a card interval is updated (`PATCH /api/decks/{id}/card` with `interval`); visibility updates do not count. A review counts on the day of its `last_review`, even when it is uploaded later. Same counters as `stats.total_reviews` / `stats.total_reviews_today`.
 
 **Query:**
 
@@ -3753,7 +3832,7 @@ Success responses use `{ "data": …, "meta": … }` instead (see [Response exam
 
 ### Shared suggestions
 
-A deck that is not an import gets one grouped inbox item, `type: "shared_suggestion"` (id `shared-{deckId}`, no `reporter`), when a platform signer's verified recording or corrected sentence matches a card. All routes are owner-only, use the **source** deck id, and refuse imports. `{cid}` must be `shared-{deckId}`. The generic `POST …/{cid}/accept` and `PATCH …/{cid}` return `400` for this type.
+A deck that is not an import gets one grouped inbox item, `type: "shared_suggestion"` (id `shared-{deckId}`, no `reporter`), when a platform signer's verified recording or corrected sentence matches a card. A sign-off that a platform signer accepted on their own deck counts as theirs. A card whose audio a platform signer signed, or whose deck owner accepted the sign-off, is not offered another recording. All routes are owner-only, use the **source** deck id, and refuse imports. `{cid}` must be `shared-{deckId}`. The generic `POST …/{cid}/accept` and `PATCH …/{cid}` return `400` for this type.
 
 | Method | Path | Purpose |
 |--------|------|---------|
@@ -3763,7 +3842,7 @@ A deck that is not an import gets one grouped inbox item, `type: "shared_suggest
 | `POST` | `…/shared-suggestions/accept` | Body by scope: `{"scope":"entry","fact_id":"f1","label":"Word","aspect":"audio"}` (all three required), `{"scope":"fact","fact_id":"f1"}`, or `{"scope":"all"}`. Response lists `accepted`, `refreshed` (changed since shown, not applied), `withdrawn` and `failed` entries. |
 | `POST` | `…/shared-suggestions/dismiss` | Same body. Returns `{"dismissed": n}`; that content is not offered again for that part. |
 
-Preview items: `fact_id`, `label`, `aspect` (`audio` or `text`), `kind` (`add`, `replace`, or `correct`), `signer`, `source_deck`, `source_deck_name`, `before`/`after` (`audio`, `text`) and, for `correct`, `translation` (the other columns, whose sign-offs accepting removes). Accepting copies the recording into the deck as a new media item, writes the signer's sign-off with `copied_from`, and marks the deck updated (unpublished). A copied sign-off never makes the card a source.
+Preview items: `fact_id`, `label`, `aspect` (`audio` or `text`), `kind` (`add`, `replace`, or `correct`), `signer`, `source_deck`, `source_deck_name`, `before`/`after` (`audio`, `text`) and, for `correct`, `translation` (the other columns, whose sign-offs accepting removes). Accepting copies the recording into the deck as a new media item, writes the signer's sign-off with `copied_from` (and the source's text sign-off too, when the card's text is exactly the source's and no person has signed it), and marks the deck updated (unpublished). A copied sign-off never makes the card a source.
 
 ### HTTP status codes
 
@@ -3781,7 +3860,7 @@ Preview items: `fact_id`, `label`, `aspect` (`audio` or `text`), `kind` (`add`, 
 | **304** | Not modified — media download (`If-None-Match`) | Use cached bytes (no JSON body) |
 | **206** | Partial content — media range download | Use returned byte range (no JSON body) |
 
-Unregistered routes (e.g. **`POST /api/decks/{id}/reschedule`** — documented but **not wired** in the current server) return **404** from the router, typically **without** a JSON `{ "msg" }` body.
+Unregistered routes return **404** from the router, typically **without** a JSON `{ "msg" }` body.
 
 ### Cross-cutting errors
 
@@ -3820,7 +3899,7 @@ These routes need a verified email. Unverified callers get **403**
 | -------- | ------ | ----- |
 | `POST /auth/register` | **400** | `Invalid request payload` |
 | `POST /auth/register` | **429** | `Please wait a minute before requesting another code` (`send_code` only) |
-| | **400** | `Username, password, and email are required`, `Username must be between 2 and 32 characters`, `Username must not contain whitespace`, `Invalid email address`, `Password must be at least 8 characters`, `Password must not contain whitespace`, `Password must be at most 64 characters`, `Password is too long when encoded (contains too many multi-byte characters)` |
+| | **400** | `Username, password, and email are required`, `Username must be between 2 and 32 characters`, `Username must not contain whitespace`, `Username must not contain @`, `Username may only contain letters, numbers, _ and -`, `Invalid email address`, `Password must be at least 8 characters`, `Password must not contain whitespace`, `Password must be at most 64 characters`, `Password is too long when encoded (contains too many multi-byte characters)` |
 | | **409** | `Username already exists` |
 | | **500** | `Error checking username`, `Error checking email`, `Could not hash password`, `Error serializing user data`, `Error creating user` |
 | `POST /auth/login` | **400** | `Invalid request payload` |
@@ -3834,7 +3913,7 @@ These routes need a verified email. Unverified callers get **403**
 | `POST /auth/reset-password` | **400** | `Invalid request payload`, `Token and new password are required`, `Password must be at least 8 characters`, `Password must not contain whitespace`, `Password must be at most 64 characters`, `Password is too long when encoded (contains too many multi-byte characters)`, `Invalid or expired reset token`, `User not found for reset token` |
 | | **500** | `Error validating reset token`, `Error retrieving user data`, `Error parsing user data`, `Could not hash password`, `Error serializing user data`, `Error resetting password` |
 
-> **`POST /auth/forgot-password`** always returns **200** when the email is unknown (anti-enumeration). No error body in that case. Same for **`POST /auth/resend-verification`**.
+> **`POST /auth/forgot-password`** always returns **200** when the email is unknown (anti-enumeration). No error body in that case. At most one reset email goes to an address per 60 s; a repeat answers the same **200** and sends nothing. Same for **`POST /auth/resend-verification`**.
 
 | `POST /auth/verify-email` | **400** | `Invalid request payload`, `Token is required`, `Invalid or expired verification token`, `Invalid or expired code`, `User not found for verification token` |
 | `POST /auth/verify-email` | **409** | `Username already exists; sign up again with another username`, `An account with this email already exists` (register token) |
@@ -4036,6 +4115,15 @@ Tag **name** validation (`POST /api/tags`, `PATCH /api/tags/{tagId}`, tag names 
 | | **500** | `Error checking card`, `Error deleting card` |
 | `GET /api/decks/{id}/cards` | **404** | `tag not found` (when `tag_id` query is set) |
 | | **500** | `Error retrieving cards`, `Error retrieving facts`, `Error retrieving tag` |
+| `GET /api/decks/{id}/postpone`, `POST /api/decks/{id}/postpone` | **403** | `Not authorized to access this deck` |
+| | **404** | `Deck not found` |
+| | **500** | `Error retrieving deck`, `Error parsing deck data` |
+| `GET /api/decks/{id}/postpone` | **500** | `Error retrieving cards` |
+| `POST /api/decks/{id}/postpone` | **400** | `Invalid request payload` |
+| | **400** | `steps must be at least 1` / `steps must be at most {max_steps}` |
+| | **400** | `latest_review is required` |
+| | **409** | `Deck was reviewed or postponed since the preview` |
+| | **500** | `Error postponing reviews` |
 | `GET /api/decks/{id}/reviews/by-day` | **400** | `days must be between 1 and 366` |
 | `GET /api/decks`, `GET /api/decks/{id}`, `GET /api/decks/{id}/cards`, `GET /api/decks/{id}/reviews/by-day` | **400** | `utc_offset must be between -720 and 840 minutes` |
 | | **403** | `Not authorized to access this deck` |
@@ -4148,7 +4236,7 @@ Contribution submit/inbox errors: [Deck sharing](#deck-sharing).
 | `/api/decks/{id}/cards`                       | GET         | Optional query `tag_id`, `stats_only`. `{ "data": { "stats", "cards"? }, "meta": { "msg" } }` — `stats` same shape as GET /api/decks/{id}; `cards` omitted when `stats_only=true` |
 | `/api/decks/{id}/reviews/by-day`              | GET         | Optional query `days` (default 7, max 366). `{ "data": { "days": [ { "day", "count" } ], "timezone": "UTC" }, "meta": { "msg": "ok" } }` — see [Reviews by day](#reviews-by-day) |
 | `/api/decks/{id}/cards/{cardId}`              | DELETE      | `{ "data": { "card_id" }, "meta": { "msg" } }`                                                                                                             |
-| `/api/decks/{id}/reschedule`                  | POST        | **Not wired** — **404** (typically no JSON `{ "msg" }` body). See [Reschedule deck](#reschedule-deck). |
+| `/api/decks/{id}/postpone`                    | GET, POST   | `GET`: `{ "data": { "latest_review", "step_hours", "break_steps", "max_steps", "options" }, "meta": { "msg": "ok" } }`; `POST`: `{ "data": { "steps", "now" }, "meta": { "msg" } }` — see [Postpone reviews](#postpone-reviews) |
 | `/api/decks/catalog`                          | GET         | `{ "data": { "decks": [ … ] }, "meta": { "msg", "count", "total", "limit", "offset", "has_more" } }` — defaults `limit` 50, `offset` 0; optional `query` |
 | `/api/decks/catalog/{id}`                     | GET         | `{ "data": { "id", "name", "description", "owner", "fields", "published_version", "fact_count", "card_count", "deck_tag_names", "published_at", "qa_verified", "import_count", "importer_count" }, "meta": { "msg" } }` — one catalog row; **404** if not importable |
 | `/api/decks/import`                           | POST        | **201** — `{ "data": { "id", "source_deck_id", "source_version", "imported_at" }, "meta": { "msg" } }`                                                    |
