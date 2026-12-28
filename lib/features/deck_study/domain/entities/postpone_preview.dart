@@ -97,7 +97,8 @@ class PostponePreview extends Equatable {
 enum PostponeOutcome {
   applied,
 
-  /// The deck was reviewed or postponed since the preview (HTTP 409).
+  /// The preview no longer fits the deck: it was reviewed or postponed since
+  /// (HTTP 409), or fewer steps are possible now (HTTP 400).
   conflict,
 
   /// Any other error; the server may still have applied the request.

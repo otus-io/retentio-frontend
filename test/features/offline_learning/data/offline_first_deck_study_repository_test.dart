@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -796,20 +795,45 @@ void main() {
       expect(await store.getDeck('d1'), isNull);
     });
 
-    test('a first download running meanwhile is used once re-read', () async {
-      final reread = Completer<bool>();
-      final r = repo(now: now, refreshLocalCards: (_) => reread.future);
+    test('keeps the mark for a first download still running', () async {
+      final r = repo(now: now);
       await skip(r);
 
-      // The running download finishes with the cards from before.
-      await seed();
+      expect((await store.getDeck('d1'))!.isReady, isFalse);
+      expect(await isOutdated(), isTrue);
       await r.loadNextDueCard(deckId: 'd1');
       expect(remote.loads, 1);
+    });
 
-      reread.complete(true);
-      await pumpEventQueue();
-      await r.loadNextDueCard(deckId: 'd1');
-      expect(remote.loads, 1);
+    test('offline nothing is sent and the copy stays usable', () async {
+      await seed();
+      online = false;
+      var sent = false;
+      remote.onPostpone = () async => sent = true;
+      final r = repo(now: now);
+
+      expect(await skip(r), PostponeOutcome.failed);
+      expect(sent, isFalse);
+      expect((await r.loadNextDueCard(deckId: 'd1')).cardDetail, isNotNull);
+    });
+
+    test('does not wait for the queue of other decks', () async {
+      await seed();
+      await store.updateOperation(op('d2', StudySyncStatus.pending));
+      remote.preview = preview();
+      var uploads = 0;
+
+      final r = repo(now: now, uploadQueue: () async => uploads++);
+
+      expect(await r.loadPostponePreview('d1'), remote.preview);
+      expect(uploads, 0);
+    });
+
+    test('without a store the request is still sent', () async {
+      expect(
+        await skip(repo(s: Future.value(null), now: now)),
+        PostponeOutcome.applied,
+      );
     });
   });
 }

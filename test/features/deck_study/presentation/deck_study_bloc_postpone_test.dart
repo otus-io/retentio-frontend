@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:retentio/features/deck_study/data/postpone_prompt_log.dart';
 import 'package:retentio/features/deck_study/deck_study.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -15,6 +16,14 @@ const _preview = PostponePreview(
     PostponeOption(dueReviews: 10, dueNew: 0),
   ],
 );
+
+class _BrokenLog extends PostponePromptLog {
+  const _BrokenLog();
+
+  @override
+  Future<void> recordAnswer(String deckId, DateTime now) async =>
+      throw StateError('storage full');
+}
 
 void main() {
   late DateTime now;
@@ -38,12 +47,14 @@ void main() {
   Future<void> open(
     List<DeckStudyLoadResult> results, {
     Future<PostponePreview?> Function()? preview,
+    PostponePromptLog log = const PostponePromptLog(),
   }) async {
     harness = FakeDeckStudyBlocHarness(
       deckId: 'd1',
       loadResults: results,
       startImmediately: false,
       now: () => now,
+      postponePromptLog: log,
     );
     addTearDown(harness.dispose);
     harness.repository.postponePreview = preview ?? () async => _preview;
@@ -180,6 +191,44 @@ void main() {
       await send(const DeckStudyPostponeDeclined());
       expect(state().postponePreview, isNull);
       expect(state().cardDetail!.card.id, 'b');
+    });
+
+    test('the answer is saved before the cards load again', () async {
+      final gate = Completer<DeckStudyLoadResult>();
+      await open([loaded('a')]);
+      harness.repository.loadGate = gate.future;
+      await send(const DeckStudyPostponeRequested(1));
+
+      expect(state().isLoading, isTrue);
+      expect(await const PostponePromptLog().isAnswered('d1', now), isTrue);
+      gate.complete(loaded('b'));
+      await pumpEventQueue();
+      expect(state().cardDetail!.card.id, 'b');
+    });
+
+    test('an answer that cannot be saved still closes the prompt', () async {
+      await open([loaded('a'), loaded('b')], log: const _BrokenLog());
+      await send(const DeckStudyPostponeRequested(1));
+
+      expect(state().postponePreview, isNull);
+      expect(state().cardDetail!.card.id, 'b');
+    });
+
+    test('an edit while the prompt is open loads the preview again', () async {
+      await open([loaded('a')]);
+      const changed = PostponePreview(
+        latestReview: 1000,
+        breakSteps: 1,
+        options: [
+          PostponeOption(dueReviews: 31, dueNew: 0),
+          PostponeOption(dueReviews: 11, dueNew: 0),
+        ],
+      );
+      harness.repository.postponePreview = () async => changed;
+
+      await send(const DeckStudyReloadRequested());
+
+      expect(state().postponePreview, changed);
     });
 
     test('answers without a prompt do nothing', () async {
@@ -319,13 +368,33 @@ void main() {
       expect(state().postponePreview, _preview);
     });
 
-    test('checks again the same day after the preview failed', () async {
-      await open([loaded('a')], preview: () async => null);
-      expect(state().postponePreview, isNull);
+    test('offers again the same day without touching the card', () async {
+      await open([loaded('a'), loaded('b')], preview: () async => null);
+      final before = state();
+
+      await send(const DeckStudyReturned());
+      expect(state(), before);
 
       harness.repository.postponePreview = () async => _preview;
       await send(const DeckStudyReturned());
       expect(state().postponePreview, _preview);
+      expect(state().cardDetail!.card.id, 'a');
+      expect(harness.repository.loadCalls, 1);
+    });
+
+    test('starts the progress over', () async {
+      await open([
+        loaded('a', since: recent, suggested: false, due: 20),
+        loaded('b', since: recent, suggested: false, due: 19),
+        loaded('c', suggested: false, due: 300),
+      ]);
+      await send(const DeckStudyNextCardRequested());
+      expect((state().cardsStudied, state().sessionDueTarget), (1, 20));
+
+      now = now.add(const Duration(days: 5));
+      await send(const DeckStudyReturned());
+
+      expect((state().cardsStudied, state().sessionDueTarget), (0, 300));
     });
 
     test('a break answered on an earlier visit is not checked again', () async {

@@ -1,3 +1,4 @@
+import 'package:retentio/features/deck_study/data/postpone_prompt_log.dart';
 import 'package:retentio/features/deck_study/domain/entities/postpone_preview.dart';
 import 'package:retentio/features/deck_study/domain/repositories/deck_study_repository.dart';
 import 'package:retentio/features/deck_study/domain/usecases/delete_study_card_usecase.dart';
@@ -40,6 +41,9 @@ class FakeDeckStudyRepository implements DeckStudyRepository {
   }
 
   Object? loadError;
+
+  /// When set, loads answer with this instead of the load results.
+  Future<DeckStudyLoadResult>? loadGate;
   bool resyncResult = false;
   Object? resyncError;
 
@@ -54,6 +58,7 @@ class FakeDeckStudyRepository implements DeckStudyRepository {
     loadCalls += 1;
     loadTagIds.add(tagId);
     if (loadError != null) throw loadError!;
+    if (loadGate != null) return loadGate!;
     if (_loadResults.isEmpty) return fallbackResult;
     final index = loadCalls - 1;
     if (index >= 0 && index < _loadResults.length) {
@@ -123,6 +128,7 @@ class FakeDeckStudyBlocHarness {
     ),
     bool startImmediately = true,
     DateTime Function()? now,
+    PostponePromptLog postponePromptLog = const PostponePromptLog(),
   }) {
     final repository = FakeDeckStudyRepository(
       loadResults: loadResults,
@@ -140,6 +146,7 @@ class FakeDeckStudyBlocHarness {
       loadDeckTagsUseCase: LoadDeckTagsUseCase(repository),
       postponeReviewsUseCase: PostponeReviewsUseCase(repository),
       now: now,
+      postponePromptLog: postponePromptLog,
     );
 
     if (startImmediately) {

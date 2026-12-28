@@ -371,36 +371,97 @@ void main() {
     expect(store.facts.keys, unorderedEquals(['f1', 'f2']));
   });
 
-  test('downloadCards re-reads only the cards after the running run', () async {
-    var schedule = 1;
-    final listing = Completer<void>();
-    var listings = 0;
+  group('downloadCards', () {
+    test('wins over a running download that listed the old cards', () async {
+      final oldCards = Completer<List<OfflineCard>>();
+      final newCards = Completer<List<OfflineCard>>();
+      final answers = [
+        Future.value([_card('c1', dueDate: 1)]),
+        oldCards.future,
+        newCards.future,
+      ];
+      final downloader = build(
+        fetchDeck: (_) async => _remoteDeck(updatedAt: DateTime.utc(2026)),
+        factIds: const [],
+        fetchCards: (_) => answers.removeAt(0),
+      );
+      expect(await downloader.download('d1'), isTrue);
+
+      final running = downloader.download('d1');
+      await pumpEventQueue();
+      final cards = downloader.downloadCards('d1');
+      await pumpEventQueue();
+      // The old list is written while the new one is on its way.
+      oldCards.complete([_card('c1', dueDate: 2)]);
+      expect(await running, isTrue);
+      expect(store.cards['c1']!.dueDate, 2);
+      newCards.complete([_card('c1', dueDate: 3)]);
+
+      expect(await cards, isTrue);
+      expect(store.cards['c1']!.dueDate, 3);
+      expect(factOffsets, hasLength(1));
+    });
+
+    test('is not undone by a download that finishes later', () async {
+      final oldCards = Completer<List<OfflineCard>>();
+      final answers = [
+        Future.value([_card('c1', dueDate: 1)]),
+        oldCards.future,
+        Future.value([_card('c1', dueDate: 3)]),
+      ];
+      final downloader = build(
+        fetchDeck: (_) async => _remoteDeck(updatedAt: DateTime.utc(2026)),
+        factIds: const [],
+        fetchCards: (_) => answers.removeAt(0),
+      );
+      expect(await downloader.download('d1'), isTrue);
+
+      final running = downloader.download('d1');
+      await pumpEventQueue();
+      expect(await downloader.downloadCards('d1'), isTrue);
+      oldCards.complete([_card('c1', dueDate: 2)]);
+      expect(await running, isTrue);
+
+      expect(store.cards['c1']!.dueDate, 3);
+    });
+
+    test('fails without writing when the deck is gone or unreadable', () async {
+      expect(
+        await build(remoteCards: [_card('c1')]).downloadCards('d1'),
+        isFalse,
+      );
+      expect(store.cards, isEmpty);
+      expect(
+        await build(cardsError: StateError('x')).downloadCards('d1'),
+        isFalse,
+      );
+      final disposed = build()..dispose();
+      expect(await disposed.downloadCards('d1'), isFalse);
+    });
+  });
+
+  test('a first download keeps a postpone mark set meanwhile', () async {
     final downloader = build(
-      fetchDeck: (_) async => _remoteDeck(updatedAt: DateTime.utc(2026)),
-      factIds: const [],
       fetchCards: (_) async {
-        final dueDate = schedule;
-        if (++listings == 2) await listing.future;
-        return [_card('c1', dueDate: dueDate)];
+        await store.putDeck(
+          const OfflineDeck(
+            id: 'd1',
+            name: '',
+            fields: [],
+            cardsOutdated: true,
+          ),
+        );
+        return [_card('c1')];
       },
     );
+
     expect(await downloader.download('d1'), isTrue);
-    expect(factOffsets, hasLength(1));
 
-    final running = downloader.download('d1');
-    await pumpEventQueue();
-    await store.putDeck(store.decks['d1']!.copyWith(cardsOutdated: true));
-    schedule = 2;
-    final reread = downloader.downloadCards('d1');
-    listing.complete();
-    expect(await running, isTrue);
-    expect(await reread, isTrue);
-
-    expect(listings, 3);
-    expect(store.cards['c1']!.dueDate, 2);
-    expect(factOffsets, hasLength(1));
-    // Only the caller knows which run was late enough to clear the mark.
-    expect(store.decks['d1']!.cardsOutdated, isTrue);
+    final deck = store.decks['d1']!;
+    expect(deck.isReady, isTrue);
+    expect(deck.cardsOutdated, isTrue);
+    expect(deck.name, _deck.name);
+    expect(deck.totalReviews, _deck.stats.totalReviews);
   });
 
   test('a disposed downloader starts no download', () async {

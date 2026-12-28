@@ -264,31 +264,39 @@ class OfflinePackageDownloader {
   /// one deck share a single download (they would write the same files).
   /// [fresh] skips a download already running, which may have listed the
   /// deck before a just-made edit, and runs a new one after it.
-  Future<bool> download(String deckId, {bool fresh = false}) =>
-      _start(deckId, fresh: fresh, resume: !fresh);
-
-  /// Re-reads the cards of a ready deck after their schedule changed on the
-  /// server; a download already running may have listed the old ones, so this
-  /// runs after it. Facts and media are fetched only when they changed too.
-  Future<bool> downloadCards(String deckId) =>
-      _start(deckId, fresh: true, resume: true);
-
-  Future<bool> _start(
-    String deckId, {
-    required bool fresh,
-    required bool resume,
-  }) {
+  Future<bool> download(String deckId, {bool fresh = false}) {
     if (_disposed || _isHalted(deckId)) return Future.value(false);
     final running = _inFlight[deckId];
     if (running != null && !fresh) return running;
     final started = running == null
-        ? _download(deckId, resume: resume)
+        ? _download(deckId, resume: !fresh)
         : running.then(
             (_) => _disposed
                 ? Future.value(false)
-                : _download(deckId, resume: resume),
+                : _download(deckId, resume: !fresh),
           );
     return _trackInFlight(deckId, started);
+  }
+
+  /// Re-reads only the cards of a ready deck after their schedule changed on
+  /// the server. Runs beside a download, whose media can take long; that one
+  /// keeps the cards written here.
+  Future<bool> downloadCards(String deckId) async {
+    if (_disposed || _isHalted(deckId)) return false;
+    try {
+      await _seedCards(
+        deckId,
+        overwrite: true,
+        commitFacts: () async {
+          // Not tracked as a download, so a removal does not wait for this.
+          if (await _store.getDeck(deckId) == null) throw _DownloadHalted();
+        },
+      );
+      return true;
+    } catch (e) {
+      logger.w('Offline cards of deck=$deckId not updated: $e');
+      return false;
+    }
   }
 
   /// A later [download] with `fresh: true` replaces the map entry; only that
@@ -575,8 +583,9 @@ class OfflinePackageDownloader {
     int? countsAt,
     bool complete = true,
   }) {
-    final kept = countsAt == null ? local : null;
     final ready = local != null && local.isReady ? local : null;
+    // A row that is not ready only holds a postpone mark, no counters.
+    final kept = countsAt == null ? ready : null;
     return OfflineDeck(
       id: deckId,
       name: remote.name,
@@ -799,8 +808,11 @@ class OfflinePackageDownloader {
   }
 
   /// [commitFacts] runs once the cards are fetched, before any is written.
+  /// [overwrite] also replaces cards written meanwhile, which a download that
+  /// listed them earlier may have done; queued changes are always kept.
   Future<void> _seedCards(
     String deckId, {
+    bool overwrite = false,
     Future<void> Function()? commitFacts,
   }) async {
     String row(OfflineCard c) => jsonEncode(c.toJson());
@@ -815,7 +827,7 @@ class OfflinePackageDownloader {
     // it) is newer than the listed copy.
     final keepIds = {
       for (final c in local)
-        if (c.dirty || before[c.id] != row(c)) c.id,
+        if (c.dirty || (!overwrite && before[c.id] != row(c))) c.id,
       for (final op in await _store.getOperations())
         if (op.deckId == deckId) op.cardId,
     };

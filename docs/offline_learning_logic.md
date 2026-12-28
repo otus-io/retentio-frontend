@@ -85,7 +85,7 @@ After at least 3 days without a review, a deck with at least 3 days’ worth of 
 - **Online only.** The request is never queued. Before the prompt, all queued reviews are uploaded; if any operation of the deck is still queued, including a rejected one, there is no prompt.
 - **Downloaded decks** check the days and the due cards locally. The server preview must then meet the same conditions, since the deck may have been studied on another device.
 - **Afterwards** the cards are downloaded again. The local copy is marked outdated before the request is sent, and the mark is cleared only when that download succeeds. Until then no local card is dealt; the study screen shows a retry button, and the deck list uses the server counts while online.
-- **Not downloaded yet:** a first download running during the request may hold the old schedule, so the deck stays online until its cards were read again.
+- **Not downloaded yet:** a first download running during the request may hold the old schedule, so the outdated mark is saved for that deck too and the finished download keeps it.
 
 ## Card selection
 

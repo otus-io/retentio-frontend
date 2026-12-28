@@ -54,10 +54,13 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
   /// Latest review of the deck (Unix seconds) as far as this screen knows.
   int? _latestReview;
 
-  /// Local day on which the prompt was last shown, answered or found not
-  /// needed after a break. Returning again that day changes nothing: the
-  /// prompt shows at most once a day.
+  /// Local day on which the card was last loaded after a break. Returning
+  /// again that day keeps the card on screen.
   String? _breakCheckedOn;
+
+  /// The prompt was suggested but could not be offered, e.g. offline, so the
+  /// next return tries again.
+  bool _offerPending = false;
 
   /// A postpone request failed without telling whether it was applied.
   bool _postponeUnconfirmed = false;
@@ -294,8 +297,12 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
   /// After a break the card on screen may be outdated, and answering it would
   /// end the break before the prompt appears, so it is requested again first.
   Future<void> _handleReturned() async {
-    if (!isPostponeBreak(_latestReview, _nowSec()) ||
-        _breakCheckedOn == PostponePromptLog.localDay(_now())) {
+    if (!isPostponeBreak(_latestReview, _nowSec())) return;
+    if (_breakCheckedOn == PostponePromptLog.localDay(_now())) {
+      if (_offerPending) {
+        final preview = await _postponePreview(suggested: true);
+        _emit(state.copyWith(postponePreview: preview));
+      }
       return;
     }
     _emit(state.copyWith(isLoading: true));
@@ -304,6 +311,15 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
       _emit(state.copyWith(isLoading: false));
       return;
     }
+    // Days have passed, so this is a new session.
+    _emit(
+      state.copyWith(
+        cardsStudied: 0,
+        clearRefreshedCardsCount: true,
+        clearRefreshedDueCardsCount: true,
+        clearSessionDueTarget: true,
+      ),
+    );
     await _showResult(result, offerPostpone: true);
   }
 
@@ -337,7 +353,15 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
       return;
     }
     _emit(state.copyWith(clearPostponePreview: true));
-    await _postponePromptLog.recordAnswer(state.deckId, _now());
+    await _recordAnswer();
+  }
+
+  Future<void> _recordAnswer() async {
+    try {
+      await _postponePromptLog.recordAnswer(state.deckId, _now());
+    } catch (e) {
+      logger.w('postpone answer not saved: $e');
+    }
   }
 
   /// The due pile changed, so the session starts over with fresh counts.
@@ -354,32 +378,26 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
         clearSessionDueTarget: true,
       ),
     );
+    await _recordAnswer();
     await _loadCard(resetProgress: true);
-    await _postponePromptLog.recordAnswer(state.deckId, _now());
   }
 
   /// Preview for the postpone prompt, or null when it should not show. Any
   /// error only skips the prompt.
-  Future<PostponePreview?> _postponePreviewFor(
-    DeckStudyLoadResult result,
-  ) async {
+  Future<PostponePreview?> _postponePreview({required bool suggested}) async {
+    _offerPending = false;
+    if (!suggested) return null;
     final deckId = state.deckId;
-    final today = PostponePromptLog.localDay(_now());
     try {
-      if (!result.postponeSuggested ||
-          await _postponePromptLog.isAnswered(deckId, _now())) {
-        if (isPostponeBreak(result.latestReview, _nowSec())) {
-          _breakCheckedOn = today;
-        }
-        return null;
-      }
+      if (await _postponePromptLog.isAnswered(deckId, _now())) return null;
       final preview = await _postponeReviewsUseCase
           .preview(deckId)
           .timeout(postponePreviewTimeout);
-      if (preview != null) _breakCheckedOn = today;
+      _offerPending = preview == null;
       return preview;
     } catch (e) {
       logger.w('postpone preview failed: $e');
+      _offerPending = true;
       return null;
     }
   }
@@ -401,7 +419,11 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
         localCopyOutdated: false,
       ),
     );
-    await _showResult(await _fetchCard(), offerPostpone: offerPostpone);
+    await _showResult(
+      await _fetchCard(),
+      // An edit made while the prompt is open can change what it offers.
+      offerPostpone: offerPostpone || state.postponePreview != null,
+    );
   }
 
   Future<DeckStudyLoadResult> _fetchCard() async {
@@ -423,7 +445,12 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
   }) async {
     _latestReview = result.latestReview ?? _latestReview;
     if (offerPostpone) {
-      final preview = await _postponePreviewFor(result);
+      if (isPostponeBreak(result.latestReview, _nowSec())) {
+        _breakCheckedOn = PostponePromptLog.localDay(_now());
+      }
+      final preview = await _postponePreview(
+        suggested: result.postponeSuggested,
+      );
       _emit(
         state.copyWith(
           postponePreview: preview,

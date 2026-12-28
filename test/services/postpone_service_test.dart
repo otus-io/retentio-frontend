@@ -140,7 +140,7 @@ void main() {
     expect(adapter.last!.path, '/api/decks/d1/postpone');
     expect(adapter.last!.data, {'steps': 4, 'latest_review': 1765360800});
     expect(await send(409), PostponeOutcome.conflict);
-    expect(await send(400), PostponeOutcome.failed);
+    expect(await send(400), PostponeOutcome.conflict);
     expect(await send(500), PostponeOutcome.failed);
   });
 }

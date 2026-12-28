@@ -102,7 +102,7 @@ class OfflineDeckCatalog {
       if (store == null) return const {};
       return {
         for (final d in await store.getDecks())
-          if (d.isReady) d.id,
+          if (d.isReady && !d.cardsOutdated) d.id,
       };
     } catch (_) {
       return const {};

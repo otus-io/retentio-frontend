@@ -166,9 +166,10 @@ class CardService {
       body: {'steps': steps, 'latest_review': latestReview},
     );
     if (res?.isSuccess == true) return PostponeOutcome.applied;
-    return res?.exception?.response?.statusCode == 409
-        ? PostponeOutcome.conflict
-        : PostponeOutcome.failed;
+    return switch (res?.exception?.response?.statusCode) {
+      400 || 409 => PostponeOutcome.conflict,
+      _ => PostponeOutcome.failed,
+    };
   }
 
   /// Loads a single fact (entries + fields) for editing.

@@ -117,6 +117,7 @@ void main() {
     final decks = await catalog().decks(() async => [_remote('d1', due: 7)]);
 
     expect(decks.single.stats.dueCards, 7);
+    expect(await catalog().readyDeckIds(), isEmpty);
   });
 
   test('online: counts reviews of other devices and queued ones', () async {
