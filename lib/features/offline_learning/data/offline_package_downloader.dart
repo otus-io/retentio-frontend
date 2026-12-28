@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:retentio/core/network/connectivity_service.dart';
+import 'package:retentio/features/deck_study/domain/entities/postpone_preview.dart';
 import 'package:retentio/features/offline_learning/data/remote_offline_package_data_source.dart';
 import 'package:retentio/features/offline_learning/domain/entities/offline_card.dart';
 import 'package:retentio/features/offline_learning/domain/entities/offline_deck.dart';
@@ -156,8 +157,12 @@ class OfflinePackageDownloader {
   /// Shared by all accounts, as a postpone may still wait for its session.
   static final Map<String?, int> _haltCounts = {};
 
-  /// Starts and ends of online postpones per deck, so odd while one runs.
+  /// Online postpones sent so far per deck.
   static final Map<String, int> _postpones = {};
+
+  /// Decks whose last online postpone the server has not answered. It may
+  /// still apply one that timed out.
+  static final Set<String> _unansweredPostpones = {};
   final Map<String, ValueNotifier<double?>> _progress = {};
   final Map<String, ValueNotifier<bool>> _failed = {};
   final Set<String> _resumed = {};
@@ -345,18 +350,16 @@ class OfflinePackageDownloader {
   }
 
   /// Runs [send], which postpones [deckId] on the server. Cards a download
-  /// requested before it ended may have the old schedule.
-  static Future<T> whilePostponing<T>(
+  /// requested before the server answered may have the old schedule.
+  static Future<PostponeOutcome> whilePostponing(
     String deckId,
-    Future<T> Function() send,
+    Future<PostponeOutcome> Function() send,
   ) async {
-    void count() => _postpones.update(deckId, (n) => n + 1, ifAbsent: () => 1);
-    count();
-    try {
-      return await send();
-    } finally {
-      count();
-    }
+    _postpones.update(deckId, (n) => n + 1, ifAbsent: () => 1);
+    _unansweredPostpones.add(deckId);
+    final outcome = await send();
+    if (outcome != PostponeOutcome.failed) _unansweredPostpones.remove(deckId);
+    return outcome;
   }
 
   /// Runs [write], which changes the cards of [deckId], so that [whileHalted]
@@ -555,20 +558,18 @@ class OfflinePackageDownloader {
   }
 
   /// Seeds the cards of a download. The result tells whether they replaced
-  /// the outdated ones: the mark was set before they were requested, and no
-  /// postpone ran since.
+  /// the outdated ones: the mark was set before they were requested, every
+  /// postpone was answered by then and none was sent since.
   Future<bool Function()> _seedDownload(
     String deckId, {
     Future<void> Function()? commitFacts,
   }) async {
     final marked = (await _store.getDeck(deckId))?.cardsOutdated == true;
-    final postpones = _postpones[deckId] ?? 0;
+    final answered = !_unansweredPostpones.contains(deckId);
+    final postpones = _postpones[deckId];
     final seeded = await _seedCards(deckId, commitFacts: commitFacts);
     return () =>
-        marked &&
-        seeded &&
-        postpones.isEven &&
-        postpones == (_postpones[deckId] ?? 0);
+        marked && seeded && answered && postpones == _postpones[deckId];
   }
 
   /// Writes the deck row; null [tags] keeps the stored ones. Not stopped by a

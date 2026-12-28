@@ -67,7 +67,7 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
   /// Changes whenever the deck or its account is removed.
   final Object Function(String deckId) _removalsOf;
 
-  /// Runs an online postpone, so that a download knows of it.
+  /// Sends an online postpone, so that a download knows of it.
   final Future<PostponeOutcome> Function(
     String deckId,
     Future<PostponeOutcome> Function() send,
@@ -240,10 +240,7 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
             if (_removalsOf(deckId) == removals) await action();
           });
       return await _localDeck(deckId) == null
-          ? _trackPostpone(
-              deckId,
-              () => _sendPostpone(store, write, deckId, steps, latestReview),
-            )
+          ? _sendPostpone(store, write, deckId, steps, latestReview)
           : _postponeLocally(store, write, deckId, steps, latestReview);
     });
   }
@@ -309,10 +306,13 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
       marked = true;
     });
     if (!marked) return PostponeOutcome.failed;
-    return _remote.postpone(
-      deckId: deckId,
-      steps: steps,
-      latestReview: latestReview,
+    return _trackPostpone(
+      deckId,
+      () => _remote.postpone(
+        deckId: deckId,
+        steps: steps,
+        latestReview: latestReview,
+      ),
     );
   }
 

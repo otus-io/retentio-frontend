@@ -349,7 +349,7 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
       _emit(state.copyWith(isLoading: false, errorMessage: 'postpone_failed'));
       return;
     }
-    await _reloadAfterPostpone();
+    await _reloadAfterPostpone(isAnswered: outcome != PostponeOutcome.conflict);
   }
 
   Future<void> _handlePostponeDeclined() async {
@@ -370,8 +370,9 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
     }
   }
 
-  /// The due pile changed, so the session starts over with fresh counts.
-  Future<void> _reloadAfterPostpone() async {
+  /// The due pile changed, so the session starts over with fresh counts. When
+  /// not [isAnswered], the prompt is offered again if it still applies.
+  Future<void> _reloadAfterPostpone({bool isAnswered = true}) async {
     _postponeUnconfirmed = false;
     _emit(
       state.copyWith(
@@ -384,8 +385,8 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
         clearSessionDueTarget: true,
       ),
     );
-    await _recordAnswer();
-    await _loadCard(resetProgress: true);
+    if (isAnswered) await _recordAnswer();
+    await _loadCard(resetProgress: true, offerPostpone: !isAnswered);
   }
 
   /// Preview for the postpone prompt, or null when it should not show. Any

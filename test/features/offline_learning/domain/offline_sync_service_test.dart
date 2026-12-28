@@ -1098,6 +1098,31 @@ void main() {
       expect(settled, ['d1']);
     });
 
+    test('discarding it during a flush reports it once removed', () async {
+      for (var delay = 0; delay < 30; delay++) {
+        queue([
+          _postpone.copyWith(status: StudySyncStatus.failed),
+          _review('other', 7, deckId: 'd2'),
+        ]);
+        final queuedAtReport = <bool>[];
+        final sync = OfflineSyncService(
+          store: store,
+          remote: remote,
+          isOnline: () async => online,
+          nowSec: () => _now,
+          onPostponeSettled: (_) async =>
+              queuedAtReport.add(store.ops.containsKey('postpone')),
+        );
+        final flush = sync.flush(force: true);
+        for (var i = 0; i < delay; i++) {
+          await Future<void>.value();
+        }
+        await sync.discardFailed();
+        await flush;
+        expect(queuedAtReport, [false], reason: 'delay $delay');
+      }
+    });
+
     test('is reported by the next flush after an expired login', () async {
       queue([_postpone, _review('b', 6, cardId: 'c2')]);
       remote.statusByOp['b'] = 401;

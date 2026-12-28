@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:retentio/models/tag.dart';
 import 'package:retentio/core/network/network.dart';
 import 'package:retentio/core/network/download_http2_adapter.dart';
+import 'package:retentio/features/deck_study/domain/entities/postpone_preview.dart';
 import 'package:retentio/features/offline_learning/data/offline_package_downloader.dart';
 import 'package:retentio/features/offline_learning/data/remote_offline_package_data_source.dart';
 import 'package:retentio/features/offline_learning/domain/entities/offline_card.dart';
@@ -745,20 +746,37 @@ void main() {
 
     test('keeps the mark when a postpone runs meanwhile', () async {
       final kept = await isMarkedAfter(() async {
-        await OfflinePackageDownloader.whilePostponing('d1', () async {});
+        await OfflinePackageDownloader.whilePostponing(
+          'd1',
+          () async => PostponeOutcome.applied,
+        );
         return [_card('c1')];
       });
       expect(kept, isTrue);
     });
 
-    test('keeps the mark when it starts during a postpone', () async {
+    test('keeps the mark until the server answered a postpone', () async {
+      Future<bool> marked() =>
+          isMarkedAfter(() async => [_card('c1')], ready: true);
       late bool kept;
-      final sending = OfflinePackageDownloader.whilePostponing('d1', () async {
-        kept = await isMarkedAfter(() async => [_card('c1')]);
-        throw StateError('x');
+      await OfflinePackageDownloader.whilePostponing('d1', () async {
+        kept = await marked();
+        return PostponeOutcome.applied;
       });
-      await expectLater(sending, throwsStateError);
       expect(kept, isTrue);
+      expect(await marked(), isFalse);
+
+      // The server may still apply a request that timed out.
+      await OfflinePackageDownloader.whilePostponing(
+        'd1',
+        () async => PostponeOutcome.failed,
+      );
+      expect(await marked(), isTrue);
+
+      await OfflinePackageDownloader.whilePostponing(
+        'd1',
+        () async => PostponeOutcome.conflict,
+      );
       expect(
         await isMarkedAfter(() async => [_card('c1')], ready: true),
         isFalse,

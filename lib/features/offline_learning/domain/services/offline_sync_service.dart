@@ -154,9 +154,7 @@ class OfflineSyncService {
     final discarded = await _failedOperations();
     for (final op in discarded) {
       // The server never moved these cards.
-      if (op.type != StudySyncType.postpone) continue;
-      await _markOutdated(op.deckId);
-      _settledDecks.add(op.deckId);
+      if (op.type == StudySyncType.postpone) await _markOutdated(op.deckId);
     }
     for (final op in discarded) {
       await _store.removeOperation(op.operationId);
@@ -178,6 +176,11 @@ class OfflineSyncService {
       ];
       if (released.isNotEmpty) await _store.putCards(released);
     }
+    // Only now: a refresh is refused while the postpone is still queued.
+    _settledDecks.addAll([
+      for (final op in discarded)
+        if (op.type == StudySyncType.postpone) op.deckId,
+    ]);
     _reportSettled();
     phase.value = await _phaseAfter(
       const OfflineSyncResult(OfflineSyncStatus.skipped),

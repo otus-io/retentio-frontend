@@ -181,14 +181,39 @@ void main() {
       expect(state().postponePreview, isNull);
     });
 
-    test('a conflict also reloads and closes the prompt', () async {
+    test('a conflict reloads and offers the prompt with new numbers', () async {
       await open([loaded('a'), loaded('b')]);
+      const changed = PostponePreview(
+        latestReview: 2000,
+        breakSteps: 1,
+        options: [
+          PostponeOption(dueReviews: 20, dueNew: 0),
+          PostponeOption(dueReviews: 5, dueNew: 0),
+        ],
+      );
+      harness.repository
+        ..postponeOutcome = (() async => PostponeOutcome.conflict)
+        ..postponePreview = () async => changed;
+      await send(const DeckStudyPostponeRequested(1));
+
+      expect(state().postponePreview, changed);
+      expect(state().cardDetail!.card.id, 'b');
+      expect(state().errorMessage, isNull);
+      expect(await const PostponePromptLog().isAnswered('d1', now), isFalse);
+
+      harness.repository.postponeOutcome = () async => PostponeOutcome.applied;
+      await send(const DeckStudyPostponeRequested(1));
+      expect(harness.repository.postponeRequests.last.latestReview, 2000);
+      expect(state().postponePreview, isNull);
+    });
+
+    test('a conflict closes the prompt when none is suggested now', () async {
+      await open([loaded('a'), loaded('b', suggested: false)]);
       harness.repository.postponeOutcome = () async => PostponeOutcome.conflict;
       await send(const DeckStudyPostponeRequested(1));
 
       expect(state().postponePreview, isNull);
       expect(state().cardDetail!.card.id, 'b');
-      expect(state().errorMessage, isNull);
     });
 
     test('a failed request keeps the prompt for another try', () async {
