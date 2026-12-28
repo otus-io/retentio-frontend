@@ -1,7 +1,9 @@
 ---
-# PR description auto-fill and Claude Code review (anthropics/claude-code-action).
-# Requires: ANTHROPIC_API_KEY repository secret and the Claude GitHub App
-# (https://github.com/apps/claude) or /install-github-app from Claude Code.
+# PR description auto-fill and code review: GPT (OpenAI API, openai/codex-action),
+# or Claude (Anthropic API, anthropics/claude-code-action) when GPT leaves none.
+# Requires: GPT_API_KEY (OpenAI) and ANTHROPIC_API_KEY repository secrets and the
+# Claude GitHub App (https://github.com/apps/claude) or /install-github-app from
+# Claude Code.
 name: Claude Code Review
 
 on:
@@ -287,12 +289,13 @@ jobs:
 
             console.log(`PR #${pull_number} Diff size section updated`);
 
-  # Job 2: Claude Code review, kept in ONE sticky PR comment that each push
+  # Job 2: code review, kept in ONE sticky PR comment that each push
   # updates in place (findings table with fixed/open status) instead of
   # posting a new comment per commit.
   review:
     needs: [summarize]
-    if: always() && github.event.pull_request.draft == false && (needs.summarize.result == 'success' || needs.summarize.result == 'skipped')
+    # Also after a failed summary: the review does not need it.
+    if: ${{ !cancelled() && github.event.pull_request.draft == false }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -324,6 +327,8 @@ jobs:
             const prev = comments.find(c =>
               c.user?.login === 'github-actions[bot]' && (c.body || '').includes(MARKER));
 
+            // The PR may have committed files here, such as its own review.
+            fs.rmSync('.claude-review', { recursive: true, force: true });
             fs.mkdirSync('.claude-review', { recursive: true });
             fs.writeFileSync('.claude-review/previous.md', prev ? prev.body : '');
 
@@ -342,7 +347,7 @@ jobs:
               : await github.rest.issues.createComment({ owner, repo, issue_number, body });
             core.setOutput('comment_id', String(data.id));
 
-      # The checkout is shallow, so git cannot find the PR base; hand Claude the diff instead.
+      # The checkout is shallow, so git cannot find the PR base; hand the reviewer the diff instead.
       - name: Save PR diff
         env:
           GH_TOKEN: ${{ github.token }}
@@ -351,13 +356,19 @@ jobs:
           gh pr diff "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" > .claude-review/pr.diff ||
             rm -f .claude-review/pr.diff
 
-      - name: Claude Code Review
-        # Cancelling the run does not stop this step, so a newer push would wait for it.
+      - name: GPT review
+        id: gpt
+        # Without network access it cannot fetch a missing diff; Claude can.
+        if: hashFiles('.claude-review/pr.diff') != ''
+        # Claude reviews below when this does not finish.
+        continue-on-error: true
         timeout-minutes: 15
-        uses: anthropics/claude-code-action@v1
+        uses: openai/codex-action@v1
         with:
-          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
-          prompt: |
+          openai-api-key: ${{ secrets.GPT_API_KEY }}
+          model: gpt-6.1-terra
+          permission-profile: ":workspace"
+          prompt: &review_prompt |
             REPO: ${{ github.repository }}
             PR NUMBER: ${{ github.event.pull_request.number }}
             HEAD COMMIT: ${{ github.event.pull_request.head.sha }}
@@ -418,6 +429,21 @@ jobs:
             ```
             With no findings at all, keep the header and status line and write
             "No issues found." instead of the table.
+
+      - name: Drop an unfinished GPT review
+        # Also when cancelled, since the publish step still runs then.
+        if: always() && steps.gpt.outcome != 'success'
+        run: rm -f .claude-review/review.md
+
+      - name: Fallback review with Claude
+        id: claude
+        if: hashFiles('.claude-review/review.md') == ''
+        # Cancelling the run does not stop this step, so a newer push would wait for it.
+        timeout-minutes: 15
+        uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          prompt: *review_prompt
           show_full_output: true
           claude_args: |
             --model claude-sonnet-4-6
@@ -442,6 +468,9 @@ jobs:
             let body = read('.claude-review/review.md');
             if (body) {
               if (!body.includes(MARKER)) body = `## 🤖 Claude Code Review\n${MARKER}\n${body}`;
+              body += '${{ steps.claude.outcome }}' === 'skipped'
+                ? '\n\n_Reviewed by GPT-6.1 Terra._'
+                : '\n\n_Reviewed by Claude because the GPT review did not finish._';
             } else {
               // Review failed or was skipped: keep the previous findings.
               const failed = `> ⚠️ Review of \`${sha}\` did not finish — [workflow run](${runUrl})`;
