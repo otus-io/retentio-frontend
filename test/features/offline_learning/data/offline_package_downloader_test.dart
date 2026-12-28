@@ -59,6 +59,17 @@ class _FakeStore implements OfflineLearningStore {
   Future<OfflineDeck?> getDeck(String deckId) async => decks[deckId];
   @override
   Future<void> putDeck(OfflineDeck deck) async => decks[deck.id] = deck;
+
+  @override
+  Future<OfflineDeck?> updateDeck(
+    String deckId,
+    OfflineDeck? Function(OfflineDeck? current) change,
+  ) async {
+    final deck = change(decks[deckId]);
+    if (deck != null) decks[deckId] = deck;
+    return deck;
+  }
+
   @override
   Future<List<OfflineCard>> getCards(String deckId) async =>
       cards.values.where((c) => c.deckId == deckId).toList();
@@ -407,8 +418,9 @@ void main() {
     test('is not undone by a download that finishes later', () async {
       final oldCards = Completer<List<OfflineCard>>();
       final answers = [
-        Future.value([_card('c1', dueDate: 1)]),
+        Future.value([_card('c1', dueDate: 1), _card('c2')]),
         oldCards.future,
+        // c2 was deleted on the server after the download listed it.
         Future.value([_card('c1', dueDate: 3)]),
       ];
       final downloader = build(
@@ -421,10 +433,44 @@ void main() {
       final running = downloader.download('d1');
       await pumpEventQueue();
       expect(await downloader.downloadCards('d1'), isTrue);
-      oldCards.complete([_card('c1', dueDate: 2)]);
+      oldCards.complete([_card('c1', dueDate: 2), _card('c2')]);
       expect(await running, isTrue);
 
+      expect(store.cards.keys, ['c1']);
       expect(store.cards['c1']!.dueDate, 3);
+    });
+
+    test('does not touch a copy downloaded after a removal', () async {
+      for (final halted in ['d1', null]) {
+        final oldCards = Completer<List<OfflineCard>>();
+        final answers = [
+          Future.value([_card('c1', dueDate: 1)]),
+          oldCards.future,
+          Future.value([_card('c1', dueDate: 3), _card('c2')]),
+        ];
+        final downloader = build(
+          fetchFactsPage: (_, _, _) async =>
+              const OfflineFactsPage(facts: [], hasMore: false),
+          factIds: const [],
+          fetchCards: (_) => answers.removeAt(0),
+        );
+        expect(await downloader.download('d1'), isTrue);
+
+        final late = downloader.downloadCards('d1');
+        await pumpEventQueue();
+        await downloader.whileHalted(halted, () async {
+          store.decks.clear();
+          store.cards.clear();
+        });
+        expect(await downloader.download('d1'), isTrue);
+        oldCards.complete([_card('c1', dueDate: 2)]);
+
+        expect(await late, isFalse);
+        expect(store.cards['c1']!.dueDate, 3);
+        expect(store.cards.keys, unorderedEquals(['c1', 'c2']));
+        store.decks.clear();
+        store.cards.clear();
+      }
     });
 
     test('without overwrite keeps a review made meanwhile', () async {

@@ -21,6 +21,16 @@ class _FakeStore implements OfflineLearningStore {
   Future<void> putDeck(OfflineDeck deck) async => decks[deck.id] = deck;
 
   @override
+  Future<OfflineDeck?> updateDeck(
+    String deckId,
+    OfflineDeck? Function(OfflineDeck? current) change,
+  ) async {
+    final deck = change(decks[deckId]);
+    if (deck != null) decks[deckId] = deck;
+    return deck;
+  }
+
+  @override
   Future<List<OfflineCard>> getCards(String deckId) async =>
       cards.values.where((c) => c.deckId == deckId).toList();
 

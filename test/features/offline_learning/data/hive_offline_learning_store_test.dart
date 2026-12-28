@@ -58,6 +58,37 @@ void main() {
     expect(deck?.isReady, isTrue);
   });
 
+  test('deck update keeps a write started at the same time', () async {
+    const deck = OfflineDeck(id: 'd1', name: 'One', fields: ['en']);
+    await store.putDeck(deck);
+    await Future.wait([
+      store.updateDeck('d1', (d) => d?.copyWith(cardsOutdated: true)),
+      store.updateDeck('d1', (d) => d?.copyWith(totalReviews: 7)),
+    ]);
+    final updated = await store.getDeck('d1');
+    expect(updated?.cardsOutdated, isTrue);
+    expect(updated?.totalReviews, 7);
+  });
+
+  test('deck update does not restore a deck removed meanwhile', () async {
+    const deck = OfflineDeck(id: 'd1', name: 'One', fields: ['en']);
+    await store.putDeck(deck);
+    final updating = store.updateDeck(
+      'd1',
+      (d) => d?.copyWith(cardsOutdated: true),
+    );
+    final removing = store.removeDeck('d1');
+    expect((await updating)?.cardsOutdated, isTrue);
+    await removing;
+    expect(await store.getDeck('d1'), isNull);
+
+    expect(
+      await store.updateDeck('d1', (d) => d?.copyWith(cardsOutdated: true)),
+      isNull,
+    );
+    expect(await store.getDeck('d1'), isNull);
+  });
+
   test('facts are scoped by deck and upserted', () async {
     await store.putFacts(const [
       OfflineFact(

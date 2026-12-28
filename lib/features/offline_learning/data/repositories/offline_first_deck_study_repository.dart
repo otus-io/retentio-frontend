@@ -200,8 +200,7 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
   ) async {
     if ((await store.getDeck(deckId))?.cardsOutdated != true) return true;
     if (!await _isOnline() || !await _downloadCards(deckId)) return false;
-    final deck = await store.getDeck(deckId);
-    if (deck != null) await store.putDeck(deck.copyWith(cardsOutdated: false));
+    await store.updateDeck(deckId, (d) => d?.copyWith(cardsOutdated: false));
     _localDecks.remove(deckId);
     return true;
   }
@@ -259,10 +258,11 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
   ) async {
     final store = await _store;
     if (store != null) {
-      final deck =
-          await store.getDeck(deckId) ??
-          OfflineDeck(id: deckId, name: '', fields: const []);
-      await store.putDeck(deck.copyWith(cardsOutdated: true));
+      await store.updateDeck(
+        deckId,
+        (d) => (d ?? OfflineDeck(id: deckId, name: '', fields: const []))
+            .copyWith(cardsOutdated: true),
+      );
     }
     final result = await _remote.postpone(
       deckId: deckId,
@@ -301,9 +301,11 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
     if (_latestReview(cards) != latestReview) return;
     await store.putCards(postponeCards(cards, steps: steps, nowSec: movedAt));
     // A refresh or removal may have changed the row while the cards were saved.
-    final latest = await store.getDeck(deckId);
+    final latest = await store.updateDeck(
+      deckId,
+      (d) => d?.copyWith(cardsOutdated: false),
+    );
     if (latest == null) return;
-    await store.putDeck(latest.copyWith(cardsOutdated: false));
     _onCardsMoved?.call(deckId);
   }
 
@@ -379,9 +381,8 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
       return (await store.getDeck(deckId))?.tags ?? const [];
     }
     final tags = await _remote.loadDeckTags(deckId: deckId);
-    final latest = await store.getDeck(deckId);
-    if (latest != null && tags.isNotEmpty) {
-      await store.putDeck(latest.copyWith(tags: tags));
+    if (tags.isNotEmpty) {
+      await store.updateDeck(deckId, (d) => d?.copyWith(tags: tags));
     }
     return tags;
   }

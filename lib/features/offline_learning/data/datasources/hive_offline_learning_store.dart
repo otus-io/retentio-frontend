@@ -84,7 +84,9 @@ class HiveOfflineLearningStore implements OfflineLearningStore {
       .map((k) => _json(box.get(k)));
 
   @override
-  Future<OfflineDeck?> getDeck(String deckId) async {
+  Future<OfflineDeck?> getDeck(String deckId) async => _deck(deckId);
+
+  OfflineDeck? _deck(String deckId) {
     final value = _decks.get(_deckKey(deckId));
     return value == null ? null : OfflineDeck.fromJson(_json(value));
   }
@@ -96,6 +98,17 @@ class HiveOfflineLearningStore implements OfflineLearningStore {
   @override
   Future<void> putDeck(OfflineDeck deck) =>
       _decks.put(_deckKey(deck.id), deck.toJson());
+
+  /// Nothing is awaited before the put, which changes the box in memory first.
+  @override
+  Future<OfflineDeck?> updateDeck(
+    String deckId,
+    OfflineDeck? Function(OfflineDeck? current) change,
+  ) async {
+    final deck = change(_deck(deckId));
+    if (deck != null) await putDeck(deck);
+    return deck;
+  }
 
   @override
   Future<List<OfflineCard>> getCards(String deckId) async =>

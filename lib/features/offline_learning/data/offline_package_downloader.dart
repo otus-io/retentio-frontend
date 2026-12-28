@@ -144,6 +144,10 @@ class OfflinePackageDownloader {
 
   /// Per deck, the [downloadCards] and [writeCards] runs that are writing.
   final Map<String, Set<Future<void>>> _cardWrites = {};
+
+  /// Halts so far, of one deck (or of all under null). They tell a card
+  /// request sent before a removal from one for the copy downloaded after it.
+  final Map<String?, int> _haltCounts = {};
   final Map<String, ValueNotifier<double?>> _progress = {};
   final Map<String, ValueNotifier<bool>> _failed = {};
   final Set<String> _resumed = {};
@@ -183,6 +187,9 @@ class OfflinePackageDownloader {
     if (fraction > (progress.value ?? 0)) progress.value = fraction.clamp(0, 1);
   }
 
+  (int, int) _haltCount(String deckId) =>
+      (_haltCounts[null] ?? 0, _haltCounts[deckId] ?? 0);
+
   bool _isHalted(String deckId) => _haltsAll > 0 || _halts.containsKey(deckId);
 
   void _checkHalted(String deckId) {
@@ -194,6 +201,7 @@ class OfflinePackageDownloader {
   /// Used before deleting offline data, which a running download would
   /// otherwise write back.
   Future<T> whileHalted<T>(String? deckId, Future<T> Function() action) async {
+    _haltCounts.update(deckId, (n) => n + 1, ifAbsent: () => 1);
     if (deckId == null) {
       _haltsAll++;
     } else {
@@ -289,6 +297,7 @@ class OfflinePackageDownloader {
   /// this runs are kept.
   Future<bool> downloadCards(String deckId, {bool overwrite = true}) async {
     if (_disposed || _isHalted(deckId)) return false;
+    final halts = _haltCount(deckId);
     final written = Completer<void>();
     final writes = _cardWrites[deckId] ??= {};
     try {
@@ -298,7 +307,9 @@ class OfflinePackageDownloader {
         commitFacts: () async {
           // A removal waits for the writes only, not for the request.
           writes.add(written.future);
-          if (_disposed || await _store.getDeck(deckId) == null) {
+          if (_disposed ||
+              _haltCount(deckId) != halts ||
+              await _store.getDeck(deckId) == null) {
             throw _DownloadHalted();
           }
         },
@@ -515,10 +526,11 @@ class OfflinePackageDownloader {
     List<Tag>? tags, {
     required bool complete,
   }) async {
-    // Re-read: sync flushes and tag loads may have written the row meanwhile.
-    final local = await _store.getDeck(deckId);
-    await _store.putDeck(
-      _buildDeck(
+    // The current row: sync flushes, tag loads and postpones may have written
+    // it meanwhile.
+    await _store.updateDeck(
+      deckId,
+      (local) => _buildDeck(
         deckId,
         cp.remote,
         local,
@@ -837,8 +849,8 @@ class OfflinePackageDownloader {
   }
 
   /// [commitFacts] runs once the cards are fetched, before any is written.
-  /// [overwrite] also replaces cards written meanwhile, which a download that
-  /// listed them earlier may have done; queued changes are always kept.
+  /// [overwrite] also replaces cards written or deleted meanwhile, which a
+  /// download that listed them earlier may have done; queued changes are always kept.
   Future<void> _seedCards(
     String deckId, {
     bool overwrite = false,
@@ -853,8 +865,10 @@ class OfflinePackageDownloader {
     await commitFacts?.call();
     final local = await _store.getCards(deckId);
     // A card written while the list was in flight (e.g. an upload confirmed
-    // it) is newer than the listed copy.
+    // it) or deleted meanwhile is newer than the listed copy.
+    final localIds = {for (final c in local) c.id};
     final keepIds = {
+      if (!overwrite) ...before.keys.where((id) => !localIds.contains(id)),
       for (final c in local)
         if (c.dirty || (!overwrite && before[c.id] != row(c))) c.id,
       for (final op in await _store.getOperations())

@@ -431,10 +431,9 @@ class OfflineSyncService {
   Future<bool> _refreshDeckCounts(String deckId, int now) async {
     final counts = await _remote.fetchDeckCounts(deckId);
     if (counts == null) return false;
-    final deck = await _store.getDeck(deckId);
-    if (deck == null) return true;
-    await _store.putDeck(
-      deck.copyWith(
+    await _store.updateDeck(
+      deckId,
+      (deck) => deck?.copyWith(
         totalReviews: counts.totalReviews,
         totalReviewsToday: counts.totalReviewsToday,
         lastSyncedAt: now,

@@ -10,6 +10,14 @@ abstract class OfflineLearningStore {
   Future<List<OfflineDeck>> getDecks();
   Future<void> putDeck(OfflineDeck deck);
 
+  /// Replaces the deck row with what [change] makes of the current one, in one
+  /// step, so no other write or removal is lost in between. Writes nothing
+  /// when [change] returns null. Returns the row written.
+  Future<OfflineDeck?> updateDeck(
+    String deckId,
+    OfflineDeck? Function(OfflineDeck? current) change,
+  );
+
   Future<List<OfflineCard>> getCards(String deckId);
   Future<OfflineCard?> getCard(String deckId, String cardId);
 

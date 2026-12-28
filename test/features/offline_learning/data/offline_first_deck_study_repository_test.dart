@@ -96,7 +96,10 @@ class _CardsHook extends Fake implements OfflineLearningStore {
   Future<OfflineDeck?> getDeck(String id) => _store.getDeck(id);
 
   @override
-  Future<void> putDeck(OfflineDeck deck) => _store.putDeck(deck);
+  Future<OfflineDeck?> updateDeck(
+    String id,
+    OfflineDeck? Function(OfflineDeck? current) change,
+  ) => _store.updateDeck(id, change);
 
   @override
   Future<List<OfflineCard>> getCards(String id) => _store.getCards(id);
