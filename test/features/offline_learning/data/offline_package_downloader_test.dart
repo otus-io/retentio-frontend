@@ -557,8 +557,11 @@ void main() {
       );
       expect(await downloader.download('d1'), isTrue);
 
+      // An earlier postpone was refused while this one is still queued.
       store.ops.add(postpone);
-      expect(await downloader.downloadCards('d1'), isTrue);
+      store.decks['d1'] = store.decks['d1']!.copyWith(cardsOutdated: true);
+      await downloader.refreshPostponedCards('d1');
+      expect(store.decks['d1']!.cardsOutdated, isTrue);
       expect(store.cards['c1']!.dueDate, 1);
       expect(store.cards.keys, containsAll(['c2', 'gone']));
 
@@ -567,7 +570,7 @@ void main() {
       await pumpEventQueue();
       store.ops.clear();
       listed.complete([_card('c1', dueDate: 2)]);
-      expect(await late, isTrue);
+      expect(await late, isFalse);
       expect(store.cards['c1']!.dueDate, 1);
     });
 

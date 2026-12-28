@@ -295,14 +295,15 @@ class OfflinePackageDownloader {
   /// Re-reads only the cards of a ready deck after their schedule changed on
   /// the server. Runs beside a download, whose media can take long; that one
   /// keeps the cards written here. Without [overwrite], cards reviewed while
-  /// this runs are kept.
+  /// this runs are kept. False when the server's schedule was not taken over,
+  /// also because a postpone is still queued.
   Future<bool> downloadCards(String deckId, {bool overwrite = true}) async {
     if (_disposed || _isHalted(deckId)) return false;
     final halts = _haltCount(deckId);
     final written = Completer<void>();
     final writes = _cardWrites[deckId] ??= {};
     try {
-      await _seedCards(
+      return await _seedCards(
         deckId,
         overwrite: overwrite,
         commitFacts: () async {
@@ -315,7 +316,6 @@ class OfflinePackageDownloader {
           }
         },
       );
-      return true;
     } catch (e) {
       logger.w('Offline cards of deck=$deckId not updated: $e');
       return false;
@@ -861,14 +861,14 @@ class OfflinePackageDownloader {
   /// [overwrite] also replaces cards written or deleted meanwhile, which a
   /// download that listed them earlier may have done; queued changes are always
   /// kept, and so is every local card while a postpone is queued: the server
-  /// still lists the schedule from before it.
-  Future<void> _seedCards(
+  /// still lists the schedule from before it. Returns false in that case.
+  Future<bool> _seedCards(
     String deckId, {
     bool overwrite = false,
     Future<void> Function()? commitFacts,
   }) async {
     String row(OfflineCard c) => jsonEncode(c.toJson());
-    final postponed = await _hasQueuedPostpone(deckId);
+    var postponed = await _hasQueuedPostpone(deckId);
     final before = {
       for (final c in await _store.getCards(deckId)) c.id: row(c),
     };
@@ -879,8 +879,9 @@ class OfflinePackageDownloader {
     // A card written while the list was in flight (e.g. an upload confirmed
     // it) or deleted meanwhile is newer than the listed copy.
     final localIds = {for (final c in local) c.id};
+    postponed = postponed || await _hasQueuedPostpone(deckId);
     final keepIds = {
-      if (postponed || await _hasQueuedPostpone(deckId)) ...localIds,
+      if (postponed) ...localIds,
       if (!overwrite) ...before.keys.where((id) => !localIds.contains(id)),
       for (final c in local)
         if (c.dirty || (!overwrite && before[c.id] != row(c))) c.id,
@@ -899,6 +900,7 @@ class OfflinePackageDownloader {
         if (!remoteIds.contains(c.id) && !keepIds.contains(c.id)) c.id,
     ];
     if (gone.isNotEmpty) await _store.deleteCards(deckId, gone);
+    return !postponed;
   }
 
   Future<bool> _hasQueuedPostpone(String deckId) async =>
