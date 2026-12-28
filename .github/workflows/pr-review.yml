@@ -13,7 +13,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Job 1: Claude narrative on open; Diff size on open and every push
+  # Job 1: narrative while the description is empty (GPT, or Claude when GPT
+  # gives none; needs the GPT_API_KEY secret); Diff size on open and every push
   summarize:
     if: github.event.pull_request.draft == false && (github.event.action == 'opened' || github.event.action == 'synchronize')
     runs-on: ubuntu-latest
@@ -25,6 +26,7 @@ jobs:
       - name: Auto-fill PR description
         uses: actions/github-script@v7
         env:
+          GPT_API_KEY: ${{ secrets.GPT_API_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         with:
           script: |
@@ -34,8 +36,8 @@ jobs:
             const isOpen = context.payload.action === 'opened';
 
             // Any author text outside comments, headings and unchecked boxes counts as content to keep.
-            const hasContent = prBody.includes('[x]') ||
-              prBody.replace(/<!--[\s\S]*?-->/g, '').replace(/^#+ .*$/gm, '').replace(/^- \[ \] .*$/gm, '')
+            const hasContent = (text) => text.includes('[x]') ||
+              text.replace(/<!--[\s\S]*?-->/g, '').replace(/^#+ .*$/gm, '').replace(/^- \[ \] .*$/gm, '')
                 .trim().length > 0;
 
             const SKIP_PATTERNS = [
@@ -84,24 +86,25 @@ jobs:
             }
             const line = (label, c) =>
               `- **${label}:** ${c.files} files, +${c.add} / −${c.del}`;
-            const DIFF_SIZE_START = '<!-- diff-size:start -->';
-            const DIFF_SIZE_END = '<!-- diff-size:end -->';
             const diffSizeSection = [
-              DIFF_SIZE_START,
               '## Diff size',
               line('Tests', cats.test),
               line('Docs', cats.docs),
               line('Non-test code', cats.code),
               line('Other', cats.other),
-              line('Total', total),
-              DIFF_SIZE_END
+              line('Total', total)
             ].join('\n');
 
+            // Only the generated heading and bullets, so author text around them is kept.
+            // Earlier versions wrapped them in the two comments.
+            const oldSection = new RegExp(
+              '\\s*(?:^<!-- diff-size:start -->\\s*)?^## Diff size\\s+' +
+              '(?:- \\*\\*(?:Tests|Docs|Non-test code|Other|Total):\\*\\* ' +
+              '\\d+ files, \\+\\d+ / −\\d+[ \\t]*(?:\\r?\\n|$))+' +
+              '\\s*(?:<!-- diff-size:end -->\\s*)?', 'gm');
             const upsertDiffSize = (body) => {
               const without = (body || '')
-                .replace(/\n?<!-- diff-size:start -->[\s\S]*?<!-- diff-size:end -->/g, '')
-                // Legacy unmarked Diff size: heading + metric bullets only.
-                .replace(/\n?## Diff size\n(?:- \*\*[^\n]*\n?)*/g, '')
+                .replace(oldSection, '\n\n')
                 .trim();
               const marker = '<!-- This is an auto-generated comment: release notes by coderabbit.ai -->';
               if (without.includes(marker)) {
@@ -110,127 +113,170 @@ jobs:
               return without ? `${without}\n\n${diffSizeSection}` : diffSizeSection;
             };
 
-            let body = prBody;
-            let failReason = null;
+            const by = 'auto-generated comment: release notes by coderabbit.ai -->';
+            const notesPattern = new RegExp(`<!-- This is an ${by}[\\s\\S]*?<!-- end of ${by}`);
+            // The diff size and CodeRabbit's notes are not the author's.
+            const authorText = (text) =>
+              text.replace(notesPattern, '\n\n').replace(oldSection, '\n\n');
+            // Headings and unchecked boxes are the template on open, but may be the author's later.
+            const isUnwritten = (text) =>
+              isOpen ? !hasContent(authorText(text)) : !authorText(text).trim();
 
-            // Narrative Claude fill only when the PR is first opened and empty.
-            // On Claude unavailability/failure, keep the original body and still
-            // run upsertDiffSize below; fail the job afterward if required.
-            if (isOpen && !hasContent) {
-              if (!process.env.ANTHROPIC_API_KEY) {
-                failReason = 'ANTHROPIC_API_KEY secret is not set.';
-              } else {
-                const { data: commits } = await github.rest.pulls.listCommits({
-                  owner: context.repo.owner,
-                  repo: context.repo.repo,
-                  pull_number,
-                  per_page: 100
-                });
-                const commitMessages = commits.map(c => `- ${c.commit.message}`).join('\n');
+            let narrative = '';
 
-                const reviewable = files.filter(f =>
-                  f.patch &&
-                  !SKIP_PATTERNS.some(p => p.test(f.filename))
-                );
+            // Also on a push: it cancels a run that was still writing the narrative.
+            if (isUnwritten(prBody)) {
+              const { data: commits } = await github.rest.pulls.listCommits({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                pull_number,
+                per_page: 100
+              });
+              const commitMessages = commits.map(c => `- ${c.commit.message}`).join('\n');
 
-                let diff = '';
-                for (const file of reviewable) {
-                  diff += `=== ${file.filename} (${file.status}, +${file.additions} -${file.deletions}) ===\n${file.patch}\n\n`;
-                }
-                if (diff.length > MAX_DIFF_SIZE) {
-                  diff = diff.substring(0, MAX_DIFF_SIZE) + '\n\n... (diff truncated)';
-                }
+              const reviewable = files.filter(f =>
+                f.patch &&
+                !SKIP_PATTERNS.some(p => p.test(f.filename))
+              );
 
-                const prompt = [
-                  'Auto-fill a PR description. Analyze the title, commits, and diff below.',
-                  '',
-                  `PR Title: ${prTitle}`,
-                  '',
-                  'Commits:',
-                  commitMessages,
-                  '',
-                  'Diff:',
-                  diff,
-                  '',
-                  'Return ONLY markdown with these sections (do NOT add any text before the first ## header):',
-                  '',
-                  '## What type of PR is this?',
-                  'Mark applicable types with [x]: feat, fix, docs, refactor, test, ci, chore',
-                  '(Use format: - [x] `type` - Description)',
-                  '',
-                  '## Description',
-                  '2-4 sentences on what changed and why.',
-                  '',
-                  '## Changes Overview',
-                  'Brief bullet summary of files or areas changed.',
-                  '',
-                  '## How Has This Been Tested?',
-                  'Mark applicable with [x]: Unit tests, Manual testing, N/A',
-                  '(Use format: - [x] Item)',
-                  '',
-                  '## Checklist',
-                  'Mark applicable with [x]: code style, self-review, tests added, tests pass, docs updated, i18n (en + zh ARB)',
-                  '(Use format: - [x] Item)'
-                ].join('\n');
-
-                let apiResult;
-                try {
-                  const resp = await fetch('https://api.anthropic.com/v1/messages', {
-                    method: 'POST',
-                    headers: {
-                      'Content-Type': 'application/json',
-                      'x-api-key': process.env.ANTHROPIC_API_KEY,
-                      'anthropic-version': '2023-06-01',
-                      'anthropic-beta': 'server-side-fallback-2026-07-01'
-                    },
-                    body: JSON.stringify({
-                      model: 'claude-sonnet-5-5',
-                      max_tokens: 8192,
-                      output_config: { effort: 'low' },
-                      fallbacks: 'default',
-                      messages: [{ role: 'user', content: prompt }]
-                    })
-                  });
-                  if (!resp.ok) {
-                    const errorText = await resp.text();
-                    throw new Error(`HTTP ${resp.status}: ${errorText}`);
-                  }
-                  apiResult = await resp.json();
-                } catch (e) {
-                  failReason = `Claude API request failed: ${e.message}`;
-                }
-
-                if (!failReason && apiResult.stop_reason === 'refusal') {
-                  failReason = 'Claude declined to write the PR description (stop_reason: refusal).';
-                } else if (!failReason && apiResult.stop_reason === 'max_tokens') {
-                  failReason = 'Claude response hit max_tokens; not publishing a truncated PR description.';
-                }
-
-                if (!failReason) {
-                  body = apiResult.content?.find((b) => b.type === 'text')?.text;
-                  if (!body) {
-                    core.warning('Empty response from Claude API; writing Diff size only');
-                    body = prBody;
-                  } else {
-                    const firstHeaderIdx = body.search(/^## /m);
-                    if (firstHeaderIdx > 0) {
-                      const preamble = body.substring(0, firstHeaderIdx).trim();
-                      body = body.substring(firstHeaderIdx);
-                      if (preamble) {
-                        body = body.replace(/(## Description[^\n]*\n)/, `$1\n${preamble}\n`);
-                      }
-                    }
-                    body = body.replace(/^- \[ \] .+\n?/gm, '');
-                    body = body.replace(/\n{3,}/g, '\n\n').trim();
-                    console.log(`PR #${pull_number} description auto-filled by Claude`);
-                  }
-                }
+              let diff = '';
+              for (const file of reviewable) {
+                diff += `=== ${file.filename} (${file.status}, +${file.additions} -${file.deletions}) ===\n${file.patch}\n\n`;
               }
-            } else if (isOpen) {
-              console.log('PR body already has content, skipping Claude auto-fill');
+              if (diff.length > MAX_DIFF_SIZE) {
+                diff = diff.substring(0, MAX_DIFF_SIZE) + '\n\n... (diff truncated)';
+              }
+
+              const prompt = [
+                'Auto-fill a PR description. Analyze the title, commits, and diff below.',
+                '',
+                `PR Title: ${prTitle}`,
+                '',
+                'Commits:',
+                commitMessages,
+                '',
+                'Diff:',
+                diff,
+                '',
+                'Return ONLY markdown with these sections (do NOT add any text before the first ## header):',
+                '',
+                '## What type of PR is this?',
+                'Mark applicable types with [x]: feat, fix, docs, refactor, test, ci, chore',
+                '(Use format: - [x] `type` - Description)',
+                '',
+                '## Description',
+                '2-4 sentences on what changed and why.',
+                '',
+                '## Changes Overview',
+                'Brief bullet summary of files or areas changed.',
+                '',
+                '## How Has This Been Tested?',
+                'Mark applicable with [x]: Unit tests, Manual testing, N/A',
+                '(Use format: - [x] Item)',
+                '',
+                '## Checklist',
+                'Mark applicable with [x]: code style, self-review, tests added, tests pass, docs updated, i18n (en + zh ARB)',
+                '(Use format: - [x] Item)'
+              ].join('\n');
+
+              const post = async (url, headers, payload) => {
+                const resp = await fetch(url, {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json', ...headers },
+                  body: JSON.stringify(payload),
+                  signal: AbortSignal.timeout(120000)
+                });
+                if (!resp.ok) throw new Error(`HTTP ${resp.status}: ${await resp.text()}`);
+                return resp.json();
+              };
+
+              const askGpt = async () => {
+                if (!process.env.GPT_API_KEY) throw new Error('GPT_API_KEY secret is not set');
+                const result = await post(
+                  'https://api.openai.com/v1/responses',
+                  { Authorization: `Bearer ${process.env.GPT_API_KEY}` },
+                  {
+                    model: 'gpt-6.1-terra',
+                    max_output_tokens: 8192,
+                    reasoning: { effort: 'low' },
+                    input: prompt
+                  }
+                );
+                if (result.status !== 'completed') throw new Error(`response status: ${result.status}`);
+                return result.output
+                  .flatMap((item) => (item.type === 'message' ? item.content : []))
+                  .filter((c) => c.type === 'output_text')
+                  .map((c) => c.text)
+                  .join('');
+              };
+
+              const askClaude = async () => {
+                if (!process.env.ANTHROPIC_API_KEY) throw new Error('ANTHROPIC_API_KEY secret is not set');
+                const result = await post(
+                  'https://api.anthropic.com/v1/messages',
+                  {
+                    'x-api-key': process.env.ANTHROPIC_API_KEY,
+                    'anthropic-version': '2023-06-01',
+                    'anthropic-beta': 'server-side-fallback-2026-07-01'
+                  },
+                  {
+                    model: 'claude-sonnet-5-5',
+                    max_tokens: 8192,
+                    output_config: { effort: 'low' },
+                    fallbacks: 'default',
+                    messages: [{ role: 'user', content: prompt }]
+                  }
+                );
+                // A refusal or a truncated answer is not a usable description.
+                if (['refusal', 'max_tokens'].includes(result.stop_reason)) {
+                  throw new Error(`stop_reason: ${result.stop_reason}`);
+                }
+                return result.content?.find((b) => b.type === 'text')?.text || '';
+              };
+
+              // GPT first, Claude only when GPT gives no usable text. If both fail, keep the
+              // current body: a missing description should not fail the PR's checks.
+              for (const [name, ask] of [['GPT', askGpt], ['Claude', askClaude]]) {
+                let text;
+                try {
+                  // Models sometimes wrap the whole answer in a code fence.
+                  text = (await ask()).trim().replace(/^([^#`]*)```\w*\r?\n([\s\S]*)\r?\n```/, '$1$2');
+                  // Without a section heading it is not a description, e.g. a refusal in prose.
+                  if (!/^## /m.test(text)) throw new Error('no description in the response');
+                } catch (e) {
+                  core.warning(`${name} did not write the PR description: ${e.message}`);
+                  continue;
+                }
+                const firstHeaderIdx = text.search(/^## /m);
+                if (firstHeaderIdx > 0) {
+                  const preamble = text.substring(0, firstHeaderIdx).trim();
+                  text = text.substring(firstHeaderIdx);
+                  if (preamble) {
+                    text = text.replace(/(## Description[^\n]*\n)/, `$1\n${preamble}\n`);
+                  }
+                }
+                text = text.replace(/^- \[ \] .+\n?/gm, '');
+                narrative = text.replace(/\n{3,}/g, '\n\n').trim();
+                console.log(`PR #${pull_number} description written by ${name}`);
+                break;
+              }
+            } else {
+              console.log('PR body already has content, skipping auto-fill');
             }
 
-            body = upsertDiffSize(body);
+            // The models can take minutes: keep a description written in the meantime.
+            const { data: current } = await github.rest.pulls.get({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              pull_number
+            });
+            const live = current.body || '';
+            const notes = live.match(notesPattern)?.[0] || '';
+            const useNarrative = narrative && isUnwritten(live);
+            if (narrative && !useNarrative) console.log('PR body was written meanwhile, keeping it');
+            const body = upsertDiffSize(
+              useNarrative ? [narrative, notes].filter(Boolean).join('\n\n') : live
+            );
 
             await github.rest.pulls.update({
               owner: context.repo.owner,
@@ -240,10 +286,6 @@ jobs:
             });
 
             console.log(`PR #${pull_number} Diff size section updated`);
-
-            if (failReason) {
-              core.setFailed(failReason);
-            }
 
   # Job 2: Claude Code review, kept in ONE sticky PR comment that each push
   # updates in place (findings table with fixed/open status) instead of
