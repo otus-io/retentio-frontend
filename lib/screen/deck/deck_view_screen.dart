@@ -60,6 +60,7 @@ class _DeckViewScreenState extends State<DeckViewScreen> {
               submitCardReviewUseCase: SubmitCardReviewUseCase(repository),
               deleteStudyCardUseCase: DeleteStudyCardUseCase(repository),
               loadDeckTagsUseCase: LoadDeckTagsUseCase(repository),
+              postponeReviewsUseCase: PostponeReviewsUseCase(repository),
             )..add(const DeckStudyStarted()),
             lazy: false,
           ),
@@ -118,11 +119,43 @@ class _DeckViewScreenState extends State<DeckViewScreen> {
               ),
             ),
           ),
-          body: const DeckViewBody(),
+          body: const _ReturnListener(child: DeckViewBody()),
         ),
       ),
     );
   }
+}
+
+/// Tells the study bloc when the app becomes active with the deck still open.
+class _ReturnListener extends StatefulWidget {
+  const _ReturnListener({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_ReturnListener> createState() => _ReturnListenerState();
+}
+
+class _ReturnListenerState extends State<_ReturnListener> {
+  late final AppLifecycleListener _listener;
+
+  @override
+  void initState() {
+    super.initState();
+    final bloc = context.read<DeckStudyBloc>();
+    _listener = AppLifecycleListener(
+      onResume: () => bloc.add(const DeckStudyReturned()),
+    );
+  }
+
+  @override
+  void dispose() {
+    _listener.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 DeckListCubit? _tryReadDeckListCubit(BuildContext context) {

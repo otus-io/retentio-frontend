@@ -264,16 +264,29 @@ class OfflinePackageDownloader {
   /// one deck share a single download (they would write the same files).
   /// [fresh] skips a download already running, which may have listed the
   /// deck before a just-made edit, and runs a new one after it.
-  Future<bool> download(String deckId, {bool fresh = false}) {
+  Future<bool> download(String deckId, {bool fresh = false}) =>
+      _start(deckId, fresh: fresh, resume: !fresh);
+
+  /// Re-reads the cards of a ready deck after their schedule changed on the
+  /// server; a download already running may have listed the old ones, so this
+  /// runs after it. Facts and media are fetched only when they changed too.
+  Future<bool> downloadCards(String deckId) =>
+      _start(deckId, fresh: true, resume: true);
+
+  Future<bool> _start(
+    String deckId, {
+    required bool fresh,
+    required bool resume,
+  }) {
     if (_disposed || _isHalted(deckId)) return Future.value(false);
     final running = _inFlight[deckId];
     if (running != null && !fresh) return running;
     final started = running == null
-        ? _download(deckId, resume: !fresh)
+        ? _download(deckId, resume: resume)
         : running.then(
             (_) => _disposed
                 ? Future.value(false)
-                : _download(deckId, resume: !fresh),
+                : _download(deckId, resume: resume),
           );
     return _trackInFlight(deckId, started);
   }
@@ -580,6 +593,8 @@ class OfflinePackageDownloader {
       // Left empty after missed facts or media, so the next refresh fetches
       // them again.
       remoteUpdatedAt: complete ? _updatedAtOf(remote) : '',
+      // This run may have listed the cards before the postpone.
+      cardsOutdated: local?.cardsOutdated ?? false,
     );
   }
 

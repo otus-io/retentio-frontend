@@ -10,6 +10,7 @@ ApiResponse _$ApiResponseFromJson(Map<String, dynamic> json) => ApiResponse(
   code: (json['code'] as num?)?.toInt() ?? -1,
   msg: json['msg'] as String? ?? 'Unknown error',
   data: json['data'],
+  meta: json['meta'],
 );
 
 Map<String, dynamic> _$ApiResponseToJson(ApiResponse instance) =>

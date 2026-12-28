@@ -2526,4 +2526,60 @@ class AppLocalizationsJa extends AppLocalizations {
   String fieldTagUse(String tag) {
     return 'タグ「$tag」を使う';
   }
+
+  @override
+  String postponeTitle(int days) {
+    return 'このデッキを $days 日間復習していません';
+  }
+
+  @override
+  String postponeBody(int count) {
+    return '$count 枚のカードが期限です。スライダーで、離れていた時間の一部をスキップできます。';
+  }
+
+  @override
+  String postponeDue(int count) {
+    return '期限 $count 枚';
+  }
+
+  @override
+  String postponeDueSemantics(int count) {
+    return '期限のカード $count 枚';
+  }
+
+  @override
+  String postponeSplit(int reviews, int newCards) {
+    return '復習 $reviews 枚、新規 $newCards 枚';
+  }
+
+  @override
+  String postponeOldest(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '最も古い復習：$days 日遅れ',
+      zero: '最も古い復習：遅れは 1 日未満',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String postponeWholeDeck(String tag) {
+    return '「$tag」だけでなく、デッキ全体が対象です。';
+  }
+
+  @override
+  String get postponeNoUndo => 'この操作は元に戻せません。';
+
+  @override
+  String get postponeDecline => 'スキップしない';
+
+  @override
+  String get postponeApply => '時間をスキップ';
+
+  @override
+  String get postponeFailed => '時間をスキップできませんでした。もう一度お試しください。';
+
+  @override
+  String get offlineCardsOutdated => 'ネットに接続して、このデッキの復習予定を更新してください';
 }

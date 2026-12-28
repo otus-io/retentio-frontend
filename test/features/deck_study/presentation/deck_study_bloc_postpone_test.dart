@@ -1,0 +1,352 @@
+import 'dart:async';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:retentio/features/deck_study/deck_study.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../../helpers/card_test_samples.dart';
+import '../../../helpers/fake_deck_study_bloc.dart';
+
+const _preview = PostponePreview(
+  latestReview: 1000,
+  breakSteps: 1,
+  options: [
+    PostponeOption(dueReviews: 30, dueNew: 0),
+    PostponeOption(dueReviews: 10, dueNew: 0),
+  ],
+);
+
+void main() {
+  late DateTime now;
+  late FakeDeckStudyBlocHarness harness;
+  DeckStudyState state() => harness.bloc.state;
+
+  int secondsAgo(Duration d) => now.subtract(d).millisecondsSinceEpoch ~/ 1000;
+
+  DeckStudyLoadResult loaded(
+    String id, {
+    Duration since = const Duration(days: 10),
+    bool suggested = true,
+    int due = 30,
+  }) => DeckStudyLoadResult(
+    cardDetail: sampleCardDetail(id: id),
+    refreshedDueCardsCount: due,
+    latestReview: secondsAgo(since),
+    postponeSuggested: suggested,
+  );
+
+  Future<void> open(
+    List<DeckStudyLoadResult> results, {
+    Future<PostponePreview?> Function()? preview,
+  }) async {
+    harness = FakeDeckStudyBlocHarness(
+      deckId: 'd1',
+      loadResults: results,
+      startImmediately: false,
+      now: () => now,
+    );
+    addTearDown(harness.dispose);
+    harness.repository.postponePreview = preview ?? () async => _preview;
+    harness.bloc.add(const DeckStudyStarted());
+    await pumpEventQueue();
+  }
+
+  Future<void> send(DeckStudyEvent event) async {
+    harness.bloc.add(event);
+    await pumpEventQueue();
+  }
+
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    now = DateTime(2026, 12, 27, 9);
+  });
+
+  group('on open', () {
+    test('shows the prompt when suggested and blocks answers', () async {
+      await open([loaded('a')]);
+
+      expect(state().postponePreview, _preview);
+      expect(state().isLoading, isFalse);
+      await send(const DeckStudyNextCardRequested());
+      expect(harness.repository.submitRequests, isEmpty);
+    });
+
+    test('asks for no preview when not suggested', () async {
+      await open([loaded('a', suggested: false)]);
+
+      expect(state().postponePreview, isNull);
+      expect(harness.repository.previewCalls, 0);
+    });
+
+    test('studies on without a prompt when the preview fails', () async {
+      await open([loaded('a')], preview: () async => throw StateError('x'));
+
+      expect(state().postponePreview, isNull);
+      expect(state().cardDetail!.card.id, 'a');
+      expect(state().isLoading, isFalse);
+    });
+
+    testWidgets('waits a limited time for the preview', (tester) async {
+      unawaited(
+        open([loaded('a')], preview: () => Completer<PostponePreview>().future),
+      );
+      await tester.pump(
+        DeckStudyBloc.postponePreviewTimeout - const Duration(seconds: 1),
+      );
+      expect(state().cardDetail, isNull);
+
+      await tester.pump(const Duration(seconds: 2));
+      expect(state().cardDetail!.card.id, 'a');
+      expect(state().postponePreview, isNull);
+    });
+
+    test('asks once per deck per local day', () async {
+      await open([loaded('a')]);
+      await send(const DeckStudyPostponeDeclined());
+
+      await open([loaded('a')]);
+      expect(state().postponePreview, isNull);
+      expect(harness.repository.previewCalls, 0);
+
+      now = DateTime(2026, 12, 28, 0, 1);
+      await open([loaded('a')]);
+      expect(state().postponePreview, _preview);
+    });
+
+    test(
+      'a changed tag filter or an edit does not bring up a prompt',
+      () async {
+        await open([loaded('a', suggested: false), loaded('a')]);
+
+        await send(const DeckStudyTagFilterChanged('t1'));
+        await send(const DeckStudyReloadRequested());
+
+        expect(state().postponePreview, isNull);
+      },
+    );
+  });
+
+  group('answering', () {
+    test('"Don\'t skip" shows the loaded card without a request', () async {
+      await open([loaded('a')]);
+      await send(const DeckStudyPostponeDeclined());
+
+      expect(state().postponePreview, isNull);
+      expect(state().cardDetail!.card.id, 'a');
+      expect(harness.repository.postponeRequests, isEmpty);
+      expect(harness.repository.loadCalls, 1);
+    });
+
+    test('"Skip time" reloads the card and starts over the counts', () async {
+      await open([loaded('a'), loaded('b', due: 10)]);
+      await send(const DeckStudyPostponeRequested(1));
+
+      expect(harness.repository.postponeRequests, [
+        (steps: 1, latestReview: 1000),
+      ]);
+      expect(state().postponePreview, isNull);
+      expect(state().cardDetail!.card.id, 'b');
+      expect(state().sessionDueTarget, 10);
+      expect(state().isLoading, isFalse);
+
+      await open([loaded('a')]);
+      expect(state().postponePreview, isNull);
+    });
+
+    test('a conflict also reloads and closes the prompt', () async {
+      await open([loaded('a'), loaded('b')]);
+      harness.repository.postponeOutcome = () async => PostponeOutcome.conflict;
+      await send(const DeckStudyPostponeRequested(1));
+
+      expect(state().postponePreview, isNull);
+      expect(state().cardDetail!.card.id, 'b');
+      expect(state().errorMessage, isNull);
+    });
+
+    test('a failed request keeps the prompt for another try', () async {
+      await open([loaded('a'), loaded('b')]);
+      harness.repository.postponeOutcome = () async => PostponeOutcome.failed;
+      await send(const DeckStudyPostponeRequested(1));
+      expect(state().postponePreview, _preview);
+      expect(state().errorMessage, 'postpone_failed');
+      expect(state().isLoading, isFalse);
+
+      harness.repository.postponeOutcome = () async => throw StateError('x');
+      await send(const DeckStudyPostponeRequested(1));
+      expect(state().postponePreview, _preview);
+      expect(state().errorMessage, 'postpone_failed');
+
+      // It may have been applied, so declining reloads too.
+      await send(const DeckStudyPostponeDeclined());
+      expect(state().postponePreview, isNull);
+      expect(state().cardDetail!.card.id, 'b');
+    });
+
+    test('answers without a prompt do nothing', () async {
+      await open([loaded('a', suggested: false)]);
+
+      await send(const DeckStudyPostponeRequested(1));
+      await send(const DeckStudyPostponeDeclined());
+
+      expect(harness.repository.postponeRequests, isEmpty);
+      expect(harness.repository.loadCalls, 1);
+    });
+
+    test('shows when the downloaded cards could not be updated', () async {
+      await open([
+        loaded('a'),
+        const DeckStudyLoadResult(cardDetail: null, localCopyOutdated: true),
+        loaded('b'),
+      ]);
+      await send(const DeckStudyPostponeRequested(1));
+      expect(state().cardDetail, isNull);
+      expect(state().localCopyOutdated, isTrue);
+
+      await send(const DeckStudyStarted());
+      expect(state().localCopyOutdated, isFalse);
+      expect(state().cardDetail!.card.id, 'b');
+    });
+  });
+
+  group('returning to the open deck', () {
+    const recent = Duration(hours: 1);
+
+    test('does nothing before three days without a review', () async {
+      await open([loaded('a', since: recent, suggested: false)]);
+
+      now = now.add(const Duration(days: 3, hours: -1, seconds: -1));
+      await send(const DeckStudyReturned());
+
+      expect(harness.repository.loadCalls, 1);
+    });
+
+    test('requests the card again before accepting an answer', () async {
+      await open([loaded('a', since: recent, suggested: false), loaded('b')]);
+      final states = <DeckStudyState>[];
+      final sub = harness.bloc.stream.listen(states.add);
+      addTearDown(sub.cancel);
+
+      now = now.add(const Duration(days: 3, hours: -1));
+      harness.bloc
+        ..add(const DeckStudyReturned())
+        ..add(const DeckStudyNextCardRequested());
+      await pumpEventQueue();
+
+      expect(states.first.isLoading, isTrue);
+      expect(harness.repository.submitRequests, isEmpty);
+      expect(state().postponePreview, _preview);
+      expect(state().cardDetail!.card.id, 'b');
+    });
+
+    test('shows the new card when no prompt is suggested', () async {
+      await open([
+        loaded('a', since: recent, suggested: false),
+        loaded('b', suggested: false),
+      ]);
+
+      now = now.add(const Duration(days: 5));
+      await send(const DeckStudyReturned());
+
+      expect(state().postponePreview, isNull);
+      expect(state().cardDetail!.card.id, 'b');
+    });
+
+    for (final (name, failure) in [
+      (
+        'a failed request',
+        const DeckStudyLoadResult(cardDetail: null, loadFailed: true),
+      ),
+      (
+        'no connection',
+        const DeckStudyLoadResult(cardDetail: null, needsDownload: true),
+      ),
+    ]) {
+      test('$name lets the user continue with the card', () async {
+        await open([
+          loaded('a', since: recent, suggested: false),
+          failure,
+          loaded('b'),
+        ]);
+
+        now = now.add(const Duration(days: 5));
+        await send(const DeckStudyReturned());
+        expect(state().cardDetail!.card.id, 'a');
+        expect(state().isLoading, isFalse);
+
+        // The check is still due, so the next return tries again.
+        await send(const DeckStudyReturned());
+        expect(state().postponePreview, _preview);
+      });
+    }
+
+    test('an answer restarts the three days', () async {
+      await open([loaded('a', suggested: false)]);
+      now = now.add(const Duration(days: 1));
+      harness.repository.loadError = StateError('offline');
+      await send(const DeckStudyNextCardRequested());
+      final calls = harness.repository.loadCalls;
+
+      now = now.add(const Duration(days: 2));
+      await send(const DeckStudyReturned());
+      expect(harness.repository.loadCalls, calls);
+
+      now = now.add(const Duration(days: 1));
+      await send(const DeckStudyReturned());
+      expect(harness.repository.loadCalls, calls + 1);
+    });
+
+    test('hiding a card leaves the break as it is', () async {
+      await open([loaded('a', since: recent, suggested: false)]);
+      now = now.add(const Duration(days: 2));
+      harness.repository.loadError = StateError('offline');
+      await send(const DeckStudyNextCardRequested(hideCurrentCard: true));
+      final calls = harness.repository.loadCalls;
+
+      now = now.add(const Duration(days: 1));
+      await send(const DeckStudyReturned());
+      expect(harness.repository.loadCalls, calls + 1);
+    });
+
+    test('checks once per day while the break lasts', () async {
+      await open([loaded('a')]);
+      await send(const DeckStudyPostponeDeclined());
+      await send(const DeckStudyReturned());
+      expect(harness.repository.loadCalls, 1);
+
+      now = now.add(const Duration(days: 1));
+      await send(const DeckStudyReturned());
+      expect(harness.repository.loadCalls, 2);
+      expect(state().postponePreview, _preview);
+    });
+
+    test('checks again the same day after the preview failed', () async {
+      await open([loaded('a')], preview: () async => null);
+      expect(state().postponePreview, isNull);
+
+      harness.repository.postponePreview = () async => _preview;
+      await send(const DeckStudyReturned());
+      expect(state().postponePreview, _preview);
+    });
+
+    test('a break answered on an earlier visit is not checked again', () async {
+      await open([loaded('a')]);
+      await send(const DeckStudyPostponeDeclined());
+      await open([loaded('a')]);
+
+      await send(const DeckStudyReturned());
+
+      expect(harness.repository.loadCalls, 1);
+    });
+  });
+
+  test('postpone events compare by value', () {
+    expect(
+      const DeckStudyPostponeRequested(2),
+      const DeckStudyPostponeRequested(2),
+    );
+    expect(
+      const DeckStudyPostponeRequested(2),
+      isNot(const DeckStudyPostponeRequested(3)),
+    );
+  });
+}

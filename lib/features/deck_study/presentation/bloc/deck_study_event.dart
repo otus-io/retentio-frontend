@@ -49,6 +49,26 @@ class DeckStudyDeleteCurrentCardRequested extends DeckStudyEvent {
   const DeckStudyDeleteCurrentCardRequested();
 }
 
+/// The app is active again with the deck still open.
+class DeckStudyReturned extends DeckStudyEvent {
+  const DeckStudyReturned();
+}
+
+/// "Skip time" in the postpone prompt.
+class DeckStudyPostponeRequested extends DeckStudyEvent {
+  const DeckStudyPostponeRequested(this.steps);
+
+  final int steps;
+
+  @override
+  List<Object?> get props => [steps];
+}
+
+/// "Don't skip" in the postpone prompt.
+class DeckStudyPostponeDeclined extends DeckStudyEvent {
+  const DeckStudyPostponeDeclined();
+}
+
 class DeckStudyTagFilterChanged extends DeckStudyEvent {
   const DeckStudyTagFilterChanged(this.tagId);
 

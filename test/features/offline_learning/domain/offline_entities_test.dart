@@ -117,6 +117,16 @@ void main() {
     expect(OfflineDeck.fromJson({}).remoteUpdatedAt, '');
   });
 
+  test('OfflineDeck keeps the outdated mark through JSON and copyWith', () {
+    const deck = OfflineDeck(id: 'd1', name: 'N5', fields: []);
+    final marked = deck.copyWith(cardsOutdated: true);
+
+    expect(OfflineDeck.fromJson(deck.toJson()).cardsOutdated, isFalse);
+    expect(OfflineDeck.fromJson({}).cardsOutdated, isFalse);
+    expect(OfflineDeck.fromJson(marked.toJson()).cardsOutdated, isTrue);
+    expect(marked.copyWith(lastSyncedAt: 5).cardsOutdated, isTrue);
+  });
+
   test('OfflineDeck keeps the remote updated_at through JSON and copyWith', () {
     const deck = OfflineDeck(
       id: 'd1',

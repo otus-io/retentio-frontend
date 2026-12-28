@@ -371,6 +371,38 @@ void main() {
     expect(store.facts.keys, unorderedEquals(['f1', 'f2']));
   });
 
+  test('downloadCards re-reads only the cards after the running run', () async {
+    var schedule = 1;
+    final listing = Completer<void>();
+    var listings = 0;
+    final downloader = build(
+      fetchDeck: (_) async => _remoteDeck(updatedAt: DateTime.utc(2026)),
+      factIds: const [],
+      fetchCards: (_) async {
+        final dueDate = schedule;
+        if (++listings == 2) await listing.future;
+        return [_card('c1', dueDate: dueDate)];
+      },
+    );
+    expect(await downloader.download('d1'), isTrue);
+    expect(factOffsets, hasLength(1));
+
+    final running = downloader.download('d1');
+    await pumpEventQueue();
+    await store.putDeck(store.decks['d1']!.copyWith(cardsOutdated: true));
+    schedule = 2;
+    final reread = downloader.downloadCards('d1');
+    listing.complete();
+    expect(await running, isTrue);
+    expect(await reread, isTrue);
+
+    expect(listings, 3);
+    expect(store.cards['c1']!.dueDate, 2);
+    expect(factOffsets, hasLength(1));
+    // Only the caller knows which run was late enough to clear the mark.
+    expect(store.decks['d1']!.cardsOutdated, isTrue);
+  });
+
   test('a disposed downloader starts no download', () async {
     final downloader = build()..dispose();
 

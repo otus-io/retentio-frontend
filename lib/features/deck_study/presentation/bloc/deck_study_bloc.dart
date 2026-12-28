@@ -1,10 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:retentio/features/deck_study/data/postpone_prompt_log.dart';
+import 'package:retentio/features/deck_study/domain/entities/postpone_preview.dart';
 import 'package:retentio/features/deck_study/domain/repositories/deck_study_repository.dart';
 import 'package:retentio/features/deck_study/domain/usecases/delete_study_card_usecase.dart';
 import 'package:retentio/features/deck_study/domain/usecases/get_next_due_card_usecase.dart';
 import 'package:retentio/features/deck_study/domain/usecases/load_deck_tags_usecase.dart';
+import 'package:retentio/features/deck_study/domain/usecases/postpone_reviews_usecase.dart';
 import 'package:retentio/features/deck_study/domain/usecases/submit_card_review_usecase.dart';
 import 'package:retentio/features/deck_study/domain/value_objects/review_interval_range.dart';
 import 'package:retentio/features/deck_study/presentation/bloc/deck_study_event.dart';
@@ -21,10 +24,16 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
     required SubmitCardReviewUseCase submitCardReviewUseCase,
     required DeleteStudyCardUseCase deleteStudyCardUseCase,
     required LoadDeckTagsUseCase loadDeckTagsUseCase,
+    required PostponeReviewsUseCase postponeReviewsUseCase,
+    PostponePromptLog postponePromptLog = const PostponePromptLog(),
+    DateTime Function()? now,
   }) : _getNextDueCardUseCase = getNextDueCardUseCase,
        _submitCardReviewUseCase = submitCardReviewUseCase,
        _deleteStudyCardUseCase = deleteStudyCardUseCase,
        _loadDeckTagsUseCase = loadDeckTagsUseCase,
+       _postponeReviewsUseCase = postponeReviewsUseCase,
+       _postponePromptLog = postponePromptLog,
+       _now = now ?? DateTime.now,
        super(DeckStudyState(deckId: deckId)) {
     _eventSubscription = _eventController.stream
         .asyncMap(_onEvent)
@@ -35,6 +44,23 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
   final SubmitCardReviewUseCase _submitCardReviewUseCase;
   final DeleteStudyCardUseCase _deleteStudyCardUseCase;
   final LoadDeckTagsUseCase _loadDeckTagsUseCase;
+  final PostponeReviewsUseCase _postponeReviewsUseCase;
+  final PostponePromptLog _postponePromptLog;
+  final DateTime Function() _now;
+
+  /// The first card waits at most this long for the postpone preview.
+  static const postponePreviewTimeout = Duration(seconds: 10);
+
+  /// Latest review of the deck (Unix seconds) as far as this screen knows.
+  int? _latestReview;
+
+  /// Local day on which the prompt was last shown, answered or found not
+  /// needed after a break. Returning again that day changes nothing: the
+  /// prompt shows at most once a day.
+  String? _breakCheckedOn;
+
+  /// A postpone request failed without telling whether it was applied.
+  bool _postponeUnconfirmed = false;
 
   final StreamController<DeckStudyEvent> _eventController =
       StreamController<DeckStudyEvent>();
@@ -52,7 +78,19 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
   Future<void> _onEvent(DeckStudyEvent event) async {
     if (event is DeckStudyStarted) {
       unawaited(_loadDeckTagsInBackground());
-      await _loadCard(resetProgress: false);
+      await _loadCard(resetProgress: false, offerPostpone: true);
+      return;
+    }
+    if (event is DeckStudyReturned) {
+      await _handleReturned();
+      return;
+    }
+    if (event is DeckStudyPostponeRequested) {
+      await _handlePostpone(event.steps);
+      return;
+    }
+    if (event is DeckStudyPostponeDeclined) {
+      await _handlePostponeDeclined();
       return;
     }
     if (event is DeckStudyTagFilterChanged) {
@@ -80,6 +118,8 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
       return;
     }
     if (event is DeckStudyNextCardRequested) {
+      // Answering would end the break before the prompt is answered.
+      if (state.postponePreview != null) return;
       // Events queue behind a running load, which may bring another card.
       final expectedId = event.cardId;
       if (expectedId != null && expectedId != state.cardDetail?.card.id) return;
@@ -193,6 +233,7 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
       return;
     }
 
+    if (!hideCurrentCard) _latestReview = _nowSec();
     if (_promotePrefetchedCard(cardId)) {
       return;
     }
@@ -248,9 +289,105 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
     await _loadCard(resetProgress: false);
   }
 
+  int _nowSec() => _now().millisecondsSinceEpoch ~/ 1000;
+
+  /// After a break the card on screen may be outdated, and answering it would
+  /// end the break before the prompt appears, so it is requested again first.
+  Future<void> _handleReturned() async {
+    if (!isPostponeBreak(_latestReview, _nowSec()) ||
+        _breakCheckedOn == PostponePromptLog.localDay(_now())) {
+      return;
+    }
+    _emit(state.copyWith(isLoading: true));
+    final result = await _fetchCard();
+    if (result.loadFailed || result.needsDownload) {
+      _emit(state.copyWith(isLoading: false));
+      return;
+    }
+    await _showResult(result, offerPostpone: true);
+  }
+
+  Future<void> _handlePostpone(int steps) async {
+    final preview = state.postponePreview;
+    if (preview == null) return;
+    _emit(state.copyWith(isLoading: true, clearErrorMessage: true));
+    PostponeOutcome outcome;
+    try {
+      outcome = await _postponeReviewsUseCase(
+        deckId: state.deckId,
+        steps: steps,
+        latestReview: preview.latestReview,
+      );
+    } catch (e, s) {
+      logger.e('postpone failed: $e', stackTrace: s);
+      outcome = PostponeOutcome.failed;
+    }
+    if (outcome == PostponeOutcome.failed) {
+      _postponeUnconfirmed = true;
+      _emit(state.copyWith(isLoading: false, errorMessage: 'postpone_failed'));
+      return;
+    }
+    await _reloadAfterPostpone();
+  }
+
+  Future<void> _handlePostponeDeclined() async {
+    if (state.postponePreview == null) return;
+    if (_postponeUnconfirmed) {
+      await _reloadAfterPostpone();
+      return;
+    }
+    _emit(state.copyWith(clearPostponePreview: true));
+    await _postponePromptLog.recordAnswer(state.deckId, _now());
+  }
+
+  /// The due pile changed, so the session starts over with fresh counts.
+  Future<void> _reloadAfterPostpone() async {
+    _postponeUnconfirmed = false;
+    _emit(
+      state.copyWith(
+        isLoading: true,
+        resetCardDetail: true,
+        clearPostponePreview: true,
+        clearPrefetchedCard: true,
+        clearRefreshedCardsCount: true,
+        clearRefreshedDueCardsCount: true,
+        clearSessionDueTarget: true,
+      ),
+    );
+    await _loadCard(resetProgress: true);
+    await _postponePromptLog.recordAnswer(state.deckId, _now());
+  }
+
+  /// Preview for the postpone prompt, or null when it should not show. Any
+  /// error only skips the prompt.
+  Future<PostponePreview?> _postponePreviewFor(
+    DeckStudyLoadResult result,
+  ) async {
+    final deckId = state.deckId;
+    final today = PostponePromptLog.localDay(_now());
+    try {
+      if (!result.postponeSuggested ||
+          await _postponePromptLog.isAnswered(deckId, _now())) {
+        if (isPostponeBreak(result.latestReview, _nowSec())) {
+          _breakCheckedOn = today;
+        }
+        return null;
+      }
+      final preview = await _postponeReviewsUseCase
+          .preview(deckId)
+          .timeout(postponePreviewTimeout);
+      if (preview != null) _breakCheckedOn = today;
+      return preview;
+    } catch (e) {
+      logger.w('postpone preview failed: $e');
+      return null;
+    }
+  }
+
   Future<void> _loadCard({
     required bool resetProgress,
     int? cardsStudiedOverride,
+    bool offerPostpone = false,
   }) async {
     _emit(
       state.copyWith(
@@ -261,19 +398,38 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
         clearErrorMessage: true,
         needsDownload: false,
         loadFailed: false,
+        localCopyOutdated: false,
       ),
     );
+    await _showResult(await _fetchCard(), offerPostpone: offerPostpone);
+  }
 
-    DeckStudyLoadResult result;
+  Future<DeckStudyLoadResult> _fetchCard() async {
     try {
-      result = await _getNextDueCardUseCase(
+      return await _getNextDueCardUseCase(
         deckId: state.deckId,
         tagId: state.activeTagId,
       );
     } catch (e, s) {
       // A downloaded deck's local store can throw; don't leave the spinner up.
       logger.e('card load failed: $e', stackTrace: s);
-      result = const DeckStudyLoadResult(cardDetail: null, loadFailed: true);
+      return const DeckStudyLoadResult(cardDetail: null, loadFailed: true);
+    }
+  }
+
+  Future<void> _showResult(
+    DeckStudyLoadResult result, {
+    required bool offerPostpone,
+  }) async {
+    _latestReview = result.latestReview ?? _latestReview;
+    if (offerPostpone) {
+      final preview = await _postponePreviewFor(result);
+      _emit(
+        state.copyWith(
+          postponePreview: preview,
+          clearPostponePreview: preview == null,
+        ),
+      );
     }
     final detail = result.cardDetail;
 
@@ -295,6 +451,7 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
         resetCardDetail: true,
         needsDownload: result.needsDownload,
         loadFailed: result.loadFailed,
+        localCopyOutdated: result.localCopyOutdated,
         clearPrefetchedCard: true,
         isLoading: false,
         isHide: false,
@@ -319,6 +476,8 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
     } catch (_) {
       return;
     }
+
+    _latestReview = result.latestReview ?? _latestReview;
 
     // Drop stale refills: the user may have advanced or changed filter meanwhile.
     if (state.cardDetail?.card.id != cardId || state.activeTagId != tagId) {

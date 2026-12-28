@@ -1,0 +1,105 @@
+import 'dart:math';
+
+import 'package:equatable/equatable.dart';
+
+/// Full days without a review that make a break long enough to prompt for.
+const postponeAwayDays = 3;
+
+/// Days' worth of due cards (multiples of the deck rate) worth a prompt.
+const postponeDueRates = 3;
+
+/// True when [latestReview] is at least [postponeAwayDays] before [nowSec].
+bool isPostponeBreak(int? latestReview, int nowSec) =>
+    latestReview != null &&
+    nowSec - latestReview >= postponeAwayDays * Duration.secondsPerDay;
+
+/// The deck after skipping some steps. Hidden cards are not counted.
+class PostponeOption extends Equatable {
+  const PostponeOption({
+    required this.dueReviews,
+    required this.dueNew,
+    this.oldestDueDays,
+  });
+
+  factory PostponeOption.fromJson(Map<String, dynamic> json) => PostponeOption(
+    dueReviews: (json['due_reviews'] as num).toInt(),
+    dueNew: (json['due_new'] as num).toInt(),
+    oldestDueDays: (json['oldest_due_days'] as num?)?.toInt(),
+  );
+
+  final int dueReviews;
+  final int dueNew;
+
+  /// Null when no review is due.
+  final int? oldestDueDays;
+
+  int get due => dueReviews + dueNew;
+
+  @override
+  List<Object?> get props => [dueReviews, dueNew, oldestDueDays];
+}
+
+/// `GET /api/decks/{id}/postpone`: what skipping time does to the deck.
+/// `options[s]` is the result of skipping `s` steps.
+class PostponePreview extends Equatable {
+  const PostponePreview({
+    required this.latestReview,
+    required this.breakSteps,
+    required this.options,
+  });
+
+  final int latestReview;
+
+  /// Steps that skip the whole break.
+  final int breakSteps;
+  final List<PostponeOption> options;
+
+  int get maxSteps => options.length - 1;
+
+  /// Null when the payload is malformed or leaves nothing to skip.
+  static PostponePreview? tryFromApiData(dynamic data) {
+    if (data
+        case {
+          'latest_review': final num latestReview,
+          'break_steps': final num breakSteps,
+          'options': final List<dynamic> options,
+        }
+        when options.length > 1 &&
+            breakSteps >= 0 &&
+            breakSteps < options.length) {
+      return PostponePreview(
+        latestReview: latestReview.toInt(),
+        breakSteps: breakSteps.toInt(),
+        options: [
+          for (final o in options)
+            PostponeOption.fromJson(Map<String, dynamic>.from(o as Map)),
+        ],
+      );
+    }
+    return null;
+  }
+
+  /// The server's conditions for a prompt, for a deck that deals its cards
+  /// locally and so never gets `postpone_suggested`.
+  bool isSuggested({required int rate, required int nowSec}) =>
+      isPostponeBreak(latestReview, nowSec) &&
+      options.first.due >= postponeDueRates * rate &&
+      options.last.due < options.first.due;
+
+  /// At least [postponeAwayDays], also when the device clock is behind.
+  int daysAway(int nowSec) =>
+      max(postponeAwayDays, (nowSec - latestReview) ~/ Duration.secondsPerDay);
+
+  @override
+  List<Object?> get props => [latestReview, breakSteps, options];
+}
+
+enum PostponeOutcome {
+  applied,
+
+  /// The deck was reviewed or postponed since the preview (HTTP 409).
+  conflict,
+
+  /// Any other error; the server may still have applied the request.
+  failed,
+}

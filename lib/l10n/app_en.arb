@@ -2948,5 +2948,75 @@
   "fieldTagInvalid": "Use letters, digits or hyphens, such as ja or zh-tw.",
   "fieldTagSearch": "Search languages or type a tag",
   "fieldTagUse": "Use tag \"{tag}\"",
-  "@fieldTagUse": {"placeholders": {"tag": {"type": "String"}}}
+  "@fieldTagUse": {"placeholders": {"tag": {"type": "String"}}},
+  "postponeTitle": "You haven't reviewed this deck for {days} days",
+  "@postponeTitle": {
+    "description": "Title of the prompt offering to skip time after a break",
+    "placeholders": {
+      "days": { "type": "int" }
+    }
+  },
+  "postponeBody": "{count, plural, =1{1 card is due.} other{{count} cards are due.}} Use the slider to skip some of the time you were away.",
+  "@postponeBody": {
+    "description": "Explains the postpone slider",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "postponeDue": "{count} due",
+  "@postponeDue": {
+    "description": "Due cards at the ends and handle of the postpone slider",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "postponeDueSemantics": "{count, plural, =1{1 card due} other{{count} cards due}}",
+  "@postponeDueSemantics": {
+    "description": "Screen reader value of the postpone slider",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "postponeSplit": "{reviews, plural, =1{1 review} other{{reviews} reviews}} and {newCards, plural, =1{1 new card} other{{newCards} new cards}}",
+  "@postponeSplit": {
+    "description": "Due cards split by kind",
+    "placeholders": {
+      "reviews": { "type": "int" },
+      "newCards": { "type": "int" }
+    }
+  },
+  "postponeOldest": "{days, plural, =0{Oldest review: less than a day late} =1{Oldest review: 1 day late} other{Oldest review: {days} days late}}",
+  "@postponeOldest": {
+    "description": "How late the oldest due review is",
+    "placeholders": {
+      "days": { "type": "int" }
+    }
+  },
+  "postponeWholeDeck": "This covers the whole deck, not just {tag}.",
+  "@postponeWholeDeck": {
+    "description": "Shown in the postpone prompt while a tag filter is on",
+    "placeholders": {
+      "tag": { "type": "String" }
+    }
+  },
+  "postponeNoUndo": "This can't be undone.",
+  "@postponeNoUndo": {
+    "description": "Warning in the postpone prompt"
+  },
+  "postponeDecline": "Don't skip",
+  "@postponeDecline": {
+    "description": "Closes the postpone prompt without changes"
+  },
+  "postponeApply": "Skip time",
+  "@postponeApply": {
+    "description": "Applies the postpone"
+  },
+  "postponeFailed": "Could not skip time. Try again.",
+  "@postponeFailed": {
+    "description": "Error after a failed postpone request"
+  },
+  "offlineCardsOutdated": "Connect to the internet to update this deck's schedule",
+  "@offlineCardsOutdated": {
+    "description": "Shown when the downloaded cards could not be updated after skipping time"
+  }
 }

@@ -109,6 +109,16 @@ void main() {
     },
   );
 
+  test('online: outdated local cards give way to the server counts', () async {
+    await store.putDeck(
+      (await store.getDeck('d1'))!.copyWith(cardsOutdated: true),
+    );
+
+    final decks = await catalog().decks(() async => [_remote('d1', due: 7)]);
+
+    expect(decks.single.stats.dueCards, 7);
+  });
+
   test('online: counts reviews of other devices and queued ones', () async {
     await store.updateOperation(
       const StudySyncOperation(

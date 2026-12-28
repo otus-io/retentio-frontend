@@ -98,6 +98,18 @@ DeckStudyRepository offlineFirstStudyRepository(
         'offline refresh after edit',
       ) ??
       false,
+  refreshLocalCards: (deckId) async =>
+      await _runSessionTask(
+        session,
+        (s) => s.downloader.downloadCards(deckId),
+        'offline refresh after postpone',
+      ) ??
+      false,
+  uploadQueue: () => _runSessionTask(
+    session,
+    (s) => s.sync.flush(retryNow: true),
+    'offline sync before postpone',
+  ),
   isOnline: isOnline,
 );
 

@@ -4646,6 +4646,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Use tag \"{tag}\"'**
   String fieldTagUse(String tag);
+
+  /// Title of the prompt offering to skip time after a break
+  ///
+  /// In en, this message translates to:
+  /// **'You haven\'t reviewed this deck for {days} days'**
+  String postponeTitle(int days);
+
+  /// Explains the postpone slider
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 card is due.} other{{count} cards are due.}} Use the slider to skip some of the time you were away.'**
+  String postponeBody(int count);
+
+  /// Due cards at the ends and handle of the postpone slider
+  ///
+  /// In en, this message translates to:
+  /// **'{count} due'**
+  String postponeDue(int count);
+
+  /// Screen reader value of the postpone slider
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 card due} other{{count} cards due}}'**
+  String postponeDueSemantics(int count);
+
+  /// Due cards split by kind
+  ///
+  /// In en, this message translates to:
+  /// **'{reviews, plural, =1{1 review} other{{reviews} reviews}} and {newCards, plural, =1{1 new card} other{{newCards} new cards}}'**
+  String postponeSplit(int reviews, int newCards);
+
+  /// How late the oldest due review is
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =0{Oldest review: less than a day late} =1{Oldest review: 1 day late} other{Oldest review: {days} days late}}'**
+  String postponeOldest(int days);
+
+  /// Shown in the postpone prompt while a tag filter is on
+  ///
+  /// In en, this message translates to:
+  /// **'This covers the whole deck, not just {tag}.'**
+  String postponeWholeDeck(String tag);
+
+  /// Warning in the postpone prompt
+  ///
+  /// In en, this message translates to:
+  /// **'This can\'t be undone.'**
+  String get postponeNoUndo;
+
+  /// Closes the postpone prompt without changes
+  ///
+  /// In en, this message translates to:
+  /// **'Don\'t skip'**
+  String get postponeDecline;
+
+  /// Applies the postpone
+  ///
+  /// In en, this message translates to:
+  /// **'Skip time'**
+  String get postponeApply;
+
+  /// Error after a failed postpone request
+  ///
+  /// In en, this message translates to:
+  /// **'Could not skip time. Try again.'**
+  String get postponeFailed;
+
+  /// Shown when the downloaded cards could not be updated after skipping time
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to the internet to update this deck\'s schedule'**
+  String get offlineCardsOutdated;
 }
 
 class _AppLocalizationsDelegate

@@ -1,3 +1,4 @@
+import 'package:retentio/features/deck_study/domain/entities/postpone_preview.dart';
 import 'package:retentio/models/card.dart';
 import 'package:retentio/models/tag.dart';
 
@@ -57,6 +58,9 @@ class DeckStudyLoadResult {
     this.refreshedDueCardsCount,
     this.needsDownload = false,
     this.loadFailed = false,
+    this.localCopyOutdated = false,
+    this.latestReview,
+    this.postponeSuggested = false,
   });
 
   final CardDetail? cardDetail;
@@ -78,6 +82,16 @@ class DeckStudyLoadResult {
   /// The next card could not be loaded, so the queue is unknown, not empty.
   final bool loadFailed;
 
+  /// The downloaded copy still has the schedule from before a postpone and
+  /// could not be updated, so it serves no card.
+  final bool localCopyOutdated;
+
+  /// Latest review of the whole deck (Unix seconds); null when never reviewed.
+  final int? latestReview;
+
+  /// The user is back after a break and may skip some of it.
+  final bool postponeSuggested;
+
   bool get hasCard => cardDetail != null;
 }
 
@@ -96,4 +110,16 @@ abstract class DeckStudyRepository {
   Future<bool> submitCard(DeckStudySubmitRequest request);
 
   Future<bool> deleteCard({required String deckId, required String cardId});
+
+  /// Null when a postpone cannot be offered now: offline, reviews not
+  /// uploaded yet, or nothing to skip.
+  Future<PostponePreview?> loadPostponePreview(String deckId);
+
+  /// Moves the deck's schedule later by [steps] of the preview taken at
+  /// [latestReview].
+  Future<PostponeOutcome> postpone({
+    required String deckId,
+    required int steps,
+    required int latestReview,
+  });
 }

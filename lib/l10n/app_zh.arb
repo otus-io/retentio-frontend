@@ -1670,5 +1670,17 @@
   "fieldTagNone": "无标签",
   "fieldTagInvalid": "只能使用字母、数字或连字符，例如 ja 或 zh-tw。",
   "fieldTagSearch": "搜索语言或输入标签",
-  "fieldTagUse": "使用标签“{tag}”"
+  "fieldTagUse": "使用标签“{tag}”",
+  "postponeTitle": "你已经 {days} 天没有复习这个卡组了",
+  "postponeBody": "有 {count} 张卡片到期。拖动滑块，跳过一部分离开的时间。",
+  "postponeDue": "{count} 张到期",
+  "postponeDueSemantics": "{count} 张卡片到期",
+  "postponeSplit": "{reviews} 张复习卡，{newCards} 张新卡",
+  "postponeOldest": "{days, plural, =0{最早的复习：逾期不到 1 天} other{最早的复习：逾期 {days} 天}}",
+  "postponeWholeDeck": "这会影响整个卡组，不只是“{tag}”。",
+  "postponeNoUndo": "此操作无法撤销。",
+  "postponeDecline": "不跳过",
+  "postponeApply": "跳过时间",
+  "postponeFailed": "无法跳过时间，请重试。",
+  "offlineCardsOutdated": "请联网更新此卡组的复习计划"
 }

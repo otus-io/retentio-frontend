@@ -756,5 +756,17 @@
   "fieldTagNone": "タグなし",
   "fieldTagInvalid": "英数字とハイフンのみ使えます（例: ja、zh-tw）。",
   "fieldTagSearch": "言語を検索またはタグを入力",
-  "fieldTagUse": "タグ「{tag}」を使う"
+  "fieldTagUse": "タグ「{tag}」を使う",
+  "postponeTitle": "このデッキを {days} 日間復習していません",
+  "postponeBody": "{count} 枚のカードが期限です。スライダーで、離れていた時間の一部をスキップできます。",
+  "postponeDue": "期限 {count} 枚",
+  "postponeDueSemantics": "期限のカード {count} 枚",
+  "postponeSplit": "復習 {reviews} 枚、新規 {newCards} 枚",
+  "postponeOldest": "{days, plural, =0{最も古い復習：遅れは 1 日未満} other{最も古い復習：{days} 日遅れ}}",
+  "postponeWholeDeck": "「{tag}」だけでなく、デッキ全体が対象です。",
+  "postponeNoUndo": "この操作は元に戻せません。",
+  "postponeDecline": "スキップしない",
+  "postponeApply": "時間をスキップ",
+  "postponeFailed": "時間をスキップできませんでした。もう一度お試しください。",
+  "offlineCardsOutdated": "ネットに接続して、このデッキの復習予定を更新してください"
 }

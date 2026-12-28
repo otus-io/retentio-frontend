@@ -2510,4 +2510,60 @@ class AppLocalizationsZh extends AppLocalizations {
   String fieldTagUse(String tag) {
     return '使用标签“$tag”';
   }
+
+  @override
+  String postponeTitle(int days) {
+    return '你已经 $days 天没有复习这个卡组了';
+  }
+
+  @override
+  String postponeBody(int count) {
+    return '有 $count 张卡片到期。拖动滑块，跳过一部分离开的时间。';
+  }
+
+  @override
+  String postponeDue(int count) {
+    return '$count 张到期';
+  }
+
+  @override
+  String postponeDueSemantics(int count) {
+    return '$count 张卡片到期';
+  }
+
+  @override
+  String postponeSplit(int reviews, int newCards) {
+    return '$reviews 张复习卡，$newCards 张新卡';
+  }
+
+  @override
+  String postponeOldest(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '最早的复习：逾期 $days 天',
+      zero: '最早的复习：逾期不到 1 天',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String postponeWholeDeck(String tag) {
+    return '这会影响整个卡组，不只是“$tag”。';
+  }
+
+  @override
+  String get postponeNoUndo => '此操作无法撤销。';
+
+  @override
+  String get postponeDecline => '不跳过';
+
+  @override
+  String get postponeApply => '跳过时间';
+
+  @override
+  String get postponeFailed => '无法跳过时间，请重试。';
+
+  @override
+  String get offlineCardsOutdated => '请联网更新此卡组的复习计划';
 }

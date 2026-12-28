@@ -2745,4 +2745,86 @@ class AppLocalizationsEn extends AppLocalizations {
   String fieldTagUse(String tag) {
     return 'Use tag \"$tag\"';
   }
+
+  @override
+  String postponeTitle(int days) {
+    return 'You haven\'t reviewed this deck for $days days';
+  }
+
+  @override
+  String postponeBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count cards are due.',
+      one: '1 card is due.',
+    );
+    return '$_temp0 Use the slider to skip some of the time you were away.';
+  }
+
+  @override
+  String postponeDue(int count) {
+    return '$count due';
+  }
+
+  @override
+  String postponeDueSemantics(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count cards due',
+      one: '1 card due',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String postponeSplit(int reviews, int newCards) {
+    String _temp0 = intl.Intl.pluralLogic(
+      reviews,
+      locale: localeName,
+      other: '$reviews reviews',
+      one: '1 review',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      newCards,
+      locale: localeName,
+      other: '$newCards new cards',
+      one: '1 new card',
+    );
+    return '$_temp0 and $_temp1';
+  }
+
+  @override
+  String postponeOldest(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Oldest review: $days days late',
+      one: 'Oldest review: 1 day late',
+      zero: 'Oldest review: less than a day late',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String postponeWholeDeck(String tag) {
+    return 'This covers the whole deck, not just $tag.';
+  }
+
+  @override
+  String get postponeNoUndo => 'This can\'t be undone.';
+
+  @override
+  String get postponeDecline => 'Don\'t skip';
+
+  @override
+  String get postponeApply => 'Skip time';
+
+  @override
+  String get postponeFailed => 'Could not skip time. Try again.';
+
+  @override
+  String get offlineCardsOutdated =>
+      'Connect to the internet to update this deck\'s schedule';
 }

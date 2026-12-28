@@ -78,6 +78,15 @@ Tags: while online, refresh and cache the deck’s tags. An empty online result,
 
 Dealing uses only cards that still match a local fact. Front and back are built on the spot from the card template, the fact, and the deck fields. They are not stored as a separate display row. Audio and images prefer the local file, then the network URL.
 
+## Postpone reviews
+
+After at least 3 days without a review, a deck with at least 3 days’ worth of due cards offers to skip some of the time away before its first card, at most once per deck per local day. The same check runs when the user returns to a deck left open. Design: `retentio-backend/docs/WIP-postpone-reviews.md`.
+
+- **Online only.** The request is never queued. Before the prompt, all queued reviews are uploaded; if any operation of the deck is still queued, including a rejected one, there is no prompt.
+- **Downloaded decks** check the days and the due cards locally. The server preview must then meet the same conditions, since the deck may have been studied on another device.
+- **Afterwards** the cards are downloaded again. The local copy is marked outdated before the request is sent, and the mark is cleared only when that download succeeds. Until then no local card is dealt; the study screen shows a retry button, and the deck list uses the server counts while online.
+- **Not downloaded yet:** a first download running during the request may hold the old schedule, so the deck stays online until its cards were read again.
+
 ## Card selection
 
 Same rules as backend `GetNextCard`:

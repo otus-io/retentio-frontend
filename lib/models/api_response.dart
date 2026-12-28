@@ -3,13 +3,14 @@ import 'package:json_annotation/json_annotation.dart';
 
 part 'api_response.g.dart';
 
-/// Standard API envelope: `code`, `message` (as [msg]), and `data`.
+/// Standard API envelope: `code`, `message` (as [msg]), `data` and `meta`.
 @JsonSerializable()
 class ApiResponse {
   ApiResponse({
     @JsonKey(defaultValue: -1) this.code = -1,
     @JsonKey(defaultValue: 'Unknown error') this.msg = 'Unknown error',
     this.data,
+    @JsonKey(includeToJson: false) this.meta,
     @JsonKey(includeFromJson: false, includeToJson: false) this.exception,
   });
 
@@ -31,6 +32,7 @@ class ApiResponse {
   int code;
   String msg;
   dynamic data;
+  dynamic meta;
   DioException? exception;
 
   bool get isSuccess => code != -1 && data != null;
@@ -46,6 +48,7 @@ class ApiResponse {
     code: code ?? this.code,
     msg: msg ?? this.msg,
     data: data ?? this.data,
+    meta: meta,
   )..exception = exception ?? this.exception;
 
   Map<String, dynamic> toJson() {

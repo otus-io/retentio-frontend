@@ -15,6 +15,7 @@ class OfflineDeck {
     this.lastSyncedAt = 0,
     this.tags = const [],
     this.remoteUpdatedAt = '',
+    this.cardsOutdated = false,
   });
 
   final String id;
@@ -37,6 +38,10 @@ class OfflineDeck {
   /// when unknown or the media is incomplete.
   final String remoteUpdatedAt;
 
+  /// A postpone was sent to the server and the cards were not downloaded again
+  /// since, so their schedule may be the old one and must not be served.
+  final bool cardsOutdated;
+
   bool get isReady => downloadedAt > 0;
 
   OfflineDeck copyWith({
@@ -45,6 +50,7 @@ class OfflineDeck {
     int? downloadedAt,
     int? lastSyncedAt,
     List<Tag>? tags,
+    bool? cardsOutdated,
   }) => OfflineDeck(
     id: id,
     name: name,
@@ -58,6 +64,7 @@ class OfflineDeck {
     lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
     tags: tags ?? this.tags,
     remoteUpdatedAt: remoteUpdatedAt,
+    cardsOutdated: cardsOutdated ?? this.cardsOutdated,
   );
 
   factory OfflineDeck.fromJson(Map<String, dynamic> json) => OfflineDeck(
@@ -76,6 +83,7 @@ class OfflineDeck {
         Tag.fromJson(Map<String, dynamic>.from(t as Map)),
     ],
     remoteUpdatedAt: '${json['remote_updated_at'] ?? ''}',
+    cardsOutdated: json['cards_outdated'] == true,
   );
 
   Map<String, dynamic> toJson() => {
@@ -91,5 +99,6 @@ class OfflineDeck {
     'last_synced_at': lastSyncedAt,
     'tags': [for (final t in tags) t.toJson()],
     'remote_updated_at': remoteUpdatedAt,
+    'cards_outdated': cardsOutdated,
   };
 }

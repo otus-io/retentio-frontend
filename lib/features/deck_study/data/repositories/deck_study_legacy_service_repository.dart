@@ -1,3 +1,4 @@
+import 'package:retentio/features/deck_study/domain/entities/postpone_preview.dart';
 import 'package:retentio/features/deck_study/domain/repositories/deck_study_repository.dart';
 import 'package:retentio/models/card.dart';
 import 'package:retentio/models/deck.dart';
@@ -79,6 +80,8 @@ class DeckStudyLegacyServiceRepository implements DeckStudyRepository {
         nextCardDetail: nextCardDetail,
         refreshedCardsCount: tagId != null ? cardsStats?.totalCards : null,
         refreshedDueCardsCount: cardsStats?.dueCards,
+        latestReview: response.latestReview,
+        postponeSuggested: response.postponeSuggested,
       );
     }
 
@@ -87,10 +90,12 @@ class DeckStudyLegacyServiceRepository implements DeckStudyRepository {
         cardDetail: null,
         refreshedCardsCount: cardsStats?.totalCards,
         refreshedDueCardsCount: cardsStats?.dueCards,
+        latestReview: response.latestReview,
+        postponeSuggested: response.postponeSuggested,
       );
     }
 
-    return _emptyDeckWideResult(deckId, cardsStats);
+    return _emptyDeckWideResult(deckId, cardsStats, response);
   }
 
   /// Deck-wide empty state: fills the counts card stats could not provide from
@@ -98,6 +103,7 @@ class DeckStudyLegacyServiceRepository implements DeckStudyRepository {
   Future<DeckStudyLoadResult> _emptyDeckWideResult(
     String deckId,
     DeckCardsStats? cardsStats,
+    NextDueCardResult response,
   ) async {
     int? refreshedCardsCount = cardsStats?.totalCards;
     int? refreshedDueCardsCount = cardsStats?.dueCards;
@@ -120,6 +126,8 @@ class DeckStudyLegacyServiceRepository implements DeckStudyRepository {
       cardDetail: null,
       refreshedCardsCount: refreshedCardsCount,
       refreshedDueCardsCount: refreshedDueCardsCount,
+      latestReview: response.latestReview,
+      postponeSuggested: response.postponeSuggested,
     );
   }
 
@@ -167,6 +175,17 @@ class DeckStudyLegacyServiceRepository implements DeckStudyRepository {
     final response = await CardService.deleteCard(deckId, cardId);
     return response?.isSuccess == true;
   }
+
+  @override
+  Future<PostponePreview?> loadPostponePreview(String deckId) =>
+      CardService.getPostponePreview(deckId);
+
+  @override
+  Future<PostponeOutcome> postpone({
+    required String deckId,
+    required int steps,
+    required int latestReview,
+  }) => CardService.postpone(deckId, steps: steps, latestReview: latestReview);
 }
 
 bool _shouldIgnoreCardDetailForStudy(CardDetail? response) =>
