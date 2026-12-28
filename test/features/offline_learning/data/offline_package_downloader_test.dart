@@ -491,6 +491,40 @@ void main() {
       expect(store.cards['c1']!.dueDate, isNot(5));
     });
 
+    test('a removal waits for writeCards, which then no longer runs', () async {
+      final downloader = build();
+      for (final halted in ['d1', null]) {
+        final gate = Completer<void>();
+        final writing = downloader.writeCards('d1', () => gate.future);
+        var removed = false;
+        var lateWrites = 0;
+        final removal = downloader.whileHalted(halted, () async {
+          removed = true;
+          await downloader.writeCards('d1', () async => lateWrites++);
+        });
+        await pumpEventQueue();
+        expect(removed, isFalse);
+
+        gate.complete();
+        await writing;
+        await removal;
+        expect(removed, isTrue);
+        expect(lateWrites, 0);
+      }
+
+      await expectLater(
+        downloader.writeCards('d1', () async => throw StateError('x')),
+        throwsStateError,
+      );
+      // A failed write does not block a removal.
+      expect(await downloader.whileHalted('d1', () async => true), isTrue);
+
+      downloader.dispose();
+      var writes = 0;
+      await downloader.writeCards('d1', () async => writes++);
+      expect(writes, 0);
+    });
+
     test('fails without writing when the deck is gone or unreadable', () async {
       expect(
         await build(remoteCards: [_card('c1')]).downloadCards('d1'),

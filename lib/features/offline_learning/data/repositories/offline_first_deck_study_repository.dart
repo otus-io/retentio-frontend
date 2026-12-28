@@ -30,6 +30,8 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
     void Function()? onLocalChange,
     Future<bool> Function(String deckId)? refreshLocalCopy,
     Future<bool> Function(String deckId)? refreshLocalCards,
+    Future<void> Function(String deckId, Future<void> Function() write)?
+    writeCards,
     void Function(String deckId)? onCardsMoved,
     Future<void> Function()? uploadQueue,
     Future<bool> Function()? isOnline,
@@ -41,6 +43,7 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
        _onLocalChange = onLocalChange,
        _refreshLocalCopy = refreshLocalCopy,
        _refreshLocalCards = refreshLocalCards,
+       _writeCards = writeCards ?? ((_, write) => write()),
        _onCardsMoved = onCardsMoved,
        _uploadQueue = uploadQueue,
        _isOnline = isOnline ?? hasNetworkConnection,
@@ -53,12 +56,15 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
   final void Function()? _onLocalChange;
   final Future<bool> Function(String deckId)? _refreshLocalCopy;
   final Future<bool> Function(String deckId)? _refreshLocalCards;
+
+  /// Runs a card write so that removing the deck or its account waits for it.
+  final Future<void> Function(String deckId, Future<void> Function() write)
+  _writeCards;
   final void Function(String deckId)? _onCardsMoved;
   final Future<void> Function()? _uploadQueue;
 
-  /// Postpone requests under way, by deck. Shared by all study screens: a deck
-  /// left and opened again must not download the old cards meanwhile.
-  static final Map<String, Future<void>> _postponing = {};
+  /// The last postpone or outdated-cards check of each deck, see [_inTurn].
+  static final Map<String, Future<void>> _turns = {};
   final Future<bool> Function() _isOnline;
   final int Function() _nowSec;
   final String Function() _newOperationId;
@@ -164,13 +170,34 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
       .map((c) => c.lastReview)
       .fold(null, (latest, t) => max(latest ?? t, t));
 
+  /// Runs [action] after the deck's earlier ones. Shared by all study screens:
+  /// a deck left and opened again must not download the old cards, or clear
+  /// the outdated mark, while a postpone is being sent.
+  static Future<T> _inTurn<T>(
+    String deckId,
+    Future<T> Function() action,
+  ) async {
+    final before = _turns[deckId];
+    final done = Completer<void>();
+    final turn = _turns[deckId] = done.future;
+    try {
+      await before;
+      return await action();
+    } finally {
+      if (identical(_turns[deckId], turn)) _turns.remove(deckId);
+      done.complete();
+    }
+  }
+
   /// Downloads the cards again when a postpone left them outdated. False while
   /// that fails, so the pile from before the postpone is never dealt.
-  Future<bool> _hasCurrentCards(
+  Future<bool> _hasCurrentCards(OfflineLearningStore store, String deckId) =>
+      _inTurn(deckId, () => _refreshOutdatedCards(store, deckId));
+
+  Future<bool> _refreshOutdatedCards(
     OfflineLearningStore store,
     String deckId,
   ) async {
-    await _postponing[deckId];
     if ((await store.getDeck(deckId))?.cardsOutdated != true) return true;
     if (!await _isOnline() || !await _downloadCards(deckId)) return false;
     final deck = await store.getDeck(deckId);
@@ -222,14 +249,7 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
     if (!await _isOnline()) {
       return (outcome: PostponeOutcome.failed, movedAt: null);
     }
-    final sending = Completer<void>();
-    _postponing[deckId] = sending.future;
-    try {
-      return await _sendPostpone(deckId, steps, latestReview);
-    } finally {
-      _postponing.remove(deckId);
-      sending.complete();
-    }
+    return _inTurn(deckId, () => _sendPostpone(deckId, steps, latestReview));
   }
 
   Future<PostponeResult> _sendPostpone(
@@ -252,7 +272,10 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
     final movedAt = result.movedAt;
     if (store != null && movedAt != null) {
       try {
-        await _moveLocalCards(store, deckId, steps, latestReview, movedAt);
+        await _writeCards(
+          deckId,
+          () => _moveLocalCards(store, deckId, steps, latestReview, movedAt),
+        );
       } catch (e) {
         // The server has moved the cards; the mark makes the next load
         // download them.

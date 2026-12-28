@@ -131,6 +131,7 @@ void main() {
     Future<OfflineLearningStore?>? s,
     Future<bool> Function(String deckId)? refreshLocalCopy,
     Future<bool> Function(String deckId)? refreshLocalCards,
+    Future<void> Function(String, Future<void> Function())? writeCards,
     void Function(String deckId)? onCardsMoved,
     Future<void> Function()? uploadQueue,
     int now = _now,
@@ -141,6 +142,7 @@ void main() {
     onLocalChange: () => changes++,
     refreshLocalCopy: refreshLocalCopy,
     refreshLocalCards: refreshLocalCards,
+    writeCards: writeCards,
     onCardsMoved: onCardsMoved,
     uploadQueue: uploadQueue,
     isOnline: () async => online,
@@ -809,6 +811,32 @@ void main() {
       expect(downloads, 1);
     });
 
+    test('a postpone waits for a card download that has started', () async {
+      await seed();
+      await store.putDeck(
+        (await store.getDeck('d1'))!.copyWith(cardsOutdated: true),
+      );
+      final downloaded = Completer<bool>();
+      var sent = false;
+      remote.onPostpone = () async => sent = true;
+      final loading = repo(
+        now: now,
+        refreshLocalCards: (_) => downloaded.future,
+      ).loadNextDueCard(deckId: 'd1');
+      await pumpEventQueue();
+
+      final skipping = skip(repo(now: now));
+      await pumpEventQueue();
+      expect(sent, isFalse);
+
+      downloaded.complete(true);
+      await loading;
+      await skipping;
+      expect(sent, isTrue);
+      // The download finished first, so it cannot clear the new mark.
+      expect(await isOutdated(), isTrue);
+    });
+
     test('serves no old card until a download succeeds', () async {
       await seed();
       remote.outcome = PostponeOutcome.failed;
@@ -870,6 +898,16 @@ void main() {
         expect(result.refreshedDueCardsCount, 2);
         expect(downloads, 0);
         expect(moved, ['d1']);
+      });
+
+      test('writes nothing once the deck is being removed', () async {
+        await seed();
+        final before = [for (final c in await store.getCards('d1')) c.dueDate];
+
+        await skip(repo(now: now, writeCards: (_, _) async {}), steps: 4);
+
+        expect([for (final c in await store.getCards('d1')) c.dueDate], before);
+        expect(await isOutdated(), isTrue);
       });
 
       test('does not move cards a refresh already brought', () async {

@@ -142,7 +142,7 @@ class OfflinePackageDownloader {
   final Map<String, Future<bool>> _inFlight = {};
   final Map<String, int> _halts = {};
 
-  /// Per deck, the [downloadCards] runs that are writing.
+  /// Per deck, the [downloadCards] and [writeCards] runs that are writing.
   final Map<String, Set<Future<void>>> _cardWrites = {};
   final Map<String, ValueNotifier<double?>> _progress = {};
   final Map<String, ValueNotifier<bool>> _failed = {};
@@ -307,6 +307,21 @@ class OfflinePackageDownloader {
     } catch (e) {
       logger.w('Offline cards of deck=$deckId not updated: $e');
       return false;
+    } finally {
+      writes.remove(written.future);
+      written.complete();
+    }
+  }
+
+  /// Runs [write], which changes the cards of [deckId], so that [whileHalted]
+  /// waits for it. Does nothing once a removal has started.
+  Future<void> writeCards(String deckId, Future<void> Function() write) async {
+    if (_disposed || _isHalted(deckId)) return;
+    final written = Completer<void>();
+    final writes = _cardWrites[deckId] ??= {};
+    writes.add(written.future);
+    try {
+      await write();
     } finally {
       writes.remove(written.future);
       written.complete();

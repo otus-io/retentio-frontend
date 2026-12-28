@@ -473,6 +473,27 @@ void main() {
     await pumpEventQueue();
     expect(cardFetches, 2);
 
+    // While the deck is being removed, its cards are not written.
+    await store.putCards([
+      const OfflineCard(
+        deckId: 'd1',
+        id: 'c1',
+        factId: 'f1',
+        template: [
+          [0],
+          [0],
+        ],
+        lastReview: 100,
+        dueDate: 200,
+      ),
+    ]);
+    final before = [for (final c in await store.getCards('d1')) c.dueDate];
+    await session.downloader.whileHalted(
+      'd1',
+      () => skipping.postpone(deckId: 'd1', steps: 1, latestReview: 100),
+    );
+    expect([for (final c in await store.getCards('d1')) c.dueDate], before);
+
     await store.putDeck(
       (await store.getDeck('d1'))!.copyWith(cardsOutdated: true),
     );
