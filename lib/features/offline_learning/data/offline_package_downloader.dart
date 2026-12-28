@@ -160,9 +160,12 @@ class OfflinePackageDownloader {
   /// Online postpones sent so far per deck.
   static final Map<String, int> _postpones = {};
 
-  /// Decks whose last online postpone the server has not answered. It may
-  /// still apply one that timed out.
-  static final Set<String> _unansweredPostpones = {};
+  /// Per deck, until when (Unix seconds) the server may still apply an online
+  /// postpone; null while its request runs.
+  static final Map<String, int?> _openPostpones = {};
+
+  /// How long the server may still apply a postpone that got no clear answer.
+  static const int postponeSettleSec = 120;
   final Map<String, ValueNotifier<double?>> _progress = {};
   final Map<String, ValueNotifier<bool>> _failed = {};
   final Set<String> _resumed = {};
@@ -353,13 +356,27 @@ class OfflinePackageDownloader {
   /// requested before the server answered may have the old schedule.
   static Future<PostponeOutcome> whilePostponing(
     String deckId,
-    Future<PostponeOutcome> Function() send,
-  ) async {
+    Future<PostponeOutcome> Function() send, {
+    int Function() nowSec = _defaultNowSec,
+  }) async {
     _postpones.update(deckId, (n) => n + 1, ifAbsent: () => 1);
-    _unansweredPostpones.add(deckId);
-    final outcome = await send();
-    if (outcome != PostponeOutcome.failed) _unansweredPostpones.remove(deckId);
-    return outcome;
+    _openPostpones[deckId] = null;
+    var outcome = PostponeOutcome.failed;
+    try {
+      return outcome = await send();
+    } finally {
+      if (outcome == PostponeOutcome.failed) {
+        _openPostpones[deckId] = nowSec() + postponeSettleSec;
+      } else {
+        _openPostpones.remove(deckId);
+      }
+    }
+  }
+
+  bool _mayStillPostpone(String deckId) {
+    if (!_openPostpones.containsKey(deckId)) return false;
+    final until = _openPostpones[deckId];
+    return until == null || _nowSec() < until;
   }
 
   /// Runs [write], which changes the cards of [deckId], so that [whileHalted]
@@ -558,18 +575,17 @@ class OfflinePackageDownloader {
   }
 
   /// Seeds the cards of a download. The result tells whether they replaced
-  /// the outdated ones: the mark was set before they were requested, every
-  /// postpone was answered by then and none was sent since.
+  /// the outdated ones: the mark was set before they were requested, no
+  /// postpone could still be applied then and none was sent since.
   Future<bool Function()> _seedDownload(
     String deckId, {
     Future<void> Function()? commitFacts,
   }) async {
     final marked = (await _store.getDeck(deckId))?.cardsOutdated == true;
-    final answered = !_unansweredPostpones.contains(deckId);
+    final settled = !_mayStillPostpone(deckId);
     final postpones = _postpones[deckId];
     final seeded = await _seedCards(deckId, commitFacts: commitFacts);
-    return () =>
-        marked && seeded && answered && postpones == _postpones[deckId];
+    return () => marked && seeded && settled && postpones == _postpones[deckId];
   }
 
   /// Writes the deck row; null [tags] keeps the stored ones. Not stopped by a

@@ -62,8 +62,9 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
   /// next return tries again.
   bool _offerPending = false;
 
-  /// No card load has succeeded yet, so the next one still offers the prompt.
-  bool _isFirstLoad = true;
+  /// The next card load that succeeds offers the prompt: the first one, and
+  /// the one after a refused postpone.
+  bool _offerOnLoad = true;
 
   /// A postpone request failed without telling whether it was applied.
   bool _postponeUnconfirmed = false;
@@ -349,7 +350,10 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
       _emit(state.copyWith(isLoading: false, errorMessage: 'postpone_failed'));
       return;
     }
-    await _reloadAfterPostpone(isAnswered: outcome != PostponeOutcome.conflict);
+    // After an unconfirmed request, a conflict means that one was applied.
+    await _reloadAfterPostpone(
+      isAnswered: outcome == PostponeOutcome.applied || _postponeUnconfirmed,
+    );
   }
 
   Future<void> _handlePostponeDeclined() async {
@@ -385,8 +389,12 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
         clearSessionDueTarget: true,
       ),
     );
-    if (isAnswered) await _recordAnswer();
-    await _loadCard(resetProgress: true, offerPostpone: !isAnswered);
+    if (isAnswered) {
+      await _recordAnswer();
+    } else {
+      _offerOnLoad = true;
+    }
+    await _loadCard(resetProgress: true);
   }
 
   /// Preview for the postpone prompt, or null when it should not show. Any
@@ -430,7 +438,7 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
       await _fetchCard(),
       // An edit made while the prompt is open can change what it offers.
       offerPostpone:
-          offerPostpone || _isFirstLoad || state.postponePreview != null,
+          offerPostpone || _offerOnLoad || state.postponePreview != null,
     );
   }
 
@@ -452,7 +460,11 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
     required bool offerPostpone,
   }) async {
     _latestReview = result.latestReview ?? _latestReview;
-    if (!result.loadFailed && !result.needsDownload) _isFirstLoad = false;
+    if (!result.loadFailed &&
+        !result.needsDownload &&
+        !result.localCopyOutdated) {
+      _offerOnLoad = false;
+    }
     if (offerPostpone) {
       if (isPostponeBreak(result.latestReview, _nowSec())) {
         _breakCheckedOn = PostponePromptLog.localDay(_now());

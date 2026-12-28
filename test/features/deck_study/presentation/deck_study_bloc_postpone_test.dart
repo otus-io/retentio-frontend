@@ -216,6 +216,37 @@ void main() {
       expect(state().cardDetail!.card.id, 'b');
     });
 
+    test('a conflict after a lost response does not ask again', () async {
+      await open([loaded('a'), loaded('b')]);
+      harness.repository.postponeOutcome = () async => PostponeOutcome.failed;
+      await send(const DeckStudyPostponeRequested(1));
+      harness.repository.postponeOutcome = () async => PostponeOutcome.conflict;
+      await send(const DeckStudyPostponeRequested(1));
+
+      expect(state().postponePreview, isNull);
+      expect(state().cardDetail!.card.id, 'b');
+      expect(await const PostponePromptLog().isAnswered('d1', now), isTrue);
+    });
+
+    for (final (name, failure) in [
+      ('failed', const DeckStudyLoadResult(cardDetail: null, loadFailed: true)),
+      (
+        'outdated',
+        const DeckStudyLoadResult(cardDetail: null, localCopyOutdated: true),
+      ),
+    ]) {
+      test('a $name reload after a conflict still offers it later', () async {
+        await open([loaded('a'), failure, loaded('b')]);
+        harness.repository.postponeOutcome = () async =>
+            PostponeOutcome.conflict;
+        await send(const DeckStudyPostponeRequested(1));
+        expect(state().postponePreview, isNull);
+
+        await send(const DeckStudyReloadRequested());
+        expect(state().postponePreview, _preview);
+      });
+    }
+
     test('a failed request keeps the prompt for another try', () async {
       await open([loaded('a'), loaded('b')]);
       harness.repository.postponeOutcome = () async => PostponeOutcome.failed;

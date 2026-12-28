@@ -714,6 +714,7 @@ void main() {
     Future<bool> isMarkedAfter(
       Future<List<OfflineCard>> Function() cards, {
       bool ready = false,
+      int now = 1000,
     }) async {
       await store.putDeck(
         OfflineDeck(
@@ -729,6 +730,7 @@ void main() {
       final downloader = build(
         fetchDeck: (_) async => _remoteDeck(updatedAt: DateTime.utc(2026)),
         fetchCards: (_) => cards(),
+        now: now,
       );
       expect(await downloader.download('d1'), isTrue);
       return store.decks['d1']!.cardsOutdated;
@@ -756,8 +758,8 @@ void main() {
     });
 
     test('keeps the mark until the server answered a postpone', () async {
-      Future<bool> marked() =>
-          isMarkedAfter(() async => [_card('c1')], ready: true);
+      Future<bool> marked({int now = 1000}) =>
+          isMarkedAfter(() async => [_card('c1')], ready: true, now: now);
       late bool kept;
       await OfflinePackageDownloader.whilePostponing('d1', () async {
         kept = await marked();
@@ -770,6 +772,19 @@ void main() {
       await OfflinePackageDownloader.whilePostponing(
         'd1',
         () async => PostponeOutcome.failed,
+        nowSec: () => 1000,
+      );
+      const settled = 1000 + OfflinePackageDownloader.postponeSettleSec;
+      expect(await marked(now: settled - 1), isTrue);
+      expect(await marked(now: settled), isFalse);
+
+      await expectLater(
+        OfflinePackageDownloader.whilePostponing(
+          'd1',
+          () async => throw StateError('x'),
+          nowSec: () => 1000,
+        ),
+        throwsStateError,
       );
       expect(await marked(), isTrue);
 

@@ -215,11 +215,6 @@ void main() {
     final refused = await source.postpone('deck-1', {'steps': 2});
     expect(refused.httpStatus, 409);
     expect(refused.isApiError, isTrue);
-
-    // The queue asks for a new login itself, without logging the user out.
-    await ApiService.setToken('t');
-    expect((await source.postpone('deck-1', {'steps': 3})).httpStatus, 401);
-    expect(ApiService.authorization, isNotEmpty);
   });
 
   group('401 handling', () {
@@ -233,6 +228,17 @@ void main() {
       final result = await source.patchCard('deck-1', {
         'card_id': 'auth',
       }, operationId: 'op-401');
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      expect(result.httpStatus, 401);
+      expect(adapter.requests.single.extra, {
+        ResponseNormalizeInterceptor.keepSessionOn401: true,
+      });
+      expect(ApiService.authorization, 't');
+    });
+
+    test('a queued postpone keeps the session', () async {
+      final result = await source.postpone('deck-1', {'steps': 3});
       await Future<void>.delayed(const Duration(milliseconds: 50));
 
       expect(result.httpStatus, 401);

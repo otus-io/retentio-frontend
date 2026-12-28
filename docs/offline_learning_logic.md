@@ -87,7 +87,7 @@ After at least 3 days without a review, a deck with at least 3 days’ worth of 
 - **While it is queued**, a card refresh changes no local card, because the server still lists the old schedule.
 - **Once the server answered**, the cards are downloaded again, also after a success: a device clock that is off moves them differently. Cards with newer queued reviews are kept.
 - **If the server refuses it** (400, 403, 404 or 409, also after a lost response), the operation is dropped and its schedule wins. The local copy is marked outdated until the cards were downloaded. Until then no local card is dealt; the study screen shows a retry button, and the deck list uses the server counts while online. No review is lost.
-- **Not downloaded yet:** online only, and the server decides. A first download running during the request may hold the old schedule, so the outdated mark is saved for that deck and the finished download keeps it. A download that requests the cards after the server has answered the postpone clears it.
+- **Not downloaded yet:** online only, and the server decides. A first download running during the request may hold the old schedule, so the outdated mark is saved for that deck and the finished download keeps it. A download that requests the cards after the server has answered the postpone, or two minutes after a request without a clear answer, clears it.
 - **Without local storage** (it could not be opened) nothing is offered, since an existing copy could not be kept in step.
 
 ## Card selection
