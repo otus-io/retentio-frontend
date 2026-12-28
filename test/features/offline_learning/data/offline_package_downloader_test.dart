@@ -629,6 +629,47 @@ void main() {
       expect(writes, 0);
     });
 
+    test('writeCards waits for a download writing its cards', () async {
+      final answers = [
+        Future.value([_card('c1', dueDate: 1)]),
+        Future.value([_card('c1', dueDate: 2)]),
+      ];
+      final downloader = build(
+        fetchDeck: (_) async => _remoteDeck(updatedAt: DateTime.utc(2026)),
+        factIds: const [],
+        fetchCards: (_) => answers.removeAt(0),
+      );
+      expect(await downloader.download('d1'), isTrue);
+
+      final gate = store.putCardsGate = Completer<void>();
+      final running = downloader.download('d1');
+      await pumpEventQueue();
+      final moving = downloader.writeCards(
+        'd1',
+        () async => store.cards['c1'] = _card('c1', dueDate: 9),
+      );
+      await pumpEventQueue();
+      gate.complete();
+      expect(await running, isTrue);
+      await moving;
+
+      expect(store.cards['c1']!.dueDate, 9);
+    });
+
+    test('haltCount changes when a removal starts and when it ends', () async {
+      final downloader = build();
+      for (final halted in ['d1', null]) {
+        final before = OfflinePackageDownloader.haltCount('d1');
+        late (int, int) during;
+        await downloader.whileHalted(
+          halted,
+          () async => during = OfflinePackageDownloader.haltCount('d1'),
+        );
+        expect(during, isNot(before));
+        expect(OfflinePackageDownloader.haltCount('d1'), isNot(during));
+      }
+    });
+
     test('fails without writing when the deck is gone or unreadable', () async {
       expect(
         await build(remoteCards: [_card('c1')]).downloadCards('d1'),

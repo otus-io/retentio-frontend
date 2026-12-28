@@ -86,6 +86,43 @@ class _FlakyStore extends Fake implements OfflineLearningStore {
   }
 }
 
+/// Holds back the first read of the cards until [gate] completes.
+class _GatedCardsStore extends Fake implements OfflineLearningStore {
+  _GatedCardsStore(this._store);
+
+  final OfflineLearningStore _store;
+  final reading = Completer<void>();
+  final gate = Completer<void>();
+
+  @override
+  Future<OfflineDeck?> getDeck(String deckId) => _store.getDeck(deckId);
+
+  @override
+  Future<List<OfflineFact>> getFacts(String deckId) => _store.getFacts(deckId);
+
+  @override
+  Future<List<OfflineCard>> getCards(String deckId) async {
+    final cards = await _store.getCards(deckId);
+    if (!reading.isCompleted) {
+      reading.complete();
+      await gate.future;
+    }
+    return cards;
+  }
+
+  @override
+  Future<String?> getMediaPath(String mediaId) => _store.getMediaPath(mediaId);
+
+  @override
+  Future<int> nextSequence() => _store.nextSequence();
+
+  @override
+  Future<void> applyLocalChange(
+    List<OfflineCard> cards,
+    StudySyncOperation op,
+  ) => _store.applyLocalChange(cards, op);
+}
+
 const _now = 1000;
 
 OfflineCard _card(String id, String factId, {int last = 0, int due = 2000}) =>
@@ -113,6 +150,7 @@ void main() {
     Future<bool> Function(String deckId)? refreshLocalCopy,
     Future<bool> Function(String deckId)? refreshLocalCards,
     Future<void> Function(String, Future<void> Function())? writeCards,
+    Object Function(String deckId)? removalsOf,
     int now = _now,
   }) => OfflineFirstDeckStudyRepository(
     store: s ?? Future.value(store),
@@ -122,6 +160,7 @@ void main() {
     refreshLocalCopy: refreshLocalCopy,
     refreshLocalCards: refreshLocalCards,
     writeCards: writeCards,
+    removalsOf: removalsOf,
     isOnline: () async => online,
     nowSec: () => now,
     newOperationId: () => 'op-1',
@@ -752,6 +791,25 @@ void main() {
       expect(await isOutdated(), isFalse);
     });
 
+    test('a load deals its card before a later postpone moves it', () async {
+      await seed();
+      final gate = Completer<OfflineLearningStore?>();
+      final r = repo(s: gate.future, now: now);
+      final gated = _GatedCardsStore(store);
+      gate.complete(gated);
+
+      final loading = r.loadNextDueCard(deckId: 'd1');
+      await gated.reading.future;
+      final skipping = skip(r);
+      await pumpEventQueue();
+      expect(await store.getOperations(), isEmpty);
+
+      gated.gate.complete();
+      expect((await loading).latestReview, latest);
+      expect(await skipping, PostponeOutcome.applied);
+      expect((await store.getCard('d1', 'c3'))!.dueDate, greaterThan(now));
+    });
+
     test('serves no old card until a download succeeds', () async {
       await seed();
       await markOutdated();
@@ -835,6 +893,22 @@ void main() {
         expect(await isOutdated(), isTrue);
         await r.loadNextDueCard(deckId: 'd1');
         expect(remote.loads, 1);
+      });
+
+      test('is not marked or sent after a removal while waiting', () async {
+        var removals = 0;
+        final opened = Completer<OfflineLearningStore?>();
+        final r = repo(s: opened.future, now: now, removalsOf: (_) => removals);
+
+        final skipping = skip(r);
+        await pumpEventQueue();
+        removals++;
+        opened.complete(store);
+
+        expect(await skipping, PostponeOutcome.failed);
+        expect(await store.getDeck('d1'), isNull);
+        expect(remote.postpones, 0);
+        expect(await skip(r), PostponeOutcome.applied);
       });
 
       test('without a store nothing is offered or sent', () async {

@@ -10,6 +10,7 @@ import 'package:retentio/features/offline_learning/domain/entities/offline_deck.
 import 'package:retentio/features/offline_learning/domain/entities/offline_fact.dart';
 import 'package:retentio/features/offline_learning/domain/entities/study_sync_operation.dart';
 import 'package:retentio/features/offline_learning/domain/repositories/offline_learning_store.dart';
+import 'package:retentio/features/offline_learning/domain/services/deck_turns.dart';
 import 'package:retentio/models/deck.dart';
 import 'package:retentio/models/tag.dart';
 import 'package:retentio/services/index.dart';
@@ -146,9 +147,14 @@ class OfflinePackageDownloader {
   /// Per deck, the [downloadCards] and [writeCards] runs that are writing.
   final Map<String, Set<Future<void>>> _cardWrites = {};
 
-  /// Halts so far, of one deck (or of all under null). They tell a card
-  /// request sent before a removal from one for the copy downloaded after it.
-  final Map<String?, int> _haltCounts = {};
+  /// Commits of downloaded cards and [writeCards] runs, so that neither
+  /// overwrites what the other wrote after it read the cards.
+  final DeckTurns _cardTurns = DeckTurns();
+
+  /// Halt starts and ends so far, of one deck (or of all under null). They
+  /// tell a card request or postpone made before a removal from one after it.
+  /// Shared by all accounts, as a postpone may still wait for its session.
+  static final Map<String?, int> _haltCounts = {};
   final Map<String, ValueNotifier<double?>> _progress = {};
   final Map<String, ValueNotifier<bool>> _failed = {};
   final Set<String> _resumed = {};
@@ -188,7 +194,8 @@ class OfflinePackageDownloader {
     if (fraction > (progress.value ?? 0)) progress.value = fraction.clamp(0, 1);
   }
 
-  (int, int) _haltCount(String deckId) =>
+  /// Changes when [whileHalted] starts or ends for [deckId] or for all decks.
+  static (int, int) haltCount(String deckId) =>
       (_haltCounts[null] ?? 0, _haltCounts[deckId] ?? 0);
 
   bool _isHalted(String deckId) => _haltsAll > 0 || _halts.containsKey(deckId);
@@ -230,6 +237,7 @@ class OfflinePackageDownloader {
       }
       return await action();
     } finally {
+      _haltCounts.update(deckId, (n) => n + 1);
       if (deckId == null) {
         _haltsAll--;
       } else if (_halts.update(deckId, (n) => n - 1) == 0) {
@@ -299,7 +307,7 @@ class OfflinePackageDownloader {
   /// also because a postpone is still queued.
   Future<bool> downloadCards(String deckId, {bool overwrite = true}) async {
     if (_disposed || _isHalted(deckId)) return false;
-    final halts = _haltCount(deckId);
+    final halts = haltCount(deckId);
     final written = Completer<void>();
     final writes = _cardWrites[deckId] ??= {};
     try {
@@ -310,7 +318,7 @@ class OfflinePackageDownloader {
           // A removal waits for the writes only, not for the request.
           writes.add(written.future);
           if (_disposed ||
-              _haltCount(deckId) != halts ||
+              haltCount(deckId) != halts ||
               await _store.getDeck(deckId) == null) {
             throw _DownloadHalted();
           }
@@ -341,7 +349,7 @@ class OfflinePackageDownloader {
     final writes = _cardWrites[deckId] ??= {};
     writes.add(written.future);
     try {
-      await write();
+      await _cardTurns.run(deckId, write);
     } finally {
       writes.remove(written.future);
       written.complete();
@@ -867,24 +875,44 @@ class OfflinePackageDownloader {
     bool overwrite = false,
     Future<void> Function()? commitFacts,
   }) async {
-    String row(OfflineCard c) => jsonEncode(c.toJson());
-    var postponed = await _hasQueuedPostpone(deckId);
+    final postponed = await _hasQueuedPostpone(deckId);
     final before = {
-      for (final c in await _store.getCards(deckId)) c.id: row(c),
+      for (final c in await _store.getCards(deckId)) c.id: _row(c),
     };
     final remote = await _fetchCards(deckId);
     _checkHalted(deckId);
-    await commitFacts?.call();
+    return _cardTurns.run(deckId, () async {
+      await commitFacts?.call();
+      return _commitCards(
+        deckId,
+        remote,
+        before,
+        postponed: postponed || await _hasQueuedPostpone(deckId),
+        overwrite: overwrite,
+      );
+    });
+  }
+
+  static String _row(OfflineCard c) => jsonEncode(c.toJson());
+
+  /// Writes the listed [remote] cards, see [_seedCards]. [before] holds the
+  /// local rows from before they were requested.
+  Future<bool> _commitCards(
+    String deckId,
+    List<OfflineCard> remote,
+    Map<String, String> before, {
+    required bool postponed,
+    required bool overwrite,
+  }) async {
     final local = await _store.getCards(deckId);
     // A card written while the list was in flight (e.g. an upload confirmed
     // it) or deleted meanwhile is newer than the listed copy.
     final localIds = {for (final c in local) c.id};
-    postponed = postponed || await _hasQueuedPostpone(deckId);
     final keepIds = {
       if (postponed) ...localIds,
       if (!overwrite) ...before.keys.where((id) => !localIds.contains(id)),
       for (final c in local)
-        if (c.dirty || (!overwrite && before[c.id] != row(c))) c.id,
+        if (c.dirty || (!overwrite && before[c.id] != _row(c))) c.id,
       for (final op in await _store.getOperations())
         if (op.deckId == deckId) op.cardId,
     };

@@ -110,6 +110,7 @@ DeckStudyRepository offlineFirstStudyRepository(
     (s) => s.downloader.writeCards(deckId, write),
     'offline postpone',
   ),
+  removalsOf: OfflinePackageDownloader.haltCount,
   isOnline: isOnline,
 );
 

@@ -625,6 +625,24 @@ void main() {
       expect(remote.patched, ['op1']);
     });
 
+    test('a postpone waiting for the session leaves no deck row', () async {
+      deckGate.complete();
+      patchGate.complete();
+      for (final remove in [() => session.removeDeck('d3'), session.clear]) {
+        final opened = Completer<OfflineLearningSession?>();
+        final skipping = offlineFirstStudyRepository(
+          opened.future,
+          remote: DeckStudyLegacyServiceRepository(),
+          isOnline: () async => true,
+        ).postpone(deckId: 'd3', steps: 1, latestReview: 1);
+        await remove();
+        opened.complete(session);
+
+        expect(await skipping, PostponeOutcome.failed);
+        expect(await store.getDeck('d3'), isNull);
+      }
+    });
+
     test('clear is not undone by the download or upload', () async {
       final (download, flush) = await startWork();
 
