@@ -101,6 +101,7 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
       return;
     }
     if (event is DeckStudyIntervalSelected) {
+      if (!_isCurrent(event.cardId)) return;
       // A zero-width range gives the slider max = min + 1; never store more than the range allows.
       final interval = event.intervalSeconds
           .clamp(state.minInterval, state.maxInterval)
@@ -124,8 +125,7 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
       // Answering would end the break before the prompt is answered.
       if (state.postponePreview != null) return;
       // Events queue behind a running load, which may bring another card.
-      final expectedId = event.cardId;
-      if (expectedId != null && expectedId != state.cardDetail?.card.id) return;
+      if (!_isCurrent(event.cardId)) return;
       await _handleNextCard(event.hideCurrentCard);
       return;
     }
@@ -133,6 +133,9 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
       await _handleDeleteCurrentCard();
     }
   }
+
+  bool _isCurrent(String? cardId) =>
+      cardId == null || cardId == state.cardDetail?.card.id;
 
   Future<void> _handleTagFilterChanged(String? tagId) async {
     _emit(
@@ -504,12 +507,11 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
       return;
     }
 
-    _latestReview = result.latestReview ?? _latestReview;
-
     // Drop stale refills: the user may have advanced or changed filter meanwhile.
     if (state.cardDetail?.card.id != cardId || state.activeTagId != tagId) {
       return;
     }
+    _latestReview = result.latestReview ?? _latestReview;
 
     // A failed or empty refill teaches us nothing while a card is on screen;
     // keep the current counts and let the next advance load synchronously.

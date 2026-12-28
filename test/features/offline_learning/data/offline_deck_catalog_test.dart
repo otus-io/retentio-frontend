@@ -120,6 +120,20 @@ void main() {
     expect(await catalog().readyDeckIds(), isEmpty);
   });
 
+  test(
+    'online: a deck marked during the request keeps server counts',
+    () async {
+      final decks = await catalog().decks(() async {
+        await store.putDeck(
+          (await store.getDeck('d1'))!.copyWith(cardsOutdated: true),
+        );
+        return [_remote('d1', due: 7)];
+      });
+
+      expect(decks.single.stats.dueCards, 7);
+    },
+  );
+
   test('online: counts reviews of other devices and queued ones', () async {
     await store.updateOperation(
       const StudySyncOperation(

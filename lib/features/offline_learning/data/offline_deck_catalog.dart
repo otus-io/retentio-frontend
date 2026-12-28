@@ -45,10 +45,15 @@ class OfflineDeckCatalog {
       return _localDecks(store, local.values);
     }
     await _dropDeletedDecks(local.keys, {for (final d in remoteDecks) d.id});
+    // Read now: a postpone may have marked a deck during the request.
+    final outdated = {
+      for (final d in await store.getDecks())
+        if (d.cardsOutdated) d.id,
+    };
     return [
       for (final remote in remoteDecks)
         // Outdated cards would list the reviews a postpone already moved.
-        if (local[remote.id] case final d? when !d.cardsOutdated)
+        if (local[remote.id] case final d? when !outdated.contains(d.id))
           _deck(
             remote.toJson(),
             await _stats(

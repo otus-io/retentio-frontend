@@ -66,7 +66,8 @@ class PostponePreview extends Equatable {
         }
         when options.length > 1 &&
             breakSteps >= 0 &&
-            breakSteps < options.length) {
+            breakSteps < options.length &&
+            options.every(_isOption)) {
       return PostponePreview(
         latestReview: latestReview.toInt(),
         breakSteps: breakSteps.toInt(),
@@ -78,6 +79,12 @@ class PostponePreview extends Equatable {
     }
     return null;
   }
+
+  static bool _isOption(dynamic option) =>
+      option is Map &&
+      option['due_reviews'] is num &&
+      option['due_new'] is num &&
+      option['oldest_due_days'] is num?;
 
   /// The server's conditions for a prompt, for a deck that deals its cards
   /// locally and so never gets `postpone_suggested`.

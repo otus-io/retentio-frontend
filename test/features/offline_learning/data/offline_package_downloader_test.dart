@@ -35,6 +35,7 @@ class _FakeStore implements OfflineLearningStore {
   bool failGetMediaPath = false;
   bool failGetMediaPaths = false;
   bool failGetDecks = false;
+  Completer<void>? putCardsGate;
 
   @override
   Future<List<StudySyncOperation>> getOperations() async => ops;
@@ -63,6 +64,7 @@ class _FakeStore implements OfflineLearningStore {
       cards.values.where((c) => c.deckId == deckId).toList();
   @override
   Future<void> putCards(List<OfflineCard> list) async {
+    await putCardsGate?.future;
     for (final c in list) {
       cards[c.id] = c;
     }
@@ -445,6 +447,48 @@ void main() {
       expect(await cards, isTrue);
       expect(store.cards['c1']!.dueDate, 9);
       expect(store.cards['c2']!.dueDate, 2);
+    });
+
+    test('a removal waits for its writes, not for its request', () async {
+      final listed = Completer<List<OfflineCard>>();
+      final answers = [
+        Future.value([_card('c1')]),
+        listed.future,
+        Future.value([_card('c1', dueDate: 9)]),
+      ];
+      final downloader = build(
+        factIds: const [],
+        fetchCards: (_) => answers.removeAt(0),
+      );
+      expect(await downloader.download('d1'), isTrue);
+
+      final requesting = downloader.downloadCards('d1');
+      await pumpEventQueue();
+      expect(await downloader.whileHalted('d1', () async => true), isTrue);
+
+      for (final halted in ['d1', null]) {
+        if (answers.isEmpty) answers.add(Future.value([_card('c1')]));
+        store.putCardsGate = Completer<void>();
+        final writing = downloader.downloadCards('d1');
+        await pumpEventQueue();
+        var removed = false;
+        final removal = downloader.whileHalted(
+          halted,
+          () async => removed = true,
+        );
+        await pumpEventQueue();
+        expect(removed, isFalse);
+        store.putCardsGate!.complete();
+        expect(await writing, isTrue);
+        await removal;
+        expect(removed, isTrue);
+      }
+
+      // The first request outlives the session.
+      downloader.dispose();
+      listed.complete([_card('c1', dueDate: 5)]);
+      expect(await requesting, isFalse);
+      expect(store.cards['c1']!.dueDate, isNot(5));
     });
 
     test('fails without writing when the deck is gone or unreadable', () async {

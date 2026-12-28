@@ -37,6 +37,13 @@ void main() {
       _payload()..['break_steps'] = 3,
       _payload()..['break_steps'] = -1,
       onlyToday,
+      for (final bad in [
+        null,
+        <String, dynamic>{},
+        {'due_reviews': 1},
+        {'due_reviews': 1, 'due_new': 0, 'oldest_due_days': 'x'},
+      ])
+        _payload()..['options'] = [bad, bad, bad, bad],
     ]) {
       expect(PostponePreview.tryFromApiData(data), isNull, reason: '$data');
     }

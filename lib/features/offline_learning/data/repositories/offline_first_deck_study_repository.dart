@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 
@@ -54,6 +55,10 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
   final Future<bool> Function(String deckId)? _refreshLocalCards;
   final void Function(String deckId)? _onCardsMoved;
   final Future<void> Function()? _uploadQueue;
+
+  /// Postpone requests under way, by deck. Shared by all study screens: a deck
+  /// left and opened again must not download the old cards meanwhile.
+  static final Map<String, Future<void>> _postponing = {};
   final Future<bool> Function() _isOnline;
   final int Function() _nowSec;
   final String Function() _newOperationId;
@@ -165,6 +170,7 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
     OfflineLearningStore store,
     String deckId,
   ) async {
+    await _postponing[deckId];
     if ((await store.getDeck(deckId))?.cardsOutdated != true) return true;
     if (!await _isOnline() || !await _downloadCards(deckId)) return false;
     final deck = await store.getDeck(deckId);
@@ -216,6 +222,21 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
     if (!await _isOnline()) {
       return (outcome: PostponeOutcome.failed, movedAt: null);
     }
+    final sending = Completer<void>();
+    _postponing[deckId] = sending.future;
+    try {
+      return await _sendPostpone(deckId, steps, latestReview);
+    } finally {
+      _postponing.remove(deckId);
+      sending.complete();
+    }
+  }
+
+  Future<PostponeResult> _sendPostpone(
+    String deckId,
+    int steps,
+    int latestReview,
+  ) async {
     final store = await _store;
     if (store != null) {
       final deck =
@@ -228,11 +249,6 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
       steps: steps,
       latestReview: latestReview,
     );
-    // The deck may have been left and opened again while this was sent, and
-    // that load downloaded the old cards and cleared the mark.
-    if (await store?.getDeck(deckId) case final deck?) {
-      await store!.putDeck(deck.copyWith(cardsOutdated: true));
-    }
     final movedAt = result.movedAt;
     if (store != null && movedAt != null) {
       try {

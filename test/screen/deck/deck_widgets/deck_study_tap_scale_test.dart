@@ -716,6 +716,46 @@ void main() {
       expect(bloc.state.cardDetail?.card.id, 'card-b');
     });
 
+    testWidgets('a rating tapped during a load never rates the new card', (
+      tester,
+    ) async {
+      final (repository, bloc) = await pumpGated(tester);
+      await tester.tap(find.text('Show Answer'));
+      await tester.pumpAndSettle();
+      final scale = _trackPoint(tester, 0);
+
+      bloc.add(const DeckStudyReloadRequested());
+      await tester.idle();
+      expect(bloc.state.isLoading, isTrue);
+      // No pump: the scale on screen still accepts the tap.
+      await tester.tapAt(scale);
+      repository.gate.complete();
+      await tester.pumpAndSettle();
+
+      expect(repository.reviewSubmitCalls, 0);
+      expect(bloc.state.cardDetail?.card.id, 'card-b');
+      expect(bloc.state.selectedInterval, bloc.state.midInterval);
+    });
+
+    testWidgets('a rating tapped before the new card is drawn is dropped', (
+      tester,
+    ) async {
+      final (repository, bloc) = await pumpGated(tester);
+      await tester.tap(find.text('Show Answer'));
+      await tester.pumpAndSettle();
+      final scale = _trackPoint(tester, 0);
+
+      repository.gate.complete();
+      bloc.add(const DeckStudyReloadRequested());
+      await tester.idle();
+      expect(bloc.state.cardDetail?.card.id, 'card-b');
+      await tester.tapAt(scale);
+      await tester.pumpAndSettle();
+
+      expect(repository.reviewSubmitCalls, 0);
+      expect(bloc.state.selectedInterval, bloc.state.midInterval);
+    });
+
     for (final (name, reloadedId, hides) in [
       ('still hides the same card', 'card-a', 1),
       ('leaves a different card alone', 'card-b', 0),

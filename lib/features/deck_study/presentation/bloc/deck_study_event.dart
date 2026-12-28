@@ -12,12 +12,15 @@ class DeckStudyStarted extends DeckStudyEvent {
 }
 
 class DeckStudyIntervalSelected extends DeckStudyEvent {
-  const DeckStudyIntervalSelected(this.intervalSeconds);
+  const DeckStudyIntervalSelected(this.intervalSeconds, {this.cardId});
 
   final double intervalSeconds;
 
+  /// When set, the interval is dropped unless this is still the current card.
+  final String? cardId;
+
   @override
-  List<Object?> get props => [intervalSeconds];
+  List<Object?> get props => [intervalSeconds, cardId];
 }
 
 class DeckStudyNextCardRequested extends DeckStudyEvent {

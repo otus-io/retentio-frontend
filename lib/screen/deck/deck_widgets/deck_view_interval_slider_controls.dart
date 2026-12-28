@@ -42,13 +42,16 @@ DeckStudyBloc readDeckStudyBloc(BuildContext context) {
 
 void requestDeckStudyIntervalSelected(
   BuildContext context,
-  double intervalSeconds,
-) {
-  readDeckStudyBloc(context).add(DeckStudyIntervalSelected(intervalSeconds));
+  double intervalSeconds, {
+  String? cardId,
+}) {
+  readDeckStudyBloc(
+    context,
+  ).add(DeckStudyIntervalSelected(intervalSeconds, cardId: cardId));
 }
 
-void requestDeckStudyNextCard(BuildContext context) {
-  readDeckStudyBloc(context).add(const DeckStudyNextCardRequested());
+void requestDeckStudyNextCard(BuildContext context, {required String cardId}) {
+  readDeckStudyBloc(context).add(DeckStudyNextCardRequested(cardId: cardId));
 }
 
 void requestDeckStudyDeleteCurrentCard(BuildContext context) {
@@ -319,6 +322,9 @@ class _DeckViewIntervalSliderControlsState
   bool _held = false;
   bool _focused = false;
   bool _committing = false;
+
+  /// The card the scale on screen was drawn for.
+  String? _drawnCardId;
   Timer? _holdTimer;
 
   @override
@@ -336,15 +342,21 @@ class _DeckViewIntervalSliderControlsState
   void _commit([double? value]) {
     if (_committing) return;
     final state = readDeckStudyBloc(context).state;
-    // The scale may not have redrawn since the hide started.
-    if (_isHiding(state)) return;
+    // The scale may not have redrawn since the hide started or the card changed.
+    final cardId = _drawnCardId;
+    if (_isHiding(state) ||
+        cardId == null ||
+        cardId != state.cardDetail?.card.id) {
+      return;
+    }
     final seconds = (value ?? state.selectedInterval)
         .clamp(state.minInterval, state.maxInterval)
         .toDouble();
     setState(() => _committing = true);
     widget.onReview?.call(seconds);
-    requestDeckStudyIntervalSelected(context, seconds);
-    requestDeckStudyNextCard(context);
+    // A load already running may replace the card before these are handled.
+    requestDeckStudyIntervalSelected(context, seconds, cardId: cardId);
+    requestDeckStudyNextCard(context, cardId: cardId);
   }
 
   void _endHold() {
@@ -446,7 +458,11 @@ class _DeckViewIntervalSliderControlsState
                     },
               onChanged: hidden
                   ? null
-                  : (double v) => requestDeckStudyIntervalSelected(context, v),
+                  : (double v) => requestDeckStudyIntervalSelected(
+                      context,
+                      v,
+                      cardId: _drawnCardId,
+                    ),
               onChangeEnd: hidden
                   ? null
                   : (double v) {
@@ -491,6 +507,7 @@ class _DeckViewIntervalSliderControlsState
           (previous.isLoading && !current.isLoading),
       listener: (context, state) => setState(() => _committing = false),
       builder: (context, state) {
+        _drawnCardId = state.cardDetail?.card.id;
         final hidden = _committing || state.isLoading || _isHiding(state);
         final captionStyle = theme.textTheme.labelSmall?.copyWith(
           color: scheme.onSurfaceVariant,

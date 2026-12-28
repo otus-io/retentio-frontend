@@ -344,6 +344,36 @@ void main() {
       expect(harness.repository.loadCalls, calls + 1);
     });
 
+    test('a refill for an earlier card does not age the break', () async {
+      DeckStudyLoadResult card(String id, {String? next}) =>
+          DeckStudyLoadResult(
+            cardDetail: sampleCardDetail(id: id),
+            nextCardDetail: next == null ? null : sampleCardDetail(id: next),
+          );
+      await open([card('a', next: 'b'), card('unused'), card('c')]);
+      final refill = Completer<DeckStudyLoadResult>();
+      harness.repository.loadGate = refill.future;
+      await send(const DeckStudyNextCardRequested());
+      harness.repository.loadGate = null;
+      final afterA = secondsAgo(Duration.zero);
+      now = now.add(const Duration(days: 1));
+      await send(const DeckStudyNextCardRequested());
+      expect(state().cardDetail!.card.id, 'c');
+      refill.complete(
+        DeckStudyLoadResult(
+          cardDetail: sampleCardDetail(id: 'b'),
+          latestReview: afterA,
+        ),
+      );
+      await pumpEventQueue();
+      final calls = harness.repository.loadCalls;
+
+      now = now.add(const Duration(days: 2));
+      await send(const DeckStudyReturned());
+
+      expect(harness.repository.loadCalls, calls);
+    });
+
     test('hiding a card leaves the break as it is', () async {
       await open([loaded('a', since: recent, suggested: false)]);
       now = now.add(const Duration(days: 2));
@@ -406,6 +436,13 @@ void main() {
 
       expect(harness.repository.loadCalls, 1);
     });
+  });
+
+  test('an interval for another card is not equal', () {
+    expect(
+      DeckStudyIntervalSelected(60, cardId: 'a'),
+      isNot(DeckStudyIntervalSelected(60, cardId: 'b')),
+    );
   });
 
   test('postpone events compare by value', () {

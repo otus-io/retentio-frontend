@@ -141,6 +141,9 @@ class OfflinePackageDownloader {
   var _disposed = false;
   final Map<String, Future<bool>> _inFlight = {};
   final Map<String, int> _halts = {};
+
+  /// Per deck, the [downloadCards] runs that are writing.
+  final Map<String, Set<Future<void>>> _cardWrites = {};
   final Map<String, ValueNotifier<double?>> _progress = {};
   final Map<String, ValueNotifier<bool>> _failed = {};
   final Set<String> _resumed = {};
@@ -207,9 +210,11 @@ class OfflinePackageDownloader {
     await _dropPaused(deckId);
     try {
       while (true) {
-        final running = [
+        final running = <Future<void>>[
           if (deckId == null) ..._inFlight.values,
+          if (deckId == null) ..._cardWrites.values.expand((w) => w),
           if (deckId != null) ?_inFlight[deckId],
+          if (deckId != null) ...?_cardWrites[deckId],
         ];
         if (running.isEmpty) break;
         await Future.wait(running);
@@ -284,19 +289,27 @@ class OfflinePackageDownloader {
   /// this runs are kept.
   Future<bool> downloadCards(String deckId, {bool overwrite = true}) async {
     if (_disposed || _isHalted(deckId)) return false;
+    final written = Completer<void>();
+    final writes = _cardWrites[deckId] ??= {};
     try {
       await _seedCards(
         deckId,
         overwrite: overwrite,
         commitFacts: () async {
-          // Not tracked as a download, so a removal does not wait for this.
-          if (await _store.getDeck(deckId) == null) throw _DownloadHalted();
+          // A removal waits for the writes only, not for the request.
+          writes.add(written.future);
+          if (_disposed || await _store.getDeck(deckId) == null) {
+            throw _DownloadHalted();
+          }
         },
       );
       return true;
     } catch (e) {
       logger.w('Offline cards of deck=$deckId not updated: $e');
       return false;
+    } finally {
+      writes.remove(written.future);
+      written.complete();
     }
   }
 

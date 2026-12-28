@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -765,23 +766,48 @@ void main() {
       expect(await isOutdated(), isFalse);
     });
 
-    test(
-      'marks the copy again when a load cleared the mark meanwhile',
-      () async {
-        await seed();
-        final reopened = repo(now: now, refreshLocalCards: (_) async => true);
-        remote
-          ..outcome = PostponeOutcome.failed
-          ..onPostpone = () async {
-            await reopened.loadNextDueCard(deckId: 'd1');
-            expect(await isOutdated(), isFalse);
-          };
+    test('a deck opened again waits for the request to finish', () async {
+      await seed();
+      final answered = Completer<void>();
+      var downloads = 0;
+      remote
+        ..movedAt = now
+        ..onPostpone = () => answered.future;
+      final reopened = repo(
+        now: now,
+        refreshLocalCards: (_) async {
+          downloads++;
+          return true;
+        },
+      );
 
-        await skip(repo(now: now));
+      final skipping = skip(repo(now: now), steps: 4);
+      await pumpEventQueue();
+      final loading = reopened.loadNextDueCard(deckId: 'd1');
+      await pumpEventQueue();
+      expect(downloads, 0);
 
-        expect(await isOutdated(), isTrue);
-      },
-    );
+      answered.complete();
+      await skipping;
+      expect((await loading).latestReview, latest + 2 * day);
+      expect(downloads, 0);
+
+      // Without an answer it downloads, but only afterwards.
+      final lost = Completer<void>();
+      remote
+        ..movedAt = null
+        ..outcome = PostponeOutcome.failed
+        ..onPostpone = () => lost.future;
+      final failing = skip(repo(now: now));
+      await pumpEventQueue();
+      final retried = reopened.loadNextDueCard(deckId: 'd1');
+      await pumpEventQueue();
+      expect(downloads, 0);
+      lost.complete();
+      await failing;
+      await retried;
+      expect(downloads, 1);
+    });
 
     test('serves no old card until a download succeeds', () async {
       await seed();
