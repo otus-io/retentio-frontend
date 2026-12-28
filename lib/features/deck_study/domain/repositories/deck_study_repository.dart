@@ -111,13 +111,13 @@ abstract class DeckStudyRepository {
 
   Future<bool> deleteCard({required String deckId, required String cardId});
 
-  /// Null when a postpone cannot be offered now: offline, reviews not
-  /// uploaded yet, or nothing to skip.
+  /// Null when a postpone cannot be offered now: nothing to skip, or offline
+  /// without a downloaded copy.
   Future<PostponePreview?> loadPostponePreview(String deckId);
 
   /// Moves the deck's schedule later by [steps] of the preview taken at
   /// [latestReview].
-  Future<PostponeResult> postpone({
+  Future<PostponeOutcome> postpone({
     required String deckId,
     required int steps,
     required int latestReview,

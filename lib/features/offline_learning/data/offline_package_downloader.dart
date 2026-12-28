@@ -8,6 +8,7 @@ import 'package:retentio/features/offline_learning/data/remote_offline_package_d
 import 'package:retentio/features/offline_learning/domain/entities/offline_card.dart';
 import 'package:retentio/features/offline_learning/domain/entities/offline_deck.dart';
 import 'package:retentio/features/offline_learning/domain/entities/offline_fact.dart';
+import 'package:retentio/features/offline_learning/domain/entities/study_sync_operation.dart';
 import 'package:retentio/features/offline_learning/domain/repositories/offline_learning_store.dart';
 import 'package:retentio/models/deck.dart';
 import 'package:retentio/models/tag.dart';
@@ -322,6 +323,14 @@ class OfflinePackageDownloader {
       writes.remove(written.future);
       written.complete();
     }
+  }
+
+  /// Takes over the server's schedule once it answered a queued postpone. Also
+  /// needed when it applied it: a device clock that is off moves the cards
+  /// differently. Cards reviewed since are kept.
+  Future<void> refreshPostponedCards(String deckId) async {
+    if (!await downloadCards(deckId, overwrite: false)) return;
+    await _store.updateDeck(deckId, (d) => d?.copyWith(cardsOutdated: false));
   }
 
   /// Runs [write], which changes the cards of [deckId], so that [whileHalted]
@@ -850,13 +859,16 @@ class OfflinePackageDownloader {
 
   /// [commitFacts] runs once the cards are fetched, before any is written.
   /// [overwrite] also replaces cards written or deleted meanwhile, which a
-  /// download that listed them earlier may have done; queued changes are always kept.
+  /// download that listed them earlier may have done; queued changes are always
+  /// kept, and so is every local card while a postpone is queued: the server
+  /// still lists the schedule from before it.
   Future<void> _seedCards(
     String deckId, {
     bool overwrite = false,
     Future<void> Function()? commitFacts,
   }) async {
     String row(OfflineCard c) => jsonEncode(c.toJson());
+    final postponed = await _hasQueuedPostpone(deckId);
     final before = {
       for (final c in await _store.getCards(deckId)) c.id: row(c),
     };
@@ -868,6 +880,7 @@ class OfflinePackageDownloader {
     // it) or deleted meanwhile is newer than the listed copy.
     final localIds = {for (final c in local) c.id};
     final keepIds = {
+      if (postponed || await _hasQueuedPostpone(deckId)) ...localIds,
       if (!overwrite) ...before.keys.where((id) => !localIds.contains(id)),
       for (final c in local)
         if (c.dirty || (!overwrite && before[c.id] != row(c))) c.id,
@@ -887,6 +900,11 @@ class OfflinePackageDownloader {
     ];
     if (gone.isNotEmpty) await _store.deleteCards(deckId, gone);
   }
+
+  Future<bool> _hasQueuedPostpone(String deckId) async =>
+      (await _store.getOperations()).any(
+        (op) => op.deckId == deckId && op.type == StudySyncType.postpone,
+      );
 
   /// Returns false when any file failed to download. Files come in batches
   /// first; whatever the batches leave is fetched one file at a time.

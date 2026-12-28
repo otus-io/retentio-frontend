@@ -143,10 +143,9 @@ void main() {
       OfflineFact(deckId: 'd1', id: 'f1', entries: []),
     ]);
     await store.putMediaPath('m1', '/tmp/m1');
-    await store.applyLocalChange(
+    await store.applyLocalChange([
       _card('c1'),
-      _op('o1', await store.nextSequence()),
-    );
+    ], _op('o1', await store.nextSequence()));
 
     final bob = await HiveOfflineLearningStore.open(accountId: 'bob');
     expect(await bob.getDeck('d1'), isNull);
@@ -167,7 +166,7 @@ void main() {
       ]);
       await store.putCards([_card('c$id', deckId: id)]);
     }
-    await store.applyLocalChange(_card('cd1'), _op('o1', 1));
+    await store.applyLocalChange([_card('cd1')], _op('o1', 1));
     await store.putMediaPath('m1', '/m1');
 
     await store.removeDeck('d1');
@@ -190,7 +189,9 @@ void main() {
         OfflineFact(deckId: 'd1', id: 'f1', entries: []),
       ]);
       await s.putMediaPath('m1', '/tmp/m1');
-      await s.applyLocalChange(_card('c1'), _op('o1', await s.nextSequence()));
+      await s.applyLocalChange([
+        _card('c1'),
+      ], _op('o1', await s.nextSequence()));
     }
 
     await store.clear();
@@ -207,10 +208,9 @@ void main() {
 
   test('applyLocalChange writes card and operation', () async {
     await store.putCards([_card('c1')]);
-    await store.applyLocalChange(
+    await store.applyLocalChange([
       _card('c1').copyWith(dueDate: 7, dirty: true),
-      _op('o1', 1),
-    );
+    ], _op('o1', 1));
     final card = (await store.getCards('d1')).single;
     expect(card.dueDate, 7);
     expect(card.dirty, isTrue);
@@ -218,9 +218,9 @@ void main() {
   });
 
   test('operations are ordered by sequence, updatable and removable', () async {
-    await store.applyLocalChange(_card('c1'), _op('o3', 3));
-    await store.applyLocalChange(_card('c1'), _op('o1', 1));
-    await store.applyLocalChange(_card('c1'), _op('o2', 2));
+    await store.applyLocalChange([_card('c1')], _op('o3', 3));
+    await store.applyLocalChange([_card('c1')], _op('o1', 1));
+    await store.applyLocalChange([_card('c1')], _op('o2', 2));
     expect((await store.getOperations()).map((o) => o.operationId), [
       'o1',
       'o2',

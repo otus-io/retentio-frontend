@@ -82,11 +82,13 @@ Dealing uses only cards that still match a local fact. Front and back are built 
 
 After at least 3 days without a review, a deck with at least 3 days’ worth of due cards offers to skip some of the time away before its first card, at most once per deck per local day. The same check runs when the user returns to a deck left open. Design: `retentio-backend/docs/WIP-postpone-reviews.md`.
 
-- **Online only.** The request is never queued. Before the prompt, all queued reviews are uploaded; if any operation of the deck is still queued, including a rejected one, there is no prompt.
-- **Downloaded decks** check the days and the due cards locally. The server preview must then meet the same conditions, since the deck may have been studied on another device.
-- **Afterwards** the local cards are moved with the backend's rules and the server time from the response, so the user does not wait; the cards are then refreshed in the background.
-- **If they cannot be moved locally** (lost response, no server time, or a local latest review that differs from the server's), the cards are downloaded again. The local copy is marked outdated before the request is sent, and the mark is cleared only when the cards were moved or downloaded. Until then no local card is dealt; the study screen shows a retry button, and the deck list uses the server counts while online.
-- **Not downloaded yet:** a first download running during the request may hold the old schedule, so the outdated mark is saved for that deck too and the finished download keeps it.
+- **Downloaded decks** work the same online and offline. The check and the preview use the local cards with the backend's rules. Skipping moves the local cards and queues the request in one write, so the user goes on at once.
+- **Upload order:** a queued postpone waits for every earlier operation of its deck, and later ones wait for it. A rejected review therefore holds it until the user retries or discards that review. The request carries the time of the skip, so the server moves the cards as of then.
+- **While it is queued**, a card refresh changes no local card, because the server still lists the old schedule.
+- **Once the server answered**, the cards are downloaded again, also after a success: a device clock that is off moves them differently. Cards with newer queued reviews are kept.
+- **If the server refuses it** (400, 403, 404 or 409, also after a lost response), the operation is dropped and its schedule wins. The local copy is marked outdated until the cards were downloaded. Until then no local card is dealt; the study screen shows a retry button, and the deck list uses the server counts while online. No review is lost.
+- **Not downloaded yet:** online only, and the server decides. A first download running during the request may hold the old schedule, so the outdated mark is saved for that deck and the finished download keeps it.
+- **Without local storage** (it could not be opened) nothing is offered, since an existing copy could not be kept in step.
 
 ## Card selection
 

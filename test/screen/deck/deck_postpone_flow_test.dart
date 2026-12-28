@@ -1,15 +1,20 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hive_ce/hive.dart';
 import 'package:retentio/core/error/api_error_messages.dart';
 import 'package:retentio/core/network/network.dart';
+import 'package:retentio/features/offline_learning/offline_learning_session.dart';
 import 'package:retentio/l10n/app_localizations.dart';
 import 'package:retentio/screen/deck/deck_view_screen.dart';
 import 'package:retentio/screen/deck/deck_widgets/deck_study_card_stage.dart';
 import 'package:retentio/screen/deck/deck_widgets/postpone_prompt.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../helpers/card_test_samples.dart';
 import '../../helpers/test_wrapper.dart';
@@ -66,11 +71,25 @@ class _Server implements HttpClientAdapter {
 }
 
 void main() {
+  late Directory dir;
+
+  setUp(() {
+    dir = Directory.systemTemp.createTempSync('postpone_flow');
+    Hive.init(dir.path);
+    FlutterSecureStorage.setMockInitialValues({});
+  });
+
+  // Closing Hive would wait for a write left in the widget test's fake clock.
+  tearDown(() => dir.deleteSync(recursive: true));
+
   testWidgets('skips time from the real study screen to the server', (
     tester,
   ) async {
     await setupTestEnvironment();
     addTearDown(tearDownTestEnvironment);
+    SharedPreferences.setMockInitialValues({'username': 'alice'});
+    // Without the offline store there is no prompt.
+    await tester.runAsync(OfflineLearningSessions.instance.current);
     const network = EventChannel(
       'dev.fluttercommunity.plus/connectivity_status',
     );

@@ -63,9 +63,9 @@ abstract class OfflineLearningStore {
   /// checkpoint.
   Future<void> removeDeck(String deckId);
 
-  /// Writes the updated card and its queued operation together, so a killed
+  /// Writes the updated cards and their queued operation together, so a killed
   /// process never keeps one without the other.
-  Future<void> applyLocalChange(OfflineCard card, StudySyncOperation op);
+  Future<void> applyLocalChange(List<OfflineCard> cards, StudySyncOperation op);
 
   /// Next value for [StudySyncOperation.sequence].
   Future<int> nextSequence();

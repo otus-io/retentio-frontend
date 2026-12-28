@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
@@ -22,7 +23,8 @@ enum OfflineSyncPhase { synced, offline, pending, syncing, failed, needsLogin }
 enum _OpOutcome { sent, failed, removed, retry, offline, unauthorized }
 
 /// Uploads the local study queue FIFO per card, then refreshes server review
-/// counters.
+/// counters. A postpone moves the whole deck, so it keeps its place among all
+/// operations of the deck.
 class OfflineSyncService {
   OfflineSyncService({
     required OfflineLearningStore store,
@@ -30,12 +32,14 @@ class OfflineSyncService {
     required Future<bool> Function() isOnline,
     required int Function() nowSec,
     String Function()? authToken,
+    Future<void> Function(String deckId)? onPostponeSettled,
     this.threshold = 100,
   }) : _store = store,
        _remote = remote,
        _isOnline = isOnline,
        _nowSec = nowSec,
-       _authToken = authToken;
+       _authToken = authToken,
+       _onPostponeSettled = onPostponeSettled;
 
   static const backoffSeconds = [30, 120, 600, 1800, 7200];
 
@@ -53,6 +57,10 @@ class OfflineSyncService {
   /// Login that requests are sent with. A flush stops when it changes, so
   /// reviews of this account are never sent under another one's login.
   final String Function()? _authToken;
+
+  /// Called after a flush in which the server applied or refused a postpone,
+  /// so the local cards can take over its schedule. Not waited for.
+  final Future<void> Function(String deckId)? _onPostponeSettled;
   final int threshold;
 
   final ValueNotifier<OfflineSyncPhase> phase = ValueNotifier(
@@ -141,6 +149,10 @@ class OfflineSyncService {
   Future<void> discardFailed() async {
     final discarded = await _failedOperations();
     for (final op in discarded) {
+      // The server never moved these cards.
+      if (op.type == StudySyncType.postpone) await _markOutdated(op.deckId);
+    }
+    for (final op in discarded) {
       await _store.removeOperation(op.operationId);
     }
     final queued = {
@@ -224,6 +236,8 @@ class OfflineSyncService {
     // back later ops of the same card only. Sending them first would let a
     // retried failed op overwrite the newer schedule.
     final heldCards = <(String, String)>{};
+    final heldDecks = <String>{};
+    final settledDecks = <String>{};
     final syncedDecks = <String>{};
     final serverCards = <String, Future<List<OfflineCard>?>>{};
     var sent = 0;
@@ -234,10 +248,17 @@ class OfflineSyncService {
         retry = true;
         break;
       }
+      if (heldDecks.contains(op.deckId)) continue;
       final card = (op.deckId, op.cardId);
+      final isPostpone = op.type == StudySyncType.postpone;
+      if (isPostpone && heldCards.any((c) => c.$1 == op.deckId)) {
+        heldDecks.add(op.deckId);
+        continue;
+      }
       if (heldCards.contains(card)) continue;
       if (op.status == StudySyncStatus.failed || !isDue(op)) {
         heldCards.add(card);
+        if (isPostpone) heldDecks.add(op.deckId);
         continue;
       }
       final outcome = await _process(op, now, serverCards, isStopped);
@@ -264,6 +285,13 @@ class OfflineSyncService {
         retry = true;
         break;
       }
+      if (isPostpone) {
+        final held = heldCards.contains(card);
+        (held ? heldDecks : settledDecks).add(op.deckId);
+      }
+    }
+    for (final deckId in settledDecks) {
+      unawaited(_onPostponeSettled?.call(deckId));
     }
     _staleCountDecks.addAll(syncedDecks);
     for (final deckId in _staleCountDecks.toList()) {
@@ -304,19 +332,28 @@ class OfflineSyncService {
       if (applied) return _OpOutcome.sent;
       if (isStopped()) return _OpOutcome.retry;
     }
-    final result = await _remote.patchCard(
-      op.deckId,
-      op.toPatchBody(),
-      operationId: op.operationId,
-    );
+    final isPostpone = op.type == StudySyncType.postpone;
+    final result = isPostpone
+        ? await _remote.postpone(op.deckId, op.toBody())
+        : await _remote.patchCard(
+            op.deckId,
+            op.toBody(),
+            operationId: op.operationId,
+          );
     if (result.isSuccess) {
-      await _confirmCard(op, result.data ?? const {});
+      if (!isPostpone) await _confirmCard(op, result.data ?? const {});
       await _store.removeOperation(op.operationId);
       return _OpOutcome.sent;
     }
     switch (result.httpStatus) {
       case 401:
         return _OpOutcome.unauthorized;
+      // Applied before (409 after a lost response) or not possible any more.
+      // Either way the server's schedule counts.
+      case 400 || 403 || 404 || 409 when isPostpone && result.isApiError:
+        await _markOutdated(op.deckId);
+        await _store.removeOperation(op.operationId);
+        return _OpOutcome.removed;
       // 400 (rejected body) and 403 (not the deck's owner any more) are
       // permanent; retrying cannot succeed.
       case 400 || 403:
@@ -366,6 +403,9 @@ class OfflineSyncService {
     return offline ? _OpOutcome.offline : _OpOutcome.retry;
   }
 
+  Future<void> _markOutdated(String deckId) =>
+      _store.updateDeck(deckId, (d) => d?.copyWith(cardsOutdated: true));
+
   /// The server ignores `Idempotency-Key`, so resending a review it already
   /// applied would count it twice. Confirms the op from the server card when
   /// its schedule is exactly the reviewed one. Null when the server cards
@@ -403,13 +443,15 @@ class OfflineSyncService {
     if (card == null) return;
     // Newer local changes to this card are still queued (possibly added
     // during this flush); keep them.
-    final newer = (await _store.getOperations()).any(
-      (o) =>
-          o.operationId != op.operationId &&
-          o.deckId == op.deckId &&
-          o.cardId == op.cardId,
+    final queued = (await _store.getOperations()).where(
+      (o) => o.operationId != op.operationId && o.deckId == op.deckId,
     );
-    if (newer) return;
+    if (queued.any((o) => o.cardId == op.cardId)) return;
+    // The card was moved since; the server learns of that next.
+    if (queued.any((o) => o.type == StudySyncType.postpone)) {
+      await _store.putCards([card.copyWith(dirty: false)]);
+      return;
+    }
     final OfflineCard confirmed;
     if (op.type == StudySyncType.review) {
       confirmed = card.copyWith(

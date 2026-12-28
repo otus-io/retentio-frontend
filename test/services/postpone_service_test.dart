@@ -117,12 +117,12 @@ void main() {
   });
 
   test('sends steps with the latest review and maps the answer', () async {
-    Future<PostponeResult> send(int status, {int? now}) {
+    Future<PostponeOutcome> send(int status) {
       adapter
         ..status = status
         ..body = status == 200
             ? {
-                'data': {'steps': 4, 'now': ?now},
+                'data': {'steps': 4, 'now': 1765540800},
                 'meta': {'msg': 'Reviews postponed successfully'},
               }
             : {
@@ -135,17 +135,12 @@ void main() {
       );
     }
 
-    expect(await send(200, now: 1765540800), (
-      outcome: PostponeOutcome.applied,
-      movedAt: 1765540800,
-    ));
+    expect(await send(200), PostponeOutcome.applied);
     expect(adapter.last!.method, 'POST');
     expect(adapter.last!.path, '/api/decks/d1/postpone');
     expect(adapter.last!.data, {'steps': 4, 'latest_review': 1765360800});
-    // A server that does not send its time yet.
-    expect(await send(200), (outcome: PostponeOutcome.applied, movedAt: null));
-    expect((await send(409)).outcome, PostponeOutcome.conflict);
-    expect((await send(400)).outcome, PostponeOutcome.conflict);
-    expect((await send(500)).outcome, PostponeOutcome.failed);
+    expect(await send(409), PostponeOutcome.conflict);
+    expect(await send(400), PostponeOutcome.conflict);
+    expect(await send(500), PostponeOutcome.failed);
   });
 }

@@ -13,12 +13,9 @@ class PostponeReviewsUseCase {
     required String deckId,
     required int steps,
     required int latestReview,
-  }) async {
-    final result = await _repository.postpone(
-      deckId: deckId,
-      steps: steps,
-      latestReview: latestReview,
-    );
-    return result.outcome;
-  }
+  }) => _repository.postpone(
+    deckId: deckId,
+    steps: steps,
+    latestReview: latestReview,
+  );
 }

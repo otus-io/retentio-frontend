@@ -51,10 +51,12 @@ class ApiService {
     String endpoint, {
     Map<String, dynamic>? body,
     Map<String, String>? pathParams,
+    Map<String, dynamic>? extra,
   }) async {
     final response = await networkDioClient.post(
       endpoint,
       params: body,
+      options: extra == null ? null : Options(extra: extra),
       pathParams: pathParams == null
           ? null
           : Map<String, dynamic>.from(pathParams),

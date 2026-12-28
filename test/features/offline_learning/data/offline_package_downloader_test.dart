@@ -537,6 +537,61 @@ void main() {
       expect(store.cards['c1']!.dueDate, isNot(5));
     });
 
+    test('keeps the moved cards while a postpone is queued', () async {
+      const postpone = StudySyncOperation(
+        operationId: 'p',
+        sequence: 1,
+        deckId: 'd1',
+        type: StudySyncType.postpone,
+        createdAt: 1,
+      );
+      final listed = Completer<List<OfflineCard>>();
+      final answers = [
+        Future.value([_card('c1', dueDate: 1), _card('gone')]),
+        Future.value([_card('c1', dueDate: 2), _card('c2')]),
+        listed.future,
+      ];
+      final downloader = build(
+        factIds: const [],
+        fetchCards: (_) => answers.removeAt(0),
+      );
+      expect(await downloader.download('d1'), isTrue);
+
+      store.ops.add(postpone);
+      expect(await downloader.downloadCards('d1'), isTrue);
+      expect(store.cards['c1']!.dueDate, 1);
+      expect(store.cards.keys, containsAll(['c2', 'gone']));
+
+      // Sent while the cards from before it were on their way.
+      final late = downloader.downloadCards('d1');
+      await pumpEventQueue();
+      store.ops.clear();
+      listed.complete([_card('c1', dueDate: 2)]);
+      expect(await late, isTrue);
+      expect(store.cards['c1']!.dueDate, 1);
+    });
+
+    test('takes over the schedule of an answered postpone', () async {
+      final answers = [
+        Future.value([_card('c1', dueDate: 1)]),
+        Future<List<OfflineCard>>.error(StateError('offline')),
+        Future.value([_card('c1', dueDate: 2)]),
+      ]..[1].ignore();
+      final downloader = build(
+        factIds: const [],
+        fetchCards: (_) => answers.removeAt(0),
+      );
+      expect(await downloader.download('d1'), isTrue);
+      store.decks['d1'] = store.decks['d1']!.copyWith(cardsOutdated: true);
+
+      await downloader.refreshPostponedCards('d1');
+      expect(store.decks['d1']!.cardsOutdated, isTrue);
+
+      await downloader.refreshPostponedCards('d1');
+      expect(store.cards['c1']!.dueDate, 2);
+      expect(store.decks['d1']!.cardsOutdated, isFalse);
+    });
+
     test('a removal waits for writeCards, which then no longer runs', () async {
       final downloader = build();
       for (final halted in ['d1', null]) {

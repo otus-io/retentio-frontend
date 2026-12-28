@@ -51,8 +51,8 @@ class _FakeRemote implements DeckStudyRepository {
 
   PostponePreview? preview;
   int previews = 0;
+  int postpones = 0;
   PostponeOutcome outcome = PostponeOutcome.applied;
-  int? movedAt;
 
   /// Runs while the postpone request is under way.
   Future<void> Function()? onPostpone;
@@ -64,13 +64,14 @@ class _FakeRemote implements DeckStudyRepository {
   }
 
   @override
-  Future<PostponeResult> postpone({
+  Future<PostponeOutcome> postpone({
     required String deckId,
     required int steps,
     required int latestReview,
   }) async {
+    postpones++;
     await onPostpone?.call();
-    return (outcome: outcome, movedAt: movedAt);
+    return outcome;
   }
 }
 
@@ -83,29 +84,6 @@ class _FlakyStore extends Fake implements OfflineLearningStore {
     if (++lookups == 1) throw StateError('read failed');
     return null;
   }
-}
-
-/// [_store] with [_onPutCards] running in place of a card write.
-class _CardsHook extends Fake implements OfflineLearningStore {
-  _CardsHook(this._store, this._onPutCards);
-
-  final OfflineLearningStore _store;
-  final Future<void> Function() _onPutCards;
-
-  @override
-  Future<OfflineDeck?> getDeck(String id) => _store.getDeck(id);
-
-  @override
-  Future<OfflineDeck?> updateDeck(
-    String id,
-    OfflineDeck? Function(OfflineDeck? current) change,
-  ) => _store.updateDeck(id, change);
-
-  @override
-  Future<List<OfflineCard>> getCards(String id) => _store.getCards(id);
-
-  @override
-  Future<void> putCards(List<OfflineCard> cards) => _onPutCards();
 }
 
 const _now = 1000;
@@ -135,8 +113,6 @@ void main() {
     Future<bool> Function(String deckId)? refreshLocalCopy,
     Future<bool> Function(String deckId)? refreshLocalCards,
     Future<void> Function(String, Future<void> Function())? writeCards,
-    void Function(String deckId)? onCardsMoved,
-    Future<void> Function()? uploadQueue,
     int now = _now,
   }) => OfflineFirstDeckStudyRepository(
     store: s ?? Future.value(store),
@@ -146,8 +122,6 @@ void main() {
     refreshLocalCopy: refreshLocalCopy,
     refreshLocalCards: refreshLocalCards,
     writeCards: writeCards,
-    onCardsMoved: onCardsMoved,
-    uploadQueue: uploadQueue,
     isOnline: () async => online,
     nowSec: () => now,
     newOperationId: () => 'op-1',
@@ -490,7 +464,7 @@ void main() {
     final op = (await store.getOperations()).single;
     expect(op.operationId, 'op-1');
     expect(op.type, StudySyncType.review);
-    expect(op.toPatchBody(), {
+    expect(op.toBody(), {
       'card_id': 'c1',
       'interval': 600,
       'last_review': _now,
@@ -506,7 +480,7 @@ void main() {
     );
 
     expect((await store.getCards('d1')).single.hidden, isTrue);
-    expect((await store.getOperations()).single.toPatchBody(), {
+    expect((await store.getOperations()).single.toBody(), {
       'card_id': 'c1',
       'hidden': true,
     });
@@ -583,28 +557,6 @@ void main() {
       _card('c3', 'f2', last: latest, due: now),
     ];
 
-    PostponePreview preview({
-      int latestReview = latest,
-      List<int> due = const [3, 1],
-    }) => PostponePreview(
-      latestReview: latestReview,
-      breakSteps: 1,
-      options: [for (final n in due) PostponeOption(dueReviews: n, dueNew: 0)],
-    );
-
-    StudySyncOperation op(String deckId, StudySyncStatus status) =>
-        StudySyncOperation(
-          operationId: 'q-$deckId',
-          sequence: 1,
-          deckId: deckId,
-          cardId: 'c1',
-          type: StudySyncType.review,
-          createdAt: 1,
-          interval: 60,
-          lastReview: 1,
-          status: status,
-        );
-
     Future<void> seed([List<OfflineCard>? cards]) async {
       await seedReadyDeck();
       await store.putDeck(
@@ -622,14 +574,17 @@ void main() {
     Future<PostponeOutcome> skip(
       OfflineFirstDeckStudyRepository r, {
       int steps = 1,
-    }) async => (await r.postpone(
-      deckId: 'd1',
-      steps: steps,
-      latestReview: latest,
-    )).outcome;
+    }) => r.postpone(deckId: 'd1', steps: steps, latestReview: latest);
 
     Future<bool> isOutdated() async =>
         (await store.getDeck('d1'))!.cardsOutdated;
+
+    Future<void> markOutdated() => store.updateDeck(
+      'd1',
+      (d) => (d ?? const OfflineDeck(id: 'd1', name: '', fields: [])).copyWith(
+        cardsOutdated: true,
+      ),
+    );
 
     test('suggests at three days away and three days of due cards', () async {
       await seed();
@@ -686,142 +641,101 @@ void main() {
       expect(result.postponeSuggested, isFalse);
     });
 
-    test('offline there is no preview and no upload', () async {
-      await seed();
-      online = false;
-      var uploads = 0;
-      remote.preview = preview();
+    for (final isOnline in [true, false]) {
+      group(isOnline ? 'downloaded, online' : 'downloaded, offline', () {
+        setUp(() => online = isOnline);
 
-      final r = repo(now: now, uploadQueue: () async => uploads++);
+        test('previews from the local cards', () async {
+          await seed();
 
-      expect(await r.loadPostponePreview('d1'), isNull);
-      expect(uploads + remote.previews, 0);
-    });
+          final local = await repo(now: now).loadPostponePreview('d1');
 
-    for (final status in StudySyncStatus.values) {
-      test('no preview while a $status review is still queued', () async {
-        await seed();
-        await store.updateOperation(op('d1', status));
-        remote.preview = preview();
+          expect(local!.latestReview, latest);
+          expect(local.options.first.due, 3);
+          expect(remote.previews, 0);
+        });
 
-        expect(await repo(now: now).loadPostponePreview('d1'), isNull);
-        expect(remote.previews, 0);
+        test('moves the cards and queues the request', () async {
+          await seed();
+          final r = repo(now: now);
+
+          expect(await skip(r, steps: 4), PostponeOutcome.applied);
+
+          final result = await r.loadNextDueCard(deckId: 'd1');
+          expect(result.cardDetail, isNotNull);
+          expect(result.latestReview, latest + 2 * day);
+          // c3 is no longer due; c1 and c2 were later than two days.
+          expect(result.refreshedDueCardsCount, 2);
+          expect(result.postponeSuggested, isFalse);
+          final op = (await store.getOperations()).single;
+          expect(op.type, StudySyncType.postpone);
+          expect(op.deckId, 'd1');
+          expect(op.toBody(), {
+            'steps': 4,
+            'latest_review': latest,
+            'postponed_at': now,
+          });
+          expect(changes, 1);
+          expect(remote.postpones, 0);
+        });
       });
     }
 
-    test('previews after the upload emptied the queue of the deck', () async {
-      await seed();
-      await store.updateOperation(op('d1', StudySyncStatus.pending));
-      await store.updateOperation(op('d2', StudySyncStatus.failed));
-      remote.preview = preview();
+    test('offers nothing below the limits or without a review', () async {
+      await seed([
+        ...duePile.take(2),
+        _card('c3', 'f2', last: latest, due: now + 1),
+      ]);
+      expect(await repo(now: now).loadPostponePreview('d1'), isNull);
 
-      final r = repo(
-        now: now,
-        uploadQueue: () => store.removeOperation('q-d1'),
-      );
-
-      expect(await r.loadPostponePreview('d1'), remote.preview);
+      await store.deleteCards('d1', ['c2', 'c3']);
+      expect(await repo(now: now).loadPostponePreview('d1'), isNull);
     });
 
-    test('the server preview must also call for a prompt', () async {
+    test('changes nothing when the preview no longer fits', () async {
       await seed();
+      await store.putCards([_card('c3', 'f2', last: latest + 1, due: now)]);
       final r = repo(now: now);
-      for (final p in [
-        null,
-        preview(latestReview: now - 60), // studied on another device
-        preview(due: [2, 1]),
-        preview(due: [3, 3]),
-      ]) {
-        remote.preview = p;
-        expect(await r.loadPostponePreview('d1'), isNull, reason: '$p');
-      }
-    });
+      expect(await skip(r), PostponeOutcome.conflict);
 
-    test('without a local copy the server alone decides', () async {
-      remote.preview = preview(due: [1, 0]);
-
-      expect(await repo(now: now).loadPostponePreview('d1'), remote.preview);
-      expect(
-        await repo(s: Future.value(null), now: now).loadPostponePreview('d1'),
-        remote.preview,
-      );
-    });
-
-    test('marks the copy before sending, then deals the new cards', () async {
       await seed();
-      bool? markedWhileSending;
-      remote.onPostpone = () async => markedWhileSending = await isOutdated();
+      await markOutdated();
+      expect(await skip(r), PostponeOutcome.conflict);
+
+      expect((await store.getCard('d1', 'c3'))!.dueDate, now);
+      expect(await store.getOperations(), isEmpty);
+      expect(changes, 0);
+    });
+
+    test('a deck removed before its cards are moved stays removed', () async {
+      await seed();
       final r = repo(
         now: now,
-        refreshLocalCards: (_) async {
-          await store.putCards([
-            duePile[1].copyWith(lastReview: now, dueDate: now + 20 * day),
-          ]);
-          return true;
+        writeCards: (_, write) async {
+          await store.removeDeck('d1');
+          await write();
         },
       );
 
-      expect(await skip(r), PostponeOutcome.applied);
-      expect(markedWhileSending, isTrue);
-      expect(await isOutdated(), isTrue);
-
-      final result = await r.loadNextDueCard(deckId: 'd1');
-      expect(result.cardDetail, isNotNull);
-      expect(result.refreshedDueCardsCount, 2);
-      expect(await isOutdated(), isFalse);
+      expect(await skip(r), PostponeOutcome.conflict);
+      expect(await store.getCards('d1'), isEmpty);
+      expect(await store.getOperations(), isEmpty);
     });
 
-    test('a deck opened again waits for the request to finish', () async {
+    test('writes nothing while the deck is being removed', () async {
       await seed();
-      final answered = Completer<void>();
-      var downloads = 0;
-      remote
-        ..movedAt = now
-        ..onPostpone = () => answered.future;
-      final reopened = repo(
-        now: now,
-        refreshLocalCards: (_) async {
-          downloads++;
-          return true;
-        },
-      );
 
-      final skipping = skip(repo(now: now), steps: 4);
-      await pumpEventQueue();
-      final loading = reopened.loadNextDueCard(deckId: 'd1');
-      await pumpEventQueue();
-      expect(downloads, 0);
+      final r = repo(now: now, writeCards: (_, _) async {});
 
-      answered.complete();
-      await skipping;
-      expect((await loading).latestReview, latest + 2 * day);
-      expect(downloads, 0);
-
-      // Without an answer it downloads, but only afterwards.
-      final lost = Completer<void>();
-      remote
-        ..movedAt = null
-        ..outcome = PostponeOutcome.failed
-        ..onPostpone = () => lost.future;
-      final failing = skip(repo(now: now));
-      await pumpEventQueue();
-      final retried = reopened.loadNextDueCard(deckId: 'd1');
-      await pumpEventQueue();
-      expect(downloads, 0);
-      lost.complete();
-      await failing;
-      await retried;
-      expect(downloads, 1);
+      expect(await skip(r), PostponeOutcome.failed);
+      expect((await store.getCard('d1', 'c3'))!.dueDate, now);
+      expect(changes, 0);
     });
 
     test('a postpone waits for a card download that has started', () async {
       await seed();
-      await store.putDeck(
-        (await store.getDeck('d1'))!.copyWith(cardsOutdated: true),
-      );
+      await markOutdated();
       final downloaded = Completer<bool>();
-      var sent = false;
-      remote.onPostpone = () async => sent = true;
       final loading = repo(
         now: now,
         refreshLocalCards: (_) => downloaded.future,
@@ -830,28 +744,26 @@ void main() {
 
       final skipping = skip(repo(now: now));
       await pumpEventQueue();
-      expect(sent, isFalse);
+      expect(await store.getOperations(), isEmpty);
 
       downloaded.complete(true);
       await loading;
-      await skipping;
-      expect(sent, isTrue);
-      // The download finished first, so it cannot clear the new mark.
-      expect(await isOutdated(), isTrue);
+      expect(await skipping, PostponeOutcome.applied);
+      expect(await isOutdated(), isFalse);
     });
 
     test('serves no old card until a download succeeds', () async {
       await seed();
-      remote.outcome = PostponeOutcome.failed;
+      await markOutdated();
       var downloads = 0;
       var works = false;
-      Future<bool> refresh(String _) async {
-        downloads++;
-        return works;
-      }
-
-      final r = repo(now: now, refreshLocalCards: refresh);
-      expect(await skip(r), PostponeOutcome.failed);
+      final r = repo(
+        now: now,
+        refreshLocalCards: (_) async {
+          downloads++;
+          return works;
+        },
+      );
       final result = await r.loadNextDueCard(deckId: 'd1');
       expect(result.cardDetail, isNull);
       expect(result.localCopyOutdated, isTrue);
@@ -861,129 +773,24 @@ void main() {
       expect((await r.loadNextDueCard(deckId: 'd1')).localCopyOutdated, isTrue);
       expect(downloads, 1);
 
-      // Also after an app restart.
       online = true;
-      final reopened = repo(now: now, refreshLocalCards: refresh);
-      expect(
-        (await reopened.loadNextDueCard(deckId: 'd1')).localCopyOutdated,
-        isTrue,
-      );
       works = true;
-      expect(
-        (await reopened.loadNextDueCard(deckId: 'd1')).cardDetail,
-        isNotNull,
-      );
-    });
-
-    group('with the server time', () {
-      setUp(() => remote.movedAt = now);
-
-      test('moves the local cards without waiting for a download', () async {
-        await seed();
-        final moved = <String>[];
-        var downloads = 0;
-        final r = repo(
-          now: now,
-          onCardsMoved: moved.add,
-          refreshLocalCards: (_) async {
-            downloads++;
-            return true;
-          },
-        );
-
-        expect(await skip(r, steps: 4), PostponeOutcome.applied);
-        final result = await r.loadNextDueCard(deckId: 'd1');
-
-        expect(await isOutdated(), isFalse);
-        expect(result.cardDetail, isNotNull);
-        expect(result.latestReview, latest + 2 * day);
-        // c3 is no longer due; c1 and c2 were later than two days.
-        expect(result.refreshedDueCardsCount, 2);
-        expect(downloads, 0);
-        expect(moved, ['d1']);
-      });
-
-      test('writes nothing once the deck is being removed', () async {
-        await seed();
-        final before = [for (final c in await store.getCards('d1')) c.dueDate];
-
-        await skip(repo(now: now, writeCards: (_, _) async {}), steps: 4);
-
-        expect([for (final c in await store.getCards('d1')) c.dueDate], before);
-        expect(await isOutdated(), isTrue);
-      });
-
-      test('does not move cards a refresh already brought', () async {
-        await seed();
-        final moved = duePile[2].copyWith(
-          lastReview: latest + day,
-          dueDate: now + day,
-        );
-        remote.onPostpone = () => store.putCards([moved]);
-
-        await skip(repo(now: now));
-
-        expect((await store.getCard('d1', 'c3'))!.dueDate, now + day);
-        expect(await isOutdated(), isTrue);
-      });
-
-      test('keeps the mark without a study-ready copy', () async {
-        await skip(repo(now: now));
-        expect(await isOutdated(), isTrue);
-
-        remote.onPostpone = () => store.removeDeck('d1');
-        await skip(repo(now: now));
-        expect(await store.getDeck('d1'), isNull);
-      });
-
-      test('keeps deck changes made while the cards are saved', () async {
-        await seed();
-        const renamed = OfflineDeck(
-          id: 'd1',
-          name: 'N4',
-          fields: ['Word', 'Meaning'],
-          rate: 1,
-          downloadedAt: 1,
-          cardsOutdated: true,
-        );
-        final changing = _CardsHook(store, () => store.putDeck(renamed));
-        await skip(repo(s: Future.value(changing), now: now));
-        expect((await store.getDeck('d1'))!.name, 'N4');
-        expect(await isOutdated(), isFalse);
-
-        await seed();
-        final removing = _CardsHook(store, () => store.removeDeck('d1'));
-        await skip(repo(s: Future.value(removing), now: now));
-        expect(await store.getDeck('d1'), isNull);
-      });
-
-      test(
-        'a failed local write leaves the download to the next load',
-        () async {
-          await seed();
-          final r = repo(
-            s: Future.value(
-              _CardsHook(store, () => throw StateError('disk full')),
-            ),
-            now: now,
-          );
-
-          expect(await skip(r), PostponeOutcome.applied);
-          expect(await isOutdated(), isTrue);
-        },
-      );
+      expect((await r.loadNextDueCard(deckId: 'd1')).cardDetail, isNotNull);
+      expect(await isOutdated(), isFalse);
     });
 
     test('without a downloader the outdated copy stays unused', () async {
       await seed();
-      final r = repo(now: now);
-      await skip(r);
+      await markOutdated();
 
-      expect((await r.loadNextDueCard(deckId: 'd1')).localCopyOutdated, isTrue);
+      final result = await repo(now: now).loadNextDueCard(deckId: 'd1');
+
+      expect(result.localCopyOutdated, isTrue);
     });
 
     test('a deck removed while refreshing is not written back', () async {
       await seed();
+      await markOutdated();
       final r = repo(
         now: now,
         refreshLocalCards: (_) async {
@@ -991,52 +798,52 @@ void main() {
           return true;
         },
       );
-      await skip(r);
 
       await r.loadNextDueCard(deckId: 'd1');
 
       expect(await store.getDeck('d1'), isNull);
     });
 
-    test('keeps the mark for a first download still running', () async {
-      final r = repo(now: now);
-      await skip(r);
+    group('not downloaded', () {
+      test('the server decides, and only online', () async {
+        remote.preview = PostponePreview(
+          latestReview: latest,
+          breakSteps: 1,
+          options: [
+            for (final n in [1, 0]) PostponeOption(dueReviews: n, dueNew: 0),
+          ],
+        );
+        final r = repo(now: now);
+        expect(await r.loadPostponePreview('d1'), remote.preview);
 
-      expect((await store.getDeck('d1'))!.isReady, isFalse);
-      expect(await isOutdated(), isTrue);
-      await r.loadNextDueCard(deckId: 'd1');
-      expect(remote.loads, 1);
-    });
+        online = false;
+        expect(await r.loadPostponePreview('d1'), isNull);
+        expect(await skip(r), PostponeOutcome.failed);
+        expect(remote.postpones, 0);
+        expect(await store.getDeck('d1'), isNull);
+      });
 
-    test('offline nothing is sent and the copy stays usable', () async {
-      await seed();
-      online = false;
-      var sent = false;
-      remote.onPostpone = () async => sent = true;
-      final r = repo(now: now);
+      test('marks a first download still running before sending', () async {
+        bool? markedWhileSending;
+        remote.onPostpone = () async => markedWhileSending = await isOutdated();
+        final r = repo(now: now);
 
-      expect(await skip(r), PostponeOutcome.failed);
-      expect(sent, isFalse);
-      expect((await r.loadNextDueCard(deckId: 'd1')).cardDetail, isNotNull);
-    });
+        expect(await skip(r), PostponeOutcome.applied);
 
-    test('does not wait for the queue of other decks', () async {
-      await seed();
-      await store.updateOperation(op('d2', StudySyncStatus.pending));
-      remote.preview = preview();
-      var uploads = 0;
+        expect(markedWhileSending, isTrue);
+        expect((await store.getDeck('d1'))!.isReady, isFalse);
+        expect(await isOutdated(), isTrue);
+        await r.loadNextDueCard(deckId: 'd1');
+        expect(remote.loads, 1);
+      });
 
-      final r = repo(now: now, uploadQueue: () async => uploads++);
+      test('without a store nothing is offered or sent', () async {
+        final r = repo(s: Future.value(null), now: now);
 
-      expect(await r.loadPostponePreview('d1'), remote.preview);
-      expect(uploads, 0);
-    });
-
-    test('without a store the request is still sent', () async {
-      expect(
-        await skip(repo(s: Future.value(null), now: now)),
-        PostponeOutcome.applied,
-      );
+        expect(await r.loadPostponePreview('d1'), isNull);
+        expect(await skip(r), PostponeOutcome.failed);
+        expect(remote.previews + remote.postpones, 0);
+      });
     });
   });
 }

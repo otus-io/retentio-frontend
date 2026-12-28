@@ -12,7 +12,7 @@ import 'package:retentio/features/offline_learning/domain/repositories/offline_l
 ///
 /// Cards and sync operations share the `offline_study` box (instead of
 /// separate `offline_cards` / `offline_sync_queue` boxes) because Hive has no
-/// cross-box transaction: [applyLocalChange] writes both rows in one `putAll`.
+/// cross-box transaction: [applyLocalChange] writes all rows in one `putAll`.
 class HiveOfflineLearningStore implements OfflineLearningStore {
   HiveOfflineLearningStore({
     required this.accountId,
@@ -220,11 +220,13 @@ class HiveOfflineLearningStore implements OfflineLearningStore {
       box.keys.whereType<String>().where((k) => k.startsWith(prefix)).toList();
 
   @override
-  Future<void> applyLocalChange(OfflineCard card, StudySyncOperation op) =>
-      _study.putAll({
-        _cardKey(card): card.toJson(),
-        _syncKey(op.operationId): op.toJson(),
-      });
+  Future<void> applyLocalChange(
+    List<OfflineCard> cards,
+    StudySyncOperation op,
+  ) => _study.putAll({
+    for (final c in cards) _cardKey(c): c.toJson(),
+    _syncKey(op.operationId): op.toJson(),
+  });
 
   @override
   Future<int> nextSequence() async {

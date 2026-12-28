@@ -61,6 +61,10 @@ class _GatedRemote implements StudySyncRemoteDataSource {
   }
 
   @override
+  Future<StudyPatchResult> postpone(String deckId, Map<String, dynamic> body) =>
+      throw UnimplementedError();
+
+  @override
   Future<OfflineDeckCounts?> fetchDeckCounts(String deckId) async => null;
 
   @override
@@ -86,13 +90,29 @@ class _SessionThenNull implements Future<OfflineLearningSession?> {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-class _PostponingRemote extends Fake implements DeckStudyRepository {
+/// Answers postpones and lists [card] as the only card of every deck.
+class _StudyServer extends Interceptor {
+  Map<String, dynamic> card = {};
+  final requests = <String>[];
+
   @override
-  Future<PostponeResult> postpone({
-    required String deckId,
-    required int steps,
-    required int latestReview,
-  }) async => (outcome: PostponeOutcome.applied, movedAt: 100000);
+  void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
+    requests.add('${options.method} ${options.path}');
+    handler.resolve(
+      Response(
+        requestOptions: options,
+        statusCode: 200,
+        data: <String, dynamic>{
+          'data': options.path.endsWith('/cards')
+              ? {
+                  'cards': [card],
+                }
+              : <String, dynamic>{},
+          'meta': {'msg': 'ok'},
+        },
+      ),
+    );
+  }
 }
 
 void main() {
@@ -383,126 +403,94 @@ void main() {
     expect(downloads, 2);
   });
 
-  test('a postpone uploads first and re-reads the cards after', () async {
-    final store = await HiveOfflineLearningStore.open(accountId: 'alice');
-    final gate = Completer<void>()..complete();
-    final uploads = _GatedRemote(gate);
-    var cardFetches = 0;
-    final session = OfflineLearningSession(
-      accountId: 'alice',
-      store: store,
-      mediaRootDir: '${dir.path}/media',
-      downloader: OfflinePackageDownloader(
-        store: store,
-        mediaRootDir: '${dir.path}/media',
-        fetchDeck: (id) async => Deck.fromJson({'id': id, 'name': 'Deck'}),
-        fetchFactsPage: (_, _, _) async =>
-            const OfflineFactsPage(facts: [], hasMore: false),
-        fetchFactIds: (_) async => [],
-        fetchCards: (_) async {
-          cardFetches++;
-          return [];
-        },
-        isOnline: () async => true,
-      ),
-      sync: OfflineSyncService(
-        store: store,
-        remote: uploads,
-        isOnline: () async => true,
-        nowSec: () => 1,
-      ),
-    );
-    await store.putDeck(
-      const OfflineDeck(
-        id: 'd1',
-        name: 'N5',
-        fields: ['W'],
-        downloadedAt: 1,
-        cardsOutdated: true,
-      ),
-    );
-    await store.updateOperation(
-      const StudySyncOperation(
-        operationId: 'op1',
-        sequence: 1,
-        deckId: 'd1',
-        cardId: 'c1',
-        type: StudySyncType.review,
-        createdAt: 1,
-        interval: 60,
-        lastReview: 1,
-        // Still waiting to retry; the prompt cannot wait for that.
-        nextRetryAt: 1000,
-      ),
-    );
-    DeckStudyRepository build(Future<OfflineLearningSession?> s) =>
-        offlineFirstStudyRepository(
-          s,
-          remote: DeckStudyLegacyServiceRepository(),
-          isOnline: () async => true,
-        );
-    final repo = build(Future.value(session));
-
-    expect(await repo.loadPostponePreview('d1'), isNull);
-    expect(uploads.patched, ['op1']);
-
-    final result = await repo.loadNextDueCard(deckId: 'd1');
-    expect(result.localCopyOutdated, isFalse);
-    expect(cardFetches, 1);
-    expect((await store.getDeck('d1'))!.cardsOutdated, isFalse);
-
-    await store.putCards([
-      const OfflineCard(
+  test(
+    'a postpone moves the cards, uploads, then takes the server ones',
+    () async {
+      final server = _StudyServer();
+      networkDioClient.dio.interceptors.add(server);
+      var online = false;
+      final sessions = OfflineLearningSessions(
+        readUsername: () async => 'alice',
+        documentsDir: () async => dir.path,
+        isOnline: () async => online,
+        connectivityChanged: () => const Stream.empty(),
+        backgroundBatches: false,
+      );
+      final session = (await sessions.current())!;
+      final store = session.store;
+      addTearDown(session.dispose);
+      DeckStudyRepository build(Future<OfflineLearningSession?> s) =>
+          offlineFirstStudyRepository(
+            s,
+            remote: DeckStudyLegacyServiceRepository(),
+            isOnline: () async => online,
+          );
+      final repo = build(Future.value(session));
+      final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+      final latest = now - 10 * Duration.secondsPerDay;
+      final card = OfflineCard(
         deckId: 'd1',
         id: 'c1',
         factId: 'f1',
-        template: [
+        template: const [
           [0],
           [0],
         ],
-        lastReview: 100,
-        dueDate: 200,
-      ),
-    ]);
-    final skipping = offlineFirstStudyRepository(
-      Future.value(session),
-      remote: _PostponingRemote(),
-      isOnline: () async => true,
-    );
-    await skipping.postpone(deckId: 'd1', steps: 1, latestReview: 100);
-    await pumpEventQueue();
-    expect(cardFetches, 2);
+        lastReview: latest,
+        dueDate: latest + 60,
+      );
+      await store.putDeck(
+        const OfflineDeck(id: 'd1', name: 'N5', fields: ['W'], downloadedAt: 1),
+      );
+      await store.putCards([card]);
 
-    // While the deck is being removed, its cards are not written.
-    await store.putCards([
-      const OfflineCard(
-        deckId: 'd1',
-        id: 'c1',
-        factId: 'f1',
-        template: [
-          [0],
-          [0],
-        ],
-        lastReview: 100,
-        dueDate: 200,
-      ),
-    ]);
-    final before = [for (final c in await store.getCards('d1')) c.dueDate];
-    await session.downloader.whileHalted(
-      'd1',
-      () => skipping.postpone(deckId: 'd1', steps: 1, latestReview: 100),
-    );
-    expect([for (final c in await store.getCards('d1')) c.dueDate], before);
+      // While the deck is being removed, its cards are not written.
+      Future<PostponeOutcome> skip() =>
+          repo.postpone(deckId: 'd1', steps: 2, latestReview: latest);
+      await session.downloader.whileHalted('d1', () async {
+        expect(await skip(), PostponeOutcome.failed);
+      });
+      expect((await store.getCard('d1', 'c1'))!.dueDate, card.dueDate);
 
-    await store.putDeck(
-      (await store.getDeck('d1'))!.copyWith(cardsOutdated: true),
-    );
-    final gone = build(_SessionThenNull(session));
-    expect(
-      (await gone.loadNextDueCard(deckId: 'd1')).localCopyOutdated,
-      isTrue,
-    );
-  });
+      expect(await skip(), PostponeOutcome.applied);
+      expect(
+        (await store.getCard('d1', 'c1'))!.dueDate,
+        card.dueDate + Duration.secondsPerDay,
+      );
+      expect(server.requests, isEmpty);
+
+      // The server's clock differs, so it moved the card to another time.
+      server.card = {
+        'id': 'c1',
+        'fact_id': 'f1',
+        'template': card.template,
+        'last_review': 500,
+        'due_date': 560,
+      };
+      online = true;
+      await session.sync.flush(force: true);
+      await pumpEventQueue();
+      expect(server.requests.first, 'POST /api/decks/d1/postpone');
+      expect((await store.getCard('d1', 'c1'))!.dueDate, 560);
+      expect(await store.getOperations(), isEmpty);
+
+      // A copy marked outdated is downloaded again before it is dealt.
+      Future<void> mark() =>
+          store.updateDeck('d1', (d) => d!.copyWith(cardsOutdated: true));
+      await mark();
+      server.card['due_date'] = 570;
+      final result = await repo.loadNextDueCard(deckId: 'd1');
+      expect(result.localCopyOutdated, isFalse);
+      expect((await store.getCard('d1', 'c1'))!.dueDate, 570);
+
+      await mark();
+      final gone = build(_SessionThenNull(session));
+      expect(
+        (await gone.loadNextDueCard(deckId: 'd1')).localCopyOutdated,
+        isTrue,
+      );
+    },
+  );
 
   test('a re-sync whose session is gone is not reported as fresh', () async {
     final session = (await OfflineLearningSessions(

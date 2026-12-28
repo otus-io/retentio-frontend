@@ -13,9 +13,11 @@ typedef StudyPatchFn =
       Map<String, dynamic> body,
       Map<String, dynamic> headers,
     );
+typedef StudyPostponeFn =
+    Future<ApiResponse?> Function(String deckId, Map<String, dynamic> body);
 typedef DeckDetailFn = Future<Deck> Function(String deckId);
 
-/// Typed outcome of one `PATCH /api/decks/{id}/card`.
+/// Typed outcome of one upload from the study queue.
 class StudyPatchResult {
   const StudyPatchResult({
     this.httpStatus,
@@ -58,9 +60,11 @@ class OfflineDeckCounts {
 class StudySyncRemoteDataSource {
   StudySyncRemoteDataSource({
     StudyPatchFn? patchFn,
+    StudyPostponeFn? postponeFn,
     DeckDetailFn? deckDetailFn,
     FetchCardsFn? fetchCardsFn,
   }) : _patchFn = patchFn ?? _defaultPatch,
+       _postponeFn = postponeFn ?? _defaultPostpone,
        _deckDetailFn = deckDetailFn ?? _defaultDeckDetail,
        _fetchCardsFn = fetchCardsFn ?? _defaultFetchCards;
 
@@ -102,6 +106,7 @@ class StudySyncRemoteDataSource {
       parseOfflineCards(deckId, (await _get(Api.cards, deckId))?.data);
 
   final StudyPatchFn _patchFn;
+  final StudyPostponeFn _postponeFn;
   final DeckDetailFn _deckDetailFn;
   final FetchCardsFn _fetchCardsFn;
 
@@ -117,12 +122,30 @@ class StudySyncRemoteDataSource {
     extra: _keepSession,
   );
 
+  static Future<ApiResponse?> _defaultPostpone(
+    String deckId,
+    Map<String, dynamic> body,
+  ) => ApiService.post(
+    Api.postpone,
+    pathParams: {'id': deckId},
+    body: body,
+    extra: _keepSession,
+  );
+
   Future<StudyPatchResult> patchCard(
     String deckId,
     Map<String, dynamic> body, {
     required String operationId,
-  }) async {
-    final res = await _patchFn(deckId, body, {'Idempotency-Key': operationId});
+  }) async =>
+      _result(await _patchFn(deckId, body, {'Idempotency-Key': operationId}));
+
+  /// Sending a postpone the server already applied gets HTTP 409.
+  Future<StudyPatchResult> postpone(
+    String deckId,
+    Map<String, dynamic> body,
+  ) async => _result(await _postponeFn(deckId, body));
+
+  static StudyPatchResult _result(ApiResponse? res) {
     final error = res?.exception;
     final data = res?.data;
     final errorBody = error?.response?.data;
