@@ -181,7 +181,7 @@ class DeckStudyLegacyServiceRepository implements DeckStudyRepository {
       CardService.getPostponePreview(deckId);
 
   @override
-  Future<PostponeOutcome> postpone({
+  Future<PostponeResult> postpone({
     required String deckId,
     required int steps,
     required int latestReview,

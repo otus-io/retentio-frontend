@@ -13,6 +13,7 @@ import 'package:retentio/features/offline_learning/domain/services/offline_card_
 import 'package:retentio/features/offline_learning/domain/services/offline_scheduler.dart';
 import 'package:retentio/models/card.dart';
 import 'package:retentio/models/tag.dart';
+import 'package:retentio/utils/log.dart';
 import 'package:retentio/utils/media_client_id.dart';
 
 /// Deals and records cards from the local store for downloaded decks and falls
@@ -28,6 +29,7 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
     void Function()? onLocalChange,
     Future<bool> Function(String deckId)? refreshLocalCopy,
     Future<bool> Function(String deckId)? refreshLocalCards,
+    void Function(String deckId)? onCardsMoved,
     Future<void> Function()? uploadQueue,
     Future<bool> Function()? isOnline,
     int Function()? nowSec,
@@ -38,6 +40,7 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
        _onLocalChange = onLocalChange,
        _refreshLocalCopy = refreshLocalCopy,
        _refreshLocalCards = refreshLocalCards,
+       _onCardsMoved = onCardsMoved,
        _uploadQueue = uploadQueue,
        _isOnline = isOnline ?? hasNetworkConnection,
        _nowSec = nowSec ?? _unixNow,
@@ -49,6 +52,7 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
   final void Function()? _onLocalChange;
   final Future<bool> Function(String deckId)? _refreshLocalCopy;
   final Future<bool> Function(String deckId)? _refreshLocalCards;
+  final void Function(String deckId)? _onCardsMoved;
   final Future<void> Function()? _uploadQueue;
   final Future<bool> Function() _isOnline;
   final int Function() _nowSec;
@@ -151,7 +155,7 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
 
   /// Latest review over the seen cards, hidden ones included; null without one.
   static int? _latestReview(List<OfflineCard> cards) => cards
-      .where((c) => c.dueDate - c.lastReview != 1)
+      .where((c) => !isUnseen(c))
       .map((c) => c.lastReview)
       .fold(null, (latest, t) => max(latest ?? t, t));
 
@@ -199,14 +203,19 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
   /// cannot leave the old schedule in use. Without a copy the mark waits in a
   /// row that is not study-ready: a first download running now may hold the
   /// old cards, and keeps the mark when it finishes.
+  ///
+  /// Once applied, the local cards are moved the same way, so the user does
+  /// not wait for a download.
   @override
-  Future<PostponeOutcome> postpone({
+  Future<PostponeResult> postpone({
     required String deckId,
     required int steps,
     required int latestReview,
   }) async {
     // Nothing is sent, so the local copy stays usable.
-    if (!await _isOnline()) return PostponeOutcome.failed;
+    if (!await _isOnline()) {
+      return (outcome: PostponeOutcome.failed, movedAt: null);
+    }
     final store = await _store;
     if (store != null) {
       final deck =
@@ -214,11 +223,49 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
           OfflineDeck(id: deckId, name: '', fields: const []);
       await store.putDeck(deck.copyWith(cardsOutdated: true));
     }
-    return _remote.postpone(
+    final result = await _remote.postpone(
       deckId: deckId,
       steps: steps,
       latestReview: latestReview,
     );
+    // The deck may have been left and opened again while this was sent, and
+    // that load downloaded the old cards and cleared the mark.
+    if (await store?.getDeck(deckId) case final deck?) {
+      await store!.putDeck(deck.copyWith(cardsOutdated: true));
+    }
+    final movedAt = result.movedAt;
+    if (store != null && movedAt != null) {
+      try {
+        await _moveLocalCards(store, deckId, steps, latestReview, movedAt);
+      } catch (e) {
+        // The server has moved the cards; the mark makes the next load
+        // download them.
+        logger.w('postponed cards of deck=$deckId not moved locally: $e');
+      }
+    }
+    return result;
+  }
+
+  /// Leaves the copy marked when it is not study-ready, or when its latest
+  /// review is not the one the server moved from: then the cards differ from
+  /// the server's, or a refresh already brought the moved ones.
+  Future<void> _moveLocalCards(
+    OfflineLearningStore store,
+    String deckId,
+    int steps,
+    int latestReview,
+    int movedAt,
+  ) async {
+    final deck = await store.getDeck(deckId);
+    if (deck == null || !deck.isReady) return;
+    final cards = await store.getCards(deckId);
+    if (_latestReview(cards) != latestReview) return;
+    await store.putCards(postponeCards(cards, steps: steps, nowSec: movedAt));
+    // A refresh or removal may have changed the row while the cards were saved.
+    final latest = await store.getDeck(deckId);
+    if (latest == null) return;
+    await store.putDeck(latest.copyWith(cardsOutdated: false));
+    _onCardsMoved?.call(deckId);
   }
 
   Future<CardDetail?> _detail(

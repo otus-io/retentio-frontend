@@ -146,4 +146,38 @@ void main() {
     expect(c.hidden, isTrue);
     expect(c.dirty, isTrue);
   });
+
+  // Backend `TestPostponeCardsSharedWithFlutter` has the same table: change
+  // both together.
+  group('postponeCards matches the backend', () {
+    final cards = [
+      _card('old', last: 9000000, due: 9100000),
+      _card('recent', last: 9950000, due: 9950600),
+      _card('hidden', last: 9000000, due: 9000600, hidden: true),
+      _card('future', last: 10000100, due: 10000700),
+      _card('new', last: 9899999, due: 9900000),
+      _card('newLater', last: 10049999, due: 10050000),
+      _card('newHidden', last: 8999999, due: 9000000, hidden: true),
+    ];
+    for (final (steps, offsets) in [
+      (1, [43200, 43200, 43200, 0, 43200, 43200, 43200]),
+      (2, [86400, 50000, 86400, 0, 86400, 86400, 86400]),
+      (5, [216000, 50000, 216000, 0, 86400, 86400, 86400]),
+    ]) {
+      test('skipping $steps steps', () {
+        final moved = postponeCards(cards, steps: steps, nowSec: 10000000);
+        for (final (i, card) in cards.indexed) {
+          expect(
+            moved[i].toJson(),
+            card
+                .copyWith(
+                  lastReview: card.lastReview + offsets[i],
+                  dueDate: card.dueDate + offsets[i],
+                )
+                .toJson(),
+          );
+        }
+      });
+    }
+  });
 }

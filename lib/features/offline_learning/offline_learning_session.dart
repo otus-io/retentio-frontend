@@ -105,6 +105,11 @@ DeckStudyRepository offlineFirstStudyRepository(
         'offline refresh after postpone',
       ) ??
       false,
+  onCardsMoved: (deckId) => _runSessionTask(
+    session,
+    (s) => s.downloader.downloadCards(deckId, overwrite: false),
+    'offline card check after postpone',
+  ),
   uploadQueue: () => _runSessionTask(
     session,
     (s) => s.sync.flush(retryNow: true),

@@ -94,6 +94,10 @@ class PostponePreview extends Equatable {
   List<Object?> get props => [latestReview, breakSteps, options];
 }
 
+/// [movedAt] is the server time (Unix seconds) the cards were moved at; null
+/// when they were not, or when the server does not tell.
+typedef PostponeResult = ({PostponeOutcome outcome, int? movedAt});
+
 enum PostponeOutcome {
   applied,
 

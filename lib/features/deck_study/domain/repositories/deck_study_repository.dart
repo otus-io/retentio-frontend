@@ -117,7 +117,7 @@ abstract class DeckStudyRepository {
 
   /// Moves the deck's schedule later by [steps] of the preview taken at
   /// [latestReview].
-  Future<PostponeOutcome> postpone({
+  Future<PostponeResult> postpone({
     required String deckId,
     required int steps,
     required int latestReview,

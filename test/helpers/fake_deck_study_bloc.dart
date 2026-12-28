@@ -101,13 +101,13 @@ class FakeDeckStudyRepository implements DeckStudyRepository {
   }
 
   @override
-  Future<PostponeOutcome> postpone({
+  Future<PostponeResult> postpone({
     required String deckId,
     required int steps,
     required int latestReview,
-  }) {
+  }) async {
     postponeRequests.add((steps: steps, latestReview: latestReview));
-    return postponeOutcome();
+    return (outcome: await postponeOutcome(), movedAt: null);
   }
 }
 

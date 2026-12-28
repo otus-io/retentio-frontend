@@ -155,7 +155,7 @@ class CardService {
 
   /// [latestReview] is the preview's, so the server can refuse a request made
   /// from an outdated preview.
-  static Future<PostponeOutcome> postpone(
+  static Future<PostponeResult> postpone(
     String deckId, {
     required int steps,
     required int latestReview,
@@ -165,11 +165,18 @@ class CardService {
       pathParams: {'id': deckId},
       body: {'steps': steps, 'latest_review': latestReview},
     );
-    if (res?.isSuccess == true) return PostponeOutcome.applied;
-    return switch (res?.exception?.response?.statusCode) {
+    if (res?.isSuccess == true) {
+      final data = res!.data;
+      return (
+        outcome: PostponeOutcome.applied,
+        movedAt: data is Map ? _readInt(data['now']) : null,
+      );
+    }
+    final outcome = switch (res?.exception?.response?.statusCode) {
       400 || 409 => PostponeOutcome.conflict,
       _ => PostponeOutcome.failed,
     };
+    return (outcome: outcome, movedAt: null);
   }
 
   /// Loads a single fact (entries + fields) for editing.

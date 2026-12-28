@@ -280,13 +280,14 @@ class OfflinePackageDownloader {
 
   /// Re-reads only the cards of a ready deck after their schedule changed on
   /// the server. Runs beside a download, whose media can take long; that one
-  /// keeps the cards written here.
-  Future<bool> downloadCards(String deckId) async {
+  /// keeps the cards written here. Without [overwrite], cards reviewed while
+  /// this runs are kept.
+  Future<bool> downloadCards(String deckId, {bool overwrite = true}) async {
     if (_disposed || _isHalted(deckId)) return false;
     try {
       await _seedCards(
         deckId,
-        overwrite: true,
+        overwrite: overwrite,
         commitFacts: () async {
           // Not tracked as a download, so a removal does not wait for this.
           if (await _store.getDeck(deckId) == null) throw _DownloadHalted();

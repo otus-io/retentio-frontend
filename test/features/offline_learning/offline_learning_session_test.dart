@@ -6,6 +6,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:logger/logger.dart';
+import 'package:retentio/features/deck_study/domain/entities/postpone_preview.dart';
 import 'package:retentio/core/network/network.dart';
 import 'package:retentio/features/auth/data/datasources/local_auth_data_source.dart';
 import 'package:retentio/features/deck_study/data/repositories/deck_study_legacy_service_repository.dart';
@@ -83,6 +84,15 @@ class _SessionThenNull implements Future<OfflineLearningSession?> {
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _PostponingRemote extends Fake implements DeckStudyRepository {
+  @override
+  Future<PostponeResult> postpone({
+    required String deckId,
+    required int steps,
+    required int latestReview,
+  }) async => (outcome: PostponeOutcome.applied, movedAt: 100000);
 }
 
 void main() {
@@ -440,6 +450,28 @@ void main() {
     expect(result.localCopyOutdated, isFalse);
     expect(cardFetches, 1);
     expect((await store.getDeck('d1'))!.cardsOutdated, isFalse);
+
+    await store.putCards([
+      const OfflineCard(
+        deckId: 'd1',
+        id: 'c1',
+        factId: 'f1',
+        template: [
+          [0],
+          [0],
+        ],
+        lastReview: 100,
+        dueDate: 200,
+      ),
+    ]);
+    final skipping = offlineFirstStudyRepository(
+      Future.value(session),
+      remote: _PostponingRemote(),
+      isOnline: () async => true,
+    );
+    await skipping.postpone(deckId: 'd1', steps: 1, latestReview: 100);
+    await pumpEventQueue();
+    expect(cardFetches, 2);
 
     await store.putDeck(
       (await store.getDeck('d1'))!.copyWith(cardsOutdated: true),

@@ -51,6 +51,7 @@ class _FakeRemote implements DeckStudyRepository {
   PostponePreview? preview;
   int previews = 0;
   PostponeOutcome outcome = PostponeOutcome.applied;
+  int? movedAt;
 
   /// Runs while the postpone request is under way.
   Future<void> Function()? onPostpone;
@@ -62,13 +63,13 @@ class _FakeRemote implements DeckStudyRepository {
   }
 
   @override
-  Future<PostponeOutcome> postpone({
+  Future<PostponeResult> postpone({
     required String deckId,
     required int steps,
     required int latestReview,
   }) async {
     await onPostpone?.call();
-    return outcome;
+    return (outcome: outcome, movedAt: movedAt);
   }
 }
 
@@ -81,6 +82,26 @@ class _FlakyStore extends Fake implements OfflineLearningStore {
     if (++lookups == 1) throw StateError('read failed');
     return null;
   }
+}
+
+/// [_store] with [_onPutCards] running in place of a card write.
+class _CardsHook extends Fake implements OfflineLearningStore {
+  _CardsHook(this._store, this._onPutCards);
+
+  final OfflineLearningStore _store;
+  final Future<void> Function() _onPutCards;
+
+  @override
+  Future<OfflineDeck?> getDeck(String id) => _store.getDeck(id);
+
+  @override
+  Future<void> putDeck(OfflineDeck deck) => _store.putDeck(deck);
+
+  @override
+  Future<List<OfflineCard>> getCards(String id) => _store.getCards(id);
+
+  @override
+  Future<void> putCards(List<OfflineCard> cards) => _onPutCards();
 }
 
 const _now = 1000;
@@ -109,6 +130,7 @@ void main() {
     Future<OfflineLearningStore?>? s,
     Future<bool> Function(String deckId)? refreshLocalCopy,
     Future<bool> Function(String deckId)? refreshLocalCards,
+    void Function(String deckId)? onCardsMoved,
     Future<void> Function()? uploadQueue,
     int now = _now,
   }) => OfflineFirstDeckStudyRepository(
@@ -118,6 +140,7 @@ void main() {
     onLocalChange: () => changes++,
     refreshLocalCopy: refreshLocalCopy,
     refreshLocalCards: refreshLocalCards,
+    onCardsMoved: onCardsMoved,
     uploadQueue: uploadQueue,
     isOnline: () async => online,
     nowSec: () => now,
@@ -590,8 +613,14 @@ void main() {
       await store.putCards(cards ?? duePile);
     }
 
-    Future<PostponeOutcome> skip(OfflineFirstDeckStudyRepository r) =>
-        r.postpone(deckId: 'd1', steps: 1, latestReview: latest);
+    Future<PostponeOutcome> skip(
+      OfflineFirstDeckStudyRepository r, {
+      int steps = 1,
+    }) async => (await r.postpone(
+      deckId: 'd1',
+      steps: steps,
+      latestReview: latest,
+    )).outcome;
 
     Future<bool> isOutdated() async =>
         (await store.getDeck('d1'))!.cardsOutdated;
@@ -736,6 +765,24 @@ void main() {
       expect(await isOutdated(), isFalse);
     });
 
+    test(
+      'marks the copy again when a load cleared the mark meanwhile',
+      () async {
+        await seed();
+        final reopened = repo(now: now, refreshLocalCards: (_) async => true);
+        remote
+          ..outcome = PostponeOutcome.failed
+          ..onPostpone = () async {
+            await reopened.loadNextDueCard(deckId: 'd1');
+            expect(await isOutdated(), isFalse);
+          };
+
+        await skip(repo(now: now));
+
+        expect(await isOutdated(), isTrue);
+      },
+    );
+
     test('serves no old card until a download succeeds', () async {
       await seed();
       remote.outcome = PostponeOutcome.failed;
@@ -768,6 +815,95 @@ void main() {
       expect(
         (await reopened.loadNextDueCard(deckId: 'd1')).cardDetail,
         isNotNull,
+      );
+    });
+
+    group('with the server time', () {
+      setUp(() => remote.movedAt = now);
+
+      test('moves the local cards without waiting for a download', () async {
+        await seed();
+        final moved = <String>[];
+        var downloads = 0;
+        final r = repo(
+          now: now,
+          onCardsMoved: moved.add,
+          refreshLocalCards: (_) async {
+            downloads++;
+            return true;
+          },
+        );
+
+        expect(await skip(r, steps: 4), PostponeOutcome.applied);
+        final result = await r.loadNextDueCard(deckId: 'd1');
+
+        expect(await isOutdated(), isFalse);
+        expect(result.cardDetail, isNotNull);
+        expect(result.latestReview, latest + 2 * day);
+        // c3 is no longer due; c1 and c2 were later than two days.
+        expect(result.refreshedDueCardsCount, 2);
+        expect(downloads, 0);
+        expect(moved, ['d1']);
+      });
+
+      test('does not move cards a refresh already brought', () async {
+        await seed();
+        final moved = duePile[2].copyWith(
+          lastReview: latest + day,
+          dueDate: now + day,
+        );
+        remote.onPostpone = () => store.putCards([moved]);
+
+        await skip(repo(now: now));
+
+        expect((await store.getCard('d1', 'c3'))!.dueDate, now + day);
+        expect(await isOutdated(), isTrue);
+      });
+
+      test('keeps the mark without a study-ready copy', () async {
+        await skip(repo(now: now));
+        expect(await isOutdated(), isTrue);
+
+        remote.onPostpone = () => store.removeDeck('d1');
+        await skip(repo(now: now));
+        expect(await store.getDeck('d1'), isNull);
+      });
+
+      test('keeps deck changes made while the cards are saved', () async {
+        await seed();
+        const renamed = OfflineDeck(
+          id: 'd1',
+          name: 'N4',
+          fields: ['Word', 'Meaning'],
+          rate: 1,
+          downloadedAt: 1,
+          cardsOutdated: true,
+        );
+        final changing = _CardsHook(store, () => store.putDeck(renamed));
+        await skip(repo(s: Future.value(changing), now: now));
+        expect((await store.getDeck('d1'))!.name, 'N4');
+        expect(await isOutdated(), isFalse);
+
+        await seed();
+        final removing = _CardsHook(store, () => store.removeDeck('d1'));
+        await skip(repo(s: Future.value(removing), now: now));
+        expect(await store.getDeck('d1'), isNull);
+      });
+
+      test(
+        'a failed local write leaves the download to the next load',
+        () async {
+          await seed();
+          final r = repo(
+            s: Future.value(
+              _CardsHook(store, () => throw StateError('disk full')),
+            ),
+            now: now,
+          );
+
+          expect(await skip(r), PostponeOutcome.applied);
+          expect(await isOutdated(), isTrue);
+        },
       );
     });
 

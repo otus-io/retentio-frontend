@@ -425,6 +425,28 @@ void main() {
       expect(store.cards['c1']!.dueDate, 3);
     });
 
+    test('without overwrite keeps a review made meanwhile', () async {
+      final listed = Completer<List<OfflineCard>>();
+      final answers = [
+        Future.value([_card('c1', dueDate: 1), _card('c2', dueDate: 1)]),
+        listed.future,
+      ];
+      final downloader = build(
+        factIds: const [],
+        fetchCards: (_) => answers.removeAt(0),
+      );
+      expect(await downloader.download('d1'), isTrue);
+
+      final cards = downloader.downloadCards('d1', overwrite: false);
+      await pumpEventQueue();
+      await store.putCards([_card('c1', dueDate: 9)]);
+      listed.complete([_card('c1', dueDate: 2), _card('c2', dueDate: 2)]);
+
+      expect(await cards, isTrue);
+      expect(store.cards['c1']!.dueDate, 9);
+      expect(store.cards['c2']!.dueDate, 2);
+    });
+
     test('fails without writing when the deck is gone or unreadable', () async {
       expect(
         await build(remoteCards: [_card('c1')]).downloadCards('d1'),
