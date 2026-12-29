@@ -9,6 +9,7 @@ import 'package:retentio/screen/deck/deck_widgets/deck_study_card_stage.dart';
 import 'package:retentio/screen/deck/deck_widgets/deck_view_interval_slider_controls.dart';
 import 'package:retentio/screen/deck/deck_widgets/study_confetti.dart';
 import 'package:retentio/screen/deck/deck_widgets/study_done_screen.dart';
+import 'package:retentio/widgets/app_button.dart';
 
 import '../../../helpers/card_test_samples.dart';
 import '../../../helpers/fake_deck_study_bloc.dart';
@@ -147,6 +148,26 @@ void main() {
       expect(find.text('Keep reviewing'), findsNothing);
       expect(find.text('Review again'), findsNothing);
       expect(find.text('Learn 10 unseen cards'), findsOneWidget);
+    });
+
+    testWidgets('highlights unseen cards over another round', (tester) async {
+      AppButtonVariant variant(String label) => tester
+          .widget<AppButton>(find.widgetWithText(AppButton, label))
+          .variant;
+
+      await pump(tester, _more(ahead: 0));
+      expect(variant('Learn 10 unseen cards'), AppButtonVariant.primary);
+      expect(variant('Review again'), AppButtonVariant.secondary);
+
+      await pump(tester, _more());
+      expect(variant('Keep reviewing'), AppButtonVariant.primary);
+      expect(variant('Learn 10 unseen cards'), AppButtonVariant.secondary);
+
+      await pump(tester, _more(unseen: 0, ahead: 0));
+      expect(variant('Review again'), AppButtonVariant.primary);
+
+      await pump(tester, _more(ahead: 0, seen: 0));
+      expect(variant('Learn 10 unseen cards'), AppButtonVariant.primary);
     });
 
     testWidgets('unseen cards elsewhere show once the tag has none', (

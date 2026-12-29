@@ -170,6 +170,8 @@ class _StudyDoneScreenState extends State<StudyDoneScreen> {
       color: theme.colorScheme.onSurfaceVariant,
     );
     final canReview = _more.ahead > 0 || _more.seen > 0;
+    // Unseen cards are worth more than another round of the same ones.
+    final isLearnPrimary = _maxCount > 0 && _more.ahead == 0;
     final rest = _restOfDeck(loc);
     return [
       Text(
@@ -180,13 +182,17 @@ class _StudyDoneScreenState extends State<StudyDoneScreen> {
       if (canReview)
         AppButton(
           label: _more.ahead > 0 ? loc.studyKeepReviewing : loc.studyAgain,
+          variant: isLearnPrimary
+              ? AppButtonVariant.secondary
+              : AppButtonVariant.primary,
           size: AppButtonSize.lg,
           fullWidth: true,
           onPressed: () => widget.onReview(
             _more.ahead > 0 ? StudyMode.ahead : StudyMode.again,
           ),
         ),
-      if (_maxCount > 0) _buildLearn(loc, theme, muted, isPrimary: !canReview),
+      if (_maxCount > 0)
+        _buildLearn(loc, theme, muted, isPrimary: isLearnPrimary),
       if (widget.hasTag)
         AppButton(
           label: loc.studyChooseTag,
