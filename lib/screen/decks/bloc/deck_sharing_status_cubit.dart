@@ -45,9 +45,10 @@ class DeckSharingStatusState {
   }
 }
 
-/// Polls publish-preview and open contribution inbox (published sources),
-/// and updates summary (imports), 5 minutes after the last check.
-/// Offline it sends nothing, shows no badges and looks for a network again soon.
+/// Checks publish-preview and open contribution inbox (published sources),
+/// and updates summary (imports), when asked to.
+/// Offline it sends nothing, shows no badges and, while the list is watched,
+/// looks for a network again soon.
 class DeckSharingStatusCubit extends Cubit<DeckSharingStatusState> {
   DeckSharingStatusCubit({Future<bool> Function()? isOnline})
     : _isOnline = isOnline ?? hasNetworkConnection,
@@ -55,10 +56,10 @@ class DeckSharingStatusCubit extends Cubit<DeckSharingStatusState> {
 
   final Future<bool> Function() _isOnline;
 
-  static const _pollInterval = Duration(minutes: 5);
   static const _offlineRetry = Duration(seconds: 10);
 
-  Timer? _timer;
+  Timer? _offlineTimer;
+  bool _watching = false;
   List<Deck> _decks = const [];
   bool _disposed = false;
   bool _refreshing = false;
@@ -70,20 +71,16 @@ class DeckSharingStatusCubit extends Cubit<DeckSharingStatusState> {
     _decks = List<Deck>.from(decks);
   }
 
-  /// Without [checkNow], the first check is due after the interval.
-  void startPolling({bool checkNow = true}) {
-    _restartTimer();
+  /// The deck list is visible. Without [checkNow], a check follows anyway.
+  void startWatching({required bool checkNow}) {
+    _watching = true;
     if (checkNow) unawaited(refresh());
   }
 
-  void _restartTimer([Duration delay = _pollInterval]) {
-    _timer?.cancel();
-    _timer = Timer(delay, refresh);
-  }
-
-  void stopPolling() {
-    _timer?.cancel();
-    _timer = null;
+  void stopWatching() {
+    _watching = false;
+    _refreshAgain = false;
+    _offlineTimer?.cancel();
   }
 
   void markDirty(String deckId) {
@@ -123,21 +120,21 @@ class DeckSharingStatusCubit extends Cubit<DeckSharingStatusState> {
       do {
         _refreshAgain = false;
         await _check();
-      } while (_refreshAgain && !_disposed);
+      } while (_refreshAgain);
     } finally {
       _refreshing = false;
     }
   }
 
   Future<void> _check() async {
-    if (_timer != null) _restartTimer();
+    _offlineTimer?.cancel();
     final previousFlash = state.flashingDeckIds;
     final previousContrib = state.openContributionDeckIds;
     final nextFlash = <String>{};
     final nextContrib = <String>{};
     if (_decks.isNotEmpty &&
         !await _isOnline().catchError((Object _) => true)) {
-      if (_timer != null) _restartTimer(_offlineRetry);
+      if (_watching) _offlineTimer = Timer(_offlineRetry, refresh);
       if (!_disposed) {
         emit(
           state.copyWith(
@@ -242,7 +239,7 @@ class DeckSharingStatusCubit extends Cubit<DeckSharingStatusState> {
   @override
   Future<void> close() {
     _disposed = true;
-    stopPolling();
+    stopWatching();
     return super.close();
   }
 }

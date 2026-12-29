@@ -303,6 +303,29 @@ void main() {
       expect(cubit.state.hasOpenContributions('b'), isTrue);
     });
 
+    test('no repeat check once the list is left', () async {
+      networkDioClient.dio.httpClientAdapter = _SharingStatusAdapter();
+      final online = Completer<bool>();
+      var checks = 0;
+      final cubit = DeckSharingStatusCubit(
+        isOnline: () {
+          checks++;
+          return online.future;
+        },
+      );
+      addTearDown(cubit.close);
+      cubit.setDecks([_source(id: 'a')]);
+      cubit.startWatching(checkNow: true);
+      final running = cubit.refresh();
+
+      cubit.stopWatching();
+      online.complete(true);
+      await running;
+      await pumpEventQueue();
+
+      expect(checks, 1);
+    });
+
     testWidgets('looks for a network again soon after an offline check', (
       tester,
     ) async {
@@ -314,13 +337,13 @@ void main() {
         },
       );
       cubit.setDecks([importedDeck]);
-      cubit.startPolling();
+      cubit.startWatching(checkNow: true);
       await tester.pump();
       expect(checks, 1);
       await tester.pump(const Duration(seconds: 10));
       expect(checks, 2);
 
-      cubit.stopPolling();
+      cubit.stopWatching();
       await tester.pump(const Duration(minutes: 10));
       expect(checks, 2);
       await cubit.close();
@@ -342,12 +365,12 @@ void main() {
       expect(cubit.state.shouldFlash('imp1'), isTrue);
     });
 
-    test('startPolling and stopPolling do not throw', () {
+    test('startWatching and stopWatching do not throw', () {
       final cubit = DeckSharingStatusCubit();
       addTearDown(cubit.close);
       cubit.setDecks(const []);
-      cubit.startPolling();
-      cubit.stopPolling();
+      cubit.startWatching(checkNow: true);
+      cubit.stopWatching();
     });
 
     test('setDecks stores list for later refresh', () {

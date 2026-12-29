@@ -53,10 +53,10 @@ class _DeckListScreenState extends State<DeckListScreen>
     if (visible == _visible) return;
     _visible = visible;
     if (visible) {
-      _sharingStatusCubit.startPolling(checkNow: _checkDue);
+      _sharingStatusCubit.startWatching(checkNow: _checkDue);
       _checkDue = false;
     } else {
-      _sharingStatusCubit.stopPolling();
+      _sharingStatusCubit.stopWatching();
     }
   }
 
@@ -71,10 +71,10 @@ class _DeckListScreenState extends State<DeckListScreen>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      if (_visible) _sharingStatusCubit.startPolling();
+      if (_visible) _sharingStatusCubit.startWatching(checkNow: true);
       _deckListCubit.refreshOnNewDay();
     } else if (state == AppLifecycleState.paused) {
-      _sharingStatusCubit.stopPolling();
+      _sharingStatusCubit.stopWatching();
     }
   }
 

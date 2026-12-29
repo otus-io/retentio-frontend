@@ -208,12 +208,8 @@ class DeckListCard extends StatelessWidget {
                               context.read<DeckSharingStatusCubit>().clear(
                                 deck.id,
                               );
+                              // The reloaded list checks the badges.
                               await context.read<DeckListCubit>().onRefresh();
-                              if (context.mounted) {
-                                await context
-                                    .read<DeckSharingStatusCubit>()
-                                    .refresh();
-                              }
                             },
                           ),
                         );

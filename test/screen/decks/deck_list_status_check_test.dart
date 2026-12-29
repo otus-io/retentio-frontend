@@ -101,20 +101,16 @@ void main() {
   NavigatorState navigator(WidgetTester tester) =>
       tester.state(find.byType(Navigator).first);
 
-  testWidgets('checks 5 minutes after the last check', (tester) async {
+  testWidgets('checks when the list reloads, not by itself', (tester) async {
     await open(tester);
 
-    await tester.pump(const Duration(minutes: 4));
+    await tester.pump(const Duration(minutes: 20));
+    await settle(tester);
     expect(api.checks, 1);
+
     unawaited(cubit.onRefresh());
     await settle(tester);
     expect(api.checks, 2);
-
-    await tester.pump(const Duration(minutes: 4));
-    expect(api.checks, 2);
-    await tester.pump(const Duration(minutes: 1));
-    await settle(tester);
-    expect(api.checks, 3);
   });
 
   testWidgets('rests on another tab and checks on return', (tester) async {
