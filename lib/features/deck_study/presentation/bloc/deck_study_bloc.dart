@@ -813,28 +813,30 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
   }
 
   Future<void> _loadDeckTagsInBackground() async {
-    // A retry has newer tags than the saved ones, if any are saved at all.
-    if (state.deckTags.isEmpty) {
-      await _showDeckTags(() => _loadDeckTagsUseCase.saved(state.deckId));
+    try {
+      final saved = await _loadDeckTagsUseCase.saved(state.deckId);
+      // Any loaded answer is newer than the saved tags.
+      if (_tagLoadShown == 0) _showDeckTags(saved);
+    } catch (_) {
+      // The refresh loads them.
     }
     await _refreshDeckTags();
   }
 
-  Future<void> _refreshDeckTags() =>
-      _showDeckTags(() => _loadDeckTagsUseCase(deckId: state.deckId));
+  /// The API and offline copies list tags by id.
+  void _showDeckTags(List<Tag> tags) =>
+      _emit(state.copyWith(deckTags: sortedNaturally(tags, (tag) => tag.name)));
 
-  Future<void> _showDeckTags(Future<List<Tag>> Function() load) async {
+  Future<void> _refreshDeckTags() async {
     final tagLoad = ++_tagLoads;
     try {
-      final tags = await load();
+      final tags = await _loadDeckTagsUseCase(deckId: state.deckId);
       if (tagLoad > _tagLoadShown) {
         _tagLoadShown = tagLoad;
-        // The API and offline copies list tags by id.
-        final sorted = sortedNaturally(tags, (tag) => tag.name);
         _removedTagIds
           ..addAll(state.deckTags.map((tag) => tag.id))
           ..removeAll(tags.map((tag) => tag.id));
-        _emit(state.copyWith(deckTags: sorted));
+        _showDeckTags(tags);
         final active = state.activeTagId;
         if (active != null && _removedTagIds.contains(active)) {
           add(DeckStudyActiveTagRemoved(active));

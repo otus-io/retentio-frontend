@@ -541,6 +541,30 @@ void main() {
       });
     }
 
+    test('starting again does not drop an answer on its way', () async {
+      harness = FakeDeckStudyBlocHarness(deckId: 'd1', startImmediately: false);
+      addTearDown(harness.dispose);
+      final slow = Completer<List<Tag>>();
+      harness.repository.loadTags = () => slow.future;
+      await send(const DeckStudyStarted());
+
+      harness.repository.loadTags = () async => throw StateError('offline');
+      await send(const DeckStudyStarted());
+      slow.complete([saved]);
+      await pumpEventQueue();
+      expect(state().deckTags, [saved]);
+    });
+
+    test('unreadable saved ones do not stop the refresh', () async {
+      harness = FakeDeckStudyBlocHarness(deckId: 'd1', startImmediately: false);
+      addTearDown(harness.dispose);
+      harness.repository
+        ..savedTagsError = StateError('store')
+        ..loadTags = () async => [fresh];
+      await send(const DeckStudyStarted());
+      expect(state().deckTags, [fresh]);
+    });
+
     test('one removed while its pick waits is not studied', () async {
       harness = FakeDeckStudyBlocHarness(deckId: 'd1', startImmediately: false);
       addTearDown(harness.dispose);
