@@ -2992,7 +2992,7 @@ An **unseen** card has `due_date - last_review == 1`; any other card is **seen**
 | ------ | ----- | ----- |
 | `due` | Due cards | Urgency, highest first |
 | `ahead` | Due cards, and seen cards not due yet that were last reviewed at least 12 hours ago | Due cards first, then urgency, highest first |
-| `again` | Due cards and all other seen cards | Due cards by urgency, then the rest by `last_review`, earliest first |
+| `again` | Due cards and all other seen cards | Due cards first, then urgency, highest first |
 | `unseen` | Unseen cards that are not due yet | `due_date`, earliest first |
 
 - Ties go to the smaller card id. `next_card` is the second card in the same mode.

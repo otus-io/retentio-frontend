@@ -98,7 +98,7 @@ Same rules as backend `GetNextCard` with a `mode`:
 | --- | --- | --- |
 | `due` | Due cards | Urgency, highest first |
 | `ahead` | Due cards, and seen cards last reviewed at least 12 hours ago | Due cards first, then urgency |
-| `again` | Due cards and all other seen cards | Due cards by urgency, then the earliest last review |
+| `again` | Due cards and all other seen cards | Due cards first, then urgency |
 | `unseen` | Unseen cards that are not due yet | Earliest due time first |
 
 - Skip hidden cards, and cards whose interval (due − last review) is ≤ 0.

@@ -114,16 +114,23 @@ void main() {
       );
     });
 
-    test('again puts a reviewed card last and repeats a single one', () {
-      final b = _seen('b', 2 * _hour, 4 * _hour);
-      final c = _seen('c', _hour, 30 * _day);
-      expect(
-        _order([_seen('a', 3 * _hour, 90 * _day), b, c], StudyMode.again),
-        ['a', 'b', 'c'],
-      );
-      final reviewed = _seen('a', 0, 91 * _day);
-      expect(_order([reviewed, b, c], StudyMode.again), ['b', 'c', 'a']);
-      expect(_order([reviewed], StudyMode.again), ['a']);
+    test('again serves the most urgent card first', () {
+      const minute = 60;
+      final a = _seen('a-easy', 10 * minute, 20 * minute);
+      final b = _seen('b-hard', 6 * minute, 8 * minute);
+      final c = _seen('c-easy', 3 * minute, 20 * minute);
+      expect(_order([a, b, c], StudyMode.again), [
+        'b-hard',
+        'a-easy',
+        'c-easy',
+      ]);
+      final reviewed = _seen('b-hard', 0, 5 * minute);
+      expect(_order([a, reviewed, c], StudyMode.again), [
+        'a-easy',
+        'c-easy',
+        'b-hard',
+      ]);
+      expect(_order([reviewed], StudyMode.again), ['b-hard']);
     });
   });
 

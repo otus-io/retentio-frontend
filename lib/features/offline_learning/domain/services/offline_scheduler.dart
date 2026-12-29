@@ -87,7 +87,6 @@ int _compareInMode(
   if (mode != null && aDue != bDue) return aDue ? -1 : 1;
   return switch (mode) {
     StudyMode.unseen => a.$1.dueDate.compareTo(b.$1.dueDate),
-    StudyMode.again when !aDue => a.$1.lastReview.compareTo(b.$1.lastReview),
     _ => b.$2.compareTo(a.$2),
   };
 }
