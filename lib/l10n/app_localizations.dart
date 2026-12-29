@@ -448,12 +448,6 @@ abstract class AppLocalizations {
   /// **'Change Theme'**
   String get changeTheme;
 
-  /// Light theme
-  ///
-  /// In en, this message translates to:
-  /// **'Light'**
-  String get themeLight;
-
   /// Name of the dark green theme
   ///
   /// In en, this message translates to:

@@ -207,31 +207,25 @@ void main() {
       expect(find.text('secret123'), findsOneWidget);
     });
 
-    testWidgets(
-      'logo matches both Forest themes and keeps its own color in Light',
-      (tester) async {
-        // Drops the theme picked below so it doesn't reach the next test.
-        addTearDown(() => HydratedStorage.instance = null);
-        await tester.pumpWidget(buildTestableWidget(const LoginScreen()));
-        await tester.pumpAndSettle();
+    testWidgets('logo matches the theme', (tester) async {
+      // Drops the theme picked below so it doesn't reach the next test.
+      addTearDown(() => HydratedStorage.instance = null);
+      await tester.pumpWidget(buildTestableWidget(const LoginScreen()));
+      await tester.pumpAndSettle();
 
-        final logo = find.byType(Image);
-        final scheme = Theme.of(tester.element(logo)).colorScheme;
-        expect(tester.widget<Image>(logo).color, scheme.primary);
+      final logo = find.byType(Image);
+      void expectTinted() => expect(
+        tester.widget<Image>(logo).color,
+        Theme.of(tester.element(logo)).colorScheme.primary,
+      );
+      expectTinted();
 
-        for (final label in ['Forest Dark', 'Light']) {
-          await tester.tap(find.byTooltip('Change Theme'));
-          await tester.pumpAndSettle();
-          await tester.tap(find.text(label));
-          await tester.pumpAndSettle();
-          final scheme = Theme.of(tester.element(logo)).colorScheme;
-          expect(
-            tester.widget<Image>(logo).color,
-            label == 'Light' ? isNull : scheme.primary,
-          );
-        }
-      },
-    );
+      await tester.tap(find.byTooltip('Change Theme'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Forest Dark'));
+      await tester.pumpAndSettle();
+      expectTinted();
+    });
 
     testWidgets('theme button offers every theme before signing in', (
       tester,
@@ -243,21 +237,20 @@ void main() {
       expect(find.byIcon(LucideIcons.bookOpen), findsOneWidget);
       await tester.tap(find.byTooltip('Change Theme'));
       await tester.pumpAndSettle();
-      for (final label in ['Light', 'Forest Dark', 'Forest']) {
+      for (final label in ['Forest Dark', 'Forest']) {
         expect(find.text(label), findsOneWidget);
       }
+      expect(find.text('Light'), findsNothing);
 
       await tester.tap(find.text('Forest Dark'));
       await tester.pumpAndSettle();
       expect(find.byIcon(LucideIcons.moonStar), findsOneWidget);
 
-      for (final (label, icon) in [('Light', LucideIcons.sunMedium)]) {
-        await tester.tap(find.byTooltip('Change Theme'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text(label));
-        await tester.pumpAndSettle();
-        expect(find.byIcon(icon), findsOneWidget);
-      }
+      await tester.tap(find.byTooltip('Change Theme'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Forest'));
+      await tester.pumpAndSettle();
+      expect(find.byIcon(LucideIcons.bookOpen), findsOneWidget);
     });
 
     testWidgets('theme picker highlights only the current theme', (
@@ -282,10 +275,8 @@ void main() {
         tester.widget<Text>(find.text('Forest')).style!.color,
         scheme.onPrimaryContainer,
       );
-      for (final label in ['Light', 'Forest Dark']) {
-        expect(tile(label).selected, isFalse);
-        expect(border(label), BorderSide.none);
-      }
+      expect(tile('Forest Dark').selected, isFalse);
+      expect(border('Forest Dark'), BorderSide.none);
     });
 
     testWidgets('has language dropdown', (tester) async {

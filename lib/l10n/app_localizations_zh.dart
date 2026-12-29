@@ -187,9 +187,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get changeTheme => '更改主题';
 
   @override
-  String get themeLight => '浅色';
-
-  @override
   String get themeDark => '森林（深色）';
 
   @override

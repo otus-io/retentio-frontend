@@ -21,7 +21,6 @@ class _StubCubit extends DeckCreateCubit {
 
 void main() {
   for (final (name, theme) in [
-    ('light', AppTheme.light()),
     ('forest dark', AppTheme.dark()),
     ('forest', AppTheme.sepia()),
   ]) {

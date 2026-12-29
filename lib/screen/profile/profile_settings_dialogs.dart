@@ -29,7 +29,6 @@ String profileLanguageDisplayName(Locale locale, AppLocalizations loc) {
 
 String profileThemeDisplayName(AppThemeMode theme, AppLocalizations loc) {
   return switch (theme) {
-    AppThemeMode.light => loc.themeLight,
     AppThemeMode.dark => loc.themeDark,
     AppThemeMode.sepia => loc.themeSepia,
   };
@@ -84,7 +83,6 @@ Future<void> showProfileThemeDialog(
           title: loc.changeTheme,
           groupValue: currentTheme,
           options: [
-            _RadioOption(value: AppThemeMode.light, label: loc.themeLight),
             _RadioOption(value: AppThemeMode.dark, label: loc.themeDark),
             _RadioOption(value: AppThemeMode.sepia, label: loc.themeSepia),
           ],

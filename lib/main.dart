@@ -30,7 +30,6 @@ import 'screen/profile/profile_screen.dart';
 import 'widgets/app_navigation_bar.dart';
 
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
-final ThemeData _lightTheme = AppTheme.light();
 final ThemeData _darkTheme = AppTheme.dark();
 final ThemeData _sepiaTheme = AppTheme.sepia();
 
@@ -66,16 +65,6 @@ class MyApp extends ConsumerWidget {
     // to login-state changes.
     ref.read(isLoginProvider);
 
-    final (
-      activeTheme,
-      activeDarkTheme,
-      flutterThemeMode,
-    ) = switch (appThemeMode) {
-      AppThemeMode.light => (_lightTheme, _darkTheme, ThemeMode.light),
-      AppThemeMode.dark => (_lightTheme, _darkTheme, ThemeMode.dark),
-      AppThemeMode.sepia => (_sepiaTheme, _darkTheme, ThemeMode.light),
-    };
-
     return MaterialApp.router(
       debugShowCheckedModeBanner: false,
       routerConfig: AppPages.routes,
@@ -86,11 +75,13 @@ class MyApp extends ConsumerWidget {
           child: child ?? const SizedBox.shrink(),
         );
       },
-      theme: activeTheme,
-      darkTheme: activeDarkTheme,
+      theme: _sepiaTheme,
+      darkTheme: _darkTheme,
       themeAnimationDuration: Duration.zero,
       themeAnimationCurve: Curves.linear,
-      themeMode: flutterThemeMode,
+      themeMode: appThemeMode == AppThemeMode.dark
+          ? ThemeMode.dark
+          : ThemeMode.light,
       locale: locale,
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: const [

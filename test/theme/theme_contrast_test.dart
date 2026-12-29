@@ -17,11 +17,7 @@ double _contrast(Color foreground, Color background) {
 }
 
 void main() {
-  final themes = {
-    'light': AppTheme.light(),
-    'dark': AppTheme.dark(),
-    'sepia': AppTheme.sepia(),
-  };
+  final themes = {'dark': AppTheme.dark(), 'sepia': AppTheme.sepia()};
 
   for (final MapEntry(key: name, value: theme) in themes.entries) {
     group('$name theme', () {

@@ -28,18 +28,19 @@ void main() {
 
     test('a persisted theme wins over the default', () {
       final first = ProviderContainer();
-      first.read(themeModeProvider.notifier).setThemeMode(AppThemeMode.light);
+      first.read(themeModeProvider.notifier).setThemeMode(AppThemeMode.dark);
       first.dispose();
 
       final second = ProviderContainer();
       addTearDown(second.dispose);
 
-      expect(second.read(themeModeProvider), AppThemeMode.light);
+      expect(second.read(themeModeProvider), AppThemeMode.dark);
     });
 
-    // The System theme was removed; whoever had picked it moves to Forest.
-    for (final saved in ['system', 0]) {
-      test('a saved system theme ($saved) falls back to Forest', () async {
+    // The System and Light themes were removed; whoever had picked one moves
+    // to Forest. Older builds stored Flutter's ThemeMode index.
+    for (final saved in ['system', 0, 'light', 1]) {
+      test('a saved removed theme ($saved) falls back to Forest', () async {
         await storage.write('ThemeModeNotifier', {
           'mode': saved,
           '__version__': 1,
@@ -72,7 +73,7 @@ void main() {
 
       final notifier = container.read(themeModeProvider.notifier);
       // Flutter's ThemeMode: system = 0, light = 1, dark = 2.
-      expect(notifier.fromJson({'mode': 1}), AppThemeMode.light);
+      expect(notifier.fromJson({'mode': 1}), isNull);
       expect(notifier.fromJson({'mode': 2}), AppThemeMode.dark);
     });
 
@@ -102,15 +103,12 @@ void main() {
       addTearDown(container.dispose);
 
       final notifier = container.read(themeModeProvider.notifier);
-      notifier.setThemeMode(AppThemeMode.light);
+      notifier.setThemeMode(AppThemeMode.sepia);
       notifier.toggle();
       expect(container.read(themeModeProvider), AppThemeMode.dark);
 
       notifier.toggle();
       expect(container.read(themeModeProvider), AppThemeMode.sepia);
-
-      notifier.toggle();
-      expect(container.read(themeModeProvider), AppThemeMode.light);
     });
 
     test('setThemeMode updates state', () {
@@ -121,8 +119,8 @@ void main() {
       notifier.setThemeMode(AppThemeMode.dark);
       expect(container.read(themeModeProvider), AppThemeMode.dark);
 
-      notifier.setThemeMode(AppThemeMode.light);
-      expect(container.read(themeModeProvider), AppThemeMode.light);
+      notifier.setThemeMode(AppThemeMode.sepia);
+      expect(container.read(themeModeProvider), AppThemeMode.sepia);
     });
   });
 }

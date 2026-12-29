@@ -8,33 +8,13 @@ import 'theme_typography_tokens.dart';
 class AppTheme {
   AppTheme._();
 
-  static ThemeData light() => _buildTheme(Brightness.light);
+  static ThemeData dark() =>
+      _buildTheme(AppThemeColorScheme.dark(), Brightness.dark);
 
-  static ThemeData dark() => _buildTheme(Brightness.dark);
+  static ThemeData sepia() =>
+      _buildTheme(AppThemeColorScheme.sepia(), Brightness.light);
 
-  static ThemeData sepia() {
-    final colorScheme = AppThemeColorScheme.sepia();
-    final textTheme = AppThemeTypography.build(Brightness.light);
-    final baseTheme = ThemeData(
-      useMaterial3: true,
-      brightness: Brightness.light,
-      colorScheme: colorScheme,
-      textTheme: textTheme,
-      extensions: <ThemeExtension<dynamic>>[
-        AppTypographySemantic.fromTextTheme(textTheme),
-      ],
-      scaffoldBackgroundColor: colorScheme.surface,
-    );
-    return AppThemeComponents.apply(
-      base: baseTheme,
-      brightness: Brightness.light,
-      colorScheme: colorScheme,
-      textTheme: textTheme,
-    );
-  }
-
-  static ThemeData _buildTheme(Brightness brightness) {
-    final colorScheme = AppThemeColorScheme.resolve(brightness);
+  static ThemeData _buildTheme(ColorScheme colorScheme, Brightness brightness) {
     final textTheme = AppThemeTypography.build(brightness);
     final baseTheme = ThemeData(
       useMaterial3: true,

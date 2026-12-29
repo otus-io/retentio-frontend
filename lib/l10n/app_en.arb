@@ -248,10 +248,6 @@
   "@changeTheme": {
     "description": "Change theme setting"
   },
-  "themeLight": "Light",
-  "@themeLight": {
-    "description": "Light theme"
-  },
   "themeDark": "Forest Dark",
   "@themeDark": {
     "description": "Name of the dark green theme"

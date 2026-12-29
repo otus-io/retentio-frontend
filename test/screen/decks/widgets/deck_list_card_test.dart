@@ -13,6 +13,8 @@ import 'package:retentio/widgets/qa_verified_badge.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:retentio/core/network/network.dart';
 import 'package:retentio/features/offline_learning/data/offline_package_downloader.dart';
+import 'package:retentio/features/discovery/presentation/widgets/shared_catalog_deck_card.dart';
+import 'package:retentio/models/catalog_deck.dart';
 import 'package:retentio/models/deck.dart';
 import 'package:retentio/screen/deck/deck_widgets/contributions_inbox_sheet.dart';
 import 'package:retentio/screen/deck/deck_widgets/shared_suggestions_sheet.dart';
@@ -284,7 +286,6 @@ void main() {
     });
 
     for (final (name, theme) in [
-      ('light', AppTheme.light()),
       ('dark', AppTheme.dark()),
       ('forest', AppTheme.sepia()),
     ]) {
@@ -353,6 +354,50 @@ void main() {
         expect(zeroFills.toSet(), hasLength(3));
       });
     }
+
+    testWidgets('has the same border as a discovery card', (tester) async {
+      Color border(Type card) {
+        final ink = tester.widget<Ink>(
+          find.descendant(of: find.byType(card), matching: find.byType(Ink)),
+        );
+        final decoration = ink.decoration! as BoxDecoration;
+        return (decoration.border! as Border).top.color;
+      }
+
+      Widget catalogCard({required bool isImported}) =>
+          buildTestableWidgetWithoutProvider(
+            Scaffold(
+              body: SharedCatalogDeckCard(
+                deck: const CatalogDeck(
+                  id: 'src-1',
+                  name: 'N5',
+                  owner: 'alice',
+                  fields: ['A', 'B'],
+                  publishedVersion: 1,
+                  factCount: 3,
+                  deckTagNames: [],
+                ),
+                isImported: isImported,
+                isFavorite: false,
+                onFavoriteToggle: () {},
+                onTap: () {},
+              ),
+            ),
+          );
+
+      await tester.pumpWidget(
+        _wrapCard(Deck.fromJson({'id': 'deck-border', 'name': 'N5'})),
+      );
+      final deckBorder = border(DeckListCard);
+
+      await tester.pumpWidget(catalogCard(isImported: false));
+      expect(border(SharedCatalogDeckCard), deckBorder);
+
+      // Imported decks are tinted, at the same strength.
+      await tester.pumpWidget(catalogCard(isImported: true));
+      expect(border(SharedCatalogDeckCard), isNot(deckBorder));
+      expect(border(SharedCatalogDeckCard).a, deckBorder.a);
+    });
 
     testWidgets('never-published deck shows no publish or inbox icon', (
       tester,

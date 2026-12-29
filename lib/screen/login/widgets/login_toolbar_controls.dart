@@ -43,7 +43,6 @@ class LoginToolbarControls extends HookConsumerWidget {
           // before signing in.
           AppIconButton(
             icon: switch (themeMode) {
-              AppThemeMode.light => LucideIcons.sunMedium,
               AppThemeMode.dark => LucideIcons.moonStar,
               AppThemeMode.sepia => LucideIcons.bookOpen,
             },

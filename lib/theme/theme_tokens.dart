@@ -3,13 +3,6 @@ import 'package:flutter/material.dart';
 class AppThemeTokens {
   AppThemeTokens._();
 
-  static const Color lightPrimary = Color(0xFF1D4ED8);
-  static const Color lightSecondary = Color(0xFF047857);
-  static const Color lightTertiary = Color(0xFF7C6FF7);
-  static const Color lightSurface = Color(0xFFF7F8FF);
-  static const Color lightSurfaceHigh = Color(0xFFFFFFFF);
-  static const Color lightOutline = Color(0xFF7F879B);
-
   // Forest Dark theme tokens: raised green cards with sage and gold accents
   static const Color darkPrimary = Color(0xFF8FD0AB);
   static const Color darkSecondary = Color(0xFFE3D08A);
@@ -18,7 +11,6 @@ class AppThemeTokens {
   static const Color darkSurfaceHigh = Color(0xFF213A2E);
   static const Color darkOutline = Color(0xFF86A392);
 
-  static const Color lightOnSurface = Color(0xFF111827);
   static const Color darkOnSurface = Color(0xFFEFF7F1);
 
   // Sepia (Forest) theme tokens: white cards on pale sage with forest green accents
@@ -48,6 +40,9 @@ class AppThemeTokens {
   static const double radiusSheet = 28;
   static const double borderWidthHairline = 0.8;
   static const double borderWidthFocused = 1.6;
+
+  /// Border strength of deck cards on the deck list and discovery screens.
+  static const double deckCardBorderAlpha = 0.4;
   static const double spaceXs = 4;
   static const double spaceSm = 8;
   static const double spaceMd = 12;
@@ -92,7 +87,7 @@ class AppThemeTokens {
     vertical: 2,
   );
 
-  /// Dark login gradient; light themes build theirs from the active scheme.
+  /// Forest Dark login gradient; Forest builds its own from the color scheme.
   static const List<Color> loginDarkBackground = [
     Color(0xFF0B1510),
     Color(0xFF15251D),

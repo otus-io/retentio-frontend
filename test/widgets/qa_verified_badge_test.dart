@@ -43,7 +43,6 @@ void main() {
   });
 
   for (final (name, theme) in [
-    ('light', AppTheme.light()),
     ('dark', AppTheme.dark()),
     ('sepia', AppTheme.sepia()),
   ]) {

@@ -13,11 +13,7 @@ double _contrast(Color foreground, Color background) {
 }
 
 void main() {
-  final themes = {
-    'light': AppTheme.light(),
-    'dark': AppTheme.dark(),
-    'forest': AppTheme.sepia(),
-  };
+  final themes = {'dark': AppTheme.dark(), 'forest': AppTheme.sepia()};
   final buttons = [
     for (final variant in AppButtonVariant.values) (variant, false),
     (AppButtonVariant.primary, true),

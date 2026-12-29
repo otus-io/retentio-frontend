@@ -85,7 +85,9 @@ class SharedCatalogDeckCard extends StatelessWidget {
             borderRadius: AppThemeTokens.borderRadiusXl,
             color: scheme.surfaceContainerHighest,
             border: Border.all(
-              color: isImported ? scheme.primary : scheme.outline,
+              color: (isImported ? scheme.primary : scheme.outline).withValues(
+                alpha: AppThemeTokens.deckCardBorderAlpha,
+              ),
               width: AppThemeTokens.borderWidthHairline,
             ),
             boxShadow: [
