@@ -60,7 +60,7 @@ Removing a deck or clearing the account’s data first stops the running downloa
 - If the offline store cannot be opened, fall back to the server list.
 - After a successful server delete, remove that deck’s local copy and media files no other downloaded deck uses. A local cleanup failure does not undo the delete. A rejected delete keeps the local copy.
 
-While offline, the app does not poll and does not show shared-deck update badges.
+While the deck list is visible, the app checks the shared-deck badges when the list loads, when the user returns to it, and 5 minutes after the last check. While offline, it does not poll and does not show these badges.
 
 ## Study
 
