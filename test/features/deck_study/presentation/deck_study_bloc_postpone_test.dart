@@ -243,6 +243,29 @@ void main() {
       }
     });
 
+    for (final (name, latest, queueStart) in [
+      ('only unseen cards', 1000, 900 + postponeStepSec),
+      ('seen cards', 1000 + postponeStepSec, 900),
+    ]) {
+      // The card response may still name the time of the last real review.
+      test('the preview shows that $name were moved before', () async {
+        await open([loaded('a'), reloaded(1000)]);
+        harness.repository
+          ..postponeOutcome = (() async => PostponeOutcome.conflict)
+          ..postponePreview = () async => PostponePreview(
+            latestReview: latest,
+            queueStart: queueStart,
+            breakSteps: 1,
+            options: _preview.options,
+          );
+        await send(const DeckStudyPostponeRequested(1));
+
+        expect(state().postponePreview, isNull);
+        expect(state().cardDetail!.card.id, 'b');
+        expect(await const PostponePromptLog().isAnswered('d1', now), isTrue);
+      });
+    }
+
     for (final (name, retried, latest) in [
       ('nothing was applied', 1, 1000),
       ('another amount was applied', 2, 1000 + postponeStepSec),

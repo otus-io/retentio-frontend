@@ -144,6 +144,15 @@ class PostponePreview extends Equatable {
       ) &&
       options.last.due < options.first.due;
 
+  /// Whether the deck is the one of [before] after skipping [steps]. Seen or
+  /// unseen cards may have stayed where they were.
+  bool isAfter(PostponePreview before, int steps) {
+    final moved = steps * postponeStepSec;
+    final start = before.queueStart;
+    return latestReview == before.latestReview + moved ||
+        (start != null && queueStart == start + moved);
+  }
+
   /// Full days of a break, null without one.
   int? daysAway(int nowSec) => isPostponeBreak(latestReview, nowSec)
       ? (nowSec - latestReview) ~/ Duration.secondsPerDay

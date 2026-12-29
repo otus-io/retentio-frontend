@@ -87,9 +87,9 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
   /// the one after a break or a refused postpone.
   bool _offerOnLoad = true;
 
-  /// Latest review the deck has if the postpone refused last was applied
-  /// before, e.g. when its response was lost.
-  int? _refusedLatestReview;
+  /// The postpone refused last, which may have been applied before, e.g. when
+  /// its response was lost.
+  ({PostponePreview preview, int steps})? _refused;
 
   /// A postpone request failed without telling whether it was applied.
   bool _postponeUnconfirmed = false;
@@ -483,7 +483,7 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
     }
     final isConflict = outcome == PostponeOutcome.conflict;
     if (isConflict) {
-      _refusedLatestReview = preview.latestReview + steps * postponeStepSec;
+      _refused = (preview: preview, steps: steps);
     }
     await _reloadAfterPostpone(isAnswered: !isConflict);
   }
@@ -594,11 +594,14 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
   }) async {
     _latestReview = result.latestReview ?? _latestReview;
     var wasApplied = false;
+    final refused = _refused;
     if (result.isKnown) {
       _offerOnLoad = false;
-      if (_refusedLatestReview case final refused?) {
-        _refusedLatestReview = null;
-        wasApplied = result.latestReview == refused;
+      _refused = null;
+      if (refused != null) {
+        wasApplied =
+            result.latestReview ==
+            refused.preview.latestReview + refused.steps * postponeStepSec;
         if (wasApplied) await _recordAnswer();
       }
     }
@@ -606,9 +609,15 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
       if (isPostponeBreak(result.latestReview, _nowSec())) {
         _breakCheckedOn = PostponePromptLog.localDay(_now());
       }
-      final preview = await _postponePreview(
+      var preview = await _postponePreview(
         suggested: result.postponeSuggested && !wasApplied,
       );
+      if (refused != null &&
+          preview != null &&
+          preview.isAfter(refused.preview, refused.steps)) {
+        await _recordAnswer();
+        preview = null;
+      }
       _emit(
         state.copyWith(
           postponePreview: preview,
