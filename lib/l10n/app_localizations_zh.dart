@@ -2571,7 +2571,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String studyDoneNextCard(String duration) {
-    return '下一张卡片：$duration 后';
+    return '下一张待复习卡片：$duration 后';
   }
 
   @override
@@ -2595,9 +2595,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String studyBatchProgress(int count, int total) {
     return '$count/$total';
   }
-
-  @override
-  String get studyChooseTag => '选择其他标签';
 
   @override
   String get studyStop => '停止';

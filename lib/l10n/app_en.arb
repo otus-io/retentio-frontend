@@ -3023,7 +3023,7 @@
       "name": { "type": "String" }
     }
   },
-  "studyDoneNextCard": "Next card in {duration}",
+  "studyDoneNextCard": "New due card in {duration}",
   "@studyDoneNextCard": {
     "description": "Time until the next card is due, e.g. 8 min",
     "placeholders": {
@@ -3060,10 +3060,6 @@
       "count": { "type": "int" },
       "total": { "type": "int" }
     }
-  },
-  "studyChooseTag": "Choose another tag",
-  "@studyChooseTag": {
-    "description": "Opens the tag list on the done screen"
   },
   "studyStop": "Stop",
   "@studyStop": {

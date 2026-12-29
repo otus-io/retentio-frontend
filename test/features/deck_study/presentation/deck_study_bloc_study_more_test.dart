@@ -436,11 +436,16 @@ void main() {
       refresh.completeError(StateError('offline'));
       await pumpEventQueue();
       expect(state().deckTags, [saved]);
+    });
 
-      harness.repository.loadTags = () async => [fresh];
-      await send(const DeckStudyTagsRequested());
+    test('fresh ones replace the saved ones', () async {
+      harness = FakeDeckStudyBlocHarness(deckId: 'd1', startImmediately: false);
+      addTearDown(harness.dispose);
+      harness.repository
+        ..savedTags = [saved]
+        ..loadTags = () async => [fresh];
+      await send(const DeckStudyStarted());
       expect(state().deckTags, [fresh]);
-      expect(harness.repository.tagLoads, 2);
     });
   });
 

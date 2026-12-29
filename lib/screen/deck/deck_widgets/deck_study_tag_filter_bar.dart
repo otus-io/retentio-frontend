@@ -1,10 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:retentio/features/deck_study/presentation/bloc/deck_study_bloc.dart';
-import 'package:retentio/features/deck_study/presentation/bloc/deck_study_event.dart';
-import 'package:retentio/features/deck_study/presentation/bloc/deck_study_state.dart';
 import 'package:retentio/l10n/app_localizations.dart';
 import 'package:retentio/models/tag.dart';
 import 'package:retentio/widgets/app_input.dart';
@@ -33,26 +29,6 @@ Future<_TagFilterPick?> _showTagSheet(BuildContext context, Widget sheet) {
       child: sheet,
     ),
   );
-}
-
-/// Opens the tag list and studies the tag picked. The list opens with the tags
-/// known by now and follows a refresh.
-Future<void> showDeckStudyTagPicker(
-  BuildContext context,
-  DeckStudyBloc bloc,
-) async {
-  final pick = await _showTagSheet(
-    context,
-    BlocBuilder<DeckStudyBloc, DeckStudyState>(
-      bloc: bloc,
-      builder: (context, state) => _DeckStudyTagFilterSheet(
-        tags: state.deckTags,
-        activeTagId: state.activeTagId,
-      ),
-    ),
-  );
-  if (pick == null || pick.tagId == bloc.state.activeTagId) return;
-  bloc.add(DeckStudyTagFilterChanged(pick.tagId));
 }
 
 class DeckStudyTagFilterBar extends HookWidget {
@@ -232,14 +208,14 @@ class _DeckStudyTagFilterSheet extends HookWidget {
     }, [query.value, tags]);
     final activeTileKey = useMemoized(GlobalKey.new);
 
-    // Opens at the current tag, also when the tags arrive after the sheet.
+    // Opens at the current tag.
     useEffect(() {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         final tile = activeTileKey.currentContext;
         if (tile != null) Scrollable.ensureVisible(tile, alignment: 0.5);
       });
       return null;
-    }, [tags.isEmpty]);
+    }, const []);
 
     return SafeArea(
       child: DismissKeyboardOnTap(

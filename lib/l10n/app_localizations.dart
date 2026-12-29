@@ -4722,7 +4722,7 @@ abstract class AppLocalizations {
   /// Time until the next card is due, e.g. 8 min
   ///
   /// In en, this message translates to:
-  /// **'Next card in {duration}'**
+  /// **'New due card in {duration}'**
   String studyDoneNextCard(String duration);
 
   /// Button once a card is due again
@@ -4760,12 +4760,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count} of {total}'**
   String studyBatchProgress(int count, int total);
-
-  /// Opens the tag list on the done screen
-  ///
-  /// In en, this message translates to:
-  /// **'Choose another tag'**
-  String get studyChooseTag;
 
   /// Ends studying extra cards
   ///

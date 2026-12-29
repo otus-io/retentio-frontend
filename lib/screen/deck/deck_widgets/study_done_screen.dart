@@ -22,7 +22,6 @@ class StudyDoneScreen extends StatefulWidget {
     required this.onContinue,
     required this.onReview,
     required this.onLearn,
-    required this.onChooseTag,
     required this.onStudyDeck,
   });
 
@@ -41,7 +40,6 @@ class StudyDoneScreen extends StatefulWidget {
 
   /// Called with the number of unseen cards to learn.
   final ValueChanged<int> onLearn;
-  final VoidCallback onChooseTag;
 
   /// Clears the tag filter.
   final VoidCallback onStudyDeck;
@@ -124,7 +122,7 @@ class _StudyDoneScreenState extends State<StudyDoneScreen> {
                   Text(
                     loc.studyDoneTitle(widget.name),
                     textAlign: TextAlign.center,
-                    style: textTheme.headlineSmall?.copyWith(
+                    style: textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -134,14 +132,14 @@ class _StudyDoneScreenState extends State<StudyDoneScreen> {
                       child: Text(
                         loc.studyDoneGoal,
                         textAlign: TextAlign.center,
-                        style: textTheme.titleMedium,
+                        style: textTheme.bodyMedium,
                       ),
                     ),
                   if (_more.unseen == 0)
                     Text(
                       loc.studyDoneAllSeen(widget.name),
                       textAlign: TextAlign.center,
-                      style: textTheme.titleMedium,
+                      style: textTheme.bodyMedium,
                     ),
                   if (canContinue)
                     AppButton(
@@ -191,13 +189,6 @@ class _StudyDoneScreenState extends State<StudyDoneScreen> {
         ),
       if (_maxCount > 0)
         _buildLearn(loc, theme, muted, isPrimary: isLearnPrimary),
-      if (widget.hasTag)
-        AppButton(
-          label: loc.studyChooseTag,
-          variant: AppButtonVariant.secondary,
-          fullWidth: true,
-          onPressed: widget.onChooseTag,
-        ),
       if (rest != null)
         AppButton(
           variant: AppButtonVariant.ghost,

@@ -54,11 +54,6 @@ class DeckStudyMoreRequested extends DeckStudyEvent {
   List<Object?> get props => [mode, batchSize];
 }
 
-/// The user opens the tag list, which is refreshed meanwhile.
-class DeckStudyTagsRequested extends DeckStudyEvent {
-  const DeckStudyTagsRequested();
-}
-
 class DeckStudyReloadRequested extends DeckStudyEvent {
   const DeckStudyReloadRequested();
 }

@@ -309,10 +309,6 @@ class DeckViewBody extends StatelessWidget {
       onReview: (mode) => bloc.add(DeckStudyMoreRequested(mode)),
       onLearn: (count) =>
           bloc.add(DeckStudyMoreRequested(StudyMode.unseen, batchSize: count)),
-      onChooseTag: () {
-        bloc.add(const DeckStudyTagsRequested());
-        showDeckStudyTagPicker(context, bloc);
-      },
       onStudyDeck: () => requestDeckStudyTagFilterChanged(context, null),
     );
   }

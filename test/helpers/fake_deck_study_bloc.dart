@@ -63,14 +63,12 @@ class FakeDeckStudyRepository implements DeckStudyRepository {
   /// [deckTags].
   List<Tag> savedTags = const [];
   Future<List<Tag>> Function()? loadTags;
-  int tagLoads = 0;
 
   @override
   Future<List<Tag>> savedDeckTags(String deckId) async => savedTags;
 
   @override
   Future<List<Tag>> loadDeckTags({required String deckId}) async {
-    tagLoads += 1;
     return loadTags == null ? deckTags : loadTags!();
   }
 

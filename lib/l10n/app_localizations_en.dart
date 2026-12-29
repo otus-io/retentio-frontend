@@ -2826,7 +2826,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String studyDoneNextCard(String duration) {
-    return 'Next card in $duration';
+    return 'New due card in $duration';
   }
 
   @override
@@ -2856,9 +2856,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String studyBatchProgress(int count, int total) {
     return '$count of $total';
   }
-
-  @override
-  String get studyChooseTag => 'Choose another tag';
 
   @override
   String get studyStop => 'Stop';

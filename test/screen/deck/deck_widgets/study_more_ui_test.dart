@@ -79,7 +79,6 @@ void main() {
                   onContinue: () => taps.add('continue'),
                   onReview: taps.add,
                   onLearn: taps.add,
-                  onChooseTag: () => taps.add('tag'),
                   onStudyDeck: () => taps.add('deck'),
                 ),
               ),
@@ -112,19 +111,18 @@ void main() {
       await pump(tester, _more(deckDue: 45), hasTag: true);
 
       expect(find.text('All caught up in Chapter 3'), findsOneWidget);
-      expect(find.text('Next card in 8 min'), findsOneWidget);
+      expect(find.text('New due card in 8 min'), findsOneWidget);
       expect(find.textContaining('daily goal'), findsNothing);
       expect(find.textContaining('every card'), findsNothing);
       expect(find.text('Review again'), findsNothing);
       for (final text in [
         'Keep reviewing',
         'Learn 10 unseen cards',
-        'Choose another tag',
         '45 cards are due in the rest of the deck',
       ]) {
         await tap(tester, text);
       }
-      expect(taps, [StudyMode.ahead, 10, 'tag', 'deck']);
+      expect(taps, [StudyMode.ahead, 10, 'deck']);
     });
 
     testWidgets('offers another round once everything was reviewed', (
@@ -135,7 +133,6 @@ void main() {
       expect(find.text("You've seen every card in Chapter 3"), findsOneWidget);
       expect(find.text('Keep reviewing'), findsNothing);
       expect(find.textContaining('Learn'), findsNothing);
-      expect(find.text('Choose another tag'), findsNothing);
       expect(find.textContaining('rest of the deck'), findsNothing);
       await tap(tester, 'Review again');
       expect(taps, [StudyMode.again]);
@@ -247,14 +244,14 @@ void main() {
     ) async {
       await pump(tester, _more(nextDueIn: 90), hasTag: true);
       await tester.pump(const Duration(seconds: 40));
-      expect(find.text('Next card in 50 sec'), findsOneWidget);
+      expect(find.text('New due card in 50 sec'), findsOneWidget);
 
       // A new answer starts the countdown over.
       await pump(tester, _more(nextDueIn: 90), hasTag: true, load: 2);
-      expect(find.text('Next card in 2 min'), findsOneWidget);
+      expect(find.text('New due card in 2 min'), findsOneWidget);
 
       await tester.pump(const Duration(seconds: 90));
-      for (final gone in ['Next card', 'Keep', 'Learn', 'Choose']) {
+      for (final gone in ['New due card', 'Keep', 'Learn']) {
         expect(find.textContaining(gone), findsNothing);
       }
       await tap(tester, 'Continue');
@@ -420,9 +417,7 @@ void main() {
       expect(harness.repository.loadTagIds, [null, 't2', null]);
     });
 
-    testWidgets('another tag opens at the current one and refreshes', (
-      tester,
-    ) async {
+    testWidgets('the tag list opens at the current one', (tester) async {
       await open(
         tester,
         [_done()],
@@ -433,21 +428,16 @@ void main() {
       );
       harness.bloc.add(const DeckStudyTagFilterChanged('t30'));
       await tester.pumpAndSettle();
-      expect(harness.repository.tagLoads, 1);
-      harness.repository.loadTags = () async => [
-        for (var i = 41; i > 0; i--)
-          Tag(id: 't$i', name: 'Chapter $i', description: ''),
-      ];
 
-      await tap(tester, 'Choose another tag');
-      expect(harness.repository.tagLoads, 2);
+      await tester.tap(find.byKey(const Key('deck_study_tag_filter')));
+      await tester.pumpAndSettle();
       Finder tile(int i) => find.descendant(
         of: find.byType(BottomSheet),
         matching: find.text('Chapter $i'),
       );
       expect(tile(30).hitTestable(), findsOneWidget);
       expect(tile(1).hitTestable(), findsNothing);
-      expect(tile(41), findsOneWidget);
+      expect(tile(40), findsOneWidget);
       expect(
         tester.getTopLeft(tile(31)).dy,
         greaterThan(tester.getTopLeft(tile(30)).dy),
@@ -458,7 +448,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(harness.repository.loadTagIds, [null, 't30']);
 
-      await tap(tester, 'Choose another tag');
+      await tester.tap(find.byKey(const Key('deck_study_tag_filter')));
+      await tester.pumpAndSettle();
       await tester.tap(tile(31));
       await tester.pumpAndSettle();
       expect(harness.repository.loadTagIds, [null, 't30', 't31']);
