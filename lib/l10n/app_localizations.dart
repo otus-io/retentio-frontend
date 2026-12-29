@@ -4686,7 +4686,7 @@ abstract class AppLocalizations {
   /// Applies the postpone, leaving this many cards for today
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =0{Move all to later} other{Review {count} today}}'**
+  /// **'{count, plural, =0{Move all to later} =1{Review 1 card} other{Review {count} cards}}'**
   String postponeApply(int count);
 
   /// Error after a failed postpone request

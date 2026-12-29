@@ -106,7 +106,7 @@ void main() {
     await tester.pumpWidget(prompt(daysAway: null));
 
     expect(tester.widget<Slider>(find.byType(Slider)).value, 0);
-    await tester.tap(find.text('Review 21 today'));
+    await tester.tap(find.text('Review 21 cards'));
     expect(applied, [3]);
   });
 
@@ -115,12 +115,12 @@ void main() {
 
     await slideTo(tester, 0);
     expect(handle(tester), '21 cards');
-    await tester.tap(find.text('Review 21 today'));
+    await tester.tap(find.text('Review 21 cards'));
     expect(applied, [3]);
 
     await slideTo(tester, 3);
     expect(handle(tester), '876 cards');
-    await tester.tap(find.text('Review 876 today'));
+    await tester.tap(find.text('Review 876 cards'));
     expect(declined, 1);
     expect(applied, [3]);
   });
@@ -202,12 +202,12 @@ void main() {
 
     await slideTo(tester, 1);
     expect(handle(tester), '61 cards');
-    await tester.tap(find.text('Review 61 today'));
+    await tester.tap(find.text('Review 61 cards'));
     expect(applied, [4]);
 
     await slideTo(tester, 2);
     expect(handle(tester), '120 cards');
-    await tester.tap(find.text('Review 120 today'));
+    await tester.tap(find.text('Review 120 cards'));
     expect(declined, 1);
     expect(applied, [4]);
   });
@@ -231,7 +231,7 @@ void main() {
       ),
     );
 
-    await tester.tap(find.text('Review 40 today'));
+    await tester.tap(find.text('Review 40 cards'));
     expect(applied, [3]);
   });
 
@@ -357,7 +357,7 @@ void main() {
       expect(find.byType(DeckStudyCardStage), findsNothing);
 
       await slideTo(tester, 3);
-      await tester.tap(find.text('Review 876 today'));
+      await tester.tap(find.text('Review 876 cards'));
       await tester.pumpAndSettle();
       expect(find.byType(PostponePrompt), findsNothing);
       expect(find.byType(DeckStudyCardStage), findsOneWidget);
@@ -369,7 +369,7 @@ void main() {
       final gate = Completer<PostponeOutcome>();
       harness.repository.postponeOutcome = () => gate.future;
 
-      await tester.tap(find.text('Review 321 today'));
+      await tester.tap(find.text('Review 321 cards'));
       await tester.pump();
       expect(
         tester.widget<PostponePrompt>(find.byType(PostponePrompt)).isBusy,
@@ -388,7 +388,7 @@ void main() {
       await openDeck(tester, [loaded(daysAgo: 10, prompt: true)]);
       harness.repository.postponeOutcome = () async => PostponeOutcome.failed;
 
-      await tester.tap(find.text('Review 321 today'));
+      await tester.tap(find.text('Review 321 cards'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
 

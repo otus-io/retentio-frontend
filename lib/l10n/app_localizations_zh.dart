@@ -2544,7 +2544,7 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '今天复习 $count 张',
+      other: '复习 $count 张',
       zero: '全部推迟',
     );
     return '$_temp0';
@@ -2558,7 +2558,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String studyDoneTitle(String name) {
-    return '$name暂无到期卡片';
+    return '$name暂无待复习卡片';
   }
 
   @override
@@ -2571,7 +2571,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String studyDoneNextCard(String duration) {
-    return '下一张到期卡片：$duration 后';
+    return '下一张待复习卡片：$duration 后';
   }
 
   @override

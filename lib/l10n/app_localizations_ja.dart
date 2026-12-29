@@ -2560,7 +2560,7 @@ class AppLocalizationsJa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '今日は $count 枚復習',
+      other: '$count 枚復習する',
       zero: 'すべて後日に回す',
     );
     return '$_temp0';
