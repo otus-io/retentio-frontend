@@ -111,13 +111,13 @@ void main() {
       await pump(tester, _more(deckDue: 45), hasTag: true);
 
       expect(find.text('All caught up in Chapter 3'), findsOneWidget);
-      expect(find.text('New due card in 8 min'), findsOneWidget);
+      expect(find.text('Next review in 8 min'), findsOneWidget);
       expect(find.textContaining('daily goal'), findsNothing);
       expect(find.textContaining('every card'), findsNothing);
       expect(find.text('Review again'), findsNothing);
       for (final text in [
         'Keep reviewing',
-        'Learn 10 unseen cards',
+        'Learn 10 new cards',
         '45 cards are due in the rest of the deck',
       ]) {
         await tap(tester, text);
@@ -142,7 +142,7 @@ void main() {
       await pump(tester, _more(ahead: 0, seen: 0));
       expect(find.text('Keep reviewing'), findsNothing);
       expect(find.text('Review again'), findsNothing);
-      expect(find.text('Learn 10 unseen cards'), findsOneWidget);
+      expect(find.text('Learn 10 new cards'), findsOneWidget);
     });
 
     testWidgets('highlights unseen cards over another round', (tester) async {
@@ -151,24 +151,24 @@ void main() {
           .variant;
 
       await pump(tester, _more(ahead: 0));
-      expect(variant('Learn 10 unseen cards'), AppButtonVariant.primary);
+      expect(variant('Learn 10 new cards'), AppButtonVariant.primary);
       expect(variant('Review again'), AppButtonVariant.secondary);
 
       await pump(tester, _more());
       expect(variant('Keep reviewing'), AppButtonVariant.primary);
-      expect(variant('Learn 10 unseen cards'), AppButtonVariant.secondary);
+      expect(variant('Learn 10 new cards'), AppButtonVariant.secondary);
 
       await pump(tester, _more(unseen: 0, ahead: 0));
       expect(variant('Review again'), AppButtonVariant.primary);
 
       await pump(tester, _more(ahead: 0, seen: 0));
-      expect(variant('Learn 10 unseen cards'), AppButtonVariant.primary);
+      expect(variant('Learn 10 new cards'), AppButtonVariant.primary);
     });
 
     testWidgets('unseen cards elsewhere show once the tag has none', (
       tester,
     ) async {
-      const rest = '50 unseen cards in the rest of the deck';
+      const rest = '50 new cards in the rest of the deck';
       await pump(tester, _more(deckUnseen: 50), hasTag: true);
       expect(find.text(rest), findsNothing);
       await pump(tester, _more(unseen: 0, deckUnseen: 50), hasTag: true);
@@ -197,7 +197,7 @@ void main() {
       expect((slider().value, slider().max), (4, 4));
       await pump(tester, _more(unseen: 1));
       expect(find.byType(Slider), findsNothing);
-      await tap(tester, 'Learn 1 unseen card');
+      await tap(tester, 'Learn 1 new card');
       expect(taps, [1]);
     });
 
@@ -208,9 +208,9 @@ void main() {
       tester.widget<Slider>(find.byType(Slider)).onChanged!(15);
       await tester.pump();
       await pump(tester, _more(unseen: 18), load: 2);
-      expect(find.text('Learn 15 unseen cards'), findsOneWidget);
+      expect(find.text('Learn 15 new cards'), findsOneWidget);
       await pump(tester, _more(unseen: 12), load: 3);
-      expect(find.text('Learn 12 unseen cards'), findsOneWidget);
+      expect(find.text('Learn 12 new cards'), findsOneWidget);
     });
 
     testWidgets('the scale has a name and moves one card per arrow key', (
@@ -220,7 +220,7 @@ void main() {
       await pump(tester, _more());
       expect(
         tester.getSemantics(find.byType(Slider)),
-        isSemantics(label: 'Learn unseen cards', value: '10 of 20'),
+        isSemantics(label: 'Learn new cards', value: '10 of 20'),
       );
       Focus.of(
         tester.element(
@@ -235,7 +235,7 @@ void main() {
       await tester.pump();
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
       await tester.pumpAndSettle(const Duration(milliseconds: 100));
-      expect(find.text('Learn 11 unseen cards'), findsOneWidget);
+      expect(find.text('Learn 11 new cards'), findsOneWidget);
       semantics.dispose();
     });
 
@@ -244,14 +244,14 @@ void main() {
     ) async {
       await pump(tester, _more(nextDueIn: 90), hasTag: true);
       await tester.pump(const Duration(seconds: 40));
-      expect(find.text('New due card in 50 sec'), findsOneWidget);
+      expect(find.text('Next review in 50 sec'), findsOneWidget);
 
       // A new answer starts the countdown over.
       await pump(tester, _more(nextDueIn: 90), hasTag: true, load: 2);
-      expect(find.text('New due card in 2 min'), findsOneWidget);
+      expect(find.text('Next review in 2 min'), findsOneWidget);
 
       await tester.pump(const Duration(seconds: 90));
-      for (final gone in ['New due card', 'Keep', 'Learn']) {
+      for (final gone in ['Next review', 'Keep', 'Learn']) {
         expect(find.textContaining(gone), findsNothing);
       }
       await tap(tester, 'Continue');
@@ -373,7 +373,7 @@ void main() {
         _done(),
       ]);
       expect(find.text('All caught up in Test deck'), findsOneWidget);
-      await tap(tester, 'Learn 10 unseen cards');
+      await tap(tester, 'Learn 10 new cards');
       expect(find.byType(DeckStudyCardStage), findsOneWidget);
       expect(find.text('0 of 10'), findsOneWidget);
       expect(find.text("Today's due"), findsNothing);

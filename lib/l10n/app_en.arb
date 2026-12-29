@@ -3023,7 +3023,7 @@
       "name": { "type": "String" }
     }
   },
-  "studyDoneNextCard": "New due card in {duration}",
+  "studyDoneNextCard": "Next review in {duration}",
   "@studyDoneNextCard": {
     "description": "Time until the next card is due, e.g. 8 min",
     "placeholders": {
@@ -3042,11 +3042,11 @@
   "@studyAgain": {
     "description": "Go through the seen cards again"
   },
-  "studyLearnTitle": "Learn unseen cards",
+  "studyLearnTitle": "Learn new cards",
   "@studyLearnTitle": {
     "description": "Name of the slider for how many unseen cards to learn now"
   },
-  "studyLearnButton": "{count, plural, =1{Learn 1 unseen card} other{Learn {count} unseen cards}}",
+  "studyLearnButton": "{count, plural, =1{Learn 1 new card} other{Learn {count} new cards}}",
   "@studyLearnButton": {
     "description": "Starts learning this many unseen cards",
     "placeholders": {
@@ -3072,7 +3072,7 @@
       "count": { "type": "int" }
     }
   },
-  "studyRestUnseen": "{count, plural, =1{1 unseen card in the rest of the deck} other{{count} unseen cards in the rest of the deck}}",
+  "studyRestUnseen": "{count, plural, =1{1 new card in the rest of the deck} other{{count} new cards in the rest of the deck}}",
   "@studyRestUnseen": {
     "description": "Leaves the tag to study the whole deck",
     "placeholders": {

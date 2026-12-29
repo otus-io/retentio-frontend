@@ -4722,7 +4722,7 @@ abstract class AppLocalizations {
   /// Time until the next card is due, e.g. 8 min
   ///
   /// In en, this message translates to:
-  /// **'New due card in {duration}'**
+  /// **'Next review in {duration}'**
   String studyDoneNextCard(String duration);
 
   /// Button once a card is due again
@@ -4746,13 +4746,13 @@ abstract class AppLocalizations {
   /// Name of the slider for how many unseen cards to learn now
   ///
   /// In en, this message translates to:
-  /// **'Learn unseen cards'**
+  /// **'Learn new cards'**
   String get studyLearnTitle;
 
   /// Starts learning this many unseen cards
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{Learn 1 unseen card} other{Learn {count} unseen cards}}'**
+  /// **'{count, plural, =1{Learn 1 new card} other{Learn {count} new cards}}'**
   String studyLearnButton(int count);
 
   /// Unseen cards learned out of the number chosen
@@ -4776,7 +4776,7 @@ abstract class AppLocalizations {
   /// Leaves the tag to study the whole deck
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 unseen card in the rest of the deck} other{{count} unseen cards in the rest of the deck}}'**
+  /// **'{count, plural, =1{1 new card in the rest of the deck} other{{count} new cards in the rest of the deck}}'**
   String studyRestUnseen(int count);
 
   /// Time until the next card, inserted in studyDoneNextCard

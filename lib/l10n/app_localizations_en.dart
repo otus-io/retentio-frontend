@@ -2826,7 +2826,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String studyDoneNextCard(String duration) {
-    return 'New due card in $duration';
+    return 'Next review in $duration';
   }
 
   @override
@@ -2839,15 +2839,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get studyAgain => 'Review again';
 
   @override
-  String get studyLearnTitle => 'Learn unseen cards';
+  String get studyLearnTitle => 'Learn new cards';
 
   @override
   String studyLearnButton(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Learn $count unseen cards',
-      one: 'Learn 1 unseen card',
+      other: 'Learn $count new cards',
+      one: 'Learn 1 new card',
     );
     return '$_temp0';
   }
@@ -2876,8 +2876,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count unseen cards in the rest of the deck',
-      one: '1 unseen card in the rest of the deck',
+      other: '$count new cards in the rest of the deck',
+      one: '1 new card in the rest of the deck',
     );
     return '$_temp0';
   }
