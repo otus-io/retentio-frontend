@@ -60,6 +60,9 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
   /// When the app was last left with this screen open.
   DateTime? _leftAt;
 
+  /// When the countdown of [DeckStudyState.done] was right.
+  late DateTime _doneAt;
+
   /// A due card was reviewed since the user last went to the due cards.
   bool _hasReviewedDue = false;
 
@@ -186,8 +189,8 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
       await _handleNextCard(event.hideCurrentCard);
       return;
     }
-    if (event is DeckStudyDeleteCurrentCardRequested) {
-      await _handleDeleteCurrentCard();
+    if (event is DeckStudyDeleteCardRequested) {
+      await _handleDeleteCard(event.cardId);
     }
   }
 
@@ -350,12 +353,7 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
     return true;
   }
 
-  Future<void> _handleDeleteCurrentCard() async {
-    final cardId = state.cardDetail?.card.id;
-    if (cardId == null || cardId.isEmpty) {
-      return;
-    }
-
+  Future<void> _handleDeleteCard(String cardId) async {
     final success = await _deleteStudyCardUseCase(
       deckId: state.deckId,
       cardId: cardId,
@@ -412,11 +410,12 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
     await _showResult(result, offerPostpone: true);
   }
 
-  /// Updates the done screen after the app was away, when its countdown may have
-  /// stopped. On a failure, or when the user has moved on, nothing changes.
+  /// Updates the done screen after the app was away. On a failure, or when the
+  /// user has moved on, only the countdown changes.
   Future<void> _refreshDone() async {
     final fetch = _fetchCard();
     final loads = _loads;
+    _correctCountdown();
     final result = await fetch;
     if (!result.isKnown || loads != _loads) return;
     final preview = await _postponePreview(suggested: result.postponeSuggested);
@@ -424,6 +423,7 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
     if (done == null || loads != _loads) return;
     _latestReview = result.latestReview ?? _latestReview;
     final more = result.more;
+    _doneAt = _now();
     _emit(
       state.copyWith(
         postponePreview: preview,
@@ -433,6 +433,25 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
           load: loads,
           isCelebrated: done.isCelebrated,
           isCardDue: result.hasCard,
+        ),
+      ),
+    );
+  }
+
+  /// The countdown may have stopped while the app was suspended.
+  void _correctCountdown() {
+    final done = state.done!;
+    final elapsed = _now().difference(_doneAt);
+    // The device clock was set back.
+    if (elapsed.isNegative) return;
+    _doneAt = _now();
+    _emit(
+      state.copyWith(
+        done: StudyDone(
+          more: done.more.after(elapsed),
+          load: _loads,
+          isCelebrated: done.isCelebrated,
+          isCardDue: done.isCardDue,
         ),
       ),
     );
@@ -610,6 +629,7 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
 
     final more = result.more;
     final isCelebrated = more != null && await _shouldCelebrate();
+    _doneAt = _now();
     final done = more == null
         ? null
         : StudyDone(

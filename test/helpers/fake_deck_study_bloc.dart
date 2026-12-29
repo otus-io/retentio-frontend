@@ -32,6 +32,7 @@ class FakeDeckStudyRepository implements DeckStudyRepository {
   int reviewSubmitCalls = 0;
   int hideSubmitCalls = 0;
   int deleteCalls = 0;
+  final List<String> deletedCardIds = [];
   final List<String?> loadTagIds = [];
   final List<StudyMode?> loadModes = [];
   final List<String> resynced = [];
@@ -109,6 +110,7 @@ class FakeDeckStudyRepository implements DeckStudyRepository {
     required String cardId,
   }) async {
     deleteCalls += 1;
+    deletedCardIds.add(cardId);
     return deleteShouldSucceed;
   }
 

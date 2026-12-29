@@ -68,8 +68,13 @@ class DeckStudyLocalCopyResynced extends DeckStudyEvent {
   const DeckStudyLocalCopyResynced();
 }
 
-class DeckStudyDeleteCurrentCardRequested extends DeckStudyEvent {
-  const DeckStudyDeleteCurrentCardRequested();
+class DeckStudyDeleteCardRequested extends DeckStudyEvent {
+  const DeckStudyDeleteCardRequested(this.cardId);
+
+  final String cardId;
+
+  @override
+  List<Object?> get props => [cardId];
 }
 
 /// The app is active again with the deck still open.

@@ -202,8 +202,14 @@ void main() {
     test('a deleted card does not count', () async {
       await open([_done, _card('a'), _card('b')]);
       await study(StudyMode.unseen, batchSize: 2);
-      await send(const DeckStudyDeleteCurrentCardRequested());
+      await send(const DeckStudyDeleteCardRequested('a'));
       expect((shown(), state().batchReviewed), ('b', 0));
+      expect(harness.repository.deletedCardIds, ['a']);
+    });
+
+    test('delete requests for different cards are not equal', () {
+      const request = DeckStudyDeleteCardRequested('a');
+      expect(request, isNot(const DeckStudyDeleteCardRequested('b')));
     });
 
     test('a second tap does not start over', () async {
@@ -322,9 +328,9 @@ void main() {
       expect(state().done!.isCelebrated, isTrue);
       expect(state().done!.load, isNot(before.load));
 
-      final kept = state();
-      await leaveFor(const Duration(minutes: 1));
-      expect(state(), kept);
+      await leaveFor(const Duration(seconds: 20));
+      expect(state().done!.more, fresh.after(const Duration(seconds: 20)));
+      expect(state().done!.isCelebrated, isTrue);
 
       await leaveFor(const Duration(minutes: 1));
       expect(state().done!.isCardDue, isTrue);
@@ -332,6 +338,21 @@ void main() {
 
       await leaveFor(const Duration(minutes: 1));
       expect(state().done, isNull);
+    });
+
+    test('counts down the time away before the answer arrives', () async {
+      await open([_done]);
+      harness.repository.loadGate = Completer<DeckStudyLoadResult>().future;
+      now = now.add(const Duration(minutes: 5));
+      await leaveFor(const Duration(minutes: 1));
+      expect(state().done!.more.nextDueIn, 120);
+
+      final kept = state();
+      await leaveFor(const Duration(hours: -1));
+      expect(state(), kept);
+
+      await leaveFor(const Duration(hours: 2));
+      expect(state().done!.more.nextDueIn, 0);
     });
 
     test('drops an answer that arrives after the user moved on', () async {

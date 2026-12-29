@@ -121,6 +121,10 @@ class CardMenu extends StatelessWidget {
             PullDownMenuItem(
               title: loc.deleteCard,
               onTap: () async {
+                // Read up front: a reload behind the dialog unmounts [context].
+                final bloc = readDeckStudyBloc(context);
+                final card = bloc.state.cardDetail?.card;
+                if (card == null) return;
                 final confirmed = await showDialog<bool>(
                   context: context,
                   builder: (dialogContext) => AlertDialog(
@@ -140,8 +144,8 @@ class CardMenu extends StatelessWidget {
                     ],
                   ),
                 );
-                if (confirmed != true || !context.mounted) return;
-                requestDeckStudyDeleteCurrentCard(context);
+                if (confirmed != true) return;
+                bloc.add(DeckStudyDeleteCardRequested(card.id));
               },
               icon: LucideIcons.trash2,
               iconColor: scheme.error,
