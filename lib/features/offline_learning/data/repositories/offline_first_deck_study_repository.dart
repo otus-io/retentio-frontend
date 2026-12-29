@@ -117,6 +117,16 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
   }
 
   @override
+  Future<bool> isCardCurrent(String deckId, Card card) async {
+    if (await _localDeck(deckId) == null) return true;
+    final store = (await _store)!;
+    if ((await store.getDeck(deckId))?.cardsOutdated ?? true) return false;
+    final local = await store.getCard(deckId, card.id);
+    return local?.dueDate == card.dueDate &&
+        local?.lastReview == card.lastReview;
+  }
+
+  @override
   Future<DeckStudyLoadResult> loadNextDueCard({
     required String deckId,
     String? tagId,

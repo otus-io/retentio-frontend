@@ -8,6 +8,7 @@ import 'package:retentio/features/deck_study/domain/usecases/postpone_reviews_us
 import 'package:retentio/features/deck_study/domain/usecases/submit_card_review_usecase.dart';
 import 'package:retentio/features/deck_study/presentation/bloc/deck_study_bloc.dart';
 import 'package:retentio/features/deck_study/presentation/bloc/deck_study_event.dart';
+import 'package:retentio/models/card.dart';
 import 'package:retentio/models/tag.dart';
 
 class FakeDeckStudyRepository implements DeckStudyRepository {
@@ -39,6 +40,13 @@ class FakeDeckStudyRepository implements DeckStudyRepository {
     if (resyncError != null) throw resyncError!;
     return resyncResult;
   }
+
+  /// Answers [isCardCurrent]; throw here for error cases.
+  bool Function(Card card) cardCurrent = (_) => true;
+
+  @override
+  Future<bool> isCardCurrent(String deckId, Card card) async =>
+      cardCurrent(card);
 
   Object? loadError;
 

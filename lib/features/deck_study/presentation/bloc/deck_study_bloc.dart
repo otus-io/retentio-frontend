@@ -251,7 +251,7 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
     }
 
     if (!hideCurrentCard) _latestReview = _nowSec();
-    if (_promotePrefetchedCard(cardId)) {
+    if (await _promotePrefetchedCard(cardId)) {
       return;
     }
 
@@ -262,10 +262,22 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
   }
 
   /// Shows the prefetched card at once and refills the lookahead in the
-  /// background. Returns false when there is no usable card to promote.
-  bool _promotePrefetchedCard(String reviewedCardId) {
+  /// background. Returns false when there is no usable card to promote, also
+  /// when a sync changed the schedule after it was prefetched.
+  Future<bool> _promotePrefetchedCard(String reviewedCardId) async {
     final prefetched = state.prefetchedCard;
     if (prefetched == null || prefetched.card.id == reviewedCardId) {
+      return false;
+    }
+    try {
+      if (!await _getNextDueCardUseCase.isCardCurrent(
+        state.deckId,
+        prefetched.card,
+      )) {
+        return false;
+      }
+    } catch (e) {
+      logger.w('prefetched card not checked: $e');
       return false;
     }
     _emit(

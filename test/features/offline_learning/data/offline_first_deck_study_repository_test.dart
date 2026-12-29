@@ -13,7 +13,10 @@ import 'package:retentio/features/offline_learning/domain/entities/offline_fact.
 import 'package:retentio/features/offline_learning/domain/entities/study_sync_operation.dart';
 import 'package:retentio/features/offline_learning/domain/repositories/offline_learning_store.dart';
 import 'package:retentio/models/fact.dart';
+import 'package:retentio/models/card.dart';
 import 'package:retentio/models/tag.dart';
+
+import '../../../helpers/card_test_samples.dart';
 
 class _FakeRemote implements DeckStudyRepository {
   int loads = 0;
@@ -22,6 +25,9 @@ class _FakeRemote implements DeckStudyRepository {
 
   @override
   Future<bool> resyncLocalCopy(String deckId) async => false;
+
+  @override
+  Future<bool> isCardCurrent(String deckId, Card card) async => true;
 
   @override
   Future<DeckStudyLoadResult> loadNextDueCard({
@@ -835,6 +841,31 @@ void main() {
       works = true;
       expect((await r.loadNextDueCard(deckId: 'd1')).cardDetail, isNotNull);
       expect(await isOutdated(), isFalse);
+    });
+
+    test('a loaded card is current until its copy changes', () async {
+      final r = repo(now: now);
+      final other = sampleCardDetail().card;
+      expect(await r.isCardCurrent('d1', other), isTrue);
+
+      await seed();
+      final card = (await r.loadNextDueCard(deckId: 'd1')).cardDetail!.card;
+      expect(await r.isCardCurrent('d1', card), isTrue);
+      expect(await r.isCardCurrent('d1', other), isFalse);
+
+      final row = (await store.getCard('d1', card.id))!;
+      for (final changed in [
+        row.copyWith(dueDate: row.dueDate + 1),
+        row.copyWith(lastReview: row.lastReview + 1),
+      ]) {
+        await store.putCards([changed]);
+        expect(await r.isCardCurrent('d1', card), isFalse);
+      }
+
+      await store.putCards([row]);
+      expect(await r.isCardCurrent('d1', card), isTrue);
+      await markOutdated();
+      expect(await r.isCardCurrent('d1', card), isFalse);
     });
 
     test('without a downloader the outdated copy stays unused', () async {

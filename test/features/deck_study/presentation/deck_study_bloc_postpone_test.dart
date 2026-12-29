@@ -518,6 +518,31 @@ void main() {
       expect(state().prefetchedCard!.card.id, 'new');
     });
 
+    for (final (name, check) in <(String, bool Function())>[
+      ('changed', () => false),
+      ('unreadable', () => throw StateError('store broken')),
+    ]) {
+      test('a prefetched card whose copy is $name is not shown', () async {
+        await open([
+          DeckStudyLoadResult(
+            cardDetail: sampleCardDetail(id: 'a'),
+            nextCardDetail: sampleCardDetail(id: 'b'),
+          ),
+          const DeckStudyLoadResult(cardDetail: null, localCopyOutdated: true),
+        ]);
+        harness.repository.cardCurrent = (_) => check();
+
+        await send(const DeckStudyNextCardRequested());
+
+        // The review itself counts; only the next card is taken away.
+        expect(harness.repository.submitRequests.single.cardId, 'a');
+        expect(state().cardDetail, isNull);
+        expect(state().prefetchedCard, isNull);
+        expect(state().localCopyOutdated, isTrue);
+        expect(state().cardsStudied, 1);
+      });
+    }
+
     test('hiding a card leaves the break as it is', () async {
       await open([loaded('a', since: recent, suggested: false)]);
       now = now.add(const Duration(days: 2));

@@ -105,6 +105,10 @@ abstract class DeckStudyRepository {
   /// without doing anything when the deck is served remotely.
   Future<bool> resyncLocalCopy(String deckId);
 
+  /// False when the local copy of [card], loaded earlier, was changed or marked
+  /// outdated since. Always true for a deck served remotely.
+  Future<bool> isCardCurrent(String deckId, Card card);
+
   Future<List<Tag>> loadDeckTags({required String deckId});
 
   Future<bool> submitCard(DeckStudySubmitRequest request);

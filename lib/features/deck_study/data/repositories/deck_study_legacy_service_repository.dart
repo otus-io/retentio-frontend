@@ -43,6 +43,9 @@ class DeckStudyLegacyServiceRepository implements DeckStudyRepository {
   Future<bool> resyncLocalCopy(String deckId) async => false;
 
   @override
+  Future<bool> isCardCurrent(String deckId, Card card) async => true;
+
+  @override
   Future<DeckStudyLoadResult> loadNextDueCard({
     required String deckId,
     String? tagId,
