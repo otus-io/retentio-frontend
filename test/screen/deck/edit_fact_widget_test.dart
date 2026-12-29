@@ -723,6 +723,7 @@ void main() {
                   deck: imported,
                   factId: 'fact-test-1',
                   onSaved: () async => interceptor.events.add('saved'),
+                  onTagsSaved: () => interceptor.events.add('tags-saved'),
                 ),
               ),
             ),
@@ -768,8 +769,9 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
       await tester.pumpAndSettle();
 
-      // The study screen reloads its tags on saved, so the change is sent first.
-      expect(interceptor.events, ['tag-removed', 'saved']);
+      // A slow tag change does not hold up the save.
+      expect(find.byType(FactEdit), findsNothing);
+      expect(interceptor.events, ['saved', 'tag-removed', 'tags-saved']);
       expect(interceptor.contributionEditCount, 1);
       expect(interceptor.contributionTagsCount, 1);
       expect(

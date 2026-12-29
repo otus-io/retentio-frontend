@@ -48,6 +48,7 @@ class FactEdit extends StatefulHookConsumerWidget {
     required this.deck,
     required this.factId,
     required this.onSaved,
+    this.onTagsSaved,
     this.contributionMessage,
     this.contributionEntryIndex,
     this.submitGuard,
@@ -56,6 +57,9 @@ class FactEdit extends StatefulHookConsumerWidget {
   final Deck deck;
   final String factId;
   final Future<void> Function() onSaved;
+
+  /// Called once the tag changes are answered, possibly after the sheet closed.
+  final VoidCallback? onTagsSaved;
 
   /// Overrides the connectivity guard in tests; defaults to a real one.
   final FactSubmitGuardCubit? submitGuard;
@@ -373,9 +377,11 @@ class _FactEditState extends ConsumerState<FactEdit>
       if (widget.deck.isImported) {
         await _submitImportedContributions(entries);
       }
-      // The study screen then reloads its tags.
-      await tagsSaved;
       await widget.onSaved();
+      final onTagsSaved = widget.onTagsSaved;
+      if (onTagsSaved != null) {
+        unawaited(tagsSaved.then((_) => onTagsSaved()));
+      }
       if (mounted) context.pop();
     } finally {
       if (mounted) setState(() => _submitting = false);
