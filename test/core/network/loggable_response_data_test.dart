@@ -35,6 +35,15 @@ void main() {
     expect(loggableResponseData({'n': null}), {'n': null});
   });
 
+  test('masks the emailed sign-up code but no status code', () {
+    expect(loggableResponseData({'signup_id': 's', 'code': '012345'}), {
+      'signup_id': 's',
+      'code': '<redacted>',
+    });
+    expect(loggableResponseData({'code': 0}), {'code': 0});
+    expect(loggableResponseData({'signup_id': 's'}), {'signup_id': 's'});
+  });
+
   test('masks passwords and tokens at any depth', () {
     final data = {
       'data': {'token': 'jwt', 'reset_token': 'r', 'expires': 1},

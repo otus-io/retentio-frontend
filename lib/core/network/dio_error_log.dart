@@ -32,6 +32,8 @@ Object? _trimForLog(Object? value) {
         '${e.key}': _secretKeys.contains(e.key) && e.value != null
             ? '<redacted>'
             : _trimForLog(e.value),
+      // Elsewhere `code` is a status, not the emailed sign-up code.
+      if (value case {'signup_id': _, 'code': _}) 'code': '<redacted>',
     };
   }
   if (value is List) {
