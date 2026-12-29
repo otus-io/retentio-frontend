@@ -2,7 +2,7 @@ import 'package:retentio/models/fact_quality.dart';
 import 'package:retentio/services/apis/api_service.dart';
 import 'package:retentio/services/index.dart';
 
-/// Editorial quality reads/writes used only by QA mode.
+/// Editorial quality reads/writes used by QA mode and the card menu.
 ///
 /// Reads answer `null` on every failure (missing record, 403, offline) so
 /// nothing outside QA mode depends on this API being healthy.
@@ -65,6 +65,21 @@ class FactQualityService {
     );
     if (res == null || !res.isSuccess) {
       throw Exception(res?.msg ?? 'quality_put_failed');
+    }
+  }
+
+  /// Author only: removes the fact's human sign-offs, so QA lists it again.
+  /// Throws with the API `msg` on failure.
+  Future<void> flagForRecheck({
+    required String deckId,
+    required String factId,
+  }) async {
+    final res = await ApiService.delete(
+      Api.factSignOffs,
+      pathParams: {'id': deckId, 'factId': factId},
+    );
+    if (res == null || !res.isSuccess) {
+      throw Exception(res?.msg ?? 'flag_recheck_failed');
     }
   }
 }

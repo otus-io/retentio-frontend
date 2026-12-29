@@ -131,13 +131,15 @@ void main() {
       expect(prefs.getBool('skip_hide_card_confirm'), isTrue);
     });
 
+    late FakeFactApiInterceptor api;
+
     Future<FakeDeckStudyBlocHarness> pumpMenu(
       WidgetTester tester,
       Deck deck, {
       bool openMenu = true,
     }) async {
       await setupTestEnvironment();
-      final interceptor = attachFakeFactApiInterceptor();
+      final interceptor = api = attachFakeFactApiInterceptor();
       final harness = FakeDeckStudyBlocHarness(
         deckId: deck.id,
         loadResults: [DeckStudyLoadResult(cardDetail: sampleCardDetail())],
@@ -285,6 +287,35 @@ void main() {
       await tester.tap(find.text('Edit Card'));
       await tester.pumpAndSettle();
       await expectFactEditOpen(tester);
+    });
+
+    testWidgets('the author flags the card for a recheck', (tester) async {
+      final deck = sampleDeck();
+      await pumpMenu(tester, deck);
+      expect(find.text('Report issue'), findsNothing);
+      await tester.tap(find.text('Flag for recheck'));
+      await tester.pumpAndSettle();
+      expect(api.signOffDeletes, [
+        '/api/decks/${deck.id}/facts/${sampleCardDetail().card.factId}'
+            '/quality/sign-offs',
+      ]);
+      expect(find.text('Card is back in Quality Check'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 3));
+
+      api.signOffDeleteFails = true;
+      await tester.tap(find.byIcon(LucideIcons.ellipsis));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Flag for recheck'));
+      await tester.pumpAndSettle();
+      expect(api.signOffDeletes, hasLength(2));
+      expect(find.text('Card is back in Quality Check'), findsNothing);
+      await tester.pump(const Duration(seconds: 5));
+    });
+
+    testWidgets('importers report instead of flagging', (tester) async {
+      await pumpMenu(tester, sampleDeck(sourceDeckId: 'src-1'));
+      expect(find.text('Report issue'), findsOneWidget);
+      expect(find.text('Flag for recheck'), findsNothing);
     });
 
     testWidgets('Report issue > Fix it yourself opens the fact editor', (

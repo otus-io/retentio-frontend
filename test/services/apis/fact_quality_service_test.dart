@@ -146,6 +146,31 @@ void main() {
     });
   });
 
+  group('FactQualityService.flagForRecheck', () {
+    test('deletes the sign-offs of the fact', () async {
+      await FactQualityService.of.flagForRecheck(
+        deckId: 'deck-1',
+        factId: 'fact-1',
+      );
+      expect(adapter.signOffDeletes, [
+        '/api/decks/deck-1/facts/fact-1/quality/sign-offs',
+      ]);
+    });
+
+    test('throws the API message on failure', () async {
+      adapter.deleteFactError = 'Error removing sign-offs';
+      await expectLater(
+        FactQualityService.of.flagForRecheck(
+          deckId: 'deck-1',
+          factId: 'fact-1',
+        ),
+        throwsA(
+          predicate((e) => e.toString().contains('Error removing sign-offs')),
+        ),
+      );
+    });
+  });
+
   group('FactQualityService.putFactQuality', () {
     test('sends the entries body', () async {
       await FactQualityService.of.putFactQuality(

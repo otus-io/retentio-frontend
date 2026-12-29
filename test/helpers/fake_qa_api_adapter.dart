@@ -82,6 +82,9 @@ class FakeQaApiAdapter implements HttpClientAdapter {
   final List<Map<String, dynamic>> contributionPosts = [];
   final List<String> factPatches = [];
 
+  /// Paths of each `DELETE …/quality/sign-offs`. Fails with [deleteFactError].
+  final List<String> signOffDeletes = [];
+
   /// How many times `GET …/facts/ids` was hit.
   int factIdsRequestCount = 0;
 
@@ -239,6 +242,13 @@ class FakeQaApiAdapter implements HttpClientAdapter {
         if (mediaVersionsByFactId[factId] != null)
           'media_versions': mediaVersionsByFactId[factId],
       });
+    }
+
+    if (method == 'DELETE' && path.endsWith('/quality/sign-offs')) {
+      final error = deleteFactError;
+      if (error != null) return _error(error, 500);
+      signOffDeletes.add(path);
+      return _ok({'fact_id': 'fact-1'});
     }
 
     if (method == 'DELETE' && path.contains('/facts/')) {

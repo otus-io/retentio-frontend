@@ -70,6 +70,12 @@ class FakeFactApiInterceptor extends Interceptor {
   /// When true, a fact tag DELETE answers 500.
   bool tagRemoveFails = false;
   int contributionTagsCount = 0;
+
+  /// Paths of each `DELETE …/quality/sign-offs`, in order.
+  final List<String> signOffDeletes = [];
+
+  /// When true, `DELETE …/quality/sign-offs` answers 500.
+  bool signOffDeleteFails = false;
   dynamic lastPatchData;
   dynamic lastContributionEditBody;
   bool contributionEditFails;
@@ -257,6 +263,23 @@ class FakeFactApiInterceptor extends Interceptor {
               'status': 'open',
             },
           },
+        ),
+      );
+      return;
+    }
+
+    if (options.method == 'DELETE' && uri.endsWith('/quality/sign-offs')) {
+      signOffDeletes.add(options.uri.path);
+      handler.resolve(
+        Response(
+          requestOptions: options,
+          statusCode: signOffDeleteFails ? 500 : 200,
+          data: signOffDeleteFails
+              ? {'code': 500, 'msg': 'Error removing sign-offs'}
+              : {
+                  'code': 0,
+                  'data': {'fact_id': 'fact-1'},
+                },
         ),
       );
       return;

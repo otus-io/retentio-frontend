@@ -1986,6 +1986,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get qaModeFactHidden => 'カードを非表示にしました';
 
   @override
+  String get qaFlagRecheck => '再確認に回す';
+
+  @override
+  String get qaFlagRecheckDone => 'カードを品質チェックに戻しました';
+
+  @override
   String get qaReviewType => 'QAレビュー';
 
   @override

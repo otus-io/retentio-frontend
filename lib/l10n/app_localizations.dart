@@ -3802,6 +3802,18 @@ abstract class AppLocalizations {
   /// **'Card hidden'**
   String get qaModeFactHidden;
 
+  /// No description provided for @qaFlagRecheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Flag for recheck'**
+  String get qaFlagRecheck;
+
+  /// No description provided for @qaFlagRecheckDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Card is back in Quality Check'**
+  String get qaFlagRecheckDone;
+
   /// Inbox label for a contribution asking the author to adopt an importer's QA sign-offs
   ///
   /// In en, this message translates to:
