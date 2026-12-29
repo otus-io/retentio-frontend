@@ -970,8 +970,8 @@ class OfflinePackageDownloader {
   /// download that listed them earlier may have done; queued changes are always
   /// kept, and so is every local card while a postpone is queued: the server
   /// still lists the schedule from before it. Returns false in that case.
-  /// With [overwrite] the cards are listed again when a queued change was
-  /// uploaded meanwhile, which the first list may not have.
+  /// With [overwrite] the cards are listed again when the list misses a review,
+  /// hiding or deletion made or uploaded meanwhile.
   Future<bool> _seedCards(
     String deckId, {
     bool overwrite = false,
@@ -979,15 +979,13 @@ class OfflinePackageDownloader {
     Future<void> Function()? commitFacts,
   }) async {
     final postponed = await _hasQueuedPostpone(deckId);
-    final cards = await _store.getCards(deckId);
-    final before = {for (final c in cards) c.id: _row(c)};
+    final before = {
+      for (final c in await _store.getCards(deckId)) c.id: _row(c),
+    };
     final remote = await (fetchCards ?? _fetchCards)(deckId);
     _checkHalted(deckId);
     final seeded = await _cardTurns.run<bool?>(deckId, () async {
-      if (overwrite) {
-        final dirty = _dirtyIds(await _store.getCards(deckId));
-        if (!dirty.containsAll(_dirtyIds(cards))) return null;
-      }
+      if (overwrite && await _missesChange(deckId, remote, before)) return null;
       await commitFacts?.call();
       return _commitCards(
         deckId,
@@ -1006,10 +1004,22 @@ class OfflinePackageDownloader {
         );
   }
 
-  static Set<String> _dirtyIds(List<OfflineCard> cards) => {
-    for (final c in cards)
-      if (c.dirty) c.id,
-  };
+  /// Whether a local card changed since [before] and is ahead of [remote].
+  /// Queued changes do not count, as they are kept anyway.
+  Future<bool> _missesChange(
+    String deckId,
+    List<OfflineCard> remote,
+    Map<String, String> before,
+  ) async {
+    final local = {for (final c in await _store.getCards(deckId)) c.id: c};
+    return remote.any((listed) {
+      final card = local[listed.id];
+      if (card == null) return before.containsKey(listed.id);
+      return !card.dirty &&
+          before[card.id] != _row(card) &&
+          (card.lastReview > listed.lastReview || card.hidden != listed.hidden);
+    });
+  }
 
   static String _row(OfflineCard c) => jsonEncode(c.toJson());
 

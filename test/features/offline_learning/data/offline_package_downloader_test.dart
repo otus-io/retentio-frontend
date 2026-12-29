@@ -474,32 +474,45 @@ void main() {
       }
     });
 
-    test('lists again when a review was uploaded meanwhile', () async {
-      final listed = Completer<List<OfflineCard>>();
-      final answers = [
-        Future.value([_card('c1', dueDate: 1), _card('c2', dueDate: 1)]),
-        listed.future,
-        Future.value([_card('c1', dueDate: 9), _card('c2', dueDate: 2)]),
-      ];
-      final downloader = build(
-        factIds: const [],
-        fetchCards: (_) => answers.removeAt(0),
-      );
-      expect(await downloader.download('d1'), isTrue);
-      final reviewed = _card('c1', dueDate: 9);
-      await store.putCards([reviewed.copyWith(dirty: true)]);
+    for (final (name, before, after) in [
+      (
+        'an upload finished',
+        _card('c1').copyWith(lastReview: 5, dirty: true),
+        _card('c1').copyWith(lastReview: 5),
+      ),
+      ('a review', _card('c1'), _card('c1').copyWith(lastReview: 5)),
+      ('hiding', _card('c1'), _card('c1').copyWith(hidden: true)),
+      ('a deletion', _card('c1'), null),
+    ]) {
+      test('lists again when the list misses $name', () async {
+        final listed = Completer<List<OfflineCard>>();
+        final answers = [
+          Future.value([_card('c1'), _card('c2')]),
+          listed.future,
+          Future.value([?after, _card('c2', dueDate: 2)]),
+        ];
+        final downloader = build(
+          factIds: const [],
+          fetchCards: (_) => answers.removeAt(0),
+        );
+        expect(await downloader.download('d1'), isTrue);
+        await store.putCards([before]);
 
-      final cards = downloader.downloadCards('d1');
-      await pumpEventQueue();
-      await store.putCards([reviewed]);
-      // Listed before the server had the review.
-      listed.complete([_card('c1', dueDate: 1), _card('c2', dueDate: 2)]);
+        final cards = downloader.downloadCards('d1');
+        await pumpEventQueue();
+        if (after == null) {
+          store.cards.remove('c1');
+        } else {
+          await store.putCards([after]);
+        }
+        listed.complete([_card('c1'), _card('c2')]);
 
-      expect(await cards, isTrue);
-      expect(answers, isEmpty);
-      expect(store.cards['c1']!.dueDate, 9);
-      expect(store.cards['c2']!.dueDate, 2);
-    });
+        expect(await cards, isTrue);
+        expect(answers, isEmpty);
+        expect(store.cards['c1']?.toJson(), after?.toJson());
+        expect(store.cards['c2']!.dueDate, 2);
+      });
+    }
 
     test('without overwrite keeps a review made meanwhile', () async {
       final listed = Completer<List<OfflineCard>>();

@@ -855,21 +855,32 @@ void main() {
       expect(await isOutdated(), isFalse);
     });
 
-    test('stays outdated while the server may still postpone', () async {
+    test('downloads each time while the server may still postpone', () async {
       await seed();
       await markOutdated();
       var isOpen = true;
+      var downloads = 0;
       final r = repo(
         now: now,
-        refreshLocalCards: (_) async => true,
+        refreshLocalCards: (_) async {
+          downloads++;
+          return true;
+        },
         mayStillPostpone: (_) => isOpen,
       );
-      final result = await r.loadNextDueCard(deckId: 'd1');
-      expect(result.localCopyOutdated, isTrue);
-      expect(await isOutdated(), isTrue);
+      for (final expected in [1, 2]) {
+        final result = await r.loadNextDueCard(deckId: 'd1');
+        expect(result.cardDetail, isNotNull);
+        // Would be refused.
+        expect(result.postponeSuggested, isFalse);
+        expect(await r.loadPostponePreview('d1'), isNull);
+        expect(await isOutdated(), isTrue);
+        expect(downloads, expected);
+      }
 
       isOpen = false;
-      expect((await r.loadNextDueCard(deckId: 'd1')).cardDetail, isNotNull);
+      final settled = await r.loadNextDueCard(deckId: 'd1');
+      expect(settled.postponeSuggested, isTrue);
       expect(await isOutdated(), isFalse);
     });
 

@@ -163,7 +163,7 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
       );
     }
     final now = _nowSec();
-    final rate = await _currentRate(store, deck);
+    final row = await _currentRow(store, deck);
     final cards = await store.getCards(deckId);
     final latestReview = latestReviewOf(cards);
     final facts = {for (final f in await store.getFacts(deckId)) f.id: f};
@@ -197,25 +197,28 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
           .where((c) => !c.hidden && c.dueDate <= now)
           .length,
       latestReview: latestReview,
-      // The preview checks the rest.
+      // The preview checks the rest. An outdated copy cannot be postponed.
       postponeSuggested:
+          !row.cardsOutdated &&
           isPostponeBreak(latestReview, now) &&
           cards.where((c) => !c.hidden && c.dueDate <= now).length >=
-              postponeDueRates * rate,
+              postponeDueRates * row.rate,
     );
   }
 
   /// Downloads the cards again when a postpone left them outdated. False while
-  /// that fails or the server may still apply the postpone, so the pile from
-  /// before it is never dealt.
+  /// that fails, so the pile from before the postpone is never dealt. While the
+  /// server may still apply it, each load downloads them again.
   Future<bool> _hasCurrentCards(
     OfflineLearningStore store,
     String deckId,
   ) async {
     if ((await store.getDeck(deckId))?.cardsOutdated != true) return true;
-    if (_mayStillPostpone(deckId)) return false;
+    final isSettled = !_mayStillPostpone(deckId);
     if (!await _isOnline() || !await _downloadCards(deckId)) return false;
-    await store.updateDeck(deckId, (d) => d?.copyWith(cardsOutdated: false));
+    if (isSettled) {
+      await store.updateDeck(deckId, (d) => d?.copyWith(cardsOutdated: false));
+    }
     _localDecks.remove(deckId);
     return true;
   }
@@ -223,11 +226,11 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
   Future<bool> _downloadCards(String deckId) async =>
       await _refreshLocalCards?.call(deckId) ?? false;
 
-  /// Read from the store, as it may have changed since [deck] was cached.
-  Future<int> _currentRate(
+  /// The rate and mark may have changed since [deck] was cached.
+  Future<OfflineDeck> _currentRow(
     OfflineLearningStore store,
     OfflineDeck deck,
-  ) async => (await store.getDeck(deck.id) ?? deck).rate;
+  ) async => await store.getDeck(deck.id) ?? deck;
 
   /// Built from the local cards for a downloaded deck, also online: they
   /// already hold the reviews still queued. Without the store nobody knows
@@ -241,13 +244,14 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
       return await _isOnline() ? _remote.loadPostponePreview(deckId) : null;
     }
     final now = _nowSec();
-    final rate = await _currentRate(store, deck);
+    final row = await _currentRow(store, deck);
+    if (row.cardsOutdated) return null;
     final preview = buildPostponePreview(
       await store.getCards(deckId),
-      rate: rate,
+      rate: row.rate,
       nowSec: now,
     );
-    return preview != null && preview.isSuggested(rate: rate, nowSec: now)
+    return preview != null && preview.isSuggested(rate: row.rate, nowSec: now)
         ? preview
         : null;
   }

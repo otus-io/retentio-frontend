@@ -48,7 +48,11 @@ class OfflineDeckCatalog {
     // The postpone preview needs the rate the server uses.
     for (final remote in remoteDecks) {
       if (local[remote.id] case final d? when d.rate != remote.rate) {
-        await store.updateDeck(d.id, (d) => d?.copyWith(rate: remote.rate));
+        try {
+          await store.updateDeck(d.id, (d) => d?.copyWith(rate: remote.rate));
+        } catch (_) {
+          // Retried on the next listing.
+        }
       }
     }
     // Read now: a postpone may have marked a deck during the request.
