@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -137,6 +139,7 @@ void main() {
       WidgetTester tester,
       Deck deck, {
       bool openMenu = true,
+      ValueNotifier<bool>? cardShown,
     }) async {
       await setupTestEnvironment();
       final interceptor = api = attachFakeFactApiInterceptor();
@@ -153,11 +156,14 @@ void main() {
         buildTestableWidgetWithOverrides(
           BlocProvider<DeckStudyBloc>.value(
             value: harness.bloc,
-            child: const Scaffold(
-              body: SizedBox(
-                width: 420,
-                height: 420,
-                child: CardSideContent(isFront: true),
+            child: Scaffold(
+              body: ValueListenableBuilder(
+                valueListenable: cardShown ?? ValueNotifier(true),
+                builder: (_, shown, _) => SizedBox(
+                  width: 420,
+                  height: 420,
+                  child: shown ? const CardSideContent(isFront: true) : null,
+                ),
               ),
             ),
           ),
@@ -310,6 +316,23 @@ void main() {
       expect(api.signOffDeletes, hasLength(2));
       expect(find.text('Card is back in Quality Check'), findsNothing);
       await tester.pump(const Duration(seconds: 5));
+    });
+
+    testWidgets('reports the flag after the card has gone', (tester) async {
+      final shown = ValueNotifier(true);
+      await pumpMenu(tester, sampleDeck(), cardShown: shown);
+      final gate = api.signOffDeleteGate = Completer<void>();
+      await tester.tap(find.text('Flag for recheck'));
+      await tester.pumpAndSettle();
+      expect(api.signOffDeletes, hasLength(1));
+      shown.value = false;
+      await tester.pumpAndSettle();
+      expect(find.byType(CardSideContent), findsNothing);
+
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('Card is back in Quality Check'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 3));
     });
 
     testWidgets('importers report instead of flagging', (tester) async {

@@ -168,18 +168,17 @@ Future<void> _flagForRecheck(BuildContext context, Deck deck) async {
   final card = context.read<DeckStudyBloc>().state.cardDetail?.card;
   if (card == null) return;
   final loc = AppLocalizations.of(context)!;
+  // The card may be rated away before the answer; its page stays.
+  final page = ModalRoute.of(context)?.subtreeContext ?? context;
   try {
     await FactQualityService.of.flagForRecheck(
       deckId: deck.id,
       factId: card.factId,
     );
-    if (context.mounted) AppToast.success(context, loc.qaFlagRecheckDone);
+    if (page.mounted) AppToast.success(page, loc.qaFlagRecheckDone);
   } catch (e) {
-    if (!context.mounted) return;
-    AppToast.error(
-      context,
-      ApiErrorMessages.resolve(rawApiErrorMessage(e), loc),
-    );
+    if (!page.mounted) return;
+    AppToast.error(page, ApiErrorMessages.resolve(rawApiErrorMessage(e), loc));
   }
 }
 

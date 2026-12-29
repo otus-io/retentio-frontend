@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:retentio/core/network/network.dart';
 
@@ -76,6 +77,9 @@ class FakeFactApiInterceptor extends Interceptor {
 
   /// When true, `DELETE …/quality/sign-offs` answers 500.
   bool signOffDeleteFails = false;
+
+  /// When set, `DELETE …/quality/sign-offs` answers only once it completes.
+  Completer<void>? signOffDeleteGate;
   dynamic lastPatchData;
   dynamic lastContributionEditBody;
   bool contributionEditFails;
@@ -270,7 +274,7 @@ class FakeFactApiInterceptor extends Interceptor {
 
     if (options.method == 'DELETE' && uri.endsWith('/quality/sign-offs')) {
       signOffDeletes.add(options.uri.path);
-      handler.resolve(
+      void answer() => handler.resolve(
         Response(
           requestOptions: options,
           statusCode: signOffDeleteFails ? 500 : 200,
@@ -282,6 +286,8 @@ class FakeFactApiInterceptor extends Interceptor {
                 },
         ),
       );
+      final gate = signOffDeleteGate;
+      gate == null ? answer() : gate.future.then((_) => answer());
       return;
     }
 
