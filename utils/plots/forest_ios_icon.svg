@@ -2,12 +2,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#2F5B4A"/>
-      <stop offset="1" stop-color="#1E4032"/>
+      <stop offset="0" stop-color="#2F8A60"/>
+      <stop offset="1" stop-color="#226B49"/>
     </linearGradient>
   </defs>
   <rect width="1024" height="1024" fill="url(#bg)"/>
-  <g fill="none" stroke="#A8D5BA" stroke-width="62.0"
+  <g fill="none" stroke="#E6FBEA" stroke-width="62.0"
      stroke-linecap="round" stroke-linejoin="round">
     <path d="M 512.00 299.01 L 880.64 501.76 L 512.00 704.51 L 143.36 501.76 Z"/>
     <path d="M 327.68 688.29 C 327.68 773.45 419.84 843.12 512.00 843.12 C 604.16 843.12 696.32 773.45 696.32 688.29"/>

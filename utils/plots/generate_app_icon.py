@@ -42,10 +42,10 @@ GRAD_BR = (186, 218, 208)  # #BADAD0
 STROKE = (29, 78, 216)  # #1D4ED8
 STROKE_W = 62  # px at SIZE=1024
 
-# Forest theme: sage cap on a deep green fill (see lib/theme/theme_tokens.dart)
-FOREST_GRAD_TL = (47, 91, 74)  # #2F5B4A
-FOREST_GRAD_BR = (30, 64, 50)  # #1E4032
-FOREST_STROKE = (168, 213, 186)  # #A8D5BA
+# Forest theme: pale mint cap on a fresh green fill
+FOREST_GRAD_TL = (47, 138, 96)  # #2F8A60
+FOREST_GRAD_BR = (34, 107, 73)  # #226B49
+FOREST_STROKE = (230, 251, 234)  # #E6FBEA
 
 
 def _hex(rgb: tuple[int, int, int]) -> str:
