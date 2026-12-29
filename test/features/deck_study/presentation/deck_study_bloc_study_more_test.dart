@@ -473,6 +473,20 @@ void main() {
       await pumpEventQueue();
       expect(state().deckTags, [fresh]);
     });
+
+    test('an older answer shows when the newer one is empty', () async {
+      harness = FakeDeckStudyBlocHarness(deckId: 'd1', startImmediately: false);
+      addTearDown(harness.dispose);
+      final older = Completer<List<Tag>>();
+      harness.repository.loadTags = () => older.future;
+      await send(const DeckStudyStarted());
+
+      harness.repository.loadTags = () async => [];
+      await send(const DeckStudyReloadRequested());
+      older.complete([saved]);
+      await pumpEventQueue();
+      expect(state().deckTags, [saved]);
+    });
   });
 
   test('events and states compare by value', () {
