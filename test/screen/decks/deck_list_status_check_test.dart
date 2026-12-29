@@ -34,9 +34,15 @@ class _StatusApi extends Interceptor {
 }
 
 class _ListCubit extends DeckListCubit {
+  bool fails = false;
+
   @override
   Future<void> onRefresh() async {
     await Future<void>.delayed(const Duration(milliseconds: 100));
+    if (fails) {
+      emit(state.copyWith(isLoading: false, error: 'unreachable'));
+      return;
+    }
     emit(
       state.copyWith(
         isLoading: false,
@@ -111,6 +117,17 @@ void main() {
     unawaited(cubit.onRefresh());
     await settle(tester);
     expect(api.checks, 2);
+  });
+
+  testWidgets('checks when a reload fails, each time', (tester) async {
+    await open(tester);
+
+    cubit.fails = true;
+    for (final checks in [2, 3]) {
+      unawaited(cubit.onRefresh());
+      await settle(tester);
+      expect(api.checks, checks);
+    }
   });
 
   testWidgets('rests on another tab and checks on return', (tester) async {

@@ -119,7 +119,9 @@ class _DeckListScreenState extends State<DeckListScreen>
             ),
           ],
           child: BlocListener<DeckListCubit, DeckListState>(
-            listenWhen: (prev, next) => prev.decks != next.decks,
+            // A failed reload keeps the decks, whose badges still need a check.
+            listenWhen: (prev, next) =>
+                prev.decks != next.decks || next.error != null,
             listener: (context, state) {
               _sharingStatusCubit.setDecks(state.decks);
               if (_visible) {
