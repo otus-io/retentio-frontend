@@ -588,17 +588,53 @@ void main() {
       expect(await downloader.download('d1'), isTrue);
       store.decks['d1'] = store.decks['d1']!.copyWith(
         cardsOutdated: true,
-        cardsRefreshDue: true,
+        cardsRefreshDue: 4,
       );
 
       await downloader.refreshPostponedCards('d1');
       expect(store.decks['d1']!.cardsOutdated, isTrue);
-      expect(store.decks['d1']!.cardsRefreshDue, isTrue);
+      expect(store.decks['d1']!.cardsRefreshDue, 4);
 
       await downloader.refreshPostponedCards('d1');
       expect(store.cards['c1']!.dueDate, 2);
       expect(store.decks['d1']!.cardsOutdated, isFalse);
-      expect(store.decks['d1']!.cardsRefreshDue, isFalse);
+      expect(store.decks['d1']!.cardsRefreshDue, 0);
+    });
+
+    test('one refresh runs at a time, again for a newer postpone', () async {
+      final listed = [
+        for (var i = 0; i < 2; i++) Completer<List<OfflineCard>>(),
+      ];
+      var requests = 0;
+      final downloader = build(fetchCards: (_) => listed[requests++].future);
+      void mark(int sequence) => store.decks['d1'] = OfflineDeck(
+        id: 'd1',
+        name: '',
+        fields: const [],
+        cardsOutdated: true,
+        cardsRefreshDue: sequence,
+      );
+      mark(1);
+
+      final first = downloader.refreshPostponedCards('d1');
+      await pumpEventQueue();
+      final joined = downloader.refreshPostponedCards('d1');
+      await pumpEventQueue();
+      expect(requests, 1);
+
+      // A second postpone is refused while the cards are on their way.
+      mark(2);
+      listed[0].complete([_card('c1', dueDate: 1)]);
+      await pumpEventQueue();
+      expect(requests, 2);
+      expect(store.decks['d1']!.cardsOutdated, isTrue);
+      expect(store.decks['d1']!.cardsRefreshDue, 2);
+
+      listed[1].complete([_card('c1', dueDate: 2)]);
+      await Future.wait([first, joined]);
+      expect(store.cards['c1']!.dueDate, 2);
+      expect(store.decks['d1']!.cardsOutdated, isFalse);
+      expect(store.decks['d1']!.cardsRefreshDue, 0);
     });
 
     test('a removal waits for writeCards, which then no longer runs', () async {
@@ -700,7 +736,7 @@ void main() {
             name: '',
             fields: [],
             cardsOutdated: true,
-            cardsRefreshDue: true,
+            cardsRefreshDue: 4,
           ),
         );
         return [_card('c1')];
@@ -712,7 +748,7 @@ void main() {
     final deck = store.decks['d1']!;
     expect(deck.isReady, isTrue);
     expect(deck.cardsOutdated, isTrue);
-    expect(deck.cardsRefreshDue, isTrue);
+    expect(deck.cardsRefreshDue, 4);
     expect(deck.name, _deck.name);
     expect(deck.totalReviews, _deck.stats.totalReviews);
   });
@@ -3810,6 +3846,33 @@ void main() {
         options: BaseOptions(),
       );
       networkDioClient.dio.httpClientAdapter = _FakeAdapter();
+    });
+
+    test('only a refresh of a sync keeps the session on HTTP 401', () async {
+      final requests = <RequestOptions>[];
+      final interceptor = InterceptorsWrapper(
+        onRequest: (options, handler) {
+          requests.add(options);
+          handler.reject(DioException(requestOptions: options));
+        },
+      );
+      networkDioClient.dio.interceptors.add(interceptor);
+      addTearDown(() => networkDioClient.dio.interceptors.remove(interceptor));
+      final downloader = OfflinePackageDownloader(
+        store: store,
+        mediaRootDir: tmp.path,
+      );
+
+      await downloader.refreshPostponedCards('d1');
+      expect(await downloader.downloadCards('d1'), isFalse);
+
+      expect(
+        [
+          for (final r in requests)
+            r.extra[ResponseNormalizeInterceptor.keepSessionOn401],
+        ],
+        [true, false],
+      );
     });
 
     test('download uses the real API helpers', () async {

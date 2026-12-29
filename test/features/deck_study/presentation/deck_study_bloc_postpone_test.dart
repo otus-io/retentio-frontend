@@ -413,23 +413,41 @@ void main() {
         'no connection',
         const DeckStudyLoadResult(cardDetail: null, needsDownload: true),
       ),
+      (
+        'an outdated copy',
+        const DeckStudyLoadResult(cardDetail: null, localCopyOutdated: true),
+      ),
     ]) {
-      test('$name lets the user continue with the card', () async {
-        await open([
-          loaded('a', since: recent, suggested: false),
-          failure,
-          loaded('b'),
-        ]);
+      for (final (action, event) in [
+        ('a retry', const DeckStudyStarted()),
+        ('the next return', const DeckStudyReturned()),
+        ('another tag', const DeckStudyTagFilterChanged('t1')),
+      ]) {
+        test('$name takes the old card away until $action works', () async {
+          await open([
+            DeckStudyLoadResult(
+              cardDetail: sampleCardDetail(id: 'a'),
+              nextCardDetail: sampleCardDetail(id: 'next'),
+              latestReview: secondsAgo(recent),
+            ),
+            failure,
+            loaded('b'),
+          ]);
 
-        now = now.add(const Duration(days: 5));
-        await send(const DeckStudyReturned());
-        expect(state().cardDetail!.card.id, 'a');
-        expect(state().isLoading, isFalse);
+          now = now.add(const Duration(days: 5));
+          await send(const DeckStudyReturned());
+          expect(state().cardDetail, isNull);
+          expect(state().prefetchedCard, isNull);
+          expect(state().loadFailed, failure.loadFailed);
+          expect(state().needsDownload, failure.needsDownload);
+          expect(state().localCopyOutdated, failure.localCopyOutdated);
+          expect(state().isLoading, isFalse);
 
-        // The check is still due, so the next return tries again.
-        await send(const DeckStudyReturned());
-        expect(state().postponePreview, _preview);
-      });
+          await send(event);
+          expect(state().cardDetail!.card.id, 'b');
+          expect(state().postponePreview, _preview);
+        });
+      }
     }
 
     test('an answer restarts the three days', () async {

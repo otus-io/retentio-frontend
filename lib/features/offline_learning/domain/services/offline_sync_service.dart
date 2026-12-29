@@ -151,7 +151,7 @@ class OfflineSyncService {
     final discarded = await _failedOperations();
     for (final op in discarded) {
       // The server never moved these cards.
-      if (op.type == StudySyncType.postpone) await _markOutdated(op.deckId);
+      if (op.type == StudySyncType.postpone) await _markOutdated(op);
     }
     for (final op in discarded) {
       await _store.removeOperation(op.operationId);
@@ -317,7 +317,7 @@ class OfflineSyncService {
         if (op.type == StudySyncType.postpone) op.deckId,
     };
     for (final deck in await _store.getDecks()) {
-      if (!deck.cardsRefreshDue || postponed.contains(deck.id)) continue;
+      if (deck.cardsRefreshDue == 0 || postponed.contains(deck.id)) continue;
       unawaited(_onPostponeSettled?.call(deck.id));
     }
   }
@@ -353,7 +353,7 @@ class OfflineSyncService {
         // Saved first, so that a failed refresh or a restart does not lose it.
         await _store.updateDeck(
           op.deckId,
-          (d) => d?.copyWith(cardsRefreshDue: true),
+          (d) => d?.copyWith(cardsRefreshDue: op.sequence),
         );
       } else {
         await _confirmCard(op, result.data ?? const {});
@@ -367,7 +367,7 @@ class OfflineSyncService {
       // Applied before (409 after a lost response) or not possible any more.
       // Either way the server's schedule counts.
       case 400 || 403 || 404 || 409 when isPostpone && result.isApiError:
-        await _markOutdated(op.deckId);
+        await _markOutdated(op);
         await _store.removeOperation(op.operationId);
         return _OpOutcome.removed;
       // 400 (rejected body) and 403 (not the deck's owner any more) are
@@ -419,9 +419,9 @@ class OfflineSyncService {
     return offline ? _OpOutcome.offline : _OpOutcome.retry;
   }
 
-  Future<void> _markOutdated(String deckId) => _store.updateDeck(
-    deckId,
-    (d) => d?.copyWith(cardsOutdated: true, cardsRefreshDue: true),
+  Future<void> _markOutdated(StudySyncOperation op) => _store.updateDeck(
+    op.deckId,
+    (d) => d?.copyWith(cardsOutdated: true, cardsRefreshDue: op.sequence),
   );
 
   /// The server ignores `Idempotency-Key`, so resending a review it already

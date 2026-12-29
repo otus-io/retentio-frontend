@@ -63,7 +63,7 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
   bool _offerPending = false;
 
   /// The next card load that succeeds offers the prompt: the first one, and
-  /// the one after a refused postpone.
+  /// the one after a break or a refused postpone.
   bool _offerOnLoad = true;
 
   /// Latest review the deck has if the postpone refused last was applied
@@ -307,6 +307,7 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
 
   /// After a break the card on screen may be outdated, and answering it would
   /// end the break before the prompt appears, so it is requested again first.
+  /// When that fails, the old card is replaced by the retry screen.
   Future<void> _handleReturned() async {
     if (!isPostponeBreak(_latestReview, _nowSec())) return;
     if (_breakCheckedOn == PostponePromptLog.localDay(_now())) {
@@ -318,10 +319,7 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
     }
     _emit(state.copyWith(isLoading: true));
     final result = await _fetchCard();
-    if (result.loadFailed || result.needsDownload) {
-      _emit(state.copyWith(isLoading: false));
-      return;
-    }
+    _offerOnLoad = true;
     // Days have passed, so this is a new session.
     _emit(
       state.copyWith(

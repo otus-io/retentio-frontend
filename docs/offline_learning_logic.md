@@ -80,7 +80,7 @@ Dealing uses only cards that still match a local fact. Front and back are built 
 
 ## Postpone reviews
 
-After at least 3 days without a review, a deck with at least 3 days’ worth of due cards offers to skip some of the time away before its first card, at most once per deck per local day. The same check runs when the user returns to a deck left open. Design: `retentio-backend/docs/WIP-postpone-reviews.md`.
+After at least 3 days without a review, a deck with at least 3 days’ worth of due cards offers to skip some of the time away before its first card, at most once per deck per local day. The same check runs when the user returns to a deck left open; if the card cannot be loaded again then, a retry screen replaces the old card. Design: `retentio-backend/docs/WIP-postpone-reviews.md`.
 
 - **Downloaded decks** work the same online and offline. The check and the preview use the local cards with the backend's rules. Skipping moves the local cards and queues the request in one write, so the user goes on at once.
 - **Upload order:** a queued postpone waits for every earlier operation of its deck, and later ones wait for it. A rejected review therefore holds it until the user retries or discards that review. The request carries the time of the skip, so the server moves the cards as of then.

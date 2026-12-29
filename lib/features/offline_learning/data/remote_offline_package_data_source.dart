@@ -5,6 +5,7 @@ import 'dart:math';
 import 'package:dio/dio.dart';
 import 'package:retentio/core/network/dio_client.dart';
 import 'package:retentio/core/network/download_http2_adapter.dart';
+import 'package:retentio/core/network/interceptors/response_normalize_interceptor.dart';
 import 'package:retentio/features/offline_learning/domain/entities/offline_card.dart';
 import 'package:retentio/features/offline_learning/domain/entities/offline_fact.dart';
 import 'package:retentio/models/deck.dart';
@@ -242,8 +243,17 @@ class _MultipartReader {
   }
 }
 
-Future<List<OfflineCard>> fetchOfflineCards(String deckId) async {
-  final res = await ApiService.get(Api.cards, pathParams: {'id': deckId});
+/// [keepSession]: a request of a background sync, whose HTTP 401 must not log
+/// the user out.
+Future<List<OfflineCard>> fetchOfflineCards(
+  String deckId, {
+  bool keepSession = false,
+}) async {
+  final res = await ApiService.get(
+    Api.cards,
+    pathParams: {'id': deckId},
+    extra: {ResponseNormalizeInterceptor.keepSessionOn401: keepSession},
+  );
   return parseOfflineCards(deckId, res?.data);
 }
 

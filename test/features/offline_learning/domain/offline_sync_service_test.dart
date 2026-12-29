@@ -281,7 +281,7 @@ void main() {
   Future<void> refresh(String deckId) async {
     settled.add(deckId);
     if (!refreshWorks) return;
-    await store.updateDeck(deckId, (d) => d?.copyWith(cardsRefreshDue: false));
+    await store.updateDeck(deckId, (d) => d?.copyWith(cardsRefreshDue: 0));
   }
 
   OfflineSyncService service({int threshold = 100}) => OfflineSyncService(
@@ -1117,7 +1117,7 @@ void main() {
       queue([_postpone]);
       refreshWorks = false;
       await service().flush(force: true);
-      expect(store.decks['d1']!.cardsRefreshDue, isTrue);
+      expect(store.decks['d1']!.cardsRefreshDue, _postpone.sequence);
       expect(store.decks['d1']!.cardsOutdated, isFalse);
 
       // Also by a new service after a restart, with an empty queue.
@@ -1125,7 +1125,7 @@ void main() {
       await service().flush(force: true);
       await service().flush(force: true);
       expect(settled, ['d1', 'd1']);
-      expect(store.decks['d1']!.cardsRefreshDue, isFalse);
+      expect(store.decks['d1']!.cardsRefreshDue, 0);
     });
 
     test('discarding it asks for the server schedule', () async {

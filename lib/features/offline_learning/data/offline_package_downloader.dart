@@ -89,6 +89,8 @@ class OfflinePackageDownloader {
        _fetchFactsPage = fetchFactsPage ?? fetchOfflineFactsPage,
        _fetchFactIds = fetchFactIds ?? fetchOfflineFactIds,
        _fetchCards = fetchCards ?? fetchOfflineCards,
+       _fetchCardsInSync =
+           fetchCards ?? ((id) => fetchOfflineCards(id, keepSession: true)),
        _downloadMedia = downloadMedia ?? ApiService.downloadFile,
        _downloadMediaBatch =
            backgroundMediaBatch ??
@@ -126,6 +128,7 @@ class OfflinePackageDownloader {
   final FetchFactsPageFn _fetchFactsPage;
   final FetchFactIdsFn _fetchFactIds;
   final FetchCardsFn _fetchCards;
+  final FetchCardsFn _fetchCardsInSync;
   final DownloadMediaFn _downloadMedia;
   final CancellableMediaBatchFn _downloadMediaBatch;
 
@@ -143,6 +146,7 @@ class OfflinePackageDownloader {
   StreamSubscription<void>? _offlineWait;
   var _disposed = false;
   final Map<String, Future<bool>> _inFlight = {};
+  final Map<String, Future<void>> _postponeRefreshes = {};
   final Map<String, int> _halts = {};
 
   /// Per deck, the [downloadCards] and [writeCards] runs that are writing.
@@ -316,7 +320,11 @@ class OfflinePackageDownloader {
   /// keeps the cards written here. Without [overwrite], cards reviewed while
   /// this runs are kept. False when the server's schedule was not taken over,
   /// also because a postpone is still queued.
-  Future<bool> downloadCards(String deckId, {bool overwrite = true}) async {
+  Future<bool> downloadCards(
+    String deckId, {
+    bool overwrite = true,
+    bool inSync = false,
+  }) async {
     if (_disposed || _isHalted(deckId)) return false;
     final halts = haltCount(deckId);
     final written = Completer<void>();
@@ -325,6 +333,7 @@ class OfflinePackageDownloader {
       return await _seedCards(
         deckId,
         overwrite: overwrite,
+        fetchCards: inSync ? _fetchCardsInSync : null,
         commitFacts: () async {
           // A removal waits for the writes only, not for the request.
           writes.add(written.future);
@@ -347,12 +356,32 @@ class OfflinePackageDownloader {
   /// Takes over the server's schedule once it answered a queued postpone. Also
   /// needed when it applied it: a device clock that is off moves the cards
   /// differently. Cards reviewed since are kept.
-  Future<void> refreshPostponedCards(String deckId) async {
-    if (!await downloadCards(deckId, overwrite: false)) return;
-    await _store.updateDeck(
-      deckId,
-      (d) => d?.copyWith(cardsOutdated: false, cardsRefreshDue: false),
-    );
+  /// Calls made while one runs share it.
+  Future<void> refreshPostponedCards(String deckId) =>
+      _postponeRefreshes[deckId] ??= _refreshPostponedCards(deckId)
+          .whenComplete(() {
+            _postponeRefreshes.remove(deckId);
+          });
+
+  /// Runs again when another postpone was answered meanwhile, whose schedule
+  /// the cards requested before do not have.
+  Future<void> _refreshPostponedCards(String deckId) async {
+    Future<int> due() async =>
+        (await _store.getDeck(deckId))?.cardsRefreshDue ?? 0;
+    var next = await due();
+    int current;
+    do {
+      current = next;
+      if (await downloadCards(deckId, overwrite: false, inSync: true)) {
+        await _store.updateDeck(
+          deckId,
+          (d) => d?.cardsRefreshDue == current
+              ? d?.copyWith(cardsOutdated: false, cardsRefreshDue: 0)
+              : null,
+        );
+      }
+      next = await due();
+    } while (next != 0 && next != current);
   }
 
   /// Runs [send], which postpones [deckId] on the server. Cards a download
@@ -719,7 +748,7 @@ class OfflinePackageDownloader {
       remoteUpdatedAt: complete ? _updatedAtOf(remote) : '',
       // This run may have listed the cards before the postpone.
       cardsOutdated: local?.cardsOutdated ?? false,
-      cardsRefreshDue: local?.cardsRefreshDue ?? false,
+      cardsRefreshDue: local?.cardsRefreshDue ?? 0,
     );
   }
 
@@ -931,13 +960,14 @@ class OfflinePackageDownloader {
   Future<bool> _seedCards(
     String deckId, {
     bool overwrite = false,
+    FetchCardsFn? fetchCards,
     Future<void> Function()? commitFacts,
   }) async {
     final postponed = await _hasQueuedPostpone(deckId);
     final before = {
       for (final c in await _store.getCards(deckId)) c.id: _row(c),
     };
-    final remote = await _fetchCards(deckId);
+    final remote = await (fetchCards ?? _fetchCards)(deckId);
     _checkHalted(deckId);
     return _cardTurns.run(deckId, () async {
       await commitFacts?.call();

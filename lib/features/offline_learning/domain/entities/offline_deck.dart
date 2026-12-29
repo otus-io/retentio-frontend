@@ -16,7 +16,7 @@ class OfflineDeck {
     this.tags = const [],
     this.remoteUpdatedAt = '',
     this.cardsOutdated = false,
-    this.cardsRefreshDue = false,
+    this.cardsRefreshDue = 0,
   });
 
   final String id;
@@ -43,9 +43,10 @@ class OfflineDeck {
   /// since, so their schedule may be the old one and must not be served.
   final bool cardsOutdated;
 
-  /// The server answered a queued postpone and its schedule was not taken over
-  /// yet. Asked for again by each sync; does not keep the cards from study.
-  final bool cardsRefreshDue;
+  /// Sequence of the last queued postpone that the server answered and whose
+  /// schedule was not taken over yet, 0 when there is none. Asked for again by
+  /// each sync; does not keep the cards from study.
+  final int cardsRefreshDue;
 
   bool get isReady => downloadedAt > 0;
 
@@ -56,7 +57,7 @@ class OfflineDeck {
     int? lastSyncedAt,
     List<Tag>? tags,
     bool? cardsOutdated,
-    bool? cardsRefreshDue,
+    int? cardsRefreshDue,
   }) => OfflineDeck(
     id: id,
     name: name,
@@ -91,7 +92,7 @@ class OfflineDeck {
     ],
     remoteUpdatedAt: '${json['remote_updated_at'] ?? ''}',
     cardsOutdated: json['cards_outdated'] == true,
-    cardsRefreshDue: json['cards_refresh_due'] == true,
+    cardsRefreshDue: (json['cards_refresh_due'] as num?)?.toInt() ?? 0,
   );
 
   Map<String, dynamic> toJson() => {
