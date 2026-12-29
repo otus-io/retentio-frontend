@@ -148,7 +148,7 @@ void main() {
       expect(find.text(loc.newEmail), findsOneWidget);
     });
 
-    testWidgets('tapping display name opens the display name dialog', (
+    testWidgets('the edit icon by the name opens the display name dialog', (
       tester,
     ) async {
       await tester.pumpWidget(buildTestableWidget(const ProfileScreen()));
@@ -157,10 +157,8 @@ void main() {
       final loc = AppLocalizations.of(
         tester.element(find.byType(ProfileScreen)),
       )!;
-      final tile = find.widgetWithText(ListTile, loc.displayName);
-      await tester.ensureVisible(tile);
-      await tester.pumpAndSettle();
-      await tester.tap(tile);
+      expect(find.widgetWithText(ListTile, loc.displayName), findsNothing);
+      await tester.tap(find.byTooltip(loc.displayName));
       await tester.pumpAndSettle();
 
       expect(find.byType(AlertDialog), findsOneWidget);
@@ -195,7 +193,7 @@ void main() {
       await tester.pumpAndSettle();
 
       final tiles = tester.widgetList<ListTile>(find.byType(ListTile)).toList();
-      expect(tiles, hasLength(9));
+      expect(tiles, hasLength(8));
       for (final tile in tiles) {
         expect(
           tile.trailing,

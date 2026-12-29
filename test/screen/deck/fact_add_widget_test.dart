@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:retentio/features/contributions/pending_contributions_store.dart';
 import 'package:retentio/screen/deck/bloc/fact_submit_guard_cubit.dart';
+import 'package:retentio/screen/deck/fact_add_composer/entry_row.dart';
 import 'package:retentio/screen/deck/fact_widgets/fact_add.dart';
 import 'package:retentio/screen/decks/providers/deck_list.dart';
 import 'package:retentio/widgets/app_button.dart';
@@ -44,6 +45,12 @@ void main() {
         expect(find.byTooltip('Add row'), findsNothing);
         expect(find.widgetWithText(TextButton, 'Tag'), findsOneWidget);
         expect(find.byTooltip('Remove row'), findsNothing);
+        // Full-strength outline: a faded one is too faint to see.
+        for (final row in tester.widgetList<AddFactEntryRow>(
+          find.byType(AddFactEntryRow),
+        )) {
+          expect(row.outlineColor, row.theme.colorScheme.outline);
+        }
 
         final textFields = find.byType(TextField);
         expect(textFields, findsNWidgets(2));

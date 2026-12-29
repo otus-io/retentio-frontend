@@ -4,7 +4,7 @@ import 'package:retentio/theme/app_theme.dart';
 
 void main() {
   test('secondary deck text uses the muted color', () {
-    final theme = AppTheme.light();
+    final theme = AppTheme.sepia();
     final styles = [
       DeckTextStyles.pageSubtitle(theme),
       DeckTextStyles.metricLabel(theme),

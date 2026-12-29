@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../services/storage/hydrated_notifier.dart';
 
-enum AppThemeMode { light, dark, sepia }
+enum AppThemeMode { dark, sepia }
 
 class ThemeModeNotifier extends HydratedNotifier<AppThemeMode> {
   @override
@@ -12,9 +12,8 @@ class ThemeModeNotifier extends HydratedNotifier<AppThemeMode> {
 
   void toggle() {
     state = switch (state) {
-      AppThemeMode.light => AppThemeMode.dark,
       AppThemeMode.dark => AppThemeMode.sepia,
-      AppThemeMode.sepia => AppThemeMode.light,
+      AppThemeMode.sepia => AppThemeMode.dark,
     };
   }
 
@@ -34,7 +33,6 @@ class ThemeModeNotifier extends HydratedNotifier<AppThemeMode> {
     // AppThemeMode. Names are stored instead so reordering stays harmless.
     if (mode is int) {
       return switch (mode) {
-        1 => AppThemeMode.light,
         2 => AppThemeMode.dark,
         _ => null,
       };

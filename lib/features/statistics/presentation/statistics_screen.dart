@@ -651,7 +651,7 @@ class _BarChart extends StatelessWidget {
               BarChartRodData(
                 toY: values[index].toDouble(),
                 width: rodWidth,
-                color: scheme.primary,
+                color: AppThemeTokens.verified(theme.brightness),
                 borderRadius: const BorderRadius.vertical(
                   top: Radius.circular(2),
                 ),

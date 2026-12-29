@@ -56,7 +56,8 @@ void main() {
   testWidgets('dims the name of an unavailable deck', (tester) async {
     await tester.pumpWidget(card(verified: true, unavailable: true));
     final name = tester.widget<Text>(find.text('N5'));
-    expect(name.style?.color?.a, lessThan(0.5));
+    // Dimmed, but still readable (see theme_contrast_test).
+    expect(name.style?.color?.a, closeTo(0.65, 0.01));
   });
 
   testWidgets('labels the publish time as the last update', (tester) async {
@@ -109,7 +110,7 @@ void main() {
       await tester.pumpWidget(widget);
       for (final text in texts) {
         final color = tester.widget<Text>(find.text(text)).style?.color;
-        expect(color?.a, lessThan(0.4), reason: text);
+        expect(color?.a, closeTo(0.65, 0.01), reason: text);
       }
     }
 
@@ -121,6 +122,54 @@ void main() {
       card(verified: false, unavailable: true, tagNames: const ['a', 'b', 'c']),
       ['+1'],
     );
+  });
+
+  group('heart animation', () {
+    double scale(WidgetTester tester) => tester
+        .widget<ScaleTransition>(
+          find
+              .ancestor(
+                of: find.byType(AppIconButton),
+                matching: find.byType(ScaleTransition),
+              )
+              .first,
+        )
+        .scale
+        .value;
+
+    testWidgets('pops once when a deck becomes a favorite', (tester) async {
+      await tester.pumpWidget(card(verified: false));
+      await tester.pumpWidget(card(verified: false, favorite: true));
+      await tester.pump(const Duration(milliseconds: 140));
+      expect(scale(tester), greaterThan(1.2));
+
+      await tester.pumpAndSettle();
+      expect(scale(tester), closeTo(1, 0.001));
+
+      await tester.pumpWidget(card(verified: false));
+      await tester.pump(const Duration(milliseconds: 140));
+      expect(scale(tester), closeTo(1, 0.001));
+    });
+
+    testWidgets('does not play for a deck that is already a favorite', (
+      tester,
+    ) async {
+      await tester.pumpWidget(card(verified: false, favorite: true));
+      await tester.pump(const Duration(milliseconds: 140));
+      expect(scale(tester), 1);
+    });
+
+    testWidgets('respects reduced motion', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await tester.pumpWidget(card(verified: false));
+      await tester.pumpWidget(card(verified: false, favorite: true));
+      await tester.pump(const Duration(milliseconds: 140));
+      expect(scale(tester), 1);
+    });
   });
 
   testWidgets('colors the heart only for a favorite deck', (tester) async {

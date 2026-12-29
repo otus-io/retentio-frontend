@@ -79,8 +79,8 @@ Tabs: **Decks** | **Discover** | **Profile**
 ## 3. Profile
 
 - [ ] Loads user header (display name, or username when none / email)
-- [ ] Display name (on an account without one): dialog shows the current name; saving a first name updates the
-  header and shows a confirmation
+- [ ] Display name (edit icon by the name, on an account without one): dialog shows the current name; saving a
+  first name updates the header and shows a confirmation
 - [ ] Display name: a name another user has (any case), or their username, shows "already taken"
 - [ ] Display name: changing only the case saves; then clearing it shows the username again
 - [ ] Display name: after that clear, setting a name within 7 days shows "once every 7 days"
@@ -89,7 +89,7 @@ Tabs: **Decks** | **Discover** | **Profile**
 - [ ] Display name appears as the author on your shared catalog decks, in credits and in authors' inboxes
 - [ ] Loading then content; error state + Retry works
 - [ ] Change language: English / 日本語 / 简体中文 — strings update app-wide
-- [ ] Change theme: Light / Dark / Forest — applies immediately
+- [ ] Change theme: Light / Dark — applies immediately
 - [ ] Theme persists after app restart
 - [ ] Statistics row opens the review statistics screen
 - [ ] Statistics defaults to All decks / 30 days; 7 / 30 / 90 / 365 day filters reload correctly
@@ -360,7 +360,7 @@ Report sends immediately from the card menu. It does not appear in the outbox.
 - [ ] Bottom sheets dismiss (drag / barrier / back)
 - [ ] Destructive dialogs require confirm
 - [ ] System back / iOS swipe-back does not strand navigation
-- [ ] Smoke Light / Dark / Forest × EN / JA / ZH on login, decks, study, discovery, profile
+- [ ] Smoke Light / Dark × EN / JA / ZH on login, decks, study, discovery, profile
 
 ---
 

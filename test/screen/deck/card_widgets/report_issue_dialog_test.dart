@@ -39,4 +39,40 @@ void main() {
     expect(fixed, 1);
     expect(find.text('Fix it yourself'), findsNothing);
   });
+
+  testWidgets('the chosen reason is tinted and outlined', (tester) async {
+    await tester.pumpWidget(
+      buildTestableWidgetWithoutProvider(
+        Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showReportIssueDialog(
+                context: context,
+                importDeckId: 'imp-1',
+                factId: 'fact-1',
+                onFixYourself: () {},
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+
+    final tiles = find.byType(AnimatedContainer);
+    BoxDecoration box(int i) =>
+        tester.widget<AnimatedContainer>(tiles.at(i)).decoration!
+            as BoxDecoration;
+    final last = ReportIssueKind.values.length - 1;
+    await tester.tap(tiles.at(last));
+    await tester.pumpAndSettle();
+
+    final scheme = Theme.of(tester.element(tiles.first)).colorScheme;
+    expect(box(last).color, scheme.primaryContainer);
+    expect((box(last).border! as Border).top.color, scheme.primary);
+    expect(box(0).color, Colors.transparent);
+    expect((box(0).border! as Border).top.color, scheme.outline);
+  });
 }

@@ -5,10 +5,12 @@ import 'package:retentio/core/error/api_error_messages.dart';
 import 'package:retentio/core/error/raw_api_error_message.dart';
 import 'package:retentio/l10n/app_localizations.dart';
 import 'package:retentio/screen/profile/bloc/profile_cubit.dart';
+import 'package:retentio/screen/profile/profile_settings_dialogs.dart';
 import 'package:retentio/services/apis/auth_service.dart';
 import 'package:retentio/theme/theme_tokens.dart';
 import 'package:retentio/utils/util.dart';
 import 'package:retentio/widgets/app_button.dart';
+import 'package:retentio/widgets/app_icon_button.dart';
 
 const _kHeaderHorizontalMargin = AppThemeTokens.spaceLg;
 const _kHeaderTopMargin = 8.0;
@@ -17,7 +19,7 @@ const _kAvatarSize = 60.0;
 const _kAvatarBackgroundAlpha = 0.12;
 const _kAvatarBorderAlpha = 0.25;
 const _kAvatarToTextSpacing = 12.0;
-const _kNameToEmailSpacing = 2.0;
+const _kEditNameIconSize = 16.0;
 const _kEmailAlpha = 0.76;
 const _kVerifiedIconSize = 16.0;
 
@@ -70,7 +72,7 @@ class _ProfileUserHeaderState extends State<ProfileUserHeader> {
         borderRadius: AppThemeTokens.borderRadiusXl,
         color: scheme.surfaceContainerHighest,
         border: Border.all(
-          color: scheme.outline.withValues(alpha: 0.18),
+          color: scheme.outline,
           width: AppThemeTokens.borderWidthHairline,
         ),
       ),
@@ -111,14 +113,29 @@ class _ProfileUserHeaderState extends State<ProfileUserHeader> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      user.shownName,
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        color: scheme.onSurface,
-                        fontWeight: FontWeight.w600,
-                      ),
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            user.shownName,
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              color: scheme.onSurface,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        AppIconButton(
+                          icon: LucideIcons.userPen,
+                          variant: AppIconButtonVariant.subtle,
+                          size: _kEditNameIconSize,
+                          tooltip: loc.displayName,
+                          onPressed: () => showProfileDisplayNameDialog(
+                            context,
+                            context.read<ProfileCubit>(),
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: _kNameToEmailSpacing),
                     Row(
                       children: [
                         Flexible(

@@ -29,7 +29,6 @@ String profileLanguageDisplayName(Locale locale, AppLocalizations loc) {
 
 String profileThemeDisplayName(AppThemeMode theme, AppLocalizations loc) {
   return switch (theme) {
-    AppThemeMode.light => loc.themeLight,
     AppThemeMode.dark => loc.themeDark,
     AppThemeMode.sepia => loc.themeSepia,
   };
@@ -84,7 +83,6 @@ Future<void> showProfileThemeDialog(
           title: loc.changeTheme,
           groupValue: currentTheme,
           options: [
-            _RadioOption(value: AppThemeMode.light, label: loc.themeLight),
             _RadioOption(value: AppThemeMode.dark, label: loc.themeDark),
             _RadioOption(value: AppThemeMode.sepia, label: loc.themeSepia),
           ],
@@ -478,6 +476,7 @@ class _ProfileRadioDialog<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return AlertDialog(
       title: Text(title),
       content: RadioGroup<T>(
@@ -494,7 +493,20 @@ class _ProfileRadioDialog<T> extends StatelessWidget {
             for (final option in options)
               RadioListTile<T>(
                 value: option.value,
-                title: Text(option.label),
+                title: Text(
+                  option.label,
+                  style: option.value == groupValue
+                      ? TextStyle(color: scheme.onPrimaryContainer)
+                      : null,
+                ),
+                selected: option.value == groupValue,
+                selectedTileColor: scheme.primaryContainer,
+                shape: RoundedRectangleBorder(
+                  borderRadius: AppThemeTokens.borderRadiusMd,
+                  side: option.value == groupValue
+                      ? BorderSide(color: scheme.primary)
+                      : BorderSide.none,
+                ),
                 contentPadding: _kDialogOptionPadding,
               ),
           ],

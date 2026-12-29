@@ -3,7 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const double _kFabSize = 40.0;
-const double _kFabBorderOpacity = 0.12;
+const double _kFabBorderOpacity = 0.7;
 const double _kFabBgTint = 0.08;
 const double _kEdgeMargin = 8.0;
 

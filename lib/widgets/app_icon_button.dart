@@ -88,7 +88,7 @@ class AppIconButton extends StatelessWidget {
         side: outlined
             ? WidgetStatePropertyAll(
                 BorderSide(
-                  color: colorScheme.outline.withValues(alpha: 0.75),
+                  color: colorScheme.outline,
                   width: AppThemeTokens.borderWidthHairline,
                 ),
               )

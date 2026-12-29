@@ -448,22 +448,16 @@ abstract class AppLocalizations {
   /// **'Change Theme'**
   String get changeTheme;
 
-  /// Light theme
-  ///
-  /// In en, this message translates to:
-  /// **'Light'**
-  String get themeLight;
-
-  /// Dark theme
+  /// Name of the dark green theme
   ///
   /// In en, this message translates to:
   /// **'Dark'**
   String get themeDark;
 
-  /// Name of the deep green theme
+  /// Name of the light green theme
   ///
   /// In en, this message translates to:
-  /// **'Forest'**
+  /// **'Light'**
   String get themeSepia;
 
   /// Total cards count label
@@ -4426,7 +4420,7 @@ abstract class AppLocalizations {
   /// **'All cards have been checked by a human.'**
   String get qaVerifiedBadgeExplain;
 
-  /// Profile row and dialog title for the public display name
+  /// Edit button tooltip and dialog title for the public display name
   ///
   /// In en, this message translates to:
   /// **'Display name'**

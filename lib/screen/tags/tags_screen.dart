@@ -11,7 +11,7 @@ import 'package:retentio/widgets/app_button.dart';
 import 'package:retentio/widgets/app_input.dart';
 import 'package:retentio/widgets/app_toast.dart';
 
-const double _kTagFabBorderOpacity = 0.12;
+const double _kTagFabBorderOpacity = 0.7;
 const double _kTagFabBgTint = 0.08;
 const double _kTagListHorizontalPadding = 16;
 
@@ -339,7 +339,7 @@ class _TagCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: scheme.surfaceContainerHighest,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: scheme.outline.withValues(alpha: 0.18)),
+          border: Border.all(color: scheme.outline),
         ),
         child: Row(
           children: [

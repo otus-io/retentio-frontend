@@ -46,7 +46,7 @@ class _CardAudioState extends State<CardAudio>
   static const _kCompactIconSize = 22.0;
   static const _kFullHeight = 50.0;
   static const _kFullIconSize = 28.0;
-  static const _kLoadingOpacity = 0.45;
+  static const _kLoadingOpacity = 0.7;
 
   @override
   Widget build(BuildContext context) {
@@ -223,10 +223,12 @@ class _CardAudioState extends State<CardAudio>
         thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
         overlayShape: const RoundSliderOverlayShape(overlayRadius: 12),
         activeTrackColor: accent,
-        inactiveTrackColor: Colors.grey.withValues(alpha: 0.35),
+        inactiveTrackColor: Theme.of(context).colorScheme.secondaryContainer,
         thumbColor: accent,
         disabledActiveTrackColor: accent.withValues(alpha: _kLoadingOpacity),
-        disabledInactiveTrackColor: Colors.grey.withValues(alpha: 0.25),
+        disabledInactiveTrackColor: Theme.of(
+          context,
+        ).colorScheme.secondaryContainer,
         disabledThumbColor: accent.withValues(alpha: _kLoadingOpacity),
       ),
       child: Slider(

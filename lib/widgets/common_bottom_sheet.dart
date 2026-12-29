@@ -14,7 +14,6 @@ const double _kSheetHandleBottomMargin = 20;
 const double _kSheetTitleGapFullScreen = 28;
 const double _kSheetTitleGapDraggable = 48;
 const double _kSheetTitleGapCompact = 20;
-const double _kSheetHandleOpacity = 0.6;
 const double _kSheetBarrierOpacity = 0.44;
 const double _kSheetPullToDismissDistance = 80;
 
@@ -81,9 +80,6 @@ Future<T?> showCommonBottomSheet<T>({
       final theme = Theme.of(context);
       final scheme = theme.colorScheme;
       final titleStyle = theme.textTheme.titleLarge;
-      final handleColor = scheme.outline.withValues(
-        alpha: _kSheetHandleOpacity,
-      );
       final handle = Center(
         child: Container(
           key: const Key('sheet_drag_handle'),
@@ -91,7 +87,7 @@ Future<T?> showCommonBottomSheet<T>({
           height: _kSheetHandleHeight,
           margin: const EdgeInsets.only(bottom: _kSheetHandleBottomMargin),
           decoration: BoxDecoration(
-            color: handleColor,
+            color: scheme.outline,
             borderRadius: BorderRadius.circular(_kSheetHandleRadius),
           ),
         ),

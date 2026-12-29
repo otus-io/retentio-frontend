@@ -27,7 +27,6 @@ import 'package:retentio/utils/media_client_id.dart';
 import 'package:retentio/widgets/app_button.dart';
 import 'package:retentio/widgets/app_toast.dart';
 
-const _kComposerOutlineAlpha = 0.62;
 const _kComposerCardPadding = EdgeInsets.fromLTRB(14, 12, 14, 8);
 const _kComposerCardSurfaceAlpha = 0.35;
 const _kComposerCardBorderAlpha = 0.3;
@@ -379,7 +378,7 @@ class _FactAddState extends ConsumerState<FactAdd>
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final hasMediaOnTargetRow = _rows[targetRowIndexForMedia()].hasAttachment;
-    final outline = scheme.outline.withValues(alpha: _kComposerOutlineAlpha);
+    final outline = scheme.outline;
 
     return TapRegion(
       onTapOutside: _onTapOutsideForm,

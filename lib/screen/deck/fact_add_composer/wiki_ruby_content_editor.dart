@@ -8,7 +8,7 @@ import 'package:retentio/utils/wiki_ruby_markup.dart';
 const _kRubyTapPadding = EdgeInsets.symmetric(horizontal: 1, vertical: 2);
 const _kRubyTapRadius = 6.0;
 const _kRubyIdleFillAlpha = 0.07;
-const _kRubyReadingUnderlineAlpha = 0.45;
+const _kRubyReadingUnderlineAlpha = 0.7;
 const _kPlainFieldMinWidth = 4.0;
 const _kContinuationFieldMinWidth = 8.0;
 

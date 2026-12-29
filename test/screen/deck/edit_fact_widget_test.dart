@@ -15,6 +15,7 @@ import 'package:retentio/l10n/app_localizations.dart';
 import 'package:retentio/screen/deck/card_widgets/card_audio.dart';
 import 'package:retentio/screen/deck/bloc/fact_submit_guard_cubit.dart';
 import 'package:retentio/screen/deck/deck_widgets/deck_view_interval_slider_controls.dart';
+import 'package:retentio/screen/deck/fact_add_composer/entry_row.dart';
 import 'package:retentio/screen/deck/fact_widgets/fact_edit.dart';
 import 'package:retentio/screen/deck/providers/deck_scope.dart';
 import 'package:retentio/screen/decks/bloc/deck_create_cubit.dart';
@@ -109,6 +110,12 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Front'), findsOneWidget);
+      // Full-strength outline: a faded one is too faint to see.
+      for (final row in tester.widgetList<AddFactEntryRow>(
+        find.byType(AddFactEntryRow),
+      )) {
+        expect(row.outlineColor, row.theme.colorScheme.outline);
+      }
       expect(
         find.text('Your edit will be sent to the author for review.'),
         findsNothing,

@@ -22,6 +22,7 @@ class AppThemeComponents {
     );
 
     return base.copyWith(
+      disabledColor: colorScheme.onSurface.withValues(alpha: 0.6),
       appBarTheme: AppBarTheme(
         centerTitle: false,
         elevation: 0,
@@ -109,6 +110,16 @@ class AppThemeComponents {
         labelStyle: semanticTypography.inputText.copyWith(
           color: colorScheme.onSurfaceVariant,
         ),
+      ),
+      chipTheme: ChipThemeData(
+        side: WidgetStateBorderSide.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? BorderSide(color: colorScheme.primary)
+              : BorderSide(color: colorScheme.outline),
+        ),
+      ),
+      sliderTheme: SliderThemeData(
+        inactiveTrackColor: colorScheme.secondaryContainer,
       ),
       dividerTheme: DividerThemeData(
         color: colorScheme.outlineVariant,

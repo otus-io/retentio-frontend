@@ -13,6 +13,8 @@ import 'package:retentio/widgets/qa_verified_badge.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:retentio/core/network/network.dart';
 import 'package:retentio/features/offline_learning/data/offline_package_downloader.dart';
+import 'package:retentio/features/discovery/presentation/widgets/shared_catalog_deck_card.dart';
+import 'package:retentio/models/catalog_deck.dart';
 import 'package:retentio/models/deck.dart';
 import 'package:retentio/screen/deck/deck_widgets/contributions_inbox_sheet.dart';
 import 'package:retentio/screen/deck/deck_widgets/shared_suggestions_sheet.dart';
@@ -22,6 +24,7 @@ import 'package:retentio/screen/decks/widgets/badged_app_icon_button.dart';
 import 'package:retentio/screen/decks/widgets/contribution_feedback_sheet.dart';
 import 'package:retentio/screen/decks/widgets/deck_list_card.dart';
 import 'package:retentio/services/apis/api_service.dart';
+import 'package:retentio/theme/app_theme.dart';
 import 'package:retentio/widgets/app_toast.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -280,6 +283,120 @@ void main() {
       expect(find.text('Cards'), findsNothing);
       expect(find.text('Studied'), findsOneWidget);
       expect(find.textContaining('150/200'), findsOneWidget);
+    });
+
+    for (final (name, theme) in [
+      ('dark', AppTheme.dark()),
+      ('forest', AppTheme.sepia()),
+    ]) {
+      testWidgets('each count has its own readable color on $name', (
+        tester,
+      ) async {
+        const labels = ['Reviewed Today', 'Due', 'Mastered'];
+        final scheme = theme.colorScheme;
+
+        Future<(List<Color>, List<Color>)> colors(int count) async {
+          final deck = Deck.fromJson({
+            'id': 'deck-colors',
+            'name': 'Colors',
+            'stats': {
+              'cards_count': 200,
+              'due_cards': count,
+              'remembered_cards': count,
+              'total_reviews_today': count,
+            },
+          });
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: theme,
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              home: BlocProvider(
+                create: (_) => DeckSharingStatusCubit(),
+                child: Scaffold(body: DeckListCard(deck: deck)),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          final numbers = <Color>[];
+          final fills = <Color>[];
+          for (final label in labels) {
+            final box = find
+                .ancestor(
+                  of: find.text(label),
+                  matching: find.byType(Container),
+                )
+                .first;
+            final number = find.descendant(
+              of: box,
+              matching: find.text('$count'),
+            );
+            numbers.add(tester.widget<Text>(number).style!.color!);
+            final decoration = tester.widget<Container>(box).decoration!;
+            fills.add((decoration as BoxDecoration).color!);
+          }
+          return (numbers, fills);
+        }
+
+        final (numbers, fills) = await colors(7);
+        expect(numbers, [scheme.primary, scheme.error, scheme.secondary]);
+        expect(fills.toSet(), hasLength(3));
+        for (var i = 0; i < labels.length; i++) {
+          for (final ink in [numbers[i], scheme.onSurfaceVariant]) {
+            final a = ink.computeLuminance() + 0.05;
+            final b = fills[i].computeLuminance() + 0.05;
+            expect(a > b ? a / b : b / a, greaterThanOrEqualTo(4.5));
+          }
+        }
+
+        final (zeroNumbers, zeroFills) = await colors(0);
+        expect(zeroNumbers.toSet(), {scheme.onSurfaceVariant});
+        expect(zeroFills.toSet(), hasLength(3));
+      });
+    }
+
+    testWidgets('has the same border as a discovery card', (tester) async {
+      Color border(Type card) {
+        final ink = tester.widget<Ink>(
+          find.descendant(of: find.byType(card), matching: find.byType(Ink)),
+        );
+        final decoration = ink.decoration! as BoxDecoration;
+        return (decoration.border! as Border).top.color;
+      }
+
+      Widget catalogCard({required bool isImported}) =>
+          buildTestableWidgetWithoutProvider(
+            Scaffold(
+              body: SharedCatalogDeckCard(
+                deck: const CatalogDeck(
+                  id: 'src-1',
+                  name: 'N5',
+                  owner: 'alice',
+                  fields: ['A', 'B'],
+                  publishedVersion: 1,
+                  factCount: 3,
+                  deckTagNames: [],
+                ),
+                isImported: isImported,
+                isFavorite: false,
+                onFavoriteToggle: () {},
+                onTap: () {},
+              ),
+            ),
+          );
+
+      await tester.pumpWidget(
+        _wrapCard(Deck.fromJson({'id': 'deck-border', 'name': 'N5'})),
+      );
+      final deckBorder = border(DeckListCard);
+
+      await tester.pumpWidget(catalogCard(isImported: false));
+      expect(border(SharedCatalogDeckCard), deckBorder);
+
+      // Imported decks are tinted, at the same strength.
+      await tester.pumpWidget(catalogCard(isImported: true));
+      expect(border(SharedCatalogDeckCard), isNot(deckBorder));
+      expect(border(SharedCatalogDeckCard).a, deckBorder.a);
     });
 
     testWidgets('never-published deck shows no publish or inbox icon', (
