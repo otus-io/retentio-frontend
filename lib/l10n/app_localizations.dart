@@ -4749,12 +4749,6 @@ abstract class AppLocalizations {
   /// **'Learn unseen cards'**
   String get studyLearnTitle;
 
-  /// Under the slider for how many unseen cards to learn now
-  ///
-  /// In en, this message translates to:
-  /// **'Unseen cards add reviews over the next days.'**
-  String get studyLearnNote;
-
   /// Starts learning this many unseen cards
   ///
   /// In en, this message translates to:
@@ -4772,12 +4766,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Choose another tag'**
   String get studyChooseTag;
-
-  /// Leaves the study screen
-  ///
-  /// In en, this message translates to:
-  /// **'Finish'**
-  String get studyFinish;
 
   /// Ends studying extra cards
   ///

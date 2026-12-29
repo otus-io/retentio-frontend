@@ -314,7 +314,6 @@ class DeckViewBody extends StatelessWidget {
         showDeckStudyTagPicker(context, bloc);
       },
       onStudyDeck: () => requestDeckStudyTagFilterChanged(context, null),
-      onFinish: () => Navigator.of(context).maybePop(),
     );
   }
 }

@@ -2842,9 +2842,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get studyLearnTitle => 'Learn unseen cards';
 
   @override
-  String get studyLearnNote => 'Unseen cards add reviews over the next days.';
-
-  @override
   String studyLearnButton(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -2862,9 +2859,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get studyChooseTag => 'Choose another tag';
-
-  @override
-  String get studyFinish => 'Finish';
 
   @override
   String get studyStop => 'Stop';

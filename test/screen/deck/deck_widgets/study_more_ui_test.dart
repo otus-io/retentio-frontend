@@ -81,7 +81,6 @@ void main() {
                   onLearn: taps.add,
                   onChooseTag: () => taps.add('tag'),
                   onStudyDeck: () => taps.add('deck'),
-                  onFinish: () => taps.add('finish'),
                 ),
               ),
             ),
@@ -121,12 +120,11 @@ void main() {
         'Keep reviewing',
         'Learn 10 unseen cards',
         'Choose another tag',
-        'Finish',
         '45 cards are due in the rest of the deck',
       ]) {
         await tap(tester, text);
       }
-      expect(taps, [StudyMode.ahead, 10, 'tag', 'finish', 'deck']);
+      expect(taps, [StudyMode.ahead, 10, 'tag', 'deck']);
     });
 
     testWidgets('offers another round once everything was reviewed', (
@@ -256,7 +254,7 @@ void main() {
       expect(find.text('Next card in 2 min'), findsOneWidget);
 
       await tester.pump(const Duration(seconds: 90));
-      for (final gone in ['Next card', 'Keep', 'Learn', 'Choose', 'Finish']) {
+      for (final gone in ['Next card', 'Keep', 'Learn', 'Choose']) {
         expect(find.textContaining(gone), findsNothing);
       }
       await tap(tester, 'Continue');
@@ -411,12 +409,6 @@ void main() {
       await tester.pump(const Duration(seconds: 5));
       await tap(tester, 'Continue');
       expect(find.text("Today's due"), findsOneWidget);
-    });
-
-    testWidgets('Finish leaves the deck', (tester) async {
-      await open(tester, [_done()]);
-      await tap(tester, 'Finish');
-      expect(find.byType(DeckViewScreen), findsNothing);
     });
 
     testWidgets('the rest of the deck clears the tag', (tester) async {

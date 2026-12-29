@@ -3046,10 +3046,6 @@
   "@studyLearnTitle": {
     "description": "Name of the slider for how many unseen cards to learn now"
   },
-  "studyLearnNote": "Unseen cards add reviews over the next days.",
-  "@studyLearnNote": {
-    "description": "Under the slider for how many unseen cards to learn now"
-  },
   "studyLearnButton": "{count, plural, =1{Learn 1 unseen card} other{Learn {count} unseen cards}}",
   "@studyLearnButton": {
     "description": "Starts learning this many unseen cards",
@@ -3068,10 +3064,6 @@
   "studyChooseTag": "Choose another tag",
   "@studyChooseTag": {
     "description": "Opens the tag list on the done screen"
-  },
-  "studyFinish": "Finish",
-  "@studyFinish": {
-    "description": "Leaves the study screen"
   },
   "studyStop": "Stop",
   "@studyStop": {

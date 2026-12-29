@@ -2587,9 +2587,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get studyLearnTitle => '学习新卡片';
 
   @override
-  String get studyLearnNote => '新卡片会增加接下来几天的复习量。';
-
-  @override
   String studyLearnButton(int count) {
     return '学习 $count 张新卡片';
   }
@@ -2601,9 +2598,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get studyChooseTag => '选择其他标签';
-
-  @override
-  String get studyFinish => '结束学习';
 
   @override
   String get studyStop => '停止';

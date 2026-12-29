@@ -24,7 +24,6 @@ class StudyDoneScreen extends StatefulWidget {
     required this.onLearn,
     required this.onChooseTag,
     required this.onStudyDeck,
-    required this.onFinish,
   });
 
   final StudyDone done;
@@ -46,7 +45,6 @@ class StudyDoneScreen extends StatefulWidget {
 
   /// Clears the tag filter.
   final VoidCallback onStudyDeck;
-  final VoidCallback onFinish;
 
   @override
   State<StudyDoneScreen> createState() => _StudyDoneScreenState();
@@ -200,12 +198,6 @@ class _StudyDoneScreenState extends State<StudyDoneScreen> {
           fullWidth: true,
           onPressed: widget.onChooseTag,
         ),
-      AppButton(
-        label: loc.studyFinish,
-        variant: AppButtonVariant.ghost,
-        fullWidth: true,
-        onPressed: widget.onFinish,
-      ),
       if (rest != null)
         AppButton(
           variant: AppButtonVariant.ghost,
@@ -291,7 +283,6 @@ class _StudyDoneScreenState extends State<StudyDoneScreen> {
                 ],
               ),
             ),
-            Text(loc.studyLearnNote, textAlign: TextAlign.center, style: muted),
             const SizedBox(height: AppThemeTokens.spaceXs),
           ],
           AppButton(

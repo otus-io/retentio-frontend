@@ -2603,9 +2603,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get studyLearnTitle => '新規カードを学習';
 
   @override
-  String get studyLearnNote => '新規カードを学ぶと、数日間の復習が増えます。';
-
-  @override
   String studyLearnButton(int count) {
     return '新規カードを $count 枚学習';
   }
@@ -2617,9 +2614,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get studyChooseTag => '別のタグを選ぶ';
-
-  @override
-  String get studyFinish => '終了';
 
   @override
   String get studyStop => 'やめる';
