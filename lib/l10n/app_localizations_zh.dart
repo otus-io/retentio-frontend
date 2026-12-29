@@ -199,7 +199,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get dueCards => '待复习';
 
   @override
-  String get todaysDue => '今日待复习';
+  String get todaysDue => '待复习';
 
   @override
   String get noCardsInDeck => '卡组中没有卡片';
@@ -2544,7 +2544,7 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '今天复习 $count 张',
+      other: '复习 $count 张',
       zero: '全部推迟',
     );
     return '$_temp0';
@@ -2558,11 +2558,16 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String studyDoneTitle(String name) {
-    return '$name已全部复习完';
+    return '$name暂无待复习卡片';
   }
 
   @override
-  String get studyDoneGoal => '今日目标已完成！';
+  String studyDoneCardDue(String name) {
+    return '$name有待复习的卡片';
+  }
+
+  @override
+  String get studyDoneGoal => '干得漂亮！';
 
   @override
   String studyDoneAllSeen(String name) {
@@ -2571,7 +2576,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String studyDoneNextCard(String duration) {
-    return '下一张卡片：$duration 后';
+    return '下一张待复习卡片：$duration 后';
   }
 
   @override
@@ -2587,9 +2592,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get studyLearnTitle => '学习新卡片';
 
   @override
-  String get studyLearnNote => '新卡片会增加接下来几天的复习量。';
-
-  @override
   String studyLearnButton(int count) {
     return '学习 $count 张新卡片';
   }
@@ -2598,12 +2600,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String studyBatchProgress(int count, int total) {
     return '$count/$total';
   }
-
-  @override
-  String get studyChooseTag => '选择其他标签';
-
-  @override
-  String get studyFinish => '结束学习';
 
   @override
   String get studyStop => '停止';

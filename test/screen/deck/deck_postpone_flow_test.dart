@@ -122,7 +122,7 @@ void main() {
     expect(find.text('80'), findsOneWidget);
 
     await tester.tap(
-      find.textContaining(RegExp(r'^(Review \d+ today|Move all to later)$')),
+      find.textContaining(RegExp(r'^(Review \d+ cards?|Move all to later)$')),
     );
     await until(find.byType(DeckStudyCardStage));
     expect(server.postponed, [

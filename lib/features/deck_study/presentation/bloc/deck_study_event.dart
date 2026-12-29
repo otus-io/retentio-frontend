@@ -59,6 +59,16 @@ class DeckStudyTagsRequested extends DeckStudyEvent {
   const DeckStudyTagsRequested();
 }
 
+/// The tag studied by is no longer on any card of the deck.
+class DeckStudyActiveTagRemoved extends DeckStudyEvent {
+  const DeckStudyActiveTagRemoved(this.tagId);
+
+  final String tagId;
+
+  @override
+  List<Object?> get props => [tagId];
+}
+
 class DeckStudyReloadRequested extends DeckStudyEvent {
   const DeckStudyReloadRequested();
 }

@@ -23,7 +23,7 @@ class AppThemeTokens {
   static const Color sepiaOnSurface = Color(0xFF0E1F17);
 
   // Verified badge fill and check: brighter than the accents, so it stands out
-  // next to a deck title. The statistics bars share the fill.
+  // next to a deck title. The statistics and progress bars share the fill.
   static const Color verifiedLight = Color(0xFF15803D);
   static const Color onVerifiedLight = Color(0xFFFFFFFF);
   static const Color verifiedDark = Color(0xFF4ADE80);

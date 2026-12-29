@@ -204,4 +204,24 @@ void main() {
     expect(await send(400), PostponeOutcome.conflict);
     expect(await send(500), PostponeOutcome.failed);
   });
+
+  test('a failed tag request is not a deck without tags', () async {
+    Future<Object?> load() => repository.loadDeckTags(deckId: 'd1');
+    // The API sends no tags as null.
+    adapter.body = {
+      'data': {'tags': null},
+      'meta': {'msg': 'ok'},
+    };
+    expect(await load(), isEmpty);
+
+    adapter.body = {'data': null};
+    await expectLater(load(), throwsStateError);
+
+    adapter
+      ..status = 500
+      ..body = {
+        'meta': {'msg': 'Error retrieving tags'},
+      };
+    await expectLater(load(), throwsA(isA<DioException>()));
+  });
 }

@@ -52,9 +52,12 @@ class _FakeRemote implements DeckStudyRepository {
   Future<List<Tag>> savedDeckTags(String deckId) async => const [];
 
   @override
-  Future<List<Tag>> loadDeckTags({required String deckId}) async => const [
-    Tag(id: 't1', name: 'N5', description: ''),
-  ];
+  Future<List<Tag>> loadDeckTags({required String deckId}) => tagAnswers.isEmpty
+      ? Future.value(const [Tag(id: 't1', name: 'N5', description: '')])
+      : tagAnswers.removeAt(0).future;
+
+  /// Answers the next tag loads, in the order they are asked.
+  final List<Completer<List<Tag>>> tagAnswers = [];
 
   @override
   Future<bool> deleteCard({
@@ -606,8 +609,61 @@ void main() {
     expect((await store.getDeck('d1'))!.tags.single.name, 'N5');
 
     online = false;
-    expect((await r.loadDeckTags(deckId: 'd1')).single.id, 't1');
+    await expectLater(r.loadDeckTags(deckId: 'd1'), throwsStateError);
+    expect((await r.savedDeckTags('d1')).single.id, 't1');
   });
+
+  test('a late older tag answer does not replace newer saved tags', () async {
+    await seedReadyDeck();
+    final older = Completer<List<Tag>>();
+    final newer = Completer<List<Tag>>();
+    remote.tagAnswers.addAll([older, newer]);
+    // Each study screen has its own repository.
+    final first = repo().loadDeckTags(deckId: 'd1');
+    await pumpEventQueue();
+    final r = repo();
+    final second = r.loadDeckTags(deckId: 'd1');
+    await pumpEventQueue();
+    expect(remote.tagAnswers, isEmpty);
+
+    newer.complete(const [Tag(id: 't2', name: 'New', description: '')]);
+    await second;
+    older.complete(const [Tag(id: 't1', name: 'Old', description: '')]);
+    await first;
+
+    expect((await r.savedDeckTags('d1')).single.id, 't2');
+  });
+
+  test(
+    'an empty answer clears the saved tags, a failed one keeps them',
+    () async {
+      await seedReadyDeck();
+      final r = repo();
+      await r.loadDeckTags(deckId: 'd1');
+
+      final failed = Completer<List<Tag>>();
+      remote.tagAnswers.add(failed);
+      final failing = expectLater(
+        r.loadDeckTags(deckId: 'd1'),
+        throwsStateError,
+      );
+      await pumpEventQueue();
+      failed.completeError(StateError('offline'));
+      await failing;
+      expect((await store.getDeck('d1'))!.tags.single.id, 't1');
+
+      final older = Completer<List<Tag>>();
+      remote.tagAnswers.addAll([older, Completer()..complete(const [])]);
+      final late = r.loadDeckTags(deckId: 'd1');
+      await pumpEventQueue();
+      expect(await r.loadDeckTags(deckId: 'd1'), isEmpty);
+      expect((await store.getDeck('d1'))!.tags, isEmpty);
+
+      older.complete(const [Tag(id: 't1', name: 'N5', description: '')]);
+      await late;
+      expect((await store.getDeck('d1'))!.tags, isEmpty);
+    },
+  );
 
   group('study modes', () {
     test('measures the time since the counts were taken', () async {

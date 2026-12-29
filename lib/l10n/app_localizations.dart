@@ -475,7 +475,7 @@ abstract class AppLocalizations {
   /// Study-session due-clearing progress label under the progress bar
   ///
   /// In en, this message translates to:
-  /// **'Today\'s due'**
+  /// **'Due cards'**
   String get todaysDue;
 
   /// Message shown when deck has no cards
@@ -4686,7 +4686,7 @@ abstract class AppLocalizations {
   /// Applies the postpone, leaving this many cards for today
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =0{Move all to later} other{Review {count} today}}'**
+  /// **'{count, plural, =0{Move all to later} =1{Review 1 card} other{Review {count} cards}}'**
   String postponeApply(int count);
 
   /// Error after a failed postpone request
@@ -4704,13 +4704,19 @@ abstract class AppLocalizations {
   /// Title when no card is due; name of the tag or deck
   ///
   /// In en, this message translates to:
-  /// **'All caught up in {name}'**
+  /// **'No due cards left in {name}'**
   String studyDoneTitle(String name);
+
+  /// Replaces studyDoneTitle once a card is due again; name of the tag or deck
+  ///
+  /// In en, this message translates to:
+  /// **'A card is due in {name}'**
+  String studyDoneCardDue(String name);
 
   /// Shown once a day after the last due card
   ///
   /// In en, this message translates to:
-  /// **'You\'ve completed your daily goal!'**
+  /// **'Nice work!'**
   String get studyDoneGoal;
 
   /// Shown when no unseen card is left; name of the tag or deck
@@ -4722,7 +4728,7 @@ abstract class AppLocalizations {
   /// Time until the next card is due, e.g. 8 min
   ///
   /// In en, this message translates to:
-  /// **'Next card in {duration}'**
+  /// **'Next due card in {duration}'**
   String studyDoneNextCard(String duration);
 
   /// Button once a card is due again
@@ -4746,19 +4752,13 @@ abstract class AppLocalizations {
   /// Name of the slider for how many unseen cards to learn now
   ///
   /// In en, this message translates to:
-  /// **'Learn unseen cards'**
+  /// **'Learn new cards'**
   String get studyLearnTitle;
-
-  /// Under the slider for how many unseen cards to learn now
-  ///
-  /// In en, this message translates to:
-  /// **'Unseen cards add reviews over the next days.'**
-  String get studyLearnNote;
 
   /// Starts learning this many unseen cards
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{Learn 1 unseen card} other{Learn {count} unseen cards}}'**
+  /// **'{count, plural, =1{Learn 1 new card} other{Learn {count} new cards}}'**
   String studyLearnButton(int count);
 
   /// Unseen cards learned out of the number chosen
@@ -4766,18 +4766,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count} of {total}'**
   String studyBatchProgress(int count, int total);
-
-  /// Opens the tag list on the done screen
-  ///
-  /// In en, this message translates to:
-  /// **'Choose another tag'**
-  String get studyChooseTag;
-
-  /// Leaves the study screen
-  ///
-  /// In en, this message translates to:
-  /// **'Finish'**
-  String get studyFinish;
 
   /// Ends studying extra cards
   ///
@@ -4794,7 +4782,7 @@ abstract class AppLocalizations {
   /// Leaves the tag to study the whole deck
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 unseen card in the rest of the deck} other{{count} unseen cards in the rest of the deck}}'**
+  /// **'{count, plural, =1{1 new card in the rest of the deck} other{{count} new cards in the rest of the deck}}'**
   String studyRestUnseen(int count);
 
   /// Time until the next card, inserted in studyDoneNextCard

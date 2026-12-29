@@ -11,6 +11,7 @@ import 'package:retentio/screen/deck/deck_widgets/deck_menu.dart';
 import 'package:retentio/screen/deck/deck_widgets/deck_study_tag_filter_bar.dart';
 import 'package:retentio/screen/deck/deck_widgets/deck_view_interval_slider_controls.dart';
 import 'package:retentio/screen/deck/providers/deck_scope.dart';
+import 'package:retentio/theme/theme_tokens.dart';
 import 'package:retentio/widgets/app_button.dart';
 
 import '../../helpers/card_test_samples.dart';
@@ -37,6 +38,7 @@ void main() {
               tags: const [Tag(id: 'tag-1', name: 'Grammar', description: '')],
               activeTagId: 'tag-missing',
               onTagSelected: (_) {},
+              onOpenList: () {},
             ),
           ),
         ),
@@ -647,13 +649,14 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text("Today's due"), findsOneWidget);
+      expect(find.text('Due cards'), findsOneWidget);
       expect(find.text('0/5 (0%)'), findsOneWidget);
       final indicator = tester.widget<LinearProgressIndicator>(
         find.byType(LinearProgressIndicator),
       );
       // At session start, live due == target → 0% cleared.
       expect(indicator.value, 0.0);
+      expect(indicator.valueColor!.value, AppThemeTokens.verifiedLight);
     });
 
     testWidgets(

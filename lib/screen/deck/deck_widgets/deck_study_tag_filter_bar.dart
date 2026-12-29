@@ -41,6 +41,7 @@ Future<void> showDeckStudyTagPicker(
   BuildContext context,
   DeckStudyBloc bloc,
 ) async {
+  bloc.add(const DeckStudyTagsRequested());
   final pick = await _showTagSheet(
     context,
     BlocBuilder<DeckStudyBloc, DeckStudyState>(
@@ -61,11 +62,13 @@ class DeckStudyTagFilterBar extends HookWidget {
     required this.tags,
     required this.activeTagId,
     required this.onTagSelected,
+    required this.onOpenList,
   });
 
   final List<Tag> tags;
   final String? activeTagId;
   final void Function(String? tagId) onTagSelected;
+  final VoidCallback onOpenList;
   static const _allTagContextKey = '__all__';
 
   void _selectTag(String? tagId) {
@@ -85,17 +88,6 @@ class DeckStudyTagFilterBar extends HookWidget {
       selected: selected,
       onSelected: (_) => onTap(),
     );
-  }
-
-  Future<void> _openSheet(BuildContext context) async {
-    final pick = await _showTagSheet(
-      context,
-      _DeckStudyTagFilterSheet(tags: tags, activeTagId: activeTagId),
-    );
-    if (pick == null || !context.mounted) {
-      return;
-    }
-    _selectTag(pick.tagId);
   }
 
   @override
@@ -188,7 +180,7 @@ class DeckStudyTagFilterBar extends HookWidget {
             clipBehavior: Clip.antiAlias,
             child: InkWell(
               key: const Key('deck_study_tag_filter'),
-              onTap: () => _openSheet(context),
+              onTap: onOpenList,
               customBorder: const CircleBorder(),
               child: Padding(
                 padding: const EdgeInsets.all(7),
@@ -232,14 +224,14 @@ class _DeckStudyTagFilterSheet extends HookWidget {
     }, [query.value, tags]);
     final activeTileKey = useMemoized(GlobalKey.new);
 
-    // Opens at the current tag, also when the tags arrive after the sheet.
+    // Opens at the current tag.
     useEffect(() {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         final tile = activeTileKey.currentContext;
         if (tile != null) Scrollable.ensureVisible(tile, alignment: 0.5);
       });
       return null;
-    }, [tags.isEmpty]);
+    }, const []);
 
     return SafeArea(
       child: DismissKeyboardOnTap(

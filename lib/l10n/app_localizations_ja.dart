@@ -201,7 +201,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get dueCards => '要復習';
 
   @override
-  String get todaysDue => '今日の要復習';
+  String get todaysDue => '要復習';
 
   @override
   String get noCardsInDeck => 'このデッキにカードがありません';
@@ -2560,7 +2560,7 @@ class AppLocalizationsJa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '今日は $count 枚復習',
+      other: '$count 枚復習する',
       zero: 'すべて後日に回す',
     );
     return '$_temp0';
@@ -2574,11 +2574,16 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String studyDoneTitle(String name) {
-    return '「$name」は全部終わりました';
+    return '「$name」に期限の来たカードはありません';
   }
 
   @override
-  String get studyDoneGoal => '今日の目標を達成しました！';
+  String studyDoneCardDue(String name) {
+    return '「$name」に期限の来たカードがあります';
+  }
+
+  @override
+  String get studyDoneGoal => 'お疲れさまでした！';
 
   @override
   String studyDoneAllSeen(String name) {
@@ -2587,7 +2592,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String studyDoneNextCard(String duration) {
-    return '次のカードまで $duration';
+    return '次のカードの期限まで $duration';
   }
 
   @override
@@ -2603,9 +2608,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get studyLearnTitle => '新規カードを学習';
 
   @override
-  String get studyLearnNote => '新規カードを学ぶと、数日間の復習が増えます。';
-
-  @override
   String studyLearnButton(int count) {
     return '新規カードを $count 枚学習';
   }
@@ -2614,12 +2616,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String studyBatchProgress(int count, int total) {
     return '$count/$total';
   }
-
-  @override
-  String get studyChooseTag => '別のタグを選ぶ';
-
-  @override
-  String get studyFinish => '終了';
 
   @override
   String get studyStop => 'やめる';

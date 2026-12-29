@@ -127,6 +127,7 @@ abstract class DeckStudyRepository {
   /// for a deck served remotely.
   Future<List<Tag>> savedDeckTags(String deckId);
 
+  /// Throws when they could not be loaded: an empty list means no tags.
   Future<List<Tag>> loadDeckTags({required String deckId});
 
   Future<bool> submitCard(DeckStudySubmitRequest request);

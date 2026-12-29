@@ -206,7 +206,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dueCards => 'Due';
 
   @override
-  String get todaysDue => 'Today\'s due';
+  String get todaysDue => 'Due cards';
 
   @override
   String get noCardsInDeck => 'No cards in this deck';
@@ -2798,7 +2798,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Review $count today',
+      other: 'Review $count cards',
+      one: 'Review 1 card',
       zero: 'Move all to later',
     );
     return '$_temp0';
@@ -2813,11 +2814,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String studyDoneTitle(String name) {
-    return 'All caught up in $name';
+    return 'No due cards left in $name';
   }
 
   @override
-  String get studyDoneGoal => 'You\'ve completed your daily goal!';
+  String studyDoneCardDue(String name) {
+    return 'A card is due in $name';
+  }
+
+  @override
+  String get studyDoneGoal => 'Nice work!';
 
   @override
   String studyDoneAllSeen(String name) {
@@ -2826,7 +2832,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String studyDoneNextCard(String duration) {
-    return 'Next card in $duration';
+    return 'Next due card in $duration';
   }
 
   @override
@@ -2839,18 +2845,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get studyAgain => 'Review again';
 
   @override
-  String get studyLearnTitle => 'Learn unseen cards';
-
-  @override
-  String get studyLearnNote => 'Unseen cards add reviews over the next days.';
+  String get studyLearnTitle => 'Learn new cards';
 
   @override
   String studyLearnButton(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Learn $count unseen cards',
-      one: 'Learn 1 unseen card',
+      other: 'Learn $count new cards',
+      one: 'Learn 1 new card',
     );
     return '$_temp0';
   }
@@ -2859,12 +2862,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String studyBatchProgress(int count, int total) {
     return '$count of $total';
   }
-
-  @override
-  String get studyChooseTag => 'Choose another tag';
-
-  @override
-  String get studyFinish => 'Finish';
 
   @override
   String get studyStop => 'Stop';
@@ -2885,8 +2882,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count unseen cards in the rest of the deck',
-      one: '1 unseen card in the rest of the deck',
+      other: '$count new cards in the rest of the deck',
+      one: '1 new card in the rest of the deck',
     );
     return '$_temp0';
   }

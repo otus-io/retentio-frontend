@@ -20,8 +20,9 @@ typedef GetDeckDetailFn = Future<Deck> Function(String deckId);
 typedef GetCardsStatsFn =
     Future<DeckCardsStats?> Function(String deckId, {String? tagId});
 
-Future<List<Tag>> _defaultLoadDeckTags({required String deckId}) =>
-    TagService.of.getTags(usedOn: 'fact', deckId: deckId, unused: 'exclude');
+Future<List<Tag>> _defaultLoadDeckTags({required String deckId}) => TagService
+    .of
+    .getTags(usedOn: 'fact', deckId: deckId, unused: 'exclude', strict: true);
 
 /// Adapter repository that bridges DeckStudy domain to existing legacy services.
 /// Keeps old provider stack untouched while enabling feature-level BLoC wiring.
@@ -167,7 +168,7 @@ class DeckStudyLegacyServiceRepository implements DeckStudyRepository {
       return await _loadDeckTagsFn(deckId: deckId);
     } catch (e, s) {
       logger.e('loadDeckTags failed for deck=$deckId', stackTrace: s);
-      return [];
+      rethrow;
     }
   }
 

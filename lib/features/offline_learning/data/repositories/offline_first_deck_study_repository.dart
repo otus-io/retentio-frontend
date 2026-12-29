@@ -84,6 +84,11 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
   /// deck left and opened again must not download the old cards, clear the
   /// outdated mark or deal an old card while a postpone is being sent.
   static final DeckTurns _turns = DeckTurns();
+
+  /// Numbers the online tag loads of all study screens, and the newest one
+  /// saved per deck: a late older answer must not replace newer tags.
+  static int _tagLoads = 0;
+  static final Map<String, int> _tagLoadSaved = {};
   final Future<bool> Function() _isOnline;
   final int Function() _nowSec;
   final String Function() _newOperationId;
@@ -459,19 +464,19 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
     return (await (await _store)!.getDeck(deckId))?.tags ?? const [];
   }
 
-  /// Downloaded decks cache the tags loaded online and serve them offline. An
-  /// empty online result keeps the cache (the remote returns [] on errors).
+  /// Downloaded decks save the tags loaded online for [savedDeckTags].
   @override
   Future<List<Tag>> loadDeckTags({required String deckId}) async {
     if (await _localDeck(deckId) == null) {
       return _remote.loadDeckTags(deckId: deckId);
     }
+    // Not the saved tags: they may be older than those shown.
+    if (!await _isOnline()) throw StateError('Offline: no tags loaded');
     final store = (await _store)!;
-    if (!await _isOnline()) {
-      return (await store.getDeck(deckId))?.tags ?? const [];
-    }
+    final tagLoad = ++_tagLoads;
     final tags = await _remote.loadDeckTags(deckId: deckId);
-    if (tags.isNotEmpty) {
+    if (tagLoad > (_tagLoadSaved[deckId] ?? 0)) {
+      _tagLoadSaved[deckId] = tagLoad;
       await store.updateDeck(deckId, (d) => d?.copyWith(tags: tags));
     }
     return tags;

@@ -101,6 +101,13 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
   /// Card loads so far: a lookahead requested before the last one is outdated.
   int _loads = 0;
 
+  /// Tag loads so far, and the latest one shown: an older answer is outdated.
+  int _tagLoads = 0;
+  int _tagLoadShown = 0;
+
+  /// Tags that were listed and are not anymore.
+  final Set<String> _removedTagIds = {};
+
   final StreamController<DeckStudyEvent> _eventController =
       StreamController<DeckStudyEvent>();
   late final StreamSubscription<void> _eventSubscription;
@@ -147,7 +154,19 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
       await _handlePostponeDeclined();
       return;
     }
+    if (event is DeckStudyActiveTagRemoved) {
+      // Meanwhile another tag may be picked, or this one be back.
+      if (state.activeTagId != event.tagId ||
+          !_removedTagIds.contains(event.tagId)) {
+        return;
+      }
+      _emit(state.copyWith(clearActiveTagId: true));
+      await _startStudy(StudyMode.due, offerPostpone: false);
+      return;
+    }
     if (event is DeckStudyTagFilterChanged) {
+      // The tag may be removed while the pick waits behind a slow request.
+      if (_removedTagIds.contains(event.tagId)) return;
       _emit(
         state.copyWith(
           activeTagId: event.tagId,
@@ -236,6 +255,8 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
   );
 
   Future<void> _handleReload() async {
+    // An edit may have added or renamed a tag.
+    unawaited(_refreshDeckTags());
     // Caught-up/empty sessions reset counters so newly added cards show.
     final wasCaughtUp = state.cardDetail == null && !state.loadFailed;
     if (wasCaughtUp) {
@@ -792,20 +813,34 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
   }
 
   Future<void> _loadDeckTagsInBackground() async {
-    await _showDeckTags(() => _loadDeckTagsUseCase.saved(state.deckId));
+    try {
+      final saved = await _loadDeckTagsUseCase.saved(state.deckId);
+      // Any loaded answer is newer than the saved tags.
+      if (_tagLoadShown == 0) _showDeckTags(saved);
+    } catch (_) {
+      // The refresh loads them.
+    }
     await _refreshDeckTags();
   }
 
-  Future<void> _refreshDeckTags() =>
-      _showDeckTags(() => _loadDeckTagsUseCase(deckId: state.deckId));
+  /// The API and offline copies list tags by id.
+  void _showDeckTags(List<Tag> tags) =>
+      _emit(state.copyWith(deckTags: sortedNaturally(tags, (tag) => tag.name)));
 
-  Future<void> _showDeckTags(Future<List<Tag>> Function() load) async {
+  Future<void> _refreshDeckTags() async {
+    final tagLoad = ++_tagLoads;
     try {
-      final tags = await load();
-      if (tags.isNotEmpty) {
-        // The API and offline copies list tags by id.
-        final sorted = sortedNaturally(tags, (tag) => tag.name);
-        _emit(state.copyWith(deckTags: sorted));
+      final tags = await _loadDeckTagsUseCase(deckId: state.deckId);
+      if (tagLoad > _tagLoadShown) {
+        _tagLoadShown = tagLoad;
+        _removedTagIds
+          ..addAll([...state.deckTags.map((tag) => tag.id), ?state.activeTagId])
+          ..removeAll(tags.map((tag) => tag.id));
+        _showDeckTags(tags);
+        final active = state.activeTagId;
+        if (active != null && _removedTagIds.contains(active)) {
+          add(DeckStudyActiveTagRemoved(active));
+        }
       }
     } catch (_) {
       // Keep tag preload best-effort so it never bubbles as an uncaught future.

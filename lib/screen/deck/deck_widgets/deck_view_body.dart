@@ -127,6 +127,10 @@ class DeckViewBody extends StatelessWidget {
                 onTagSelected: (tagId) {
                   requestDeckStudyTagFilterChanged(context, tagId);
                 },
+                onOpenList: () => showDeckStudyTagPicker(
+                  context,
+                  context.read<DeckStudyBloc>(),
+                ),
               );
             }
 
@@ -252,7 +256,7 @@ class DeckViewBody extends StatelessWidget {
                               alpha: 0.28,
                             ),
                             valueColor: AlwaysStoppedAnimation<Color>(
-                              scheme.primary,
+                              AppThemeTokens.verified(theme.brightness),
                             ),
                           ),
                         ),
@@ -309,12 +313,7 @@ class DeckViewBody extends StatelessWidget {
       onReview: (mode) => bloc.add(DeckStudyMoreRequested(mode)),
       onLearn: (count) =>
           bloc.add(DeckStudyMoreRequested(StudyMode.unseen, batchSize: count)),
-      onChooseTag: () {
-        bloc.add(const DeckStudyTagsRequested());
-        showDeckStudyTagPicker(context, bloc);
-      },
       onStudyDeck: () => requestDeckStudyTagFilterChanged(context, null),
-      onFinish: () => Navigator.of(context).maybePop(),
     );
   }
 }

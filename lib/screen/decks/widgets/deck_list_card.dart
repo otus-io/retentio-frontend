@@ -255,7 +255,9 @@ class DeckListCard extends StatelessWidget {
                 value: deck.progress / 100,
                 minHeight: 6,
                 backgroundColor: scheme.outline.withValues(alpha: 0.28),
-                valueColor: AlwaysStoppedAnimation<Color>(scheme.primary),
+                valueColor: AlwaysStoppedAnimation<Color>(
+                  AppThemeTokens.verified(theme.brightness),
+                ),
               ),
             ),
             const SizedBox(height: 6),

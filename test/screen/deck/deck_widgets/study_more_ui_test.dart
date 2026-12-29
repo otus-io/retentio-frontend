@@ -9,6 +9,8 @@ import 'package:retentio/screen/deck/deck_widgets/deck_study_card_stage.dart';
 import 'package:retentio/screen/deck/deck_widgets/deck_view_interval_slider_controls.dart';
 import 'package:retentio/screen/deck/deck_widgets/study_confetti.dart';
 import 'package:retentio/screen/deck/deck_widgets/study_done_screen.dart';
+import 'package:retentio/theme/theme_tokens.dart';
+import 'package:retentio/widgets/app_button.dart';
 
 import '../../../helpers/card_test_samples.dart';
 import '../../../helpers/fake_deck_study_bloc.dart';
@@ -78,9 +80,7 @@ void main() {
                   onContinue: () => taps.add('continue'),
                   onReview: taps.add,
                   onLearn: taps.add,
-                  onChooseTag: () => taps.add('tag'),
                   onStudyDeck: () => taps.add('deck'),
-                  onFinish: () => taps.add('finish'),
                 ),
               ),
             ),
@@ -111,21 +111,19 @@ void main() {
     testWidgets('offers every choice', (tester) async {
       await pump(tester, _more(deckDue: 45), hasTag: true);
 
-      expect(find.text('All caught up in Chapter 3'), findsOneWidget);
-      expect(find.text('Next card in 8 min'), findsOneWidget);
-      expect(find.textContaining('daily goal'), findsNothing);
+      expect(find.text('No due cards left in Chapter 3'), findsOneWidget);
+      expect(find.text('Next due card in 8 min'), findsOneWidget);
+      expect(find.textContaining('Nice work'), findsNothing);
       expect(find.textContaining('every card'), findsNothing);
       expect(find.text('Review again'), findsNothing);
       for (final text in [
         'Keep reviewing',
-        'Learn 10 unseen cards',
-        'Choose another tag',
-        'Finish',
+        'Learn 10 new cards',
         '45 cards are due in the rest of the deck',
       ]) {
         await tap(tester, text);
       }
-      expect(taps, [StudyMode.ahead, 10, 'tag', 'finish', 'deck']);
+      expect(taps, [StudyMode.ahead, 10, 'deck']);
     });
 
     testWidgets('offers another round once everything was reviewed', (
@@ -136,7 +134,6 @@ void main() {
       expect(find.text("You've seen every card in Chapter 3"), findsOneWidget);
       expect(find.text('Keep reviewing'), findsNothing);
       expect(find.textContaining('Learn'), findsNothing);
-      expect(find.text('Choose another tag'), findsNothing);
       expect(find.textContaining('rest of the deck'), findsNothing);
       await tap(tester, 'Review again');
       expect(taps, [StudyMode.again]);
@@ -146,13 +143,33 @@ void main() {
       await pump(tester, _more(ahead: 0, seen: 0));
       expect(find.text('Keep reviewing'), findsNothing);
       expect(find.text('Review again'), findsNothing);
-      expect(find.text('Learn 10 unseen cards'), findsOneWidget);
+      expect(find.text('Learn 10 new cards'), findsOneWidget);
+    });
+
+    testWidgets('highlights unseen cards over another round', (tester) async {
+      AppButtonVariant variant(String label) => tester
+          .widget<AppButton>(find.widgetWithText(AppButton, label))
+          .variant;
+
+      await pump(tester, _more(ahead: 0));
+      expect(variant('Learn 10 new cards'), AppButtonVariant.primary);
+      expect(variant('Review again'), AppButtonVariant.secondary);
+
+      await pump(tester, _more());
+      expect(variant('Keep reviewing'), AppButtonVariant.primary);
+      expect(variant('Learn 10 new cards'), AppButtonVariant.secondary);
+
+      await pump(tester, _more(unseen: 0, ahead: 0));
+      expect(variant('Review again'), AppButtonVariant.primary);
+
+      await pump(tester, _more(ahead: 0, seen: 0));
+      expect(variant('Learn 10 new cards'), AppButtonVariant.primary);
     });
 
     testWidgets('unseen cards elsewhere show once the tag has none', (
       tester,
     ) async {
-      const rest = '50 unseen cards in the rest of the deck';
+      const rest = '50 new cards in the rest of the deck';
       await pump(tester, _more(deckUnseen: 50), hasTag: true);
       expect(find.text(rest), findsNothing);
       await pump(tester, _more(unseen: 0, deckUnseen: 50), hasTag: true);
@@ -181,7 +198,7 @@ void main() {
       expect((slider().value, slider().max), (4, 4));
       await pump(tester, _more(unseen: 1));
       expect(find.byType(Slider), findsNothing);
-      await tap(tester, 'Learn 1 unseen card');
+      await tap(tester, 'Learn 1 new card');
       expect(taps, [1]);
     });
 
@@ -192,9 +209,9 @@ void main() {
       tester.widget<Slider>(find.byType(Slider)).onChanged!(15);
       await tester.pump();
       await pump(tester, _more(unseen: 18), load: 2);
-      expect(find.text('Learn 15 unseen cards'), findsOneWidget);
+      expect(find.text('Learn 15 new cards'), findsOneWidget);
       await pump(tester, _more(unseen: 12), load: 3);
-      expect(find.text('Learn 12 unseen cards'), findsOneWidget);
+      expect(find.text('Learn 12 new cards'), findsOneWidget);
     });
 
     testWidgets('the scale has a name and moves one card per arrow key', (
@@ -204,7 +221,7 @@ void main() {
       await pump(tester, _more());
       expect(
         tester.getSemantics(find.byType(Slider)),
-        isSemantics(label: 'Learn unseen cards', value: '10 of 20'),
+        isSemantics(label: 'Learn new cards', value: '10 of 20'),
       );
       Focus.of(
         tester.element(
@@ -219,7 +236,7 @@ void main() {
       await tester.pump();
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
       await tester.pumpAndSettle(const Duration(milliseconds: 100));
-      expect(find.text('Learn 11 unseen cards'), findsOneWidget);
+      expect(find.text('Learn 11 new cards'), findsOneWidget);
       semantics.dispose();
     });
 
@@ -228,16 +245,18 @@ void main() {
     ) async {
       await pump(tester, _more(nextDueIn: 90), hasTag: true);
       await tester.pump(const Duration(seconds: 40));
-      expect(find.text('Next card in 50 sec'), findsOneWidget);
+      expect(find.text('Next due card in 50 sec'), findsOneWidget);
 
       // A new answer starts the countdown over.
       await pump(tester, _more(nextDueIn: 90), hasTag: true, load: 2);
-      expect(find.text('Next card in 2 min'), findsOneWidget);
+      expect(find.text('Next due card in 2 min'), findsOneWidget);
 
       await tester.pump(const Duration(seconds: 90));
-      for (final gone in ['Next card', 'Keep', 'Learn', 'Choose', 'Finish']) {
+      for (final gone in ['Next due card', 'Keep', 'Learn']) {
         expect(find.textContaining(gone), findsNothing);
       }
+      expect(find.textContaining('No due cards'), findsNothing);
+      expect(find.text('A card is due in Chapter 3'), findsOneWidget);
       await tap(tester, 'Continue');
       expect(taps, ['continue']);
     });
@@ -245,12 +264,13 @@ void main() {
     testWidgets('a card that became due offers Continue', (tester) async {
       await pump(tester, _more(), isCardDue: true);
       expect(find.text('Continue'), findsOneWidget);
+      expect(find.text('A card is due in Chapter 3'), findsOneWidget);
       expect(find.text('Keep reviewing'), findsNothing);
     });
 
     testWidgets('celebrates without blocking the buttons', (tester) async {
       await pump(tester, _more(), isCelebrated: true);
-      expect(find.text("You've completed your daily goal!"), findsOneWidget);
+      expect(find.text('Nice work!'), findsOneWidget);
       await tester.pump(const Duration(milliseconds: 700));
       expect(find.byType(StudyConfetti), findsOneWidget);
       await tap(tester, 'Keep reviewing');
@@ -268,7 +288,7 @@ void main() {
 
     testWidgets('reduced motion shows only the line', (tester) async {
       await pump(tester, _more(), isCelebrated: true, reducedMotion: true);
-      expect(find.text("You've completed your daily goal!"), findsOneWidget);
+      expect(find.text('Nice work!'), findsOneWidget);
       expect(find.byType(StudyConfetti), findsNothing);
     });
 
@@ -356,15 +376,19 @@ void main() {
         _card('b', next: 'c'),
         _done(),
       ]);
-      expect(find.text('All caught up in Test deck'), findsOneWidget);
-      await tap(tester, 'Learn 10 unseen cards');
+      expect(find.text('No due cards left in Test deck'), findsOneWidget);
+      await tap(tester, 'Learn 10 new cards');
       expect(find.byType(DeckStudyCardStage), findsOneWidget);
       expect(find.text('0 of 10'), findsOneWidget);
-      expect(find.text("Today's due"), findsNothing);
+      expect(find.text('Due cards'), findsNothing);
 
       harness.bloc.add(const DeckStudyNextCardRequested());
       await tester.pumpAndSettle();
       expect(find.text('1 of 10'), findsOneWidget);
+      final bar = tester.widget<LinearProgressIndicator>(
+        find.byType(LinearProgressIndicator),
+      );
+      expect(bar.valueColor!.value, AppThemeTokens.verifiedLight);
 
       await tap(tester, 'Stop');
       expect(find.byType(StudyDoneScreen), findsOneWidget);
@@ -389,25 +413,19 @@ void main() {
       await open(tester, [_done(_more(nextDueIn: 5)), _card('a')]);
       await tester.pump(const Duration(seconds: 5));
       await tap(tester, 'Continue');
-      expect(find.text("Today's due"), findsOneWidget);
-    });
-
-    testWidgets('Finish leaves the deck', (tester) async {
-      await open(tester, [_done()]);
-      await tap(tester, 'Finish');
-      expect(find.byType(DeckViewScreen), findsNothing);
+      expect(find.text('Due cards'), findsOneWidget);
     });
 
     testWidgets('the rest of the deck clears the tag', (tester) async {
       await open(tester, [_done(_more(deckDue: 4))]);
       harness.bloc.add(const DeckStudyTagFilterChanged('t2'));
       await tester.pumpAndSettle();
-      expect(find.text('All caught up in Chapter 2'), findsOneWidget);
+      expect(find.text('No due cards left in Chapter 2'), findsOneWidget);
       await tap(tester, '4 cards are due in the rest of the deck');
       expect(harness.repository.loadTagIds, [null, 't2', null]);
     });
 
-    testWidgets('another tag opens at the current one and refreshes', (
+    testWidgets('the tag list opens at the current one and refreshes', (
       tester,
     ) async {
       await open(
@@ -420,14 +438,14 @@ void main() {
       );
       harness.bloc.add(const DeckStudyTagFilterChanged('t30'));
       await tester.pumpAndSettle();
-      expect(harness.repository.tagLoads, 1);
+
       harness.repository.loadTags = () async => [
         for (var i = 41; i > 0; i--)
           Tag(id: 't$i', name: 'Chapter $i', description: ''),
       ];
 
-      await tap(tester, 'Choose another tag');
-      expect(harness.repository.tagLoads, 2);
+      await tester.tap(find.byKey(const Key('deck_study_tag_filter')));
+      await tester.pumpAndSettle();
       Finder tile(int i) => find.descendant(
         of: find.byType(BottomSheet),
         matching: find.text('Chapter $i'),
@@ -445,7 +463,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(harness.repository.loadTagIds, [null, 't30']);
 
-      await tap(tester, 'Choose another tag');
+      await tester.tap(find.byKey(const Key('deck_study_tag_filter')));
+      await tester.pumpAndSettle();
       await tester.tap(tile(31));
       await tester.pumpAndSettle();
       expect(harness.repository.loadTagIds, [null, 't30', 't31']);

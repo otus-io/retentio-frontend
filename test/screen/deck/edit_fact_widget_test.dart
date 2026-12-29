@@ -693,7 +693,7 @@ void main() {
         factTags: const [
           {'id': 'tag-1', 'name': 'vocab', 'description': ''},
         ],
-      );
+      )..tagRemoveDelay = const Duration(milliseconds: 100);
       final imported = sampleDeck(sourceDeckId: 'src-deck-1');
       final harness = FakeDeckStudyBlocHarness(
         deckId: imported.id,
@@ -722,7 +722,7 @@ void main() {
                 child: FactEdit(
                   deck: imported,
                   factId: 'fact-test-1',
-                  onSaved: () async {},
+                  onSaved: () async => interceptor.events.add('saved'),
                 ),
               ),
             ),
@@ -768,6 +768,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
       await tester.pumpAndSettle();
 
+      // The study screen reloads its tags on saved, so the change is sent first.
+      expect(interceptor.events, ['tag-removed', 'saved']);
       expect(interceptor.contributionEditCount, 1);
       expect(interceptor.contributionTagsCount, 1);
       expect(

@@ -25,6 +25,7 @@ import 'package:retentio/screen/decks/widgets/contribution_feedback_sheet.dart';
 import 'package:retentio/screen/decks/widgets/deck_list_card.dart';
 import 'package:retentio/services/apis/api_service.dart';
 import 'package:retentio/theme/app_theme.dart';
+import 'package:retentio/theme/theme_tokens.dart';
 import 'package:retentio/widgets/app_toast.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -348,6 +349,17 @@ void main() {
             expect(a > b ? a / b : b / a, greaterThanOrEqualTo(4.5));
           }
         }
+
+        // The studied bar has the color of the statistics bars.
+        expect(
+          tester
+              .widget<LinearProgressIndicator>(
+                find.byType(LinearProgressIndicator),
+              )
+              .valueColor!
+              .value,
+          AppThemeTokens.verified(theme.brightness),
+        );
 
         final (zeroNumbers, zeroFills) = await colors(0);
         expect(zeroNumbers.toSet(), {scheme.onSurfaceVariant});

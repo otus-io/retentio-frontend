@@ -33,6 +33,9 @@ class StudyMoreHeader extends StatelessWidget {
                 backgroundColor: theme.colorScheme.outline.withValues(
                   alpha: 0.28,
                 ),
+                valueColor: AlwaysStoppedAnimation<Color>(
+                  AppThemeTokens.verified(theme.brightness),
+                ),
               ),
             ),
           Row(
