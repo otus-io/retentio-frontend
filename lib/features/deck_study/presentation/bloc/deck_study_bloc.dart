@@ -301,6 +301,8 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
     }
 
     if (!hideCurrentCard) {
+      // The prompt was offered for the break, which ends here.
+      if (isPostponeBreak(_latestReview, _nowSec())) _offerPending = false;
       _latestReview = _nowSec();
       if (state.mode == StudyMode.due) _hasReviewedDue = true;
       if (state.mode == StudyMode.unseen) {
@@ -535,7 +537,12 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
           .preview(deckId)
           .timeout(postponePreviewTimeout);
       _offerPending = preview == null;
-      return preview;
+      final refused = _refused;
+      if (preview == null || refused == null) return preview;
+      _refused = null;
+      if (!preview.isAfter(refused.preview, refused.steps)) return preview;
+      await _recordAnswer();
+      return null;
     } catch (e) {
       logger.w('postpone preview failed: $e');
       _offerPending = true;
@@ -594,30 +601,24 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
   }) async {
     _latestReview = result.latestReview ?? _latestReview;
     var wasApplied = false;
-    final refused = _refused;
     if (result.isKnown) {
       _offerOnLoad = false;
-      _refused = null;
-      if (refused != null) {
+      if (_refused case final refused?) {
         wasApplied =
             result.latestReview ==
             refused.preview.latestReview + refused.steps * postponeStepSec;
         if (wasApplied) await _recordAnswer();
+        // Otherwise the preview tells, once it could be loaded.
+        if (wasApplied || !result.postponeSuggested) _refused = null;
       }
     }
     if (offerPostpone) {
       if (isPostponeBreak(result.latestReview, _nowSec())) {
         _breakCheckedOn = PostponePromptLog.localDay(_now());
       }
-      var preview = await _postponePreview(
+      final preview = await _postponePreview(
         suggested: result.postponeSuggested && !wasApplied,
       );
-      if (refused != null &&
-          preview != null &&
-          preview.isAfter(refused.preview, refused.steps)) {
-        await _recordAnswer();
-        preview = null;
-      }
       _emit(
         state.copyWith(
           postponePreview: preview,

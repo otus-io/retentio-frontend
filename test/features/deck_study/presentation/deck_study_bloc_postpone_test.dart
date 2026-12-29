@@ -617,6 +617,37 @@ void main() {
       expect(harness.repository.loadCalls, 1);
     });
 
+    test('an applied skip is recognized once a preview loads', () async {
+      await open([loaded('a'), loaded('b', since: recent)]);
+      harness.repository
+        ..postponeOutcome = (() async => PostponeOutcome.conflict)
+        ..postponePreview = () async => throw StateError('x');
+      await send(const DeckStudyPostponeRequested(1));
+      expect(state().postponePreview, isNull);
+
+      harness.repository.postponePreview = () async => PostponePreview(
+        latestReview: _preview.latestReview,
+        queueStart: _preview.queueStart! + postponeStepSec,
+        breakSteps: 1,
+        options: _preview.options,
+      );
+      for (var i = 0; i < 2; i++) {
+        await send(const DeckStudyReturned());
+        expect(state().postponePreview, isNull);
+      }
+      expect(await const PostponePromptLog().isAnswered('d1', now), isTrue);
+    });
+
+    test('a review that ends the break ends its pending prompt', () async {
+      await open([loaded('a'), loaded('b')], preview: () async => null);
+      harness.repository.loadError = StateError('offline');
+      await send(const DeckStudyNextCardRequested());
+
+      harness.repository.postponePreview = () async => _preview;
+      await send(const DeckStudyReturned());
+      expect(state().postponePreview, isNull);
+    });
+
     test('starts the progress over', () async {
       await open([
         loaded('a', since: recent, suggested: false, due: 20),
