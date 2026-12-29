@@ -23,10 +23,12 @@ class TagService {
   /// [usedOn]: 'fact' | 'deck' | null（全量）
   /// [deckId]: used_on=fact 时必传
   /// [unused]: only with used_on=fact — `exclude` | `only` (omit = facts-in-deck + globally unused)
+  /// [strict]: throw when the request failed instead of returning no tags
   Future<List<Tag>> getTags({
     String? usedOn,
     String? deckId,
     String? unused,
+    bool strict = false,
   }) async {
     if (usedOn == 'fact' && (deckId == null || deckId.trim().isEmpty)) {
       throw ArgumentError.value(
@@ -45,6 +47,11 @@ class TagService {
         Api.tags,
         queryParams: query.isEmpty ? null : query,
       );
+      final data = res?.data;
+      // No tags are sent as null; an error has no such field.
+      if (strict && !(data is Map && data.containsKey('tags'))) {
+        throw res?.exception ?? StateError('The answer has no tag list');
+      }
       return _parseTags(res?.data);
     } catch (e) {
       rethrow;

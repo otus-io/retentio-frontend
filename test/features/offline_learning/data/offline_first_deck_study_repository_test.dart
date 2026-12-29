@@ -634,6 +634,37 @@ void main() {
     expect((await r.loadDeckTags(deckId: 'd1')).single.id, 't2');
   });
 
+  test(
+    'an empty answer clears the saved tags, a failed one keeps them',
+    () async {
+      await seedReadyDeck();
+      final r = repo();
+      await r.loadDeckTags(deckId: 'd1');
+
+      final failed = Completer<List<Tag>>();
+      remote.tagAnswers.add(failed);
+      final failing = expectLater(
+        r.loadDeckTags(deckId: 'd1'),
+        throwsStateError,
+      );
+      await pumpEventQueue();
+      failed.completeError(StateError('offline'));
+      await failing;
+      expect((await store.getDeck('d1'))!.tags.single.id, 't1');
+
+      final older = Completer<List<Tag>>();
+      remote.tagAnswers.addAll([older, Completer()..complete(const [])]);
+      final late = r.loadDeckTags(deckId: 'd1');
+      await pumpEventQueue();
+      expect(await r.loadDeckTags(deckId: 'd1'), isEmpty);
+      expect((await store.getDeck('d1'))!.tags, isEmpty);
+
+      older.complete(const [Tag(id: 't1', name: 'N5', description: '')]);
+      await late;
+      expect((await store.getDeck('d1'))!.tags, isEmpty);
+    },
+  );
+
   group('study modes', () {
     test('measures the time since the counts were taken', () async {
       await seedReadyDeck();

@@ -151,6 +151,13 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
       await _handlePostponeDeclined();
       return;
     }
+    if (event is DeckStudyActiveTagRemoved) {
+      // The user may have picked another tag meanwhile.
+      if (state.activeTagId != event.tagId) return;
+      _emit(state.copyWith(clearActiveTagId: true));
+      await _startStudy(StudyMode.due, offerPostpone: false);
+      return;
+    }
     if (event is DeckStudyTagFilterChanged) {
       _emit(
         state.copyWith(
@@ -809,11 +816,15 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
     final tagLoad = ++_tagLoads;
     try {
       final tags = await load();
-      if (tags.isNotEmpty && tagLoad > _tagLoadShown) {
+      if (tagLoad > _tagLoadShown) {
         _tagLoadShown = tagLoad;
         // The API and offline copies list tags by id.
         final sorted = sortedNaturally(tags, (tag) => tag.name);
         _emit(state.copyWith(deckTags: sorted));
+        final active = state.activeTagId;
+        if (active != null && tags.every((tag) => tag.id != active)) {
+          add(DeckStudyActiveTagRemoved(active));
+        }
       }
     } catch (_) {
       // Keep tag preload best-effort so it never bubbles as an uncaught future.
