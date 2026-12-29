@@ -30,6 +30,13 @@ class AppThemeTokens {
   static const Color sepiaOutline = Color(0xFF5E7468);
   static const Color sepiaOnSurface = Color(0xFF0E1F17);
 
+  // Verified badge fill and check: brighter than the accents, so it stands out
+  // next to a deck title.
+  static const Color verifiedLight = Color(0xFF15803D);
+  static const Color onVerifiedLight = Color(0xFFFFFFFF);
+  static const Color verifiedDark = Color(0xFF4ADE80);
+  static const Color onVerifiedDark = Color(0xFF0A2016);
+
   static const double radiusXs = 6;
   static const double radiusS = 8;
   static const double radiusSm = 10;

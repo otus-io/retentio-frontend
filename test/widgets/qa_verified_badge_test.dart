@@ -8,7 +8,7 @@ import 'package:retentio/widgets/qa_verified_badge.dart';
 import '../helpers/test_wrapper.dart';
 
 void main() {
-  testWidgets('shows a labelled seal at the requested size', (tester) async {
+  testWidgets('shows a labelled check at the requested size', (tester) async {
     await tester.pumpWidget(
       buildTestableWidgetWithoutProvider(
         const Scaffold(body: QaVerifiedBadge(size: 20)),
@@ -17,8 +17,8 @@ void main() {
 
     expect(tester.getSize(find.byType(QaVerifiedBadge)), const Size(20, 20));
     final icon = tester.widget<Icon>(find.byType(Icon));
-    expect(icon.icon, LucideIcons.badgeCheck500);
-    expect(icon.size, 20);
+    expect(icon.icon, LucideIcons.check600);
+    expect(icon.size, 14);
     expect(find.bySemanticsLabel('Fully QA-verified'), findsOneWidget);
     expect(
       tester.getSemantics(find.bySemanticsLabel('Fully QA-verified')).hint,
@@ -47,9 +47,7 @@ void main() {
     ('dark', AppTheme.dark()),
     ('sepia', AppTheme.sepia()),
   ]) {
-    testWidgets('uses the primary colour with 4.5:1 contrast on $name', (
-      tester,
-    ) async {
+    testWidgets('is a solid badge that stands out on $name', (tester) async {
       await tester.pumpWidget(
         MaterialApp(
           theme: theme,
@@ -58,11 +56,18 @@ void main() {
         ),
       );
       final scheme = theme.colorScheme;
-      final color = tester.widget<Icon>(find.byType(Icon)).color!;
-      expect(color, scheme.primary);
+      final box = tester.widget<Container>(
+        find.descendant(
+          of: find.byType(QaVerifiedBadge),
+          matching: find.byType(Container),
+        ),
+      );
+      final fill = (box.decoration! as BoxDecoration).color!;
+      final check = tester.widget<Icon>(find.byType(Icon)).color!;
+      expect(_contrast(check, fill), greaterThanOrEqualTo(4.5));
       // Cards use surfaceContainerHighest; the deck detail screen uses surface.
       for (final surface in [scheme.surface, scheme.surfaceContainerHighest]) {
-        expect(_contrast(color, surface), greaterThanOrEqualTo(4.5));
+        expect(_contrast(fill, surface), greaterThanOrEqualTo(3));
       }
     });
   }

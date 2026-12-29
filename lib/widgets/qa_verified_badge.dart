@@ -1,16 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:retentio/l10n/app_localizations.dart';
+import 'package:retentio/theme/theme_tokens.dart';
 
-/// Seal badge for a deck whose every text/audio field is human-verified.
+/// Badge for a deck whose every text/audio field is human-verified.
 ///
-/// Drawn in the full-strength primary colour with a slightly heavier stroke,
-/// so it keeps at least 4.5:1 contrast on the card and page surfaces of the
-/// light, dark and sepia themes even at 16 px.
+/// A solid green circle with a check, so it stands out next to the deck title
+/// even at small sizes.
 ///
 /// Tapping it explains what verified means.
 class QaVerifiedBadge extends StatelessWidget {
-  const QaVerifiedBadge({super.key, this.size = 16});
+  const QaVerifiedBadge({super.key, this.size = 18});
 
   final double size;
 
@@ -18,6 +18,7 @@ class QaVerifiedBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
     final label = loc.qaVerifiedBadge;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Tooltip(
       richMessage: TextSpan(
         children: [
@@ -34,10 +35,22 @@ class QaVerifiedBadge extends StatelessWidget {
         label: label,
         hint: loc.qaVerifiedBadgeExplain,
         excludeSemantics: true,
-        child: Icon(
-          LucideIcons.badgeCheck500,
-          size: size,
-          color: Theme.of(context).colorScheme.primary,
+        child: Container(
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            color: isDark
+                ? AppThemeTokens.verifiedDark
+                : AppThemeTokens.verifiedLight,
+            shape: BoxShape.circle,
+          ),
+          child: Icon(
+            LucideIcons.check600,
+            size: size * 0.7,
+            color: isDark
+                ? AppThemeTokens.onVerifiedDark
+                : AppThemeTokens.onVerifiedLight,
+          ),
         ),
       ),
     );
