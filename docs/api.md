@@ -950,7 +950,7 @@ After a break, or with a large backlog, move the schedule later, as if some of t
 
 - `steps`: whole number from 1 to `max_steps`.
 - `latest_review`: the value from the preview. If the deck was reviewed or postponed since, the server answers **409** and changes nothing, so a retry never skips the same time twice.
-- `queue_start`: the value from the preview, checked in the same way, because `latest_review` stays the same when only unseen cards move. May be left out while seen cards move by all `steps`; otherwise a missing value gives **400**.
+- `queue_start`: the value from the preview, checked in the same way, because `latest_review` stays the same when only unseen cards move. May be left out while seen cards move by all `steps`; otherwise a missing value gives **400**. Not checked with `postponed_at` in that case, since a fact added later may have rescheduled the unseen cards.
 - `postponed_at` (optional, Unix seconds): when the user skipped, for a request that was queued offline. The cards move, and `max_steps` is computed, as of that time; new cards added later do not move. A future value is replaced by the server time; a value not after `latest_review` gives **400**. Default: the server time.
 
 ```json

@@ -146,7 +146,9 @@ void main() {
       (2, 1000, 900, false),
       (2, 1000 + 2 * step + 60, 900, false),
       // Past the last review, seen cards stop at the time of the skip.
-      (3, 1000 + 2 * step + 60, 900 + step, true),
+      (3, 1000 + 2 * step + 60, 900 + 2 * step, true),
+      // A review elsewhere leaves the queue in place.
+      (3, 1000 + 2 * step + 60, 900, false),
       (3, 1000 + 2 * step, 900 + 2 * step, false),
     ]) {
       expect(
@@ -156,6 +158,13 @@ void main() {
       );
     }
     expect(at(1000, null).isAfter(at(1000, null), 1), isFalse);
+    for (final start in [null, 1000 + 3 * step]) {
+      expect(
+        at(1060 + 2 * step, start).isAfter(at(1000, start), 3),
+        isTrue,
+        reason: 'the queue could not move from $start',
+      );
+    }
   });
 
   test('daysAway counts full days of a break', () {

@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:equatable/equatable.dart';
 
 /// Full days without a review that make a break long enough to prompt for.
@@ -145,17 +147,25 @@ class PostponePreview extends Equatable {
       options.last.due < options.first.due;
 
   /// Whether the deck is the one of [before] after skipping [steps]. Seen or
-  /// unseen cards may have stayed where they were. Seen cards never move past
-  /// the time of the skip, so a larger skip only shows as a review after
-  /// [breakSteps].
+  /// unseen cards may have stayed where they were. After more than
+  /// [breakSteps], the latest review is the time of the skip. An actual review
+  /// looks the same, but leaves an overdue queue in place.
   bool isAfter(PostponePreview before, int steps) {
     final moved = steps * postponeStepSec;
     final start = before.queueStart;
     return latestReview == before.latestReview + moved ||
+        (start != null && queueStart == start + moved) ||
         (steps > before.breakSteps &&
             latestReview >
-                before.latestReview + before.breakSteps * postponeStepSec) ||
-        (start != null && queueStart == start + moved);
+                before.latestReview + before.breakSteps * postponeStepSec &&
+            queueStart == _queueStartAfter(start, steps, latestReview));
+  }
+
+  /// The queue moves by whole steps, never past the time of the skip.
+  static int? _queueStartAfter(int? start, int steps, int nowSec) {
+    if (start == null || start > nowSec) return start;
+    final queueSteps = (nowSec - start) ~/ postponeStepSec;
+    return start + min(steps, queueSteps) * postponeStepSec;
   }
 
   /// Full days of a break, null without one.
