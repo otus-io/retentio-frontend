@@ -63,6 +63,9 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
   /// When the countdown of [DeckStudyState.done] was right.
   late DateTime _doneAt;
 
+  /// Updates of [DeckStudyState.done] so far, see [StudyDone.load].
+  int _doneUpdates = 0;
+
   /// A due card was reviewed since the user last went to the due cards.
   bool _hasReviewedDue = false;
 
@@ -430,7 +433,7 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
         clearDone: !result.hasCard && more == null,
         done: StudyDone(
           more: more?.after(_ageOf(result)) ?? done.more,
-          load: loads,
+          load: ++_doneUpdates,
           isCelebrated: done.isCelebrated,
           isCardDue: result.hasCard,
         ),
@@ -449,7 +452,7 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
       state.copyWith(
         done: StudyDone(
           more: done.more.after(elapsed),
-          load: _loads,
+          load: ++_doneUpdates,
           isCelebrated: done.isCelebrated,
           isCardDue: done.isCardDue,
         ),
@@ -634,7 +637,7 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
         ? null
         : StudyDone(
             more: more.after(_ageOf(result)),
-            load: _loads,
+            load: ++_doneUpdates,
             isCelebrated: isCelebrated,
           );
     _emit(

@@ -355,6 +355,23 @@ void main() {
       expect(state().done!.more.nextDueIn, 0);
     });
 
+    test(
+      'starts the countdown over again when a slow answer arrives',
+      () async {
+        await open([_done]);
+        final slow = Completer<DeckStudyLoadResult>();
+        harness.repository.loadGate = slow.future;
+        await leaveFor(const Duration(minutes: 1));
+        final corrected = state().done!;
+        expect(corrected.more.nextDueIn, 420);
+
+        slow.complete(_done);
+        await pumpEventQueue();
+        expect(state().done!.more, _more);
+        expect(state().done!.load, isNot(corrected.load));
+      },
+    );
+
     test('drops an answer that arrives after the user moved on', () async {
       await open([_done]);
       final late = Completer<DeckStudyLoadResult>();

@@ -17,7 +17,7 @@ class StudyDone extends Equatable {
 
   final StudyMore more;
 
-  /// Card load that [more] came with; its countdown starts over with each.
+  /// Changes with each update of [more], whose countdown then starts over.
   final int load;
 
   /// The user just completed the daily goal.
