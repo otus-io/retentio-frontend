@@ -73,6 +73,9 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
   /// A postpone request failed without telling whether it was applied.
   bool _postponeUnconfirmed = false;
 
+  /// Card loads so far: a lookahead requested before the last one is outdated.
+  int _loads = 0;
+
   final StreamController<DeckStudyEvent> _eventController =
       StreamController<DeckStudyEvent>();
   late final StreamSubscription<void> _eventSubscription;
@@ -446,6 +449,7 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
   }
 
   Future<DeckStudyLoadResult> _fetchCard() async {
+    _loads++;
     try {
       return await _getNextDueCardUseCase(
         deckId: state.deckId,
@@ -527,6 +531,7 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
     required String cardId,
     required String? tagId,
   }) async {
+    final loads = _loads;
     final DeckStudyLoadResult result;
     try {
       result = await _getNextDueCardUseCase(deckId: state.deckId, tagId: tagId);
@@ -534,8 +539,11 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
       return;
     }
 
-    // Drop stale refills: the user may have advanced or changed filter meanwhile.
-    if (state.cardDetail?.card.id != cardId || state.activeTagId != tagId) {
+    // Drop stale refills: the user may have advanced or changed filter, or the
+    // card was loaded again meanwhile.
+    if (loads != _loads ||
+        state.cardDetail?.card.id != cardId ||
+        state.activeTagId != tagId) {
       return;
     }
     _latestReview = result.latestReview ?? _latestReview;

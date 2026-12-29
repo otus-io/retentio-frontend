@@ -496,6 +496,28 @@ void main() {
       expect(harness.repository.loadCalls, calls);
     });
 
+    test('a refill from before a reload does not replace its cards', () async {
+      DeckStudyLoadResult card(String id, String next) => DeckStudyLoadResult(
+        cardDetail: sampleCardDetail(id: id),
+        nextCardDetail: sampleCardDetail(id: next),
+        latestReview: secondsAgo(Duration.zero),
+      );
+      await open([card('a', 'b'), card('unused', 'x'), card('b', 'new')]);
+      final refill = Completer<DeckStudyLoadResult>();
+      harness.repository.loadGate = refill.future;
+      await send(const DeckStudyNextCardRequested());
+      harness.repository.loadGate = null;
+
+      now = now.add(const Duration(days: 5));
+      await send(const DeckStudyReturned());
+      expect(state().cardDetail!.card.id, 'b');
+      expect(state().prefetchedCard!.card.id, 'new');
+
+      refill.complete(card('b', 'old'));
+      await pumpEventQueue();
+      expect(state().prefetchedCard!.card.id, 'new');
+    });
+
     test('hiding a card leaves the break as it is', () async {
       await open([loaded('a', since: recent, suggested: false)]);
       now = now.add(const Duration(days: 2));
