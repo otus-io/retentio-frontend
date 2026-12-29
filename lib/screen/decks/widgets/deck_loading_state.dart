@@ -35,14 +35,9 @@ class DeckLoadingState extends StatelessWidget {
           height: size ?? _kDeckLoadingIndicatorSize,
         ),
       ),
-      DeckCreateLoadingState.error => Icon(
-        LucideIcons.circleX,
-        color: scheme.error,
-      ),
-      DeckCreateLoadingState.loaded => Icon(
-        LucideIcons.circleCheck,
-        color: scheme.secondary,
-      ),
+      // These sit on a filled button, so they take its foreground color.
+      DeckCreateLoadingState.error => const Icon(LucideIcons.circleX),
+      DeckCreateLoadingState.loaded => const Icon(LucideIcons.circleCheck),
       _ => child,
     };
   }

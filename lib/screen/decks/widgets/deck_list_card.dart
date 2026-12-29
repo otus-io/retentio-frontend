@@ -90,7 +90,7 @@ class DeckListCard extends StatelessWidget {
           borderRadius: AppThemeTokens.borderRadiusXl,
           color: scheme.surfaceContainerHighest,
           border: Border.all(
-            color: scheme.outline,
+            color: scheme.outline.withValues(alpha: 0.4),
             width: AppThemeTokens.borderWidthHairline,
           ),
           boxShadow: [

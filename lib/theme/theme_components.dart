@@ -114,7 +114,7 @@ class AppThemeComponents {
       chipTheme: ChipThemeData(
         side: WidgetStateBorderSide.resolveWith(
           (states) => states.contains(WidgetState.selected)
-              ? const BorderSide(color: Colors.transparent)
+              ? BorderSide(color: colorScheme.primary)
               : BorderSide(color: colorScheme.outline),
         ),
       ),

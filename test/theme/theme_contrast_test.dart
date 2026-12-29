@@ -160,7 +160,7 @@ void main() {
       test('unselected chips, disabled icons and accent rings are visible', () {
         final side = theme.chipTheme.side! as WidgetStateBorderSide;
         expect(side.resolve({})!.color, scheme.outline);
-        expect(side.resolve({WidgetState.selected})!.color.a, 0);
+        expect(side.resolve({WidgetState.selected})!.color, scheme.primary);
         for (final MapEntry(key: name, value: surface) in surfaces.entries) {
           for (final faded in [
             theme.disabledColor,
