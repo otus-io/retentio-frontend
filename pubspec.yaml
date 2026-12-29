@@ -2,7 +2,7 @@
 name: retentio
 description: "A Retentio project."
 publish_to: 'none'
-version: 1.0.7+25
+version: 1.0.8+26
 
 environment:
   sdk: '>=3.10.0 <4.0.0'
