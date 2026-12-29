@@ -781,6 +781,79 @@ void main() {
       AppToast.dismiss();
     });
 
+    testWidgets('reopened while tags are saved, it waits for them', (
+      tester,
+    ) async {
+      await setupTestEnvironment();
+      final interceptor = attachFakeFactApiInterceptor(
+        factTags: const [
+          {'id': 'tag-1', 'name': 'vocab', 'description': ''},
+        ],
+      )..tagRemoveDelay = const Duration(seconds: 2);
+      addTearDown(() {
+        detachFakeFactApiInterceptor(interceptor);
+        tearDownTestEnvironment();
+      });
+      final router = GoRouter(
+        initialLocation: '/base',
+        routes: [
+          GoRoute(
+            path: '/base',
+            builder: (_, _) => const Scaffold(body: Text('base')),
+          ),
+          GoRoute(
+            path: '/edit',
+            builder: (_, _) => Scaffold(
+              body: BlocProvider(
+                create: (_) =>
+                    TagManagerCubit(usedOn: 'fact', deckId: sampleDeck().id),
+                child: FactEdit(
+                  deck: sampleDeck(),
+                  factId: 'fact-test-1',
+                  onSaved: () async {},
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp.router(
+            locale: const Locale('en'),
+            supportedLocales: const [Locale('en')],
+            localizationsDelegates: const [
+              AppLocalizations.delegate,
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+            ],
+            routerConfig: router,
+          ),
+        ),
+      );
+      router.push('/edit');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.close_rounded));
+      await tester.pump();
+      await tester.tap(find.byType(AppButton));
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.byType(FactEdit), findsNothing);
+
+      router.push('/edit');
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.byType(FactEdit), findsOneWidget);
+      expect(find.text('Alpha'), findsNothing);
+      expect(interceptor.events, isEmpty);
+
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpAndSettle();
+      expect(interceptor.events, ['tag-removed']);
+      expect(find.text('Alpha'), findsOneWidget);
+    });
+
     testWidgets(
       'imported deck leaves pending row when contribution submit fails',
       (tester) async {

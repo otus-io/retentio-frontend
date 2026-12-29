@@ -284,9 +284,12 @@ void main() {
       await tester.pumpAndSettle();
       await expectFactEditOpen(tester);
       final loadsBefore = harness.repository.loadCalls;
-      final saved = tester.widget<FactEdit>(find.byType(FactEdit)).onSaved();
+      final edit = tester.widget<FactEdit>(find.byType(FactEdit));
+      await edit.onSaved();
       await tester.pumpAndSettle();
-      await saved;
+      expect(harness.repository.loadCalls, loadsBefore);
+      edit.onTagsSaved!();
+      await tester.pumpAndSettle();
       expect(harness.repository.loadCalls, greaterThan(loadsBefore));
     });
 
@@ -341,9 +344,12 @@ void main() {
 
       showsCard.value = false;
       await tester.pumpAndSettle();
-      final saved = tester.widget<FactEdit>(find.byType(FactEdit)).onSaved();
+      final edit = tester.widget<FactEdit>(find.byType(FactEdit));
+      await edit.onSaved();
       await tester.pumpAndSettle();
-      await saved;
+      expect(harness.repository.loadCalls, loadsBefore);
+      edit.onTagsSaved!();
+      await tester.pumpAndSettle();
 
       expect(harness.repository.loadCalls, greaterThan(loadsBefore));
     });

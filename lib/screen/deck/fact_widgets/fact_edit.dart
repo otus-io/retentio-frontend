@@ -74,6 +74,9 @@ class FactEdit extends StatefulHookConsumerWidget {
 
 class _FactEditState extends ConsumerState<FactEdit>
     with MediaHandlingCoordinator<FactEdit> {
+  /// Tag changes still being saved, by fact id: the sheet may be reopened before they are answered.
+  static final _tagSaves = <String, Future<void>>{};
+
   bool _loading = true;
   bool _submitting = false;
   String? _error;
@@ -132,8 +135,8 @@ class _FactEditState extends ConsumerState<FactEdit>
         .getDeckDetail(widget.deck.id)
         .catchError((_) => widget.deck);
 
-    final tagsFuture = TagService.of
-        .getFactTags(widget.deck.id, widget.factId)
+    final tagsFuture = (_tagSaves[widget.factId] ?? Future<void>.value())
+        .then((_) => TagService.of.getFactTags(widget.deck.id, widget.factId))
         .catchError((_) => <Tag>[]);
 
     Fact? fact;
@@ -371,7 +374,12 @@ class _FactEditState extends ConsumerState<FactEdit>
         return;
       }
       // A failed save holds up nothing below.
-      final tagsSaved = _syncTags().catchError((Object _) {});
+      final factId = widget.factId;
+      late final Future<void> tagsSaved;
+      tagsSaved = _syncTags().catchError((Object _) {}).whenComplete(() {
+        if (identical(_tagSaves[factId], tagsSaved)) _tagSaves.remove(factId);
+      });
+      _tagSaves[factId] = tagsSaved;
       // Its fact_add carries the fact's saved tags: save them before sending it.
       if (loaded.local == true) await tagsSaved;
       if (widget.deck.isImported) {
