@@ -27,7 +27,7 @@ class NetworkLoggingInterceptor extends Interceptor {
       'oRequest url': options.uri,
       'oRequest header': _headersForLog(options.headers),
       'onRequest params': options.queryParameters,
-      'onRequest data': options.data,
+      'onRequest data': loggableResponseData(options.data),
     });
     handler.next(options);
   }

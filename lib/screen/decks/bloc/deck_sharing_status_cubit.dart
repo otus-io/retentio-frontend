@@ -46,7 +46,7 @@ class DeckSharingStatusState {
 }
 
 /// Polls publish-preview and open contribution inbox (published sources),
-/// and updates summary (imports), every 60s.
+/// and updates summary (imports), 5 minutes after the last check.
 /// Offline it neither polls nor shows badges.
 class DeckSharingStatusCubit extends Cubit<DeckSharingStatusState> {
   DeckSharingStatusCubit({Future<bool> Function()? isOnline})
@@ -55,7 +55,7 @@ class DeckSharingStatusCubit extends Cubit<DeckSharingStatusState> {
 
   final Future<bool> Function() _isOnline;
 
-  static const _pollInterval = Duration(seconds: 60);
+  static const _pollInterval = Duration(minutes: 5);
 
   Timer? _timer;
   List<Deck> _decks = const [];
@@ -66,10 +66,15 @@ class DeckSharingStatusCubit extends Cubit<DeckSharingStatusState> {
     _decks = List<Deck>.from(decks);
   }
 
-  void startPolling() {
+  /// Without [checkNow], the first check is due after the interval.
+  void startPolling({bool checkNow = true}) {
+    _restartTimer();
+    if (checkNow) unawaited(refresh());
+  }
+
+  void _restartTimer() {
     _timer?.cancel();
     _timer = Timer.periodic(_pollInterval, (_) => refresh());
-    unawaited(refresh());
   }
 
   void stopPolling() {
@@ -106,6 +111,7 @@ class DeckSharingStatusCubit extends Cubit<DeckSharingStatusState> {
   Future<void> refresh() async {
     if (_disposed || _refreshing) return;
     _refreshing = true;
+    if (_timer != null) _restartTimer();
     final previousFlash = state.flashingDeckIds;
     final previousContrib = state.openContributionDeckIds;
     try {

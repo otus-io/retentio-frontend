@@ -34,4 +34,32 @@ void main() {
     expect(loggableResponseData([1, 2, 3]), [1, 2, 3]);
     expect(loggableResponseData({'n': null}), {'n': null});
   });
+
+  test('masks passwords and tokens at any depth', () {
+    final data = {
+      'data': {'token': 'jwt', 'reset_token': 'r', 'expires': 1},
+      'items': [
+        {'password': 'p', 'new_password': 'n', 'username': 'ann'},
+      ],
+      'token': null,
+    };
+
+    expect(loggableResponseData(data), {
+      'data': {
+        'token': '<redacted>',
+        'reset_token': '<redacted>',
+        'expires': 1,
+      },
+      'items': [
+        {
+          'password': '<redacted>',
+          'new_password': '<redacted>',
+          'username': 'ann',
+        },
+      ],
+      'token': null,
+    });
+    // The response the app reads keeps its token.
+    expect((data['data'] as Map)['token'], 'jwt');
+  });
 }

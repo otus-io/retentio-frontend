@@ -28,13 +28,36 @@ class _DeckListScreenState extends State<DeckListScreen>
   late final DeckListCubit _deckListCubit;
   late final DeckSharingStatusCubit _sharingStatusCubit;
 
+  /// Whether the list can be seen. Its badges are only checked then.
+  bool _visible = false;
+
+  /// Whether to check the badges once the list is seen again. Not needed after
+  /// a deck was open: closing it reloads the list, which checks them.
+  bool _checkDue = true;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _deckListCubit = widget.createCubit?.call() ?? DeckListCubit();
     _sharingStatusCubit = DeckSharingStatusCubit();
-    _sharingStatusCubit.startPolling();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final onTab = Visibility.of(context);
+    if (!onTab) _checkDue = true;
+    // Off below a page that covers the whole screen, on below a sheet.
+    final visible = onTab && TickerMode.valuesOf(context).enabled;
+    if (visible == _visible) return;
+    _visible = visible;
+    if (visible) {
+      _sharingStatusCubit.startPolling(checkNow: _checkDue);
+      _checkDue = false;
+    } else {
+      _sharingStatusCubit.stopPolling();
+    }
   }
 
   @override
@@ -48,7 +71,7 @@ class _DeckListScreenState extends State<DeckListScreen>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      _sharingStatusCubit.startPolling();
+      if (_visible) _sharingStatusCubit.startPolling();
       _deckListCubit.refreshOnNewDay();
     } else if (state == AppLifecycleState.paused) {
       _sharingStatusCubit.stopPolling();
@@ -99,7 +122,11 @@ class _DeckListScreenState extends State<DeckListScreen>
             listenWhen: (prev, next) => prev.decks != next.decks,
             listener: (context, state) {
               _sharingStatusCubit.setDecks(state.decks);
-              _sharingStatusCubit.refresh();
+              if (_visible) {
+                _sharingStatusCubit.refresh();
+              } else {
+                _checkDue = true;
+              }
             },
             child: Scaffold(
               appBar: AppBar(
