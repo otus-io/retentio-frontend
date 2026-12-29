@@ -110,9 +110,9 @@ void main() {
     testWidgets('offers every choice', (tester) async {
       await pump(tester, _more(deckDue: 45), hasTag: true);
 
-      expect(find.text('All caught up in Chapter 3'), findsOneWidget);
-      expect(find.text('Next review in 8 min'), findsOneWidget);
-      expect(find.textContaining('daily goal'), findsNothing);
+      expect(find.text('No due cards left in Chapter 3'), findsOneWidget);
+      expect(find.text('Next due card in 8 min'), findsOneWidget);
+      expect(find.textContaining('Nice work'), findsNothing);
       expect(find.textContaining('every card'), findsNothing);
       expect(find.text('Review again'), findsNothing);
       for (final text in [
@@ -244,14 +244,14 @@ void main() {
     ) async {
       await pump(tester, _more(nextDueIn: 90), hasTag: true);
       await tester.pump(const Duration(seconds: 40));
-      expect(find.text('Next review in 50 sec'), findsOneWidget);
+      expect(find.text('Next due card in 50 sec'), findsOneWidget);
 
       // A new answer starts the countdown over.
       await pump(tester, _more(nextDueIn: 90), hasTag: true, load: 2);
-      expect(find.text('Next review in 2 min'), findsOneWidget);
+      expect(find.text('Next due card in 2 min'), findsOneWidget);
 
       await tester.pump(const Duration(seconds: 90));
-      for (final gone in ['Next review', 'Keep', 'Learn']) {
+      for (final gone in ['Next due card', 'Keep', 'Learn']) {
         expect(find.textContaining(gone), findsNothing);
       }
       await tap(tester, 'Continue');
@@ -266,7 +266,7 @@ void main() {
 
     testWidgets('celebrates without blocking the buttons', (tester) async {
       await pump(tester, _more(), isCelebrated: true);
-      expect(find.text("You've completed your daily goal!"), findsOneWidget);
+      expect(find.text('Nice work!'), findsOneWidget);
       await tester.pump(const Duration(milliseconds: 700));
       expect(find.byType(StudyConfetti), findsOneWidget);
       await tap(tester, 'Keep reviewing');
@@ -284,7 +284,7 @@ void main() {
 
     testWidgets('reduced motion shows only the line', (tester) async {
       await pump(tester, _more(), isCelebrated: true, reducedMotion: true);
-      expect(find.text("You've completed your daily goal!"), findsOneWidget);
+      expect(find.text('Nice work!'), findsOneWidget);
       expect(find.byType(StudyConfetti), findsNothing);
     });
 
@@ -372,7 +372,7 @@ void main() {
         _card('b', next: 'c'),
         _done(),
       ]);
-      expect(find.text('All caught up in Test deck'), findsOneWidget);
+      expect(find.text('No due cards left in Test deck'), findsOneWidget);
       await tap(tester, 'Learn 10 new cards');
       expect(find.byType(DeckStudyCardStage), findsOneWidget);
       expect(find.text('0 of 10'), findsOneWidget);
@@ -412,7 +412,7 @@ void main() {
       await open(tester, [_done(_more(deckDue: 4))]);
       harness.bloc.add(const DeckStudyTagFilterChanged('t2'));
       await tester.pumpAndSettle();
-      expect(find.text('All caught up in Chapter 2'), findsOneWidget);
+      expect(find.text('No due cards left in Chapter 2'), findsOneWidget);
       await tap(tester, '4 cards are due in the rest of the deck');
       expect(harness.repository.loadTagIds, [null, 't2', null]);
     });

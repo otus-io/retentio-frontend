@@ -232,6 +232,8 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
   );
 
   Future<void> _handleReload() async {
+    // An edit may have added or renamed a tag.
+    unawaited(_refreshDeckTags());
     // Caught-up/empty sessions reset counters so newly added cards show.
     final wasCaughtUp = state.cardDetail == null && !state.loadFailed;
     if (wasCaughtUp) {

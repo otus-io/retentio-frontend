@@ -2558,11 +2558,11 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String studyDoneTitle(String name) {
-    return '$name已全部复习完';
+    return '$name暂无到期卡片';
   }
 
   @override
-  String get studyDoneGoal => '今日目标已完成！';
+  String get studyDoneGoal => '干得漂亮！';
 
   @override
   String studyDoneAllSeen(String name) {
@@ -2571,7 +2571,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String studyDoneNextCard(String duration) {
-    return '下一张待复习卡片：$duration 后';
+    return '下一张到期卡片：$duration 后';
   }
 
   @override

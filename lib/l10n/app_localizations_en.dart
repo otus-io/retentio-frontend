@@ -2813,11 +2813,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String studyDoneTitle(String name) {
-    return 'All caught up in $name';
+    return 'No due cards left in $name';
   }
 
   @override
-  String get studyDoneGoal => 'You\'ve completed your daily goal!';
+  String get studyDoneGoal => 'Nice work!';
 
   @override
   String studyDoneAllSeen(String name) {
@@ -2826,7 +2826,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String studyDoneNextCard(String duration) {
-    return 'Next review in $duration';
+    return 'Next due card in $duration';
   }
 
   @override

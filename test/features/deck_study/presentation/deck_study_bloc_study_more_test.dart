@@ -447,6 +447,18 @@ void main() {
       await send(const DeckStudyStarted());
       expect(state().deckTags, [fresh]);
     });
+
+    test('are refreshed when an edit reloads the card', () async {
+      harness = FakeDeckStudyBlocHarness(deckId: 'd1', startImmediately: false);
+      addTearDown(harness.dispose);
+      harness.repository.loadTags = () async => [saved];
+      await send(const DeckStudyStarted());
+      expect(state().deckTags, [saved]);
+
+      harness.repository.loadTags = () async => [fresh];
+      await send(const DeckStudyReloadRequested());
+      expect(state().deckTags, [fresh]);
+    });
   });
 
   test('events and states compare by value', () {

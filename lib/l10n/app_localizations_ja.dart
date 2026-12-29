@@ -2574,11 +2574,11 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String studyDoneTitle(String name) {
-    return '「$name」は全部終わりました';
+    return '「$name」に期限の来たカードはありません';
   }
 
   @override
-  String get studyDoneGoal => '今日の目標を達成しました！';
+  String get studyDoneGoal => 'お疲れさまでした！';
 
   @override
   String studyDoneAllSeen(String name) {
@@ -2587,7 +2587,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String studyDoneNextCard(String duration) {
-    return '次の要復習カードまで $duration';
+    return '次のカードの期限まで $duration';
   }
 
   @override

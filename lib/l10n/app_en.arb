@@ -3005,14 +3005,14 @@
   "@offlineCardsOutdated": {
     "description": "Shown when the downloaded cards could not be updated after skipping time"
   },
-  "studyDoneTitle": "All caught up in {name}",
+  "studyDoneTitle": "No due cards left in {name}",
   "@studyDoneTitle": {
     "description": "Title when no card is due; name of the tag or deck",
     "placeholders": {
       "name": { "type": "String" }
     }
   },
-  "studyDoneGoal": "You've completed your daily goal!",
+  "studyDoneGoal": "Nice work!",
   "@studyDoneGoal": {
     "description": "Shown once a day after the last due card"
   },
@@ -3023,7 +3023,7 @@
       "name": { "type": "String" }
     }
   },
-  "studyDoneNextCard": "Next review in {duration}",
+  "studyDoneNextCard": "Next due card in {duration}",
   "@studyDoneNextCard": {
     "description": "Time until the next card is due, e.g. 8 min",
     "placeholders": {

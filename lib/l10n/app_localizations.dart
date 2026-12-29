@@ -4704,13 +4704,13 @@ abstract class AppLocalizations {
   /// Title when no card is due; name of the tag or deck
   ///
   /// In en, this message translates to:
-  /// **'All caught up in {name}'**
+  /// **'No due cards left in {name}'**
   String studyDoneTitle(String name);
 
   /// Shown once a day after the last due card
   ///
   /// In en, this message translates to:
-  /// **'You\'ve completed your daily goal!'**
+  /// **'Nice work!'**
   String get studyDoneGoal;
 
   /// Shown when no unseen card is left; name of the tag or deck
@@ -4722,7 +4722,7 @@ abstract class AppLocalizations {
   /// Time until the next card is due, e.g. 8 min
   ///
   /// In en, this message translates to:
-  /// **'Next review in {duration}'**
+  /// **'Next due card in {duration}'**
   String studyDoneNextCard(String duration);
 
   /// Button once a card is due again
