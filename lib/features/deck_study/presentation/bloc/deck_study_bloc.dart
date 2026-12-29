@@ -604,9 +604,10 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
     if (result.isKnown) {
       _offerOnLoad = false;
       if (_refused case final refused?) {
+        final before = refused.preview.latestReview;
         wasApplied =
-            result.latestReview ==
-            refused.preview.latestReview + refused.steps * postponeStepSec;
+            before != null &&
+            result.latestReview == before + refused.steps * postponeStepSec;
         if (wasApplied) await _recordAnswer();
         // Otherwise the preview tells, once it could be loaded.
         if (wasApplied || !result.postponeSuggested) _refused = null;

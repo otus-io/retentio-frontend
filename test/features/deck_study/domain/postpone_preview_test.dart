@@ -35,7 +35,8 @@ void main() {
     for (final data in [
       null,
       <String, dynamic>{},
-      _payload()..['latest_review'] = null,
+      _payload()..remove('latest_review'),
+      _payload()..['latest_review'] = 'x',
       _payload()..['break_steps'] = 3,
       _payload()..['break_steps'] = -1,
       onlyToday,
@@ -169,6 +170,35 @@ void main() {
         );
       }
     }
+  });
+
+  test('a deck never reviewed needs five days of cards and has no break', () {
+    final preview = PostponePreview.tryFromApiData(
+      _payload()..['latest_review'] = null,
+    )!;
+
+    expect(preview.latestReview, isNull);
+    expect(preview.isSuggested(rate: 6, nowSec: 100 * _day), isTrue);
+    expect(preview.isSuggested(rate: 7, nowSec: 100 * _day), isFalse);
+    expect(preview.daysAway(100 * _day), isNull);
+  });
+
+  test('isAfter goes by the queue alone without a latest review', () {
+    PostponePreview at(int? latestReview, int queueStart) => PostponePreview(
+      latestReview: latestReview,
+      queueStart: queueStart,
+      breakSteps: 0,
+      options: const [
+        PostponeOption(dueReviews: 0, dueNew: 9),
+        PostponeOption(dueReviews: 0, dueNew: 5),
+      ],
+    );
+    final before = at(null, 900);
+
+    expect(at(null, 900 + postponeStepSec).isAfter(before, 1), isTrue);
+    expect(before.isAfter(before, 1), isFalse);
+    expect(at(5000, 1000).isAfter(before, 1), isFalse);
+    expect(before.isAfter(at(5000, 900), 1), isFalse);
   });
 
   test('daysAway counts full days of a break', () {

@@ -35,7 +35,8 @@ class StudySyncOperation {
   final int createdAt;
   final int? interval;
 
-  /// For a postpone, the deck's latest review it was made at.
+  /// For a postpone, the deck's latest review it was made at, null when the
+  /// deck was never reviewed.
   final int? lastReview;
   final bool? hidden;
 
@@ -65,7 +66,7 @@ class StudySyncOperation {
     StudySyncType.hide => {'card_id': cardId, 'hidden': hidden ?? true},
     StudySyncType.postpone => {
       'steps': steps,
-      'latest_review': lastReview,
+      'latest_review': ?lastReview,
       'queue_start': ?queueStart,
       'postponed_at': createdAt,
     },

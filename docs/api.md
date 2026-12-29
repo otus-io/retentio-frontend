@@ -935,7 +935,7 @@ After a break, or with a large backlog, move the schedule later, as if some of t
 - Time is skipped in steps of `step_hours` hours. `options[s]` describes the deck after skipping `s` steps, for `s` from 0 to `max_steps`. Hidden cards are not counted.
 - `due_reviews` counts the due seen cards and `due_new` the due unseen cards.
 - `oldest_due_days` is how late the oldest due seen card is, in whole days, or `null` when none is due.
-- `latest_review` (Unix seconds) is the last review in the deck, or `null` when it was never reviewed.
+- `latest_review` (Unix seconds) is the last review in the deck, or `null` when it was never reviewed. Such a deck can be postponed too.
 - `queue_start` (Unix seconds) is the earliest due date of the visible unseen cards, or `null` without one.
 - `break_steps` is the number of full steps since `latest_review`. Skipping that many removes the whole break.
 - `max_steps` always covers the whole break, and more while at least `rate` cards stay due, seen and unseen together. Seen cards stop moving earlier: at the whole break, or while at least `rate` seen cards stay due.
@@ -949,7 +949,7 @@ After a break, or with a large backlog, move the schedule later, as if some of t
 ```
 
 - `steps`: whole number from 1 to `max_steps`.
-- `latest_review`: the value from the preview. If the deck was reviewed or postponed since, the server answers **409** and changes nothing, so a retry never skips the same time twice.
+- `latest_review`: the value from the preview. If the deck was reviewed or postponed since, the server answers **409** and changes nothing, so a retry never skips the same time twice. Leave it out for a deck never reviewed; `queue_start` is then required, and a review made since gives **409**.
 - `queue_start`: the value from the preview, checked in the same way, because `latest_review` stays the same when only unseen cards move. May be left out while seen cards move by all `steps`; otherwise a missing value gives **400**. Not checked with `postponed_at` in that case, since a fact added later may have rescheduled the unseen cards.
 - `postponed_at` (optional, Unix seconds): when the user skipped, for a request that was queued offline. The cards move, and `max_steps` is computed, as of that time; new cards added later do not move. A future value is replaced by the server time; a value not after `latest_review` gives **400**. Default: the server time.
 
@@ -2985,8 +2985,8 @@ Example: `GET /api/decks/{id}/card?tag_id=Kt8QmNz2&mode=due`
 | Field | Meaning |
 | ----- | ------- |
 | `latest_review` | Unix seconds of the last review in the deck. Omitted when it was never reviewed. |
-| `postpone_suggested` | `true` when the user should be offered to [postpone reviews](#postpone-reviews): at least `3 * rate` cards due and at least 3 days since the last review, or at least `5 * rate` cards due; the deck was reviewed before, and skipping time would lower that number. Omitted otherwise. |
-| `days_away` | Full days since the last review, possibly 0. Only with `postpone_suggested`. |
+| `postpone_suggested` | `true` when the user should be offered to [postpone reviews](#postpone-reviews): at least `3 * rate` cards due and at least 3 days since the last review, or at least `5 * rate` cards due, also in a deck never reviewed; and skipping time would lower that number. Omitted otherwise. |
+| `days_away` | Full days since the last review, possibly 0, and 0 for a deck never reviewed. Only with `postpone_suggested`. |
 
 #### Study modes
 
@@ -4171,7 +4171,7 @@ Tag **name** validation (`POST /api/tags`, `PATCH /api/tags/{tagId}`, tag names 
 | `GET /api/decks/{id}/postpone` | **500** | `Error retrieving cards` |
 | `POST /api/decks/{id}/postpone` | **400** | `Invalid request payload` |
 | | **400** | `steps must be at least 1` / `steps must be at most {max_steps}` |
-| | **400** | `latest_review is required` |
+| | **400** | `latest_review or queue_start is required` |
 | | **400** | `queue_start is required to skip this many steps` |
 | | **400** | `postponed_at must be after latest_review` |
 | | **409** | `Deck was reviewed or postponed since the preview` |

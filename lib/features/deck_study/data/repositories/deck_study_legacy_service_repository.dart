@@ -202,7 +202,7 @@ class DeckStudyLegacyServiceRepository implements DeckStudyRepository {
   Future<PostponeOutcome> postpone({
     required String deckId,
     required int steps,
-    required int latestReview,
+    required int? latestReview,
     required int? queueStart,
   }) => CardService.postpone(
     deckId,

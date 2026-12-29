@@ -156,7 +156,7 @@ void main() {
         _card(id, last: now - ago, due: now - ago + interval, hidden: hidden);
     OfflineCard unseen(String id, int due, {bool hidden = false}) =>
         _card(id, last: due - 1, due: due, hidden: hidden);
-    PostponePreview? preview(List<OfflineCard> cards, {int rate = 1}) =>
+    PostponePreview preview(List<OfflineCard> cards, {int rate = 1}) =>
         buildPostponePreview(cards, rate: rate, nowSec: now);
 
     test('the example of the design', () {
@@ -164,7 +164,7 @@ void main() {
         seen('A', 19 * day, 8 * day),
         seen('B', 10 * day, day),
         seen('C', 12 * day, 7 * day),
-      ])!;
+      ]);
       expect(result.latestReview, now - 10 * day);
       expect(result.breakSteps, 20);
       expect(result.maxSteps, 22);
@@ -180,21 +180,29 @@ void main() {
         seen('old1', 30 * day, 10 * day),
         seen('old2', 30 * day, 12 * day),
       ];
-      expect(preview(cards, rate: 2)!.maxSteps, 36);
-      expect(preview(cards, rate: 10)!.maxSteps, 10);
+      expect(preview(cards, rate: 2).maxSteps, 36);
+      expect(preview(cards, rate: 10).maxSteps, 10);
     });
 
     test('only seen cards make a break', () {
-      expect(preview([unseen('a', now - 4 * day)]), isNull);
+      final neverReviewed = preview([unseen('a', now - 4 * day)]);
+      expect(neverReviewed.latestReview, isNull);
+      expect(neverReviewed.breakSteps, 0);
+      expect(neverReviewed.seenSteps, 0);
+      expect(neverReviewed.maxSteps, 8);
+      expect(
+        neverReviewed.options.last,
+        const PostponeOption(dueReviews: 0, dueNew: 1),
+      );
       expect(latestReviewOf([unseen('a', now)]), isNull);
-      expect(preview([seen('a', day ~/ 2 - 1, 60)])!.breakSteps, 0);
-      expect(preview([seen('a', day ~/ 2, 60)])!.breakSteps, 1);
-      expect(preview([seen('a', -5 * day, 60)])!.breakSteps, 0);
+      expect(preview([seen('a', day ~/ 2 - 1, 60)]).breakSteps, 0);
+      expect(preview([seen('a', day ~/ 2, 60)]).breakSteps, 1);
+      expect(preview([seen('a', -5 * day, 60)]).breakSteps, 0);
       final hidden = preview([
         seen('a', 9 * day, 60),
         seen('b', 4 * day, 60, hidden: true),
         unseen('c', now),
-      ])!;
+      ]);
       expect(hidden.breakSteps, 8);
     });
 
@@ -205,7 +213,7 @@ void main() {
         seen('hidden', 2 * day, 60, hidden: true),
         unseen('hidden unseen', now - 5 * day, hidden: true),
       ];
-      expect(preview(cards)!.options, const [
+      expect(preview(cards).options, const [
         PostponeOption(dueReviews: 1, dueNew: 0, oldestDueDays: 0),
       ]);
     });
@@ -216,7 +224,7 @@ void main() {
           seen('s$i', (4 + i) * day + i * 5000, (1 + i % 9) * day),
         for (var i = 0; i < 20; i++) unseen('u$i', now - 6 * day + i * 40000),
       ];
-      final result = preview(cards, rate: 5)!;
+      final result = preview(cards, rate: 5);
       expect(result.maxSteps, greaterThan(result.breakSteps));
       for (final (steps, option) in result.options.indexed) {
         final due = postponeCards(
@@ -248,7 +256,7 @@ void main() {
           due: now - 20 * day + i * day ~/ 10,
         ),
     ];
-    final preview = buildPostponePreview(cards, rate: 10, nowSec: now)!;
+    final preview = buildPostponePreview(cards, rate: 10, nowSec: now);
 
     expect(preview.seenSteps, 0);
     expect(preview.queueStart, now - 20 * day);

@@ -80,7 +80,7 @@ class _FakeRemote implements DeckStudyRepository {
   Future<PostponeOutcome> postpone({
     required String deckId,
     required int steps,
-    required int latestReview,
+    required int? latestReview,
     required int? queueStart,
   }) async {
     postpones++;
@@ -862,6 +862,56 @@ void main() {
 
       expect(result.latestReview, isNull);
       expect(result.postponeSuggested, isFalse);
+    });
+
+    test('a backlog never reviewed is postponed once', () async {
+      online = false;
+      await seed([
+        for (var i = 1; i <= 5; i++)
+          _card('u$i', 'f1', last: now - i * day - 1, due: now - i * day),
+      ]);
+      final r = repo(now: now);
+      expect((await r.loadNextDueCard(deckId: 'd1')).postponeSuggested, isTrue);
+      final preview = (await r.loadPostponePreview('d1'))!;
+      expect(preview.latestReview, isNull);
+
+      for (final expected in [
+        PostponeOutcome.applied,
+        PostponeOutcome.conflict,
+      ]) {
+        final outcome = await r.postpone(
+          deckId: 'd1',
+          steps: 4,
+          latestReview: null,
+          queueStart: preview.queueStart,
+        );
+        expect(outcome, expected);
+        expect((await store.getCard('d1', 'u5'))!.dueDate, now - 3 * day);
+      }
+      final op = (await store.getOperations()).single;
+      expect(StudySyncOperation.fromJson(op.toJson()).toBody(), {
+        'steps': 4,
+        'queue_start': now - 5 * day,
+        'postponed_at': now,
+      });
+    });
+
+    test('a review since the preview refuses the postpone', () async {
+      await seed([
+        _card('c2', 'f1', last: now - 60, due: now + day),
+        for (var i = 1; i <= 5; i++)
+          _card('u$i', 'f1', last: now - i * day - 1, due: now - i * day),
+      ]);
+
+      final outcome = await repo(now: now).postpone(
+        deckId: 'd1',
+        steps: 4,
+        latestReview: null,
+        queueStart: now - 5 * day,
+      );
+
+      expect(outcome, PostponeOutcome.conflict);
+      expect((await store.getCard('d1', 'u5'))!.dueDate, now - 5 * day);
     });
 
     for (final isOnline in [true, false]) {

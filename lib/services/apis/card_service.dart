@@ -165,7 +165,7 @@ class CardService {
   static Future<PostponeOutcome> postpone(
     String deckId, {
     required int steps,
-    required int latestReview,
+    required int? latestReview,
     required int? queueStart,
   }) async {
     final res = await ApiService.post(
@@ -173,7 +173,7 @@ class CardService {
       pathParams: {'id': deckId},
       body: {
         'steps': steps,
-        'latest_review': latestReview,
+        'latest_review': ?latestReview,
         'queue_start': ?queueStart,
       },
     );

@@ -21,14 +21,14 @@ bool isPostponeBreak(int? latestReview, int nowSec) =>
 
 /// Whether [due] cards are enough for a prompt. Not while the device clock is
 /// behind the latest review, since the server refuses such an offline postpone.
+/// A deck never reviewed has no [latestReview].
 bool isPostponePile(
   int due, {
   required int? latestReview,
   required int rate,
   required int nowSec,
 }) =>
-    latestReview != null &&
-    latestReview < nowSec &&
+    (latestReview == null || latestReview < nowSec) &&
     due >=
         rate *
             (isPostponeBreak(latestReview, nowSec)
@@ -72,7 +72,8 @@ class PostponePreview extends Equatable {
     this.seenSteps = 0,
   });
 
-  final int latestReview;
+  /// Null when the deck was never reviewed.
+  final int? latestReview;
 
   /// Steps that skip the whole break.
   final int breakSteps;
@@ -108,7 +109,7 @@ class PostponePreview extends Equatable {
   static PostponePreview? tryFromApiData(dynamic data) {
     if (data
         case {
-          'latest_review': final num latestReview,
+          'latest_review': final num? latestReview,
           'break_steps': final num breakSteps,
           'options': final List<dynamic> options,
         }
@@ -118,7 +119,7 @@ class PostponePreview extends Equatable {
             data['queue_start'] is num? &&
             options.every(_isOption)) {
       final preview = PostponePreview(
-        latestReview: latestReview.toInt(),
+        latestReview: latestReview?.toInt(),
         breakSteps: breakSteps.toInt(),
         queueStart: (data['queue_start'] as num?)?.toInt(),
         options: [
@@ -156,16 +157,16 @@ class PostponePreview extends Equatable {
   bool isAfter(PostponePreview before, int steps) {
     final moved = steps * postponeStepSec;
     final start = before.queueStart;
-    if (latestReview == before.latestReview + moved ||
-        (start != null && queueStart == start + moved)) {
-      return true;
-    }
+    if (start != null && queueStart == start + moved) return true;
+    final latest = latestReview;
+    final latestBefore = before.latestReview;
+    if (latest == null || latestBefore == null) return false;
+    if (latest == latestBefore + moved) return true;
     if (steps <= before.breakSteps ||
-        latestReview <=
-            before.latestReview + before.breakSteps * postponeStepSec) {
+        latest <= latestBefore + before.breakSteps * postponeStepSec) {
       return false;
     }
-    final expectedStart = _queueStartAfter(start, steps, latestReview);
+    final expectedStart = _queueStartAfter(start, steps, latest);
     if (expectedStart != start) return queueStart == expectedStart;
     final due = options.first.due;
     return due - before.options[steps].due < before.options.first.due - due;
@@ -179,9 +180,12 @@ class PostponePreview extends Equatable {
   }
 
   /// Full days of a break, null without one.
-  int? daysAway(int nowSec) => isPostponeBreak(latestReview, nowSec)
-      ? (nowSec - latestReview) ~/ Duration.secondsPerDay
-      : null;
+  int? daysAway(int nowSec) {
+    final latest = latestReview;
+    return latest != null && isPostponeBreak(latest, nowSec)
+        ? (nowSec - latest) ~/ Duration.secondsPerDay
+        : null;
+  }
 
   @override
   List<Object?> get props => [

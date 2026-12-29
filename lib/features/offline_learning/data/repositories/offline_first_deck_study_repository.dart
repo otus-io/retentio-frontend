@@ -273,16 +273,14 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
       rate: row.rate,
       nowSec: now,
     );
-    return preview != null && preview.isSuggested(rate: row.rate, nowSec: now)
-        ? preview
-        : null;
+    return preview.isSuggested(rate: row.rate, nowSec: now) ? preview : null;
   }
 
   @override
   Future<PostponeOutcome> postpone({
     required String deckId,
     required int steps,
-    required int latestReview,
+    required int? latestReview,
     required int? queueStart,
   }) {
     // Read before waiting for the turn or the store.
@@ -315,7 +313,7 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
     Future<void> Function(Future<void> Function() action) write,
     String deckId,
     int steps,
-    int latestReview,
+    int? latestReview,
     int? queueStart,
   ) async {
     var outcome = PostponeOutcome.failed;
@@ -331,7 +329,7 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
             : buildPostponePreview(cards, rate: deck.rate, nowSec: now);
         if (current == null ||
             current.latestReview != latestReview ||
-            latestReview >= now ||
+            (latestReview != null && latestReview >= now) ||
             current.queueStart != queueStart ||
             steps > current.maxSteps) {
           isConflict = true;
@@ -370,7 +368,7 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
     Future<void> Function(Future<void> Function() action) write,
     String deckId,
     int steps,
-    int latestReview,
+    int? latestReview,
     int? queueStart,
   ) async {
     if (!await _isOnline()) return PostponeOutcome.failed;

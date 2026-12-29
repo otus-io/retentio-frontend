@@ -243,6 +243,38 @@ void main() {
       }
     });
 
+    for (final (name, queueStart, isApplied) in [
+      ('was applied before', 900 + postponeStepSec, true),
+      ('was refused', 900, false),
+    ]) {
+      test('a skip in a deck never reviewed that $name', () async {
+        PostponePreview unseen(int queueStart) => PostponePreview(
+          latestReview: null,
+          queueStart: queueStart,
+          breakSteps: 0,
+          options: _preview.options,
+        );
+        final result = DeckStudyLoadResult(
+          cardDetail: sampleCardDetail(id: 'a'),
+          postponeSuggested: true,
+        );
+        await open([result, result], preview: () async => unseen(900));
+        harness.repository
+          ..postponeOutcome = (() async => PostponeOutcome.conflict)
+          ..postponePreview = () async => unseen(queueStart);
+        await send(const DeckStudyPostponeRequested(1));
+
+        expect(harness.repository.postponeRequests, [
+          (steps: 1, latestReview: null, queueStart: 900),
+        ]);
+        expect(state().postponePreview, isApplied ? isNull : unseen(900));
+        expect(
+          await const PostponePromptLog().isAnswered('d1', now),
+          isApplied,
+        );
+      });
+    }
+
     for (final (name, latest, queueStart) in [
       ('only unseen cards', 1000, 900 + postponeStepSec),
       ('seen cards', 1000 + postponeStepSec, 900),

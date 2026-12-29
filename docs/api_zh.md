@@ -916,7 +916,7 @@ Authorization: Bearer <token>
 - 时间按每步 `step_hours` 小时跳过。`options[s]` 为跳过 `s` 步后的卡组情况，`s` 从 0 到 `max_steps`。不计隐藏卡片。
 - `due_reviews` 为到期的已学卡片数，`due_new` 为到期的未学卡片数。
 - `oldest_due_days` 为最早到期的已学卡片已逾期的整天数；没有到期的已学卡片时为 `null`。
-- `latest_review`（Unix 秒）为该卡组最近一次复习时间；从未复习过时为 `null`。
+- `latest_review`（Unix 秒）为该卡组最近一次复习时间；从未复习过时为 `null`，此类卡组也可以推迟。
 - `queue_start`（Unix 秒）为未隐藏的未学卡片中最早的到期时间；没有时为 `null`。
 - `break_steps` 为距 `latest_review` 的完整步数，跳过这么多步即去除整个中断期。
 - `max_steps` 总能覆盖整个中断期；只要到期卡片（已学与未学合计）仍不少于 `rate` 张，还可以更多。已学卡片更早停止移动：到整个中断期为止，或直到到期的已学卡片将少于 `rate` 张。
@@ -930,7 +930,7 @@ Authorization: Bearer <token>
 ```
 
 - `steps`：1 到 `max_steps` 的整数。
-- `latest_review`：预览返回的值。若此后卡组已被复习或推迟，服务端返回 **409** 且不做任何更改，因此重试不会重复跳过同一段时间。
+- `latest_review`：预览返回的值。若此后卡组已被复习或推迟，服务端返回 **409** 且不做任何更改，因此重试不会重复跳过同一段时间。从未复习过的卡组省略该值，此时必须提供 `queue_start`；若此后有过复习，则返回 **409**。
 - `queue_start`：预览返回的值，检查方式相同，因为只移动未学卡片时 `latest_review` 不变。仅当已学卡片也会移动全部 `steps` 步时可以省略，否则缺少该值会返回 **400**。在可以省略的情况下，如果带有 `postponed_at` 则不检查该值，因为之后添加的事实可能已重新安排未学卡片。
 - `postponed_at`（可选，Unix 秒）：用户执行跳过的时间，用于离线排队的请求。服务端按该时间移动卡片并计算 `max_steps`；此后添加的新卡片不会移动。晚于服务端时间的值会被替换为服务端时间；早于或等于 `latest_review` 时返回 **400**。默认为服务端时间。
 
@@ -2954,8 +2954,8 @@ Accept: application/json
 | 字段 | 含义 |
 | ---- | ---- |
 | `latest_review` | 卡组最近一次复习的 Unix 秒。从未复习过时省略。 |
-| `postpone_suggested` | 应提示用户 [推迟复习](#推迟复习) 时为 `true`：到期卡片至少 `3 * rate` 张且距上次复习至少 3 天，或到期卡片至少 `5 * rate` 张；同时卡组曾被复习过，且跳过时间能减少到期数量。否则省略。 |
-| `days_away` | 距上次复习的完整天数，可能为 0。仅与 `postpone_suggested` 一同返回。 |
+| `postpone_suggested` | 应提示用户 [推迟复习](#推迟复习) 时为 `true`：到期卡片至少 `3 * rate` 张且距上次复习至少 3 天，或到期卡片至少 `5 * rate` 张（从未复习过的卡组也适用）；同时跳过时间能减少到期数量。否则省略。 |
+| `days_away` | 距上次复习的完整天数，可能为 0；从未复习过的卡组为 0。仅与 `postpone_suggested` 一同返回。 |
 
 #### 学习模式
 
@@ -4140,7 +4140,7 @@ QA 走查使用 `GET /api/decks/{id}/facts/ids?unverified_columns=0,2`：按升�
 | `GET /api/decks/{id}/postpone` | **500** | `Error retrieving cards` |
 | `POST /api/decks/{id}/postpone` | **400** | `Invalid request payload` |
 | | **400** | `steps must be at least 1` / `steps must be at most {max_steps}` |
-| | **400** | `latest_review is required` |
+| | **400** | `latest_review or queue_start is required` |
 | | **400** | `queue_start is required to skip this many steps` |
 | | **400** | `postponed_at must be after latest_review` |
 | | **409** | `Deck was reviewed or postponed since the preview` |

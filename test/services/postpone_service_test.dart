@@ -193,6 +193,13 @@ void main() {
       'latest_review': 1765360800,
       'queue_start': 1765368000,
     });
+    await repository.postpone(
+      deckId: 'd1',
+      steps: 4,
+      latestReview: null,
+      queueStart: 1765368000,
+    );
+    expect(adapter.last!.data, {'steps': 4, 'queue_start': 1765368000});
     expect(await send(409), PostponeOutcome.conflict);
     expect(await send(400), PostponeOutcome.conflict);
     expect(await send(500), PostponeOutcome.failed);

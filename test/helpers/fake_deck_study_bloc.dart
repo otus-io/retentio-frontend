@@ -119,7 +119,7 @@ class FakeDeckStudyRepository implements DeckStudyRepository {
   Future<PostponeOutcome> Function() postponeOutcome = () async =>
       PostponeOutcome.applied;
   int previewCalls = 0;
-  final List<({int steps, int latestReview, int? queueStart})>
+  final List<({int steps, int? latestReview, int? queueStart})>
   postponeRequests = [];
 
   @override
@@ -132,7 +132,7 @@ class FakeDeckStudyRepository implements DeckStudyRepository {
   Future<PostponeOutcome> postpone({
     required String deckId,
     required int steps,
-    required int latestReview,
+    required int? latestReview,
     required int? queueStart,
   }) {
     postponeRequests.add((

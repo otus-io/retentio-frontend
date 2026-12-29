@@ -175,15 +175,16 @@ int? latestReviewOf(List<OfflineCard> cards) => cards
     .fold(null, (latest, t) => math.max(latest ?? t, t));
 
 /// What skipping time does to the deck, exactly as backend
-/// `BuildPostponePreview` computes it. Null when it was never reviewed.
-PostponePreview? buildPostponePreview(
+/// `BuildPostponePreview` computes it.
+PostponePreview buildPostponePreview(
   List<OfflineCard> cards, {
   required int rate,
   required int nowSec,
 }) {
   final latest = latestReviewOf(cards);
-  if (latest == null) return null;
-  final breakSteps = math.max(0, nowSec - latest) ~/ _postponeStepSec;
+  final breakSteps = latest == null
+      ? 0
+      : math.max(0, nowSec - latest) ~/ _postponeStepSec;
   final queueSteps = _queueSteps(cards, nowSec);
   final due = cards.where((c) => !c.hidden && c.dueDate <= nowSec);
   // Seconds overdue, -1 when no review is due.
