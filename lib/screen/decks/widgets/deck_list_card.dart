@@ -90,7 +90,7 @@ class DeckListCard extends StatelessWidget {
           borderRadius: AppThemeTokens.borderRadiusXl,
           color: scheme.surfaceContainerHighest,
           border: Border.all(
-            color: scheme.outline.withValues(alpha: 0.18),
+            color: scheme.outline,
             width: AppThemeTokens.borderWidthHairline,
           ),
           boxShadow: [
@@ -240,7 +240,7 @@ class DeckListCard extends StatelessWidget {
                 _StatBox(
                   value: deck.stats.rememberedCards,
                   label: loc.statisticsRemembered,
-                  color: scheme.onSurface,
+                  color: scheme.secondary,
                   theme: theme,
                   scheme: scheme,
                 ),
@@ -294,9 +294,8 @@ class _StatBox extends StatelessWidget {
     final isZero = value == 0;
     final isDueEmphasis = !isZero && color == scheme.error;
     final effectiveColor = isZero ? scheme.onSurfaceVariant : color;
-    final fillTint = isDueEmphasis ? scheme.error : scheme.primary;
     final boxColor = Color.alphaBlend(
-      fillTint.withValues(alpha: isZero ? 0.03 : 0.05),
+      color.withValues(alpha: isZero ? 0.06 : 0.12),
       scheme.surfaceContainerHighest,
     );
     final display = formatCompactCount(value);

@@ -33,7 +33,6 @@ import '../../../services/apis/card_service.dart';
 import '../../../services/apis/deck_service.dart';
 import '../../../utils/media_client_id.dart';
 
-const _kEditOutlineAlpha = 0.62;
 const _kEditCardPadding = EdgeInsets.fromLTRB(14, 12, 14, 8);
 const _kEditCardSurfaceAlpha = 0.35;
 const _kEditCardBorderAlpha = 0.3;
@@ -519,7 +518,7 @@ class _FactEditState extends ConsumerState<FactEdit>
     final hasMediaOnTargetRow = factEditRowHasAttachment(
       rows[targetRowIndexForMedia()],
     );
-    final outline = scheme.outline.withValues(alpha: _kEditOutlineAlpha);
+    final outline = scheme.outline;
     return SafeArea(
       child: FocusTraversalGroup(
         child: Container(

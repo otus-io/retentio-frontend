@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:retentio/features/deck_study/deck_study.dart';
 import 'package:retentio/models/tag.dart';
 import 'package:retentio/screen/deck/deck_view_screen.dart';
@@ -93,6 +94,19 @@ void main() {
       await tester.ensureVisible(find.text(text));
       await tester.tap(find.text(text));
     }
+
+    testWidgets('shows the check on a tinted circle', (tester) async {
+      await pump(tester, _more());
+
+      final icon = find.byIcon(LucideIcons.circleCheckBig);
+      final circle = tester.widget<Container>(
+        find.ancestor(of: icon, matching: find.byType(Container)).first,
+      );
+      final decoration = circle.decoration! as BoxDecoration;
+      final scheme = Theme.of(tester.element(icon)).colorScheme;
+      expect(decoration.color, scheme.primaryContainer);
+      expect(decoration.shape, BoxShape.circle);
+    });
 
     testWidgets('offers every choice', (tester) async {
       await pump(tester, _more(deckDue: 45), hasTag: true);

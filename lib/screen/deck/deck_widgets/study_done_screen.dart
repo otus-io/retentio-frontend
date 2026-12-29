@@ -109,10 +109,19 @@ class _StudyDoneScreenState extends State<StudyDoneScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 spacing: AppThemeTokens.spaceMd,
                 children: [
-                  Icon(
-                    LucideIcons.circleCheckBig,
-                    size: 64,
-                    color: theme.colorScheme.primary,
+                  Center(
+                    child: Container(
+                      padding: const EdgeInsets.all(AppThemeTokens.spaceXl),
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.primaryContainer,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        LucideIcons.circleCheckBig,
+                        size: 64,
+                        color: theme.colorScheme.primary,
+                      ),
+                    ),
                   ),
                   Text(
                     loc.studyDoneTitle(widget.name),

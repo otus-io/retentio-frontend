@@ -255,6 +255,34 @@ void main() {
       }
     });
 
+    testWidgets('theme picker highlights only the current theme', (
+      tester,
+    ) async {
+      // Starts from the default theme, whatever earlier tests picked.
+      HydratedStorage.instance = InMemoryHydratedStorage();
+      await tester.pumpWidget(buildTestableWidget(const LoginScreen()));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Change Theme'));
+      await tester.pumpAndSettle();
+
+      ListTile tile(String label) =>
+          tester.widget(find.widgetWithText(ListTile, label));
+      BorderSide border(String label) =>
+          (tile(label).shape! as RoundedRectangleBorder).side;
+      final scheme = Theme.of(tester.element(find.text('Forest'))).colorScheme;
+      expect(tile('Forest').selected, isTrue);
+      expect(tile('Forest').selectedTileColor, scheme.primaryContainer);
+      expect(border('Forest').color, scheme.primary);
+      expect(
+        tester.widget<Text>(find.text('Forest')).style!.color,
+        scheme.onPrimaryContainer,
+      );
+      for (final label in ['Light', 'Dark']) {
+        expect(tile(label).selected, isFalse);
+        expect(border(label), BorderSide.none);
+      }
+    });
+
     testWidgets('has language dropdown', (tester) async {
       await tester.pumpWidget(buildTestableWidget(const LoginScreen()));
       await tester.pumpAndSettle();

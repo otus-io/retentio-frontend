@@ -85,6 +85,37 @@ void main() {
         }
       });
 
+      test('primary icons and borders are visible on primaryContainer', () {
+        expect(
+          _contrast(scheme.primary, scheme.primaryContainer),
+          greaterThanOrEqualTo(_minControlContrast),
+        );
+      });
+
+      test('faded text and progress bars are readable on every surface', () {
+        for (final MapEntry(key: name, value: surface) in surfaces.entries) {
+          // Unavailable decks use 0.65, the faintest text besides disabled items.
+          final text = Color.alphaBlend(
+            scheme.onSurface.withValues(alpha: 0.65),
+            surface,
+          );
+          expect(
+            _contrast(text, surface),
+            greaterThanOrEqualTo(_minTextContrast),
+            reason: name,
+          );
+          final track = Color.alphaBlend(
+            scheme.outline.withValues(alpha: 0.28),
+            surface,
+          );
+          expect(
+            _contrast(scheme.primary, track),
+            greaterThanOrEqualTo(_minControlContrast),
+            reason: name,
+          );
+        }
+      });
+
       test('text on tinted boxes is readable', () {
         final recordingBox = Color.alphaBlend(
           scheme.primary.withValues(alpha: 0.18),
@@ -108,6 +139,7 @@ void main() {
       });
 
       test('selected chips and slider tracks stand out', () {
+        expect(theme.sliderTheme.inactiveTrackColor, scheme.secondaryContainer);
         for (final MapEntry(key: name, value: surface) in surfaces.entries) {
           expect(
             _contrast(scheme.secondaryContainer, surface),
@@ -123,6 +155,25 @@ void main() {
           _contrast(removeIcon, scheme.secondaryContainer),
           greaterThanOrEqualTo(_minControlContrast),
         );
+      });
+
+      test('unselected chips, disabled icons and accent rings are visible', () {
+        final side = theme.chipTheme.side! as WidgetStateBorderSide;
+        expect(side.resolve({})!.color, scheme.outline);
+        expect(side.resolve({WidgetState.selected})!.color.a, 0);
+        for (final MapEntry(key: name, value: surface) in surfaces.entries) {
+          for (final faded in [
+            theme.disabledColor,
+            // Floating button borders, reading underlines, loading audio.
+            scheme.primary.withValues(alpha: 0.7),
+          ]) {
+            expect(
+              _contrast(Color.alphaBlend(faded, surface), surface),
+              greaterThanOrEqualTo(_minControlContrast),
+              reason: name,
+            );
+          }
+        }
       });
 
       test('focused input borders differ from resting ones', () {
@@ -198,6 +249,23 @@ void main() {
           reason: '$ink at ${i / 20}',
         );
       }
+    }
+  });
+
+  test('Forest is a light theme with cards lighter than the page', () {
+    final theme = themes['sepia']!;
+    final scheme = theme.colorScheme;
+    expect(theme.brightness, Brightness.light);
+    expect(scheme.brightness, Brightness.light);
+    for (final card in [
+      scheme.surfaceContainerHigh,
+      scheme.surfaceContainerHighest,
+    ]) {
+      expect(
+        card.computeLuminance(),
+        greaterThan(scheme.surface.computeLuminance()),
+      );
+      expect(_contrast(card, scheme.surface), greaterThan(1.3));
     }
   });
 

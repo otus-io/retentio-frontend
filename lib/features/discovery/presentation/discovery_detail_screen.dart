@@ -534,7 +534,7 @@ class _MetaChip extends StatelessWidget {
         color: scheme.surfaceContainerHighest,
         borderRadius: AppThemeTokens.borderRadiusSm,
         border: Border.all(
-          color: scheme.outline.withValues(alpha: 0.18),
+          color: scheme.outline,
           width: AppThemeTokens.borderWidthHairline,
         ),
       ),

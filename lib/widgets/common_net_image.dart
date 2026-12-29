@@ -20,7 +20,7 @@ const double _kImageErrorIconSize = 20;
 const double _kImageErrorLabelThresholdHeight = 80;
 const double _kImageErrorTextGap = 8;
 const double _kImageErrorLabelLineHeight = 1.4;
-const double _kImageErrorIconOpacity = 0.48;
+const double _kImageErrorIconOpacity = 0.6;
 
 class CommonNetImage extends StatefulWidget {
   const CommonNetImage({

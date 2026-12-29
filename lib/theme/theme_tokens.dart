@@ -20,14 +20,14 @@ class AppThemeTokens {
   static const Color lightOnSurface = Color(0xFF111827);
   static const Color darkOnSurface = Color(0xFFF1F5FF);
 
-  // Sepia theme tokens: deep green with sage and gold accents
-  static const Color sepiaPrimary = Color(0xFFA8D5BA);
-  static const Color sepiaSecondary = Color(0xFFE3D08A);
-  static const Color sepiaTertiary = Color(0xFFF2B5A7);
-  static const Color sepiaSurface = Color(0xFF2C5545);
-  static const Color sepiaSurfaceHigh = Color(0xFF1E4032);
-  static const Color sepiaOutline = Color(0xFF84A595);
-  static const Color sepiaOnSurface = Color(0xFFFAF9F5);
+  // Sepia (Forest) theme tokens: white cards on pale sage with forest green accents
+  static const Color sepiaPrimary = Color(0xFF1A5441);
+  static const Color sepiaSecondary = Color(0xFF664C00);
+  static const Color sepiaTertiary = Color(0xFFA64B36);
+  static const Color sepiaSurface = Color(0xFFCFE3D6);
+  static const Color sepiaSurfaceHigh = Color(0xFFFFFFFF);
+  static const Color sepiaOutline = Color(0xFF5E7468);
+  static const Color sepiaOnSurface = Color(0xFF0E1F17);
 
   static const double radiusXs = 6;
   static const double radiusS = 8;

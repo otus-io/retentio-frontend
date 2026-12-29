@@ -204,7 +204,7 @@ class _AppInputState extends State<AppInput> {
             ),
       disabledBorder: _hasCustomBorder
           ? widget.border
-          : _border(colorScheme.onSurface.withValues(alpha: 0.12)),
+          : _border(colorScheme.outline),
       suffixIconConstraints: widget.suffixConstraints ?? _kAffixConstraints,
       prefixIconConstraints: widget.prefixConstraints ?? _kAffixConstraints,
       floatingLabelBehavior: widget.floatingLabelBehavior,

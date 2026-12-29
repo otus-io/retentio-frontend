@@ -56,7 +56,8 @@ void main() {
   testWidgets('dims the name of an unavailable deck', (tester) async {
     await tester.pumpWidget(card(verified: true, unavailable: true));
     final name = tester.widget<Text>(find.text('N5'));
-    expect(name.style?.color?.a, lessThan(0.5));
+    // Dimmed, but still readable (see theme_contrast_test).
+    expect(name.style?.color?.a, closeTo(0.65, 0.01));
   });
 
   testWidgets('labels the publish time as the last update', (tester) async {
@@ -109,7 +110,7 @@ void main() {
       await tester.pumpWidget(widget);
       for (final text in texts) {
         final color = tester.widget<Text>(find.text(text)).style?.color;
-        expect(color?.a, lessThan(0.4), reason: text);
+        expect(color?.a, closeTo(0.65, 0.01), reason: text);
       }
     }
 

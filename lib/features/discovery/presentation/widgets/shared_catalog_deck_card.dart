@@ -63,7 +63,7 @@ class SharedCatalogDeckCard extends StatelessWidget {
     final scheme = theme.colorScheme;
     final time = _relativeTime(loc);
     final mutedColor = isUnavailable
-        ? scheme.onSurface.withValues(alpha: 0.35)
+        ? scheme.onSurface.withValues(alpha: 0.65)
         : scheme.onSurfaceVariant;
 
     return Semantics(
@@ -85,9 +85,7 @@ class SharedCatalogDeckCard extends StatelessWidget {
             borderRadius: AppThemeTokens.borderRadiusXl,
             color: scheme.surfaceContainerHighest,
             border: Border.all(
-              color: isImported
-                  ? scheme.primary.withValues(alpha: 0.35)
-                  : scheme.outline.withValues(alpha: 0.18),
+              color: isImported ? scheme.primary : scheme.outline,
               width: AppThemeTokens.borderWidthHairline,
             ),
             boxShadow: [
@@ -128,7 +126,7 @@ class SharedCatalogDeckCard extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: DeckTextStyles.deckTitle(theme)?.copyWith(
                               color: isUnavailable
-                                  ? scheme.onSurface.withValues(alpha: 0.4)
+                                  ? scheme.onSurface.withValues(alpha: 0.65)
                                   : null,
                             ),
                           ),

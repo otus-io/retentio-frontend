@@ -22,6 +22,7 @@ import 'package:retentio/screen/decks/widgets/badged_app_icon_button.dart';
 import 'package:retentio/screen/decks/widgets/contribution_feedback_sheet.dart';
 import 'package:retentio/screen/decks/widgets/deck_list_card.dart';
 import 'package:retentio/services/apis/api_service.dart';
+import 'package:retentio/theme/app_theme.dart';
 import 'package:retentio/widgets/app_toast.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -281,6 +282,77 @@ void main() {
       expect(find.text('Studied'), findsOneWidget);
       expect(find.textContaining('150/200'), findsOneWidget);
     });
+
+    for (final (name, theme) in [
+      ('light', AppTheme.light()),
+      ('dark', AppTheme.dark()),
+      ('forest', AppTheme.sepia()),
+    ]) {
+      testWidgets('each count has its own readable color on $name', (
+        tester,
+      ) async {
+        const labels = ['Reviewed Today', 'Due', 'Mastered'];
+        final scheme = theme.colorScheme;
+
+        Future<(List<Color>, List<Color>)> colors(int count) async {
+          final deck = Deck.fromJson({
+            'id': 'deck-colors',
+            'name': 'Colors',
+            'stats': {
+              'cards_count': 200,
+              'due_cards': count,
+              'remembered_cards': count,
+              'total_reviews_today': count,
+            },
+          });
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: theme,
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              home: BlocProvider(
+                create: (_) => DeckSharingStatusCubit(),
+                child: Scaffold(body: DeckListCard(deck: deck)),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          final numbers = <Color>[];
+          final fills = <Color>[];
+          for (final label in labels) {
+            final box = find
+                .ancestor(
+                  of: find.text(label),
+                  matching: find.byType(Container),
+                )
+                .first;
+            final number = find.descendant(
+              of: box,
+              matching: find.text('$count'),
+            );
+            numbers.add(tester.widget<Text>(number).style!.color!);
+            final decoration = tester.widget<Container>(box).decoration!;
+            fills.add((decoration as BoxDecoration).color!);
+          }
+          return (numbers, fills);
+        }
+
+        final (numbers, fills) = await colors(7);
+        expect(numbers, [scheme.primary, scheme.error, scheme.secondary]);
+        expect(fills.toSet(), hasLength(3));
+        for (var i = 0; i < labels.length; i++) {
+          for (final ink in [numbers[i], scheme.onSurfaceVariant]) {
+            final a = ink.computeLuminance() + 0.05;
+            final b = fills[i].computeLuminance() + 0.05;
+            expect(a > b ? a / b : b / a, greaterThanOrEqualTo(4.5));
+          }
+        }
+
+        final (zeroNumbers, zeroFills) = await colors(0);
+        expect(zeroNumbers.toSet(), {scheme.onSurfaceVariant});
+        expect(zeroFills.toSet(), hasLength(3));
+      });
+    }
 
     testWidgets('never-published deck shows no publish or inbox icon', (
       tester,

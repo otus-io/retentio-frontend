@@ -253,7 +253,7 @@ class _DeckStudyTagFilterSheet extends HookWidget {
                 width: 36,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: scheme.onSurfaceVariant.withValues(alpha: 0.28),
+                  color: scheme.outline,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
