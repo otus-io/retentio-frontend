@@ -84,6 +84,11 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
   /// deck left and opened again must not download the old cards, clear the
   /// outdated mark or deal an old card while a postpone is being sent.
   static final DeckTurns _turns = DeckTurns();
+
+  /// Numbers the online tag loads of all study screens, and the newest one
+  /// saved per deck: a late older answer must not replace newer tags.
+  static int _tagLoads = 0;
+  static final Map<String, int> _tagLoadSaved = {};
   final Future<bool> Function() _isOnline;
   final int Function() _nowSec;
   final String Function() _newOperationId;
@@ -470,8 +475,10 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
     if (!await _isOnline()) {
       return (await store.getDeck(deckId))?.tags ?? const [];
     }
+    final tagLoad = ++_tagLoads;
     final tags = await _remote.loadDeckTags(deckId: deckId);
-    if (tags.isNotEmpty) {
+    if (tags.isNotEmpty && tagLoad > (_tagLoadSaved[deckId] ?? 0)) {
+      _tagLoadSaved[deckId] = tagLoad;
       await store.updateDeck(deckId, (d) => d?.copyWith(tags: tags));
     }
     return tags;

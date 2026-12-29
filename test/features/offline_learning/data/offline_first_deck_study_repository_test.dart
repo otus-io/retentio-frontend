@@ -52,9 +52,12 @@ class _FakeRemote implements DeckStudyRepository {
   Future<List<Tag>> savedDeckTags(String deckId) async => const [];
 
   @override
-  Future<List<Tag>> loadDeckTags({required String deckId}) async => const [
-    Tag(id: 't1', name: 'N5', description: ''),
-  ];
+  Future<List<Tag>> loadDeckTags({required String deckId}) => tagAnswers.isEmpty
+      ? Future.value(const [Tag(id: 't1', name: 'N5', description: '')])
+      : tagAnswers.removeAt(0).future;
+
+  /// Answers the next tag loads, in the order they are asked.
+  final List<Completer<List<Tag>>> tagAnswers = [];
 
   @override
   Future<bool> deleteCard({
@@ -607,6 +610,28 @@ void main() {
 
     online = false;
     expect((await r.loadDeckTags(deckId: 'd1')).single.id, 't1');
+  });
+
+  test('a late older tag answer does not replace newer saved tags', () async {
+    await seedReadyDeck();
+    final older = Completer<List<Tag>>();
+    final newer = Completer<List<Tag>>();
+    remote.tagAnswers.addAll([older, newer]);
+    // Each study screen has its own repository.
+    final first = repo().loadDeckTags(deckId: 'd1');
+    await pumpEventQueue();
+    final r = repo();
+    final second = r.loadDeckTags(deckId: 'd1');
+    await pumpEventQueue();
+    expect(remote.tagAnswers, isEmpty);
+
+    newer.complete(const [Tag(id: 't2', name: 'New', description: '')]);
+    await second;
+    older.complete(const [Tag(id: 't1', name: 'Old', description: '')]);
+    await first;
+
+    online = false;
+    expect((await r.loadDeckTags(deckId: 'd1')).single.id, 't2');
   });
 
   group('study modes', () {
