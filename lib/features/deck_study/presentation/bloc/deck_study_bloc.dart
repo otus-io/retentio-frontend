@@ -75,6 +75,10 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
   /// Latest review of the deck (Unix seconds) as far as this screen knows.
   int? _latestReview;
 
+  /// Last successful card load that could offer the prompt (Unix seconds).
+  /// Stands in for [_latestReview] in a deck never reviewed.
+  int? _loadedAt;
+
   /// Local day on which the card was last loaded after a break. Returning
   /// again that day keeps the card on screen.
   String? _breakCheckedOn;
@@ -391,7 +395,7 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
       unawaited(_refreshDone());
       return;
     }
-    if (!isPostponeBreak(_latestReview, _nowSec()) ||
+    if (!isPostponeBreak(_latestReview ?? _loadedAt, _nowSec()) ||
         _breakCheckedOn == PostponePromptLog.localDay(_now())) {
       if (_offerPending) {
         final preview = await _postponePreview(suggested: true);
@@ -602,6 +606,7 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
     _latestReview = result.latestReview ?? _latestReview;
     var wasApplied = false;
     if (result.isKnown) {
+      if (offerPostpone) _loadedAt = _nowSec();
       _offerOnLoad = false;
       if (_refused case final refused?) {
         final before = refused.preview.latestReview;

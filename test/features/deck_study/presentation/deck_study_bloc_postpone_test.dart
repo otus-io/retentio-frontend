@@ -447,6 +447,41 @@ void main() {
       expect(state().cardDetail!.card.id, 'b');
     });
 
+    test(
+      'a deck never reviewed goes by the last load that could prompt',
+      () async {
+        DeckStudyLoadResult unseen(String id, {required bool suggested}) =>
+            DeckStudyLoadResult(
+              cardDetail: sampleCardDetail(id: id),
+              postponeSuggested: suggested,
+            );
+        await open([
+          unseen('a', suggested: false),
+          unseen('a', suggested: true),
+          const DeckStudyLoadResult(cardDetail: null, loadFailed: true),
+          unseen('b', suggested: true),
+        ]);
+
+        // Neither a short look at the app nor an edit restarts the three days.
+        now = now.add(const Duration(days: 1));
+        await send(const DeckStudyReloadRequested());
+        for (final (wait, loads) in [
+          (const Duration(days: 1), 2),
+          (const Duration(days: 1, seconds: -1), 2),
+          (const Duration(seconds: 1), 3),
+          (const Duration(seconds: 10), 4),
+        ]) {
+          expect(state().postponePreview, isNull);
+          now = now.add(wait);
+          await send(DeckStudyReturned(away: wait));
+          expect(harness.repository.loadCalls, loads);
+        }
+
+        expect(state().postponePreview, _preview);
+        expect(state().cardDetail!.card.id, 'b');
+      },
+    );
+
     test('shows the new card when no prompt is suggested', () async {
       await open([
         loaded('a', since: recent, suggested: false),
