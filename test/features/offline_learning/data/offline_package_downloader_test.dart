@@ -624,6 +624,7 @@ void main() {
 
       // A second postpone is refused while the cards are on their way.
       mark(2);
+      final again = downloader.refreshPostponedCards('d1');
       listed[0].complete([_card('c1', dueDate: 1)]);
       await pumpEventQueue();
       expect(requests, 2);
@@ -631,7 +632,46 @@ void main() {
       expect(store.decks['d1']!.cardsRefreshDue, 2);
 
       listed[1].complete([_card('c1', dueDate: 2)]);
-      await Future.wait([first, joined]);
+      await Future.wait([first, joined, again]);
+      expect(store.cards['c1']!.dueDate, 2);
+      expect(store.decks['d1']!.cardsOutdated, isFalse);
+      expect(store.decks['d1']!.cardsRefreshDue, 0);
+    });
+
+    test('a refresh asked for while a postpone leaves the queue', () async {
+      final listed = [
+        for (var i = 0; i < 2; i++) Completer<List<OfflineCard>>(),
+      ];
+      var requests = 0;
+      final downloader = build(fetchCards: (_) => listed[requests++].future);
+      store.decks['d1'] = const OfflineDeck(
+        id: 'd1',
+        name: '',
+        fields: [],
+        cardsOutdated: true,
+        cardsRefreshDue: 2,
+      );
+      // Its answer is saved, but it is not removed from the queue yet.
+      store.ops.add(
+        const StudySyncOperation(
+          operationId: 'p',
+          sequence: 2,
+          deckId: 'd1',
+          type: StudySyncType.postpone,
+          createdAt: 1,
+        ),
+      );
+
+      final first = downloader.refreshPostponedCards('d1');
+      await pumpEventQueue();
+      store.ops.clear();
+      final second = downloader.refreshPostponedCards('d1');
+      listed[0].complete([_card('c1', dueDate: 1)]);
+      await pumpEventQueue();
+      expect(requests, 2);
+
+      listed[1].complete([_card('c1', dueDate: 2)]);
+      await Future.wait([first, second]);
       expect(store.cards['c1']!.dueDate, 2);
       expect(store.decks['d1']!.cardsOutdated, isFalse);
       expect(store.decks['d1']!.cardsRefreshDue, 0);

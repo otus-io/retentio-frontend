@@ -147,6 +147,9 @@ class OfflinePackageDownloader {
   var _disposed = false;
   final Map<String, Future<bool>> _inFlight = {};
   final Map<String, Future<void>> _postponeRefreshes = {};
+
+  /// Decks whose refresh was asked for again while it ran.
+  final Set<String> _refreshAgain = {};
   final Map<String, int> _halts = {};
 
   /// Per deck, the [downloadCards] and [writeCards] runs that are writing.
@@ -357,21 +360,27 @@ class OfflinePackageDownloader {
   /// needed when it applied it: a device clock that is off moves the cards
   /// differently. Cards reviewed since are kept.
   /// Calls made while one runs share it.
-  Future<void> refreshPostponedCards(String deckId) =>
-      _postponeRefreshes[deckId] ??= _refreshPostponedCards(deckId)
-          .whenComplete(() {
-            _postponeRefreshes.remove(deckId);
-          });
+  Future<void> refreshPostponedCards(String deckId) {
+    final running = _postponeRefreshes[deckId];
+    if (running != null) {
+      _refreshAgain.add(deckId);
+      return running;
+    }
+    return _postponeRefreshes[deckId] = _refreshPostponedCards(deckId)
+        .whenComplete(() {
+          _postponeRefreshes.remove(deckId);
+          _refreshAgain.remove(deckId);
+        });
+  }
 
-  /// Runs again when another postpone was answered meanwhile, whose schedule
-  /// the cards requested before do not have.
+  /// Runs again when asked to meanwhile and still due: the cards requested
+  /// before do not have the schedule of a postpone answered since.
   Future<void> _refreshPostponedCards(String deckId) async {
     Future<int> due() async =>
         (await _store.getDeck(deckId))?.cardsRefreshDue ?? 0;
-    var next = await due();
-    int current;
     do {
-      current = next;
+      _refreshAgain.remove(deckId);
+      final current = await due();
       if (await downloadCards(deckId, overwrite: false, inSync: true)) {
         await _store.updateDeck(
           deckId,
@@ -380,8 +389,7 @@ class OfflinePackageDownloader {
               : null,
         );
       }
-      next = await due();
-    } while (next != 0 && next != current);
+    } while (await due() != 0 && _refreshAgain.contains(deckId));
   }
 
   /// Runs [send], which postpones [deckId] on the server. Cards a download
