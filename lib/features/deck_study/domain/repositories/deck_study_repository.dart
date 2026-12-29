@@ -1,4 +1,5 @@
 import 'package:retentio/features/deck_study/domain/entities/postpone_preview.dart';
+import 'package:retentio/features/deck_study/domain/entities/study_more.dart';
 import 'package:retentio/models/card.dart';
 import 'package:retentio/models/tag.dart';
 
@@ -61,6 +62,7 @@ class DeckStudyLoadResult {
     this.localCopyOutdated = false,
     this.latestReview,
     this.postponeSuggested = false,
+    this.more,
   });
 
   final CardDetail? cardDetail;
@@ -92,13 +94,21 @@ class DeckStudyLoadResult {
   /// The user is back after a break and may skip some of it.
   final bool postponeSuggested;
 
+  /// Set when [StudyMode.due] has no card but there is something to study.
+  final StudyMore? more;
+
   bool get hasCard => cardDetail != null;
+
+  /// The cards could be read, so having none means there are none.
+  bool get isKnown => !loadFailed && !needsDownload && !localCopyOutdated;
 }
 
 abstract class DeckStudyRepository {
+  /// Without a [mode], the most urgent card is returned even if it is not due.
   Future<DeckStudyLoadResult> loadNextDueCard({
     required String deckId,
     String? tagId,
+    StudyMode? mode,
   });
 
   /// Re-downloads a local copy after facts changed online. Returns false
@@ -108,6 +118,10 @@ abstract class DeckStudyRepository {
   /// False when the local copy of [card], loaded earlier, was changed or marked
   /// outdated since. Always true for a deck served remotely.
   Future<bool> isCardCurrent(String deckId, Card card);
+
+  /// Tags saved with a downloaded deck, without waiting for the network. Empty
+  /// for a deck served remotely.
+  Future<List<Tag>> savedDeckTags(String deckId);
 
   Future<List<Tag>> loadDeckTags({required String deckId});
 

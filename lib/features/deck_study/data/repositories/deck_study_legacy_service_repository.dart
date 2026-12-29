@@ -1,4 +1,5 @@
 import 'package:retentio/features/deck_study/domain/entities/postpone_preview.dart';
+import 'package:retentio/features/deck_study/domain/entities/study_more.dart';
 import 'package:retentio/features/deck_study/domain/repositories/deck_study_repository.dart';
 import 'package:retentio/models/card.dart';
 import 'package:retentio/models/deck.dart';
@@ -9,7 +10,11 @@ import 'package:retentio/services/apis/tag_service.dart';
 import 'package:retentio/utils/log.dart';
 
 typedef LoadNextDueCardFn =
-    Future<NextDueCardResult> Function(String deckId, {String? tagId});
+    Future<NextDueCardResult> Function(
+      String deckId, {
+      String? tagId,
+      StudyMode? mode,
+    });
 typedef LoadDeckTagsFn = Future<List<Tag>> Function({required String deckId});
 typedef GetDeckDetailFn = Future<Deck> Function(String deckId);
 typedef GetCardsStatsFn =
@@ -49,10 +54,11 @@ class DeckStudyLegacyServiceRepository implements DeckStudyRepository {
   Future<DeckStudyLoadResult> loadNextDueCard({
     required String deckId,
     String? tagId,
+    StudyMode? mode,
   }) async {
     NextDueCardResult response;
     try {
-      response = await _loadNextDueCardFn(deckId, tagId: tagId);
+      response = await _loadNextDueCardFn(deckId, tagId: tagId, mode: mode);
     } catch (e, s) {
       logger.e(
         'loadNextDueCard failed for deck=$deckId, error=$e',
@@ -95,6 +101,7 @@ class DeckStudyLegacyServiceRepository implements DeckStudyRepository {
         refreshedDueCardsCount: cardsStats?.dueCards,
         latestReview: response.latestReview,
         postponeSuggested: response.postponeSuggested,
+        more: response.more,
       );
     }
 
@@ -131,6 +138,7 @@ class DeckStudyLegacyServiceRepository implements DeckStudyRepository {
       refreshedDueCardsCount: refreshedDueCardsCount,
       latestReview: response.latestReview,
       postponeSuggested: response.postponeSuggested,
+      more: response.more,
     );
   }
 
@@ -145,6 +153,9 @@ class DeckStudyLegacyServiceRepository implements DeckStudyRepository {
       return null;
     }
   }
+
+  @override
+  Future<List<Tag>> savedDeckTags(String deckId) async => const [];
 
   @override
   Future<List<Tag>> loadDeckTags({required String deckId}) async {

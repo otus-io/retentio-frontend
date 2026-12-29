@@ -765,5 +765,21 @@
   "postponeEncouragement": "少しずつ、続けていきましょう。",
   "postponeApply": "{count, plural, =0{すべて後日に回す} other{今日は {count} 枚復習}}",
   "postponeFailed": "カードを後日に回せませんでした。もう一度お試しください。",
-  "offlineCardsOutdated": "ネットに接続して、このデッキの復習予定を更新してください"
+  "offlineCardsOutdated": "ネットに接続して、このデッキの復習予定を更新してください",
+  "studyDoneTitle": "「{name}」は全部終わりました",
+  "studyDoneGoal": "今日の目標を達成しました！",
+  "studyDoneAllSeen": "「{name}」のカードをすべて学習しました",
+  "studyDoneNextCard": "次のカードまで {duration}",
+  "studyContinue": "続ける",
+  "studyKeepReviewing": "復習を続ける",
+  "studyAgain": "もう一度復習する",
+  "studyLearnTitle": "新規カードを学習",
+  "studyLearnNote": "新規カードを学ぶと、数日間の復習が増えます。",
+  "studyLearnButton": "新規カードを {count} 枚学習",
+  "studyBatchProgress": "{count}/{total}",
+  "studyChooseTag": "別のタグを選ぶ",
+  "studyFinish": "終了",
+  "studyStop": "やめる",
+  "studyRestDue": "デッキの残りに要復習が {count} 枚あります",
+  "studyRestUnseen": "デッキの残りに新規カードが {count} 枚あります"
 }

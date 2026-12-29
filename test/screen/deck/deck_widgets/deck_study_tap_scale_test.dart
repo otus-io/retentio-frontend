@@ -5,6 +5,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:retentio/features/deck_study/domain/entities/study_more.dart';
 import 'package:retentio/features/deck_study/domain/repositories/deck_study_repository.dart';
 import 'package:retentio/features/deck_study/domain/usecases/delete_study_card_usecase.dart';
 import 'package:retentio/features/deck_study/domain/usecases/get_next_due_card_usecase.dart';
@@ -51,9 +52,10 @@ class _GatedRepository extends FakeDeckStudyRepository {
   Future<DeckStudyLoadResult> loadNextDueCard({
     required String deckId,
     String? tagId,
+    StudyMode? mode,
   }) async {
     if (loadCalls > 0) await gate.future;
-    return super.loadNextDueCard(deckId: deckId, tagId: tagId);
+    return super.loadNextDueCard(deckId: deckId, tagId: tagId, mode: mode);
   }
 }
 

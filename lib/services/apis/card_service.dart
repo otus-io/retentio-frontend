@@ -1,4 +1,5 @@
 import 'package:retentio/features/deck_study/domain/entities/postpone_preview.dart';
+import 'package:retentio/features/deck_study/domain/entities/study_more.dart';
 import 'package:retentio/models/card.dart';
 import 'package:retentio/models/fact.dart';
 import 'package:retentio/models/api_response.dart';
@@ -22,6 +23,7 @@ class NextDueCardResult {
     this.nextCardDetail,
     this.latestReview,
     this.postponeSuggested = false,
+    this.more,
   });
 
   final CardDetail? cardDetail;
@@ -32,6 +34,9 @@ class NextDueCardResult {
 
   /// The user is back after a break and can skip some of it.
   final bool postponeSuggested;
+
+  /// What can be studied next; only with [StudyMode.due] and no due card.
+  final StudyMore? more;
 }
 
 /// Parses GET `/api/decks/{id}/cards` payload (`data` object).
@@ -120,11 +125,12 @@ class CardService {
   static Future<NextDueCardResult> getNextDueCard(
     String deckId, {
     String? tagId,
+    StudyMode? mode,
   }) async {
     final res = await ApiService.get(
       Api.card,
       pathParams: {'id': deckId},
-      queryParams: tagId != null ? {'tag_id': tagId} : null,
+      queryParams: {'tag_id': ?tagId, 'mode': ?mode?.name},
     );
     final error = res?.exception;
     if (error != null) throw error;
@@ -142,6 +148,7 @@ class CardService {
           : null,
       latestReview: meta is Map ? _readInt(meta['latest_review']) : null,
       postponeSuggested: meta is Map && meta['postpone_suggested'] == true,
+      more: StudyMore.tryFromMeta(meta),
     );
   }
 

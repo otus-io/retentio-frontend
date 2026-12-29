@@ -9,4 +9,6 @@ class LoadDeckTagsUseCase {
   Future<List<Tag>> call({required String deckId}) {
     return _repository.loadDeckTags(deckId: deckId);
   }
+
+  Future<List<Tag>> saved(String deckId) => _repository.savedDeckTags(deckId);
 }

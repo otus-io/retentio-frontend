@@ -1,5 +1,6 @@
 export 'data/repositories/deck_study_legacy_service_repository.dart';
 export 'domain/entities/postpone_preview.dart';
+export 'domain/entities/study_more.dart';
 export 'domain/repositories/deck_study_repository.dart';
 export 'domain/usecases/delete_study_card_usecase.dart';
 export 'domain/usecases/get_next_due_card_usecase.dart';

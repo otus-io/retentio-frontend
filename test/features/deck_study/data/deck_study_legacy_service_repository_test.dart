@@ -13,7 +13,8 @@ void main() {
       () async {
         var cardsStatsCalls = 0;
         final repository = DeckStudyLegacyServiceRepository(
-          loadNextDueCardFn: (_, {tagId}) async => const NextDueCardResult(),
+          loadNextDueCardFn: (_, {tagId, mode}) async =>
+              const NextDueCardResult(),
           getCardsStatsFn: (deckId, {tagId}) async {
             cardsStatsCalls += 1;
             expect(deckId, 'deck-1');
@@ -43,7 +44,8 @@ void main() {
             deckDetailCalls += 1;
             throw StateError('getDeckDetail should not be called');
           },
-          loadNextDueCardFn: (_, {tagId}) async => const NextDueCardResult(),
+          loadNextDueCardFn: (_, {tagId, mode}) async =>
+              const NextDueCardResult(),
           getCardsStatsFn: (_, {tagId}) async => null,
         );
 
@@ -75,7 +77,8 @@ void main() {
               'fields': ['a'],
             });
           },
-          loadNextDueCardFn: (_, {tagId}) async => const NextDueCardResult(),
+          loadNextDueCardFn: (_, {tagId, mode}) async =>
+              const NextDueCardResult(),
           getCardsStatsFn: (_, {tagId}) async => null,
         );
 
@@ -93,7 +96,8 @@ void main() {
       () async {
         var cardsStatsCalls = 0;
         final repository = DeckStudyLegacyServiceRepository(
-          loadNextDueCardFn: (_, {tagId}) async => const NextDueCardResult(),
+          loadNextDueCardFn: (_, {tagId, mode}) async =>
+              const NextDueCardResult(),
           getCardsStatsFn: (deckId, {tagId}) async {
             cardsStatsCalls += 1;
             expect(deckId, 'deck-1');
@@ -115,7 +119,7 @@ void main() {
 
     test('loadNextDueCard passes the lookahead card through', () async {
       final repository = DeckStudyLegacyServiceRepository(
-        loadNextDueCardFn: (_, {tagId}) async => NextDueCardResult(
+        loadNextDueCardFn: (_, {tagId, mode}) async => NextDueCardResult(
           cardDetail: sampleCardDetail(id: 'card-a'),
           nextCardDetail: sampleCardDetail(id: 'card-b'),
         ),
@@ -130,7 +134,7 @@ void main() {
 
     test('loadNextDueCard drops a hidden lookahead card', () async {
       final repository = DeckStudyLegacyServiceRepository(
-        loadNextDueCardFn: (_, {tagId}) async => NextDueCardResult(
+        loadNextDueCardFn: (_, {tagId, mode}) async => NextDueCardResult(
           cardDetail: sampleCardDetail(id: 'card-a'),
           nextCardDetail: sampleCardDetail(id: 'card-b', hidden: true),
         ),
@@ -147,7 +151,7 @@ void main() {
       'loadNextDueCard drops the lookahead when no card is served',
       () async {
         final repository = DeckStudyLegacyServiceRepository(
-          loadNextDueCardFn: (_, {tagId}) async => NextDueCardResult(
+          loadNextDueCardFn: (_, {tagId, mode}) async => NextDueCardResult(
             cardDetail: sampleCardDetail(id: 'card-a', hidden: true),
             nextCardDetail: sampleCardDetail(id: 'card-b'),
           ),
@@ -165,7 +169,7 @@ void main() {
 
     test('loadNextDueCard marks a failed load', () async {
       final repository = DeckStudyLegacyServiceRepository(
-        loadNextDueCardFn: (_, {tagId}) async =>
+        loadNextDueCardFn: (_, {tagId, mode}) async =>
             throw StateError('request failed'),
       );
 

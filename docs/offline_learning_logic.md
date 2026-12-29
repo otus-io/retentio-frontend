@@ -74,7 +74,7 @@ When the study screen opens, it chooses local or online for that deck and **does
 
 The next card updates the screen from the local result immediately. The upload is not on that path.
 
-Tags: while online, refresh and cache the deck’s tags. An empty online result, including a failed request, keeps the cache. Offline study uses the cache only. A tag filter keeps cards whose facts have that tag. An empty filtered set shows the empty-filter state, not the download prompt.
+Tags: the saved tags show at once. While online, the deck’s tags are then refreshed and saved. An empty online result, including a failed request, keeps the cache. Offline study uses the cache only. A tag filter keeps cards whose facts have that tag. An empty filtered set shows the empty-filter state, not the download prompt.
 
 Dealing uses only cards that still match a local fact. Front and back are built on the spot from the card template, the fact, and the deck fields. They are not stored as a separate display row. Audio and images prefer the local file, then the network URL.
 
@@ -92,13 +92,21 @@ After at least 3 days without a review, a deck with at least 3 days’ worth of 
 
 ## Card selection
 
-Same rules as backend `GetNextCard`:
+Same rules as backend `GetNextCard` with a `mode`:
+
+| Mode | Cards | Order |
+| --- | --- | --- |
+| `due` | Due cards | Urgency, highest first |
+| `ahead` | Due cards, and seen cards last reviewed at least 12 hours ago | Due cards first, then urgency |
+| `again` | Due cards and all other seen cards | Due cards by urgency, then the earliest last review |
+| `unseen` | Unseen cards that are not due yet | Earliest due time first |
 
 - Skip hidden cards, and cards whose interval (due − last review) is ≤ 0.
 - Urgency = elapsed time ÷ interval, computed as 32-bit floats.
-- Higher urgency is dealt first. Equal urgency uses the smaller ID.
+- Ties use the smaller ID.
 - The following card in that order is prefetched for the UI.
-- If last review is in the future, clamp it to now, keep the interval, then rank the card.
+- If last review is in the future, the card is shown with it clamped to now and the same interval. Nothing is saved until the user reviews the card, so leaving keeps an unseen card in its place in the queue.
+- With `due` and no due card, the counts for the done screen (`meta.more` in the API) also come from the local cards, so studying more never waits for the network. Design: `retentio-backend/docs/WIP-study-more.md`.
 
 Review: last review is the earlier of the requested time and now. The new due time is last review + interval. Hide: mark that card hidden. Both write locally at once and append one pending upload each. Review and hide are never sent in the same request.
 

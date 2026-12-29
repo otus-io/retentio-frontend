@@ -1,3 +1,4 @@
+import 'package:retentio/features/deck_study/domain/entities/study_more.dart';
 import 'package:retentio/features/deck_study/domain/repositories/deck_study_repository.dart';
 import 'package:retentio/models/card.dart';
 
@@ -6,8 +7,16 @@ class GetNextDueCardUseCase {
 
   final DeckStudyRepository _repository;
 
-  Future<DeckStudyLoadResult> call({required String deckId, String? tagId}) {
-    return _repository.loadNextDueCard(deckId: deckId, tagId: tagId);
+  Future<DeckStudyLoadResult> call({
+    required String deckId,
+    String? tagId,
+    StudyMode? mode,
+  }) {
+    return _repository.loadNextDueCard(
+      deckId: deckId,
+      tagId: tagId,
+      mode: mode,
+    );
   }
 
   Future<bool> resyncLocalCopy(String deckId) =>

@@ -114,24 +114,32 @@ void main() {
       expect(r.midInterval, 300.0);
     });
 
-    test(
-      'future lastReview (overflow unseen card) is treated as urgency 0',
-      () {
-        const nowSec = 1000;
-        const lastReview = nowSec + 7200 - 1;
-        const dueDate = nowSec + 7200;
+    test('an unseen card gets the full scale whenever it is served', () {
+      const nowSec = 10000;
+      for (final lastReview in [nowSec + 7199, nowSec, nowSec - 5000]) {
         final r = ReviewIntervalRange.fromTimestamps(
           nowSec: nowSec,
           lastReview: lastReview,
-          dueDate: dueDate,
+          dueDate: lastReview + 1,
         );
 
         expect(r.currentIntervalSec, 1);
-        expect(r.urgency, 0.0);
-        expect(r.minInterval, 300.0);
-        expect(r.maxInterval, 300.0);
-        expect(r.midInterval, 300.0);
-      },
-    );
+        expect(r.urgency, 1.0);
+        expect(r.minInterval, 150.0);
+        expect(r.midInterval, 600.0);
+        expect(r.maxInterval, 1200.0);
+      }
+    });
+
+    test('a seen card with a future lastReview has urgency 0', () {
+      final r = ReviewIntervalRange.fromTimestamps(
+        nowSec: 1000,
+        lastReview: 2000,
+        dueDate: 3000,
+      );
+
+      expect(r.urgency, 0.0);
+      expect(r.midInterval, 1000.0);
+    });
   });
 }
