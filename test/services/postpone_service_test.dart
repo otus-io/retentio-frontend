@@ -181,13 +181,18 @@ void main() {
         deckId: 'd1',
         steps: 4,
         latestReview: 1765360800,
+        queueStart: 1765368000,
       );
     }
 
     expect(await send(200), PostponeOutcome.applied);
     expect(adapter.last!.method, 'POST');
     expect(adapter.last!.path, '/api/decks/d1/postpone');
-    expect(adapter.last!.data, {'steps': 4, 'latest_review': 1765360800});
+    expect(adapter.last!.data, {
+      'steps': 4,
+      'latest_review': 1765360800,
+      'queue_start': 1765368000,
+    });
     expect(await send(409), PostponeOutcome.conflict);
     expect(await send(400), PostponeOutcome.conflict);
     expect(await send(500), PostponeOutcome.failed);

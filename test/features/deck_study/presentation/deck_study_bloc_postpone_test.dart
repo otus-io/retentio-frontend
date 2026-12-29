@@ -10,6 +10,7 @@ import '../../../helpers/fake_deck_study_bloc.dart';
 
 const _preview = PostponePreview(
   latestReview: 1000,
+  queueStart: 900,
   breakSteps: 1,
   options: [
     PostponeOption(dueReviews: 30, dueNew: 0),
@@ -170,7 +171,7 @@ void main() {
       await send(const DeckStudyPostponeRequested(1));
 
       expect(harness.repository.postponeRequests, [
-        (steps: 1, latestReview: 1000),
+        (steps: 1, latestReview: 1000, queueStart: 900),
       ]);
       expect(state().postponePreview, isNull);
       expect(state().cardDetail!.card.id, 'b');

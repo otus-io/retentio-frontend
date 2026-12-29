@@ -1,5 +1,3 @@
-import 'dart:math';
-
 import 'package:equatable/equatable.dart';
 
 /// Full days without a review that make a break long enough to prompt for.
@@ -8,6 +6,9 @@ const postponeAwayDays = 3;
 /// Days' worth of due cards (multiples of the deck rate) worth a prompt.
 const postponeDueRates = 3;
 
+/// The same without such a break: a backlog this large prompts at any time.
+const postponeBacklogRates = 5;
+
 /// One step of a postpone, which moves the latest review as far.
 const postponeStepSec = 12 * Duration.secondsPerHour;
 
@@ -15,6 +16,20 @@ const postponeStepSec = 12 * Duration.secondsPerHour;
 bool isPostponeBreak(int? latestReview, int nowSec) =>
     latestReview != null &&
     nowSec - latestReview >= postponeAwayDays * Duration.secondsPerDay;
+
+/// Whether [due] cards are enough for a prompt.
+bool isPostponePile(
+  int due, {
+  required int? latestReview,
+  required int rate,
+  required int nowSec,
+}) =>
+    latestReview != null &&
+    due >=
+        rate *
+            (isPostponeBreak(latestReview, nowSec)
+                ? postponeDueRates
+                : postponeBacklogRates);
 
 /// The deck after skipping some steps. Hidden cards are not counted.
 class PostponeOption extends Equatable {
@@ -49,6 +64,8 @@ class PostponePreview extends Equatable {
     required this.latestReview,
     required this.breakSteps,
     required this.options,
+    this.queueStart,
+    this.seenSteps = 0,
   });
 
   final int latestReview;
@@ -56,6 +73,14 @@ class PostponePreview extends Equatable {
   /// Steps that skip the whole break.
   final int breakSteps;
   final List<PostponeOption> options;
+
+  /// Earliest due date of the visible unseen cards, null without one. Sent
+  /// back, as [latestReview] stays the same when only unseen cards move.
+  final int? queueStart;
+
+  /// Seen cards move by at most this many steps. Only set for a preview built
+  /// from local cards.
+  final int seenSteps;
 
   int get maxSteps => options.length - 1;
 
@@ -86,10 +111,12 @@ class PostponePreview extends Equatable {
         when options.length > 1 &&
             breakSteps >= 0 &&
             breakSteps < options.length &&
+            data['queue_start'] is num? &&
             options.every(_isOption)) {
       final preview = PostponePreview(
         latestReview: latestReview.toInt(),
         breakSteps: breakSteps.toInt(),
+        queueStart: (data['queue_start'] as num?)?.toInt(),
         options: [
           for (final o in options)
             PostponeOption.fromJson(Map<String, dynamic>.from(o as Map)),
@@ -109,16 +136,27 @@ class PostponePreview extends Equatable {
   /// The server's conditions for a prompt, for a deck that deals its cards
   /// locally and so never gets `postpone_suggested`.
   bool isSuggested({required int rate, required int nowSec}) =>
-      isPostponeBreak(latestReview, nowSec) &&
-      options.first.due >= postponeDueRates * rate &&
+      isPostponePile(
+        options.first.due,
+        latestReview: latestReview,
+        rate: rate,
+        nowSec: nowSec,
+      ) &&
       options.last.due < options.first.due;
 
-  /// At least [postponeAwayDays], also when the device clock is behind.
-  int daysAway(int nowSec) =>
-      max(postponeAwayDays, (nowSec - latestReview) ~/ Duration.secondsPerDay);
+  /// Full days of a break, null without one.
+  int? daysAway(int nowSec) => isPostponeBreak(latestReview, nowSec)
+      ? (nowSec - latestReview) ~/ Duration.secondsPerDay
+      : null;
 
   @override
-  List<Object?> get props => [latestReview, breakSteps, options];
+  List<Object?> get props => [
+    latestReview,
+    breakSteps,
+    options,
+    queueStart,
+    seenSteps,
+  ];
 }
 
 enum PostponeOutcome {

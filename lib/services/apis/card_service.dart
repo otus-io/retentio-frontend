@@ -160,17 +160,22 @@ class CardService {
         : null;
   }
 
-  /// [latestReview] is the preview's, so the server can refuse a request made
-  /// from an outdated preview.
+  /// [latestReview] and [queueStart] are the preview's, so the server can
+  /// refuse a request made from an outdated preview.
   static Future<PostponeOutcome> postpone(
     String deckId, {
     required int steps,
     required int latestReview,
+    required int? queueStart,
   }) async {
     final res = await ApiService.post(
       Api.postpone,
       pathParams: {'id': deckId},
-      body: {'steps': steps, 'latest_review': latestReview},
+      body: {
+        'steps': steps,
+        'latest_review': latestReview,
+        'queue_start': ?queueStart,
+      },
     );
     if (res?.isSuccess == true) return PostponeOutcome.applied;
     return switch (res?.exception?.response?.statusCode) {

@@ -5,6 +5,7 @@ const _day = Duration.secondsPerDay;
 
 Map<String, dynamic> _payload() => {
   'latest_review': 1000,
+  'queue_start': 900,
   'step_hours': 12,
   'break_steps': 1,
   'max_steps': 2,
@@ -20,6 +21,7 @@ void main() {
     final preview = PostponePreview.tryFromApiData(_payload())!;
 
     expect(preview.latestReview, 1000);
+    expect(preview.queueStart, 900);
     expect(preview.breakSteps, 1);
     expect(preview.maxSteps, 2);
     expect([for (final o in preview.options) o.due], [30, 13, 1]);
@@ -88,6 +90,17 @@ void main() {
     });
   });
 
+  test('queue_start may be null or absent, but not malformed', () {
+    for (final payload in [
+      _payload()..['queue_start'] = null,
+      _payload()..remove('queue_start'),
+    ]) {
+      expect(PostponePreview.tryFromApiData(payload)!.queueStart, isNull);
+    }
+    final malformed = _payload()..['queue_start'] = 'x';
+    expect(PostponePreview.tryFromApiData(malformed), isNull);
+  });
+
   test('a break starts at exactly three days', () {
     expect(isPostponeBreak(null, 10 * _day), isFalse);
     expect(isPostponeBreak(1000, 1000 + 3 * _day - 1), isFalse);
@@ -102,6 +115,9 @@ void main() {
     expect(preview.isSuggested(rate: 10, nowSec: now), isTrue);
     expect(preview.isSuggested(rate: 10, nowSec: now - 1), isFalse);
     expect(preview.isSuggested(rate: 11, nowSec: now), isFalse);
+    // Without a break the pile must be larger.
+    expect(preview.isSuggested(rate: 6, nowSec: now - 1), isTrue);
+    expect(preview.isSuggested(rate: 7, nowSec: now - 1), isFalse);
     final sameEnds = PostponePreview(
       latestReview: 1000,
       breakSteps: 1,
@@ -110,10 +126,11 @@ void main() {
     expect(sameEnds.isSuggested(rate: 10, nowSec: now), isFalse);
   });
 
-  test('daysAway counts full days, at least three', () {
+  test('daysAway counts full days of a break', () {
     final preview = PostponePreview.tryFromApiData(_payload())!;
 
     expect(preview.daysAway(1000 + 11 * _day - 1), 10);
-    expect(preview.daysAway(1000 + 2 * _day), 3);
+    expect(preview.daysAway(1000 + 3 * _day), 3);
+    expect(preview.daysAway(1000 + 3 * _day - 1), isNull);
   });
 }

@@ -203,7 +203,13 @@ class DeckStudyLegacyServiceRepository implements DeckStudyRepository {
     required String deckId,
     required int steps,
     required int latestReview,
-  }) => CardService.postpone(deckId, steps: steps, latestReview: latestReview);
+    required int? queueStart,
+  }) => CardService.postpone(
+    deckId,
+    steps: steps,
+    latestReview: latestReview,
+    queueStart: queueStart,
+  );
 }
 
 bool _shouldIgnoreCardDetailForStudy(CardDetail? response) =>

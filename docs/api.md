@@ -906,7 +906,7 @@ See [done-rate-change-update.md](done-rate-change-update.md) for the full design
 
 ### Postpone reviews
 
-After a break, move the whole schedule later, as if some of the time away had not passed. Intervals and `rate` do not change, and there is no undo. Full design: [WIP-postpone-reviews.md](WIP-postpone-reviews.md).
+After a break, or with a large backlog, move the schedule later, as if some of the time had not passed. Unseen cards can move further than seen cards. Intervals and `rate` do not change, and there is no undo. Full design: [WIP-postpone-reviews.md](WIP-postpone-reviews.md).
 
 #### Preview
 
@@ -916,6 +916,7 @@ After a break, move the whole schedule later, as if some of the time away had no
 {
   "data": {
     "latest_review": 1765360800,
+    "queue_start": 1765368000,
     "step_hours": 12,
     "break_steps": 2,
     "max_steps": 4,
@@ -932,21 +933,24 @@ After a break, move the whole schedule later, as if some of the time away had no
 ```
 
 - Time is skipped in steps of `step_hours` hours. `options[s]` describes the deck after skipping `s` steps, for `s` from 0 to `max_steps`. Hidden cards are not counted.
-- `due_reviews` and `due_new` count the due cards that were reviewed before and the due new cards.
-- `oldest_due_days` is how late the oldest due review is, in whole days, or `null` when no review is due.
+- `due_reviews` counts the due seen cards and `due_new` the due unseen cards.
+- `oldest_due_days` is how late the oldest due seen card is, in whole days, or `null` when none is due.
 - `latest_review` (Unix seconds) is the last review in the deck, or `null` when it was never reviewed.
+- `queue_start` (Unix seconds) is the earliest due date of the visible unseen cards, or `null` without one.
 - `break_steps` is the number of full steps since `latest_review`. Skipping that many removes the whole break.
+- `max_steps` always covers the whole break, and more while at least `rate` cards stay due, seen and unseen together. Seen cards stop moving earlier: at the whole break, or while at least `rate` seen cards stay due.
 
 #### Apply
 
 **Endpoint:** `POST /api/decks/{id}/postpone`
 
 ```json
-{ "steps": 4, "latest_review": 1765360800 }
+{ "steps": 4, "latest_review": 1765360800, "queue_start": 1765368000 }
 ```
 
 - `steps`: whole number from 1 to `max_steps`.
 - `latest_review`: the value from the preview. If the deck was reviewed or postponed since, the server answers **409** and changes nothing, so a retry never skips the same time twice.
+- `queue_start`: the value from the preview, checked in the same way, because `latest_review` stays the same when only unseen cards move. May be left out while seen cards move by all `steps`; otherwise a missing value gives **400**.
 - `postponed_at` (optional, Unix seconds): when the user skipped, for a request that was queued offline. The cards move, and `max_steps` is computed, as of that time; new cards added later do not move. A future value is replaced by the server time; a value not after `latest_review` gives **400**. Default: the server time.
 
 ```json
@@ -2981,8 +2985,8 @@ Example: `GET /api/decks/{id}/card?tag_id=Kt8QmNz2&mode=due`
 | Field | Meaning |
 | ----- | ------- |
 | `latest_review` | Unix seconds of the last review in the deck. Omitted when it was never reviewed. |
-| `postpone_suggested` | `true` when the user should be offered to [postpone reviews](#postpone-reviews): at least 3 days since the last review, at least `3 * rate` cards due, and skipping time would lower that number. Omitted otherwise. |
-| `days_away` | Full days since the last review. Only with `postpone_suggested`. |
+| `postpone_suggested` | `true` when the user should be offered to [postpone reviews](#postpone-reviews): at least `3 * rate` cards due and at least 3 days since the last review, or at least `5 * rate` cards due; the deck was reviewed before, and skipping time would lower that number. Omitted otherwise. |
+| `days_away` | Full days since the last review, possibly 0. Only with `postpone_suggested`. |
 
 #### Study modes
 
@@ -4168,6 +4172,7 @@ Tag **name** validation (`POST /api/tags`, `PATCH /api/tags/{tagId}`, tag names 
 | `POST /api/decks/{id}/postpone` | **400** | `Invalid request payload` |
 | | **400** | `steps must be at least 1` / `steps must be at most {max_steps}` |
 | | **400** | `latest_review is required` |
+| | **400** | `queue_start is required to skip this many steps` |
 | | **400** | `postponed_at must be after latest_review` |
 | | **409** | `Deck was reviewed or postponed since the preview` |
 | | **500** | `Error postponing reviews` |
@@ -4283,7 +4288,7 @@ Contribution submit/inbox errors: [Deck sharing](#deck-sharing).
 | `/api/decks/{id}/cards`                       | GET         | Optional query `tag_id`, `stats_only`. `{ "data": { "stats", "cards"? }, "meta": { "msg" } }` — `stats` same shape as GET /api/decks/{id}; `cards` omitted when `stats_only=true` |
 | `/api/decks/{id}/reviews/by-day`              | GET         | Optional query `days` (default 7, max 366). `{ "data": { "days": [ { "day", "count" } ], "timezone": "UTC" }, "meta": { "msg": "ok" } }` — see [Reviews by day](#reviews-by-day) |
 | `/api/decks/{id}/cards/{cardId}`              | DELETE      | `{ "data": { "card_id" }, "meta": { "msg" } }`                                                                                                             |
-| `/api/decks/{id}/postpone`                    | GET, POST   | `GET`: `{ "data": { "latest_review", "step_hours", "break_steps", "max_steps", "options" }, "meta": { "msg": "ok" } }`; `POST`: `{ "data": { "steps", "now" }, "meta": { "msg" } }` — see [Postpone reviews](#postpone-reviews) |
+| `/api/decks/{id}/postpone`                    | GET, POST   | `GET`: `{ "data": { "latest_review", "queue_start", "step_hours", "break_steps", "max_steps", "options" }, "meta": { "msg": "ok" } }`; `POST`: `{ "data": { "steps", "now" }, "meta": { "msg" } }` — see [Postpone reviews](#postpone-reviews) |
 | `/api/decks/catalog`                          | GET         | `{ "data": { "decks": [ … ] }, "meta": { "msg", "count", "total", "limit", "offset", "has_more" } }` — defaults `limit` 50, `offset` 0; optional `query` |
 | `/api/decks/catalog/{id}`                     | GET         | `{ "data": { "id", "name", "description", "owner", "fields", "published_version", "fact_count", "card_count", "deck_tag_names", "published_at", "qa_verified", "import_count", "importer_count" }, "meta": { "msg" } }` — one catalog row; **404** if not importable |
 | `/api/decks/import`                           | POST        | **201** — `{ "data": { "id", "source_deck_id", "source_version", "imported_at" }, "meta": { "msg" } }`                                                    |

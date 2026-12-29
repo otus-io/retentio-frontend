@@ -222,6 +222,7 @@ void main() {
         final due = postponeCards(
           cards,
           steps: steps,
+          seenSteps: result.seenSteps,
           nowSec: now,
         ).where((c) => c.dueDate <= now);
         final reviews = due.where((c) => !isUnseen(c));
@@ -232,6 +233,37 @@ void main() {
         expect(option.oldestDueDays, late.lastOrNull, reason: '$steps');
       }
     });
+  });
+
+  test('an unseen backlog goes down to the rate and leaves seen cards', () {
+    const day = Duration.secondsPerDay;
+    const now = 1800000000;
+    final cards = [
+      _card('today', last: now - 60, due: now + 90 * day),
+      _card('late', last: now - 20 * day, due: now - 10 * day),
+      for (var i = 0; i < 200; i++)
+        _card(
+          'u$i',
+          last: now - 20 * day + i * day ~/ 10 - 1,
+          due: now - 20 * day + i * day ~/ 10,
+        ),
+    ];
+    final preview = buildPostponePreview(cards, rate: 10, nowSec: now)!;
+
+    expect(preview.seenSteps, 0);
+    expect(preview.queueStart, now - 20 * day);
+    expect(preview.options.first.due, 201);
+    expect(preview.options.last.due, closeTo(10, 5));
+    expect(preview.isSuggested(rate: 10, nowSec: now), isTrue);
+    final moved = postponeCards(
+      cards,
+      steps: preview.maxSteps,
+      seenSteps: preview.seenSteps,
+      nowSec: now,
+    );
+    for (final i in [0, 1]) {
+      expect(moved[i].toJson(), cards[i].toJson());
+    }
   });
 
   // Backend `TestPostponeCardsSharedWithFlutter` has the same table: change
@@ -246,13 +278,20 @@ void main() {
       _card('newLater', last: 10049999, due: 10050000),
       _card('newHidden', last: 8999999, due: 9000000, hidden: true),
     ];
-    for (final (steps, offsets) in [
-      (1, [43200, 43200, 43200, 0, 43200, 43200, 43200]),
-      (2, [86400, 50000, 86400, 0, 86400, 86400, 86400]),
-      (5, [216000, 50000, 216000, 0, 86400, 86400, 86400]),
+    for (final (steps, seenSteps, offsets) in [
+      (1, 1, [43200, 43200, 43200, 0, 43200, 43200, 43200]),
+      (2, 2, [86400, 50000, 86400, 0, 86400, 86400, 86400]),
+      (5, 5, [216000, 50000, 216000, 0, 86400, 86400, 86400]),
+      (2, 1, [43200, 43200, 43200, 0, 86400, 86400, 86400]),
+      (2, 0, [0, 0, 0, 0, 86400, 86400, 86400]),
     ]) {
-      test('skipping $steps steps', () {
-        final moved = postponeCards(cards, steps: steps, nowSec: 10000000);
+      test('skipping $steps steps, $seenSteps for seen cards', () {
+        final moved = postponeCards(
+          cards,
+          steps: steps,
+          seenSteps: seenSteps,
+          nowSec: 10000000,
+        );
         for (final (i, card) in cards.indexed) {
           expect(
             moved[i].toJson(),

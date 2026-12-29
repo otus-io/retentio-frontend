@@ -42,6 +42,7 @@ void main() {
 
   Widget prompt({
     PostponePreview preview = _preview,
+    int? daysAway = 10,
     bool isBusy = false,
     String? tagName,
     Locale locale = const Locale('en'),
@@ -49,7 +50,7 @@ void main() {
     Scaffold(
       body: PostponePrompt(
         preview: preview,
-        daysAway: 10,
+        daysAway: daysAway,
         isBusy: isBusy,
         tagName: tagName,
         onDecline: () => declined++,
@@ -149,6 +150,19 @@ void main() {
       expect(sizes, hasLength(2));
       final number = sizes.remove('321')!;
       expect(number, greaterThan(sizes.values.single * 1.5));
+    });
+  }
+
+  for (final (locale, text) in [
+    ('en', '876 cards have piled up.'),
+    ('zh', '876张卡片积攒成堆。'),
+    ('ja', '876 枚のカードがたまっています。'),
+  ]) {
+    testWidgets('mentions no time away without a break in $locale', (
+      tester,
+    ) async {
+      await tester.pumpWidget(prompt(daysAway: null, locale: Locale(locale)));
+      expect(find.text(text), findsOneWidget);
     });
   }
 

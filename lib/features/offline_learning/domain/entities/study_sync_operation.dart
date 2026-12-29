@@ -16,6 +16,7 @@ class StudySyncOperation {
     this.lastReview,
     this.hidden,
     this.steps,
+    this.queueStart,
     this.attempts = 0,
     this.httpAttempts = 0,
     this.nextRetryAt = 0,
@@ -40,6 +41,9 @@ class StudySyncOperation {
 
   /// Steps of 12 hours a postpone skips.
   final int? steps;
+
+  /// For a postpone, the deck's earliest unseen due date it was made at.
+  final int? queueStart;
   final int attempts;
 
   /// Attempts answered with a non-2xx HTTP status; network errors excluded.
@@ -62,6 +66,7 @@ class StudySyncOperation {
     StudySyncType.postpone => {
       'steps': steps,
       'latest_review': lastReview,
+      'queue_start': ?queueStart,
       'postponed_at': createdAt,
     },
   };
@@ -85,6 +90,7 @@ class StudySyncOperation {
     lastReview: lastReview,
     hidden: hidden,
     steps: steps,
+    queueStart: queueStart,
     attempts: attempts ?? this.attempts,
     httpAttempts: httpAttempts ?? this.httpAttempts,
     nextRetryAt: nextRetryAt ?? this.nextRetryAt,
@@ -109,6 +115,7 @@ class StudySyncOperation {
         lastReview: (json['last_review'] as num?)?.toInt(),
         hidden: json['hidden'] as bool?,
         steps: (json['steps'] as num?)?.toInt(),
+        queueStart: (json['queue_start'] as num?)?.toInt(),
         attempts: (json['attempts'] as num?)?.toInt() ?? 0,
         httpAttempts: (json['http_attempts'] as num?)?.toInt() ?? 0,
         nextRetryAt: (json['next_retry_at'] as num?)?.toInt() ?? 0,
@@ -130,6 +137,7 @@ class StudySyncOperation {
     'last_review': lastReview,
     'hidden': hidden,
     'steps': steps,
+    'queue_start': queueStart,
     'attempts': attempts,
     'http_attempts': httpAttempts,
     'next_retry_at': nextRetryAt,

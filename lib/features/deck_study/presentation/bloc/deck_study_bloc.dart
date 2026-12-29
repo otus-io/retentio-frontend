@@ -470,6 +470,7 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
         deckId: state.deckId,
         steps: steps,
         latestReview: preview.latestReview,
+        queueStart: preview.queueStart,
       );
     } catch (e, s) {
       logger.e('postpone failed: $e', stackTrace: s);
