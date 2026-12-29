@@ -248,11 +248,11 @@
   "@changeTheme": {
     "description": "Change theme setting"
   },
-  "themeDark": "Forest Dark",
+  "themeDark": "Dark",
   "@themeDark": {
     "description": "Name of the dark green theme"
   },
-  "themeSepia": "Forest",
+  "themeSepia": "Light",
   "@themeSepia": {
     "description": "Name of the light green theme"
   },

@@ -194,10 +194,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get changeTheme => 'Change Theme';
 
   @override
-  String get themeDark => 'Forest Dark';
+  String get themeDark => 'Dark';
 
   @override
-  String get themeSepia => 'Forest';
+  String get themeSepia => 'Light';
 
   @override
   String get totalCards => 'Total';

@@ -189,10 +189,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get changeTheme => 'テーマを変更';
 
   @override
-  String get themeDark => 'フォレスト（ダーク）';
+  String get themeDark => 'ダーク';
 
   @override
-  String get themeSepia => 'フォレスト';
+  String get themeSepia => 'ライト';
 
   @override
   String get totalCards => '合計';

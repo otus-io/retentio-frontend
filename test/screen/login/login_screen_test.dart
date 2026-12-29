@@ -222,7 +222,7 @@ void main() {
 
       await tester.tap(find.byTooltip('Change Theme'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Forest Dark'));
+      await tester.tap(find.text('Dark'));
       await tester.pumpAndSettle();
       expectTinted();
     });
@@ -233,22 +233,21 @@ void main() {
       await tester.pumpWidget(buildTestableWidget(const LoginScreen()));
       await tester.pumpAndSettle();
 
-      // Forest is the default theme.
+      // Light is the default theme.
       expect(find.byIcon(LucideIcons.bookOpen), findsOneWidget);
       await tester.tap(find.byTooltip('Change Theme'));
       await tester.pumpAndSettle();
-      for (final label in ['Forest Dark', 'Forest']) {
+      for (final label in ['Dark', 'Light']) {
         expect(find.text(label), findsOneWidget);
       }
-      expect(find.text('Light'), findsNothing);
 
-      await tester.tap(find.text('Forest Dark'));
+      await tester.tap(find.text('Dark'));
       await tester.pumpAndSettle();
       expect(find.byIcon(LucideIcons.moonStar), findsOneWidget);
 
       await tester.tap(find.byTooltip('Change Theme'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Forest'));
+      await tester.tap(find.text('Light'));
       await tester.pumpAndSettle();
       expect(find.byIcon(LucideIcons.bookOpen), findsOneWidget);
     });
@@ -267,16 +266,16 @@ void main() {
           tester.widget(find.widgetWithText(ListTile, label));
       BorderSide border(String label) =>
           (tile(label).shape! as RoundedRectangleBorder).side;
-      final scheme = Theme.of(tester.element(find.text('Forest'))).colorScheme;
-      expect(tile('Forest').selected, isTrue);
-      expect(tile('Forest').selectedTileColor, scheme.primaryContainer);
-      expect(border('Forest').color, scheme.primary);
+      final scheme = Theme.of(tester.element(find.text('Light'))).colorScheme;
+      expect(tile('Light').selected, isTrue);
+      expect(tile('Light').selectedTileColor, scheme.primaryContainer);
+      expect(border('Light').color, scheme.primary);
       expect(
-        tester.widget<Text>(find.text('Forest')).style!.color,
+        tester.widget<Text>(find.text('Light')).style!.color,
         scheme.onPrimaryContainer,
       );
-      expect(tile('Forest Dark').selected, isFalse);
-      expect(border('Forest Dark'), BorderSide.none);
+      expect(tile('Dark').selected, isFalse);
+      expect(border('Dark'), BorderSide.none);
     });
 
     testWidgets('has language dropdown', (tester) async {

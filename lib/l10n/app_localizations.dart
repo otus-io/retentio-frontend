@@ -451,13 +451,13 @@ abstract class AppLocalizations {
   /// Name of the dark green theme
   ///
   /// In en, this message translates to:
-  /// **'Forest Dark'**
+  /// **'Dark'**
   String get themeDark;
 
   /// Name of the light green theme
   ///
   /// In en, this message translates to:
-  /// **'Forest'**
+  /// **'Light'**
   String get themeSepia;
 
   /// Total cards count label
