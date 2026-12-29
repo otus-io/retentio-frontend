@@ -145,11 +145,16 @@ class PostponePreview extends Equatable {
       options.last.due < options.first.due;
 
   /// Whether the deck is the one of [before] after skipping [steps]. Seen or
-  /// unseen cards may have stayed where they were.
+  /// unseen cards may have stayed where they were. Seen cards never move past
+  /// the time of the skip, so a larger skip only shows as a review after
+  /// [breakSteps].
   bool isAfter(PostponePreview before, int steps) {
     final moved = steps * postponeStepSec;
     final start = before.queueStart;
     return latestReview == before.latestReview + moved ||
+        (steps > before.breakSteps &&
+            latestReview >
+                before.latestReview + before.breakSteps * postponeStepSec) ||
         (start != null && queueStart == start + moved);
   }
 

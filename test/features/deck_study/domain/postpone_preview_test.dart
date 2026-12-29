@@ -126,6 +126,38 @@ void main() {
     expect(sameEnds.isSuggested(rate: 10, nowSec: now), isFalse);
   });
 
+  test('isAfter recognizes a skip that was applied', () {
+    PostponePreview at(int latestReview, int? queueStart) => PostponePreview(
+      latestReview: latestReview,
+      queueStart: queueStart,
+      breakSteps: 2,
+      options: const [
+        PostponeOption(dueReviews: 9, dueNew: 0),
+        PostponeOption(dueReviews: 8, dueNew: 0),
+        PostponeOption(dueReviews: 7, dueNew: 0),
+        PostponeOption(dueReviews: 6, dueNew: 0),
+      ],
+    );
+    const step = postponeStepSec;
+    final before = at(1000, 900);
+    for (final (steps, latestReview, queueStart, expected) in [
+      (2, 1000 + 2 * step, 900, true),
+      (2, 1000, 900 + 2 * step, true),
+      (2, 1000, 900, false),
+      (2, 1000 + 2 * step + 60, 900, false),
+      // Past the last review, seen cards stop at the time of the skip.
+      (3, 1000 + 2 * step + 60, 900 + step, true),
+      (3, 1000 + 2 * step, 900 + 2 * step, false),
+    ]) {
+      expect(
+        at(latestReview, queueStart).isAfter(before, steps),
+        expected,
+        reason: '$steps steps, $latestReview, $queueStart',
+      );
+    }
+    expect(at(1000, null).isAfter(at(1000, null), 1), isFalse);
+  });
+
   test('daysAway counts full days of a break', () {
     final preview = PostponePreview.tryFromApiData(_payload())!;
 
