@@ -127,17 +127,18 @@ void main() {
   });
 
   test('isAfter recognizes a skip that was applied', () {
-    PostponePreview at(int latestReview, int? queueStart) => PostponePreview(
-      latestReview: latestReview,
-      queueStart: queueStart,
-      breakSteps: 2,
-      options: const [
-        PostponeOption(dueReviews: 9, dueNew: 0),
-        PostponeOption(dueReviews: 8, dueNew: 0),
-        PostponeOption(dueReviews: 7, dueNew: 0),
-        PostponeOption(dueReviews: 6, dueNew: 0),
-      ],
-    );
+    PostponePreview at(int latestReview, int? queueStart, {int due = 9}) =>
+        PostponePreview(
+          latestReview: latestReview,
+          queueStart: queueStart,
+          breakSteps: 2,
+          options: [
+            PostponeOption(dueReviews: due, dueNew: 0),
+            const PostponeOption(dueReviews: 8, dueNew: 0),
+            const PostponeOption(dueReviews: 7, dueNew: 0),
+            const PostponeOption(dueReviews: 5, dueNew: 0),
+          ],
+        );
     const step = postponeStepSec;
     final before = at(1000, 900);
     for (final (steps, latestReview, queueStart, expected) in [
@@ -158,12 +159,15 @@ void main() {
       );
     }
     expect(at(1000, null).isAfter(at(1000, null), 1), isFalse);
+    // Such a queue could not move, so the number of due cards decides.
     for (final start in [null, 1000 + 3 * step]) {
-      expect(
-        at(1060 + 2 * step, start).isAfter(at(1000, start), 3),
-        isTrue,
-        reason: 'the queue could not move from $start',
-      );
+      for (final (due, expected) in [(5, true), (6, true), (8, false)]) {
+        expect(
+          at(1060 + 2 * step, start, due: due).isAfter(at(1000, start), 3),
+          expected,
+          reason: '$due due, queue from $start',
+        );
+      }
     }
   });
 

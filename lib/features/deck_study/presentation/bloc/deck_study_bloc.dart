@@ -389,8 +389,8 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
       unawaited(_refreshDone());
       return;
     }
-    if (!isPostponeBreak(_latestReview, _nowSec())) return;
-    if (_breakCheckedOn == PostponePromptLog.localDay(_now())) {
+    if (!isPostponeBreak(_latestReview, _nowSec()) ||
+        _breakCheckedOn == PostponePromptLog.localDay(_now())) {
       if (_offerPending) {
         final preview = await _postponePreview(suggested: true);
         _emit(state.copyWith(postponePreview: preview));

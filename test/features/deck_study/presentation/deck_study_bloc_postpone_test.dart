@@ -605,6 +605,18 @@ void main() {
       expect(harness.repository.loadCalls, 1);
     });
 
+    test('offers a backlog again without a break', () async {
+      await open([loaded('a', since: recent)], preview: () async => null);
+      expect(state().postponePreview, isNull);
+
+      harness.repository.postponePreview = () async => _preview;
+      await send(const DeckStudyReturned());
+
+      expect(state().postponePreview, _preview);
+      expect(state().cardDetail!.card.id, 'a');
+      expect(harness.repository.loadCalls, 1);
+    });
+
     test('starts the progress over', () async {
       await open([
         loaded('a', since: recent, suggested: false, due: 20),
