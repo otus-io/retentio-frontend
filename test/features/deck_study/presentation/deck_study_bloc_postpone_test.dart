@@ -638,15 +638,17 @@ void main() {
       expect(await const PostponePromptLog().isAnswered('d1', now), isTrue);
     });
 
-    test('a review that ends the break ends its pending prompt', () async {
-      await open([loaded('a'), loaded('b')], preview: () async => null);
-      harness.repository.loadError = StateError('offline');
-      await send(const DeckStudyNextCardRequested());
+    for (final since in [const Duration(days: 10), recent]) {
+      test('a review ends a pending prompt, last one $since ago', () async {
+        await open([loaded('a', since: since)], preview: () async => null);
+        harness.repository.loadError = StateError('offline');
+        await send(const DeckStudyNextCardRequested());
 
-      harness.repository.postponePreview = () async => _preview;
-      await send(const DeckStudyReturned());
-      expect(state().postponePreview, isNull);
-    });
+        harness.repository.postponePreview = () async => _preview;
+        await send(const DeckStudyReturned());
+        expect(state().postponePreview, isNull);
+      });
+    }
 
     test('starts the progress over', () async {
       await open([

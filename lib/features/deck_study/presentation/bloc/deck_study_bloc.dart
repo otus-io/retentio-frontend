@@ -301,8 +301,8 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
     }
 
     if (!hideCurrentCard) {
-      // The prompt was offered for the break, which ends here.
-      if (isPostponeBreak(_latestReview, _nowSec())) _offerPending = false;
+      // The break is over, and the backlog may be small enough by now.
+      _offerPending = false;
       _latestReview = _nowSec();
       if (state.mode == StudyMode.due) _hasReviewedDue = true;
       if (state.mode == StudyMode.unseen) {
