@@ -609,7 +609,8 @@ void main() {
     expect((await store.getDeck('d1'))!.tags.single.name, 'N5');
 
     online = false;
-    expect((await r.loadDeckTags(deckId: 'd1')).single.id, 't1');
+    await expectLater(r.loadDeckTags(deckId: 'd1'), throwsStateError);
+    expect((await r.savedDeckTags('d1')).single.id, 't1');
   });
 
   test('a late older tag answer does not replace newer saved tags', () async {
@@ -630,8 +631,7 @@ void main() {
     older.complete(const [Tag(id: 't1', name: 'Old', description: '')]);
     await first;
 
-    online = false;
-    expect((await r.loadDeckTags(deckId: 'd1')).single.id, 't2');
+    expect((await r.savedDeckTags('d1')).single.id, 't2');
   });
 
   test(

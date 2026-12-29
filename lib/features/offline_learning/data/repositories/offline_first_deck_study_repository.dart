@@ -464,16 +464,15 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
     return (await (await _store)!.getDeck(deckId))?.tags ?? const [];
   }
 
-  /// Downloaded decks cache the tags loaded online and serve them offline.
+  /// Downloaded decks save the tags loaded online for [savedDeckTags].
   @override
   Future<List<Tag>> loadDeckTags({required String deckId}) async {
     if (await _localDeck(deckId) == null) {
       return _remote.loadDeckTags(deckId: deckId);
     }
+    // Not the saved tags: they may be older than those shown.
+    if (!await _isOnline()) throw StateError('Offline: no tags loaded');
     final store = (await _store)!;
-    if (!await _isOnline()) {
-      return (await store.getDeck(deckId))?.tags ?? const [];
-    }
     final tagLoad = ++_tagLoads;
     final tags = await _remote.loadDeckTags(deckId: deckId);
     if (tagLoad > (_tagLoadSaved[deckId] ?? 0)) {

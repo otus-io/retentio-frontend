@@ -565,6 +565,22 @@ void main() {
       expect(state().deckTags, [fresh]);
     });
 
+    test('a filter missing from newer saved ones is still removed', () async {
+      harness = FakeDeckStudyBlocHarness(deckId: 'd1', startImmediately: false);
+      addTearDown(harness.dispose);
+      harness.repository
+        ..savedTags = [saved]
+        ..loadTags = () async => throw StateError('offline');
+      await send(const DeckStudyStarted());
+      await send(const DeckStudyTagFilterChanged('t1'));
+
+      harness.repository
+        ..savedTags = []
+        ..loadTags = () async => [];
+      await send(const DeckStudyStarted());
+      expect(state().activeTagId, isNull);
+    });
+
     test('one removed while its pick waits is not studied', () async {
       harness = FakeDeckStudyBlocHarness(deckId: 'd1', startImmediately: false);
       addTearDown(harness.dispose);

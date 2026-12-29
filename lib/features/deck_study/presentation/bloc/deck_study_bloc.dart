@@ -834,7 +834,7 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
       if (tagLoad > _tagLoadShown) {
         _tagLoadShown = tagLoad;
         _removedTagIds
-          ..addAll(state.deckTags.map((tag) => tag.id))
+          ..addAll([...state.deckTags.map((tag) => tag.id), ?state.activeTagId])
           ..removeAll(tags.map((tag) => tag.id));
         _showDeckTags(tags);
         final active = state.activeTagId;
