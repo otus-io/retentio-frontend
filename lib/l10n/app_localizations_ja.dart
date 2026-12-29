@@ -2569,4 +2569,86 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get offlineCardsOutdated => 'ネットに接続して、このデッキの復習予定を更新してください';
+
+  @override
+  String studyDoneTitle(String name) {
+    return '「$name」は全部終わりました';
+  }
+
+  @override
+  String get studyDoneGoal => '今日の目標を達成しました！';
+
+  @override
+  String studyDoneAllSeen(String name) {
+    return '「$name」のカードをすべて学習しました';
+  }
+
+  @override
+  String studyDoneNextCard(String duration) {
+    return '次のカードまで $duration';
+  }
+
+  @override
+  String get studyContinue => '続ける';
+
+  @override
+  String get studyKeepReviewing => '復習を続ける';
+
+  @override
+  String get studyAgain => 'もう一度復習する';
+
+  @override
+  String get studyLearnTitle => '新規カードを学習';
+
+  @override
+  String get studyLearnNote => '新規カードを学ぶと、数日間の復習が増えます。';
+
+  @override
+  String studyLearnButton(int count) {
+    return '新規カードを $count 枚学習';
+  }
+
+  @override
+  String studyBatchProgress(int count, int total) {
+    return '$count/$total';
+  }
+
+  @override
+  String get studyChooseTag => '別のタグを選ぶ';
+
+  @override
+  String get studyFinish => '終了';
+
+  @override
+  String get studyStop => 'やめる';
+
+  @override
+  String studyRestDue(int count) {
+    return 'デッキの残りに要復習が $count 枚あります';
+  }
+
+  @override
+  String studyRestUnseen(int count) {
+    return 'デッキの残りに新規カードが $count 枚あります';
+  }
+
+  @override
+  String countdownSeconds(int count) {
+    return '$count 秒';
+  }
+
+  @override
+  String countdownMinutes(int count) {
+    return '$count 分';
+  }
+
+  @override
+  String countdownHours(int count) {
+    return '$count 時間';
+  }
+
+  @override
+  String countdownDays(int count) {
+    return '$count 日';
+  }
 }

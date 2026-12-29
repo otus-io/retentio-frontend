@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:retentio/features/deck_study/domain/entities/study_more.dart';
 
 sealed class DeckStudyEvent extends Equatable {
   const DeckStudyEvent();
@@ -35,8 +36,27 @@ class DeckStudyNextCardRequested extends DeckStudyEvent {
   List<Object?> get props => [hideCurrentCard, cardId];
 }
 
-class DeckStudyReviewAgainRequested extends DeckStudyEvent {
-  const DeckStudyReviewAgainRequested();
+/// Goes back to the due cards: "Stop" while studying more, or "Continue" once
+/// a card is due again.
+class DeckStudyDueRequested extends DeckStudyEvent {
+  const DeckStudyDueRequested();
+}
+
+/// A choice on the done screen. [batchSize] is the number of cards to learn
+/// with [StudyMode.unseen].
+class DeckStudyMoreRequested extends DeckStudyEvent {
+  const DeckStudyMoreRequested(this.mode, {this.batchSize = 0});
+
+  final StudyMode mode;
+  final int batchSize;
+
+  @override
+  List<Object?> get props => [mode, batchSize];
+}
+
+/// The user opens the tag list, which is refreshed meanwhile.
+class DeckStudyTagsRequested extends DeckStudyEvent {
+  const DeckStudyTagsRequested();
 }
 
 class DeckStudyReloadRequested extends DeckStudyEvent {
@@ -48,13 +68,24 @@ class DeckStudyLocalCopyResynced extends DeckStudyEvent {
   const DeckStudyLocalCopyResynced();
 }
 
-class DeckStudyDeleteCurrentCardRequested extends DeckStudyEvent {
-  const DeckStudyDeleteCurrentCardRequested();
+class DeckStudyDeleteCardRequested extends DeckStudyEvent {
+  const DeckStudyDeleteCardRequested(this.cardId);
+
+  final String cardId;
+
+  @override
+  List<Object?> get props => [cardId];
 }
 
 /// The app is active again with the deck still open.
 class DeckStudyReturned extends DeckStudyEvent {
-  const DeckStudyReturned();
+  const DeckStudyReturned({this.away = Duration.zero});
+
+  /// How long the app was inactive.
+  final Duration away;
+
+  @override
+  List<Object?> get props => [away];
 }
 
 /// "Skip time" in the postpone prompt.

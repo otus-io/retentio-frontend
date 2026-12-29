@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:retentio/features/deck_study/presentation/bloc/deck_study_bloc.dart';
+import 'package:retentio/features/deck_study/presentation/bloc/deck_study_event.dart';
+import 'package:retentio/features/deck_study/presentation/bloc/deck_study_state.dart';
 import 'package:retentio/l10n/app_localizations.dart';
 import 'package:retentio/models/tag.dart';
 import 'package:retentio/widgets/app_input.dart';
@@ -11,6 +15,44 @@ class _TagFilterPick {
   const _TagFilterPick(this.tagId);
 
   final String? tagId;
+}
+
+Future<_TagFilterPick?> _showTagSheet(BuildContext context, Widget sheet) {
+  return showModalBottomSheet<_TagFilterPick>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: Theme.of(context).colorScheme.surface,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+    ),
+    builder: (sheetContext) => Padding(
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.viewInsetsOf(sheetContext).bottom,
+      ),
+      child: sheet,
+    ),
+  );
+}
+
+/// Opens the tag list and studies the tag picked. The list opens with the tags
+/// known by now and follows a refresh.
+Future<void> showDeckStudyTagPicker(
+  BuildContext context,
+  DeckStudyBloc bloc,
+) async {
+  final pick = await _showTagSheet(
+    context,
+    BlocBuilder<DeckStudyBloc, DeckStudyState>(
+      bloc: bloc,
+      builder: (context, state) => _DeckStudyTagFilterSheet(
+        tags: state.deckTags,
+        activeTagId: state.activeTagId,
+      ),
+    ),
+  );
+  if (pick == null || pick.tagId == bloc.state.activeTagId) return;
+  bloc.add(DeckStudyTagFilterChanged(pick.tagId));
 }
 
 class DeckStudyTagFilterBar extends HookWidget {
@@ -46,21 +88,9 @@ class DeckStudyTagFilterBar extends HookWidget {
   }
 
   Future<void> _openSheet(BuildContext context) async {
-    final pick = await showModalBottomSheet<_TagFilterPick>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: Theme.of(context).colorScheme.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (sheetContext) {
-        final keyboardBottom = MediaQuery.viewInsetsOf(sheetContext).bottom;
-        return Padding(
-          padding: EdgeInsets.only(bottom: keyboardBottom),
-          child: _DeckStudyTagFilterSheet(tags: tags, activeTagId: activeTagId),
-        );
-      },
+    final pick = await _showTagSheet(
+      context,
+      _DeckStudyTagFilterSheet(tags: tags, activeTagId: activeTagId),
     );
     if (pick == null || !context.mounted) {
       return;
@@ -200,6 +230,16 @@ class _DeckStudyTagFilterSheet extends HookWidget {
       }
       return tags.where((tag) => tag.name.toLowerCase().contains(q)).toList();
     }, [query.value, tags]);
+    final activeTileKey = useMemoized(GlobalKey.new);
+
+    // Opens at the current tag, also when the tags arrive after the sheet.
+    useEffect(() {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final tile = activeTileKey.currentContext;
+        if (tile != null) Scrollable.ensureVisible(tile, alignment: 0.5);
+      });
+      return null;
+    }, [tags.isEmpty]);
 
     return SafeArea(
       child: DismissKeyboardOnTap(
@@ -239,35 +279,40 @@ class _DeckStudyTagFilterSheet extends HookWidget {
                 ),
               ),
               Flexible(
-                child: ListView(
-                  shrinkWrap: true,
+                // Builds every tile, so that the current one can be scrolled to.
+                child: SingleChildScrollView(
                   padding: const EdgeInsets.only(bottom: 12),
-                  children: [
-                    _DeckStudyTagFilterTile(
-                      label: loc.filterAll,
-                      selected: activeTagId == null,
-                      onTap: () =>
-                          Navigator.of(context).pop(_TagFilterPick(null)),
-                    ),
-                    if (filtered.isEmpty)
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-                        child: Text(
-                          loc.noTags,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: scheme.onSurfaceVariant,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _DeckStudyTagFilterTile(
+                        label: loc.filterAll,
+                        selected: activeTagId == null,
+                        onTap: () =>
+                            Navigator.of(context).pop(_TagFilterPick(null)),
+                      ),
+                      if (filtered.isEmpty)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+                          child: Text(
+                            loc.noTags,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
                           ),
-                        ),
-                      )
-                    else
-                      for (final tag in filtered)
-                        _DeckStudyTagFilterTile(
-                          label: tag.name,
-                          selected: activeTagId == tag.id,
-                          onTap: () =>
-                              Navigator.of(context).pop(_TagFilterPick(tag.id)),
-                        ),
-                  ],
+                        )
+                      else
+                        for (final tag in filtered)
+                          _DeckStudyTagFilterTile(
+                            key: activeTagId == tag.id ? activeTileKey : null,
+                            label: tag.name,
+                            selected: activeTagId == tag.id,
+                            onTap: () => Navigator.of(
+                              context,
+                            ).pop(_TagFilterPick(tag.id)),
+                          ),
+                    ],
+                  ),
                 ),
               ),
             ],
@@ -280,6 +325,7 @@ class _DeckStudyTagFilterSheet extends HookWidget {
 
 class _DeckStudyTagFilterTile extends StatelessWidget {
   const _DeckStudyTagFilterTile({
+    super.key,
     required this.label,
     required this.selected,
     required this.onTap,

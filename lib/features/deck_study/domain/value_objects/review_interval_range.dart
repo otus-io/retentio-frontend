@@ -41,9 +41,11 @@ class ReviewIntervalRange {
     }
 
     final intervalSec = max(_minIntervalSec, currentIntervalSec);
-    // Overflow unseen cards carry a future lastReview placeholder; served
-    // early, they count as just reviewed (urgency 0), not negative urgency.
-    final urgency = max(0, nowSec - lastReview) / intervalSec;
+    // An unseen card (interval 1) was never reviewed, so its first review
+    // cannot be early: it always gets the full scale.
+    final urgency = currentIntervalSec == 1
+        ? 1.0
+        : max(0, nowSec - lastReview) / intervalSec;
     final minRaw = urgency >= 1
         ? intervalSec * _minFactor
         : intervalSec * ((_minFactor - 1) * urgency + 1);

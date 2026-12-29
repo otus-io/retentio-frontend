@@ -1,9 +1,34 @@
 import 'package:equatable/equatable.dart';
 import 'package:retentio/features/deck_study/domain/entities/postpone_preview.dart';
+import 'package:retentio/features/deck_study/domain/entities/study_more.dart';
 import 'package:retentio/models/card.dart';
 import 'package:retentio/models/tag.dart';
 
 enum DeckStudyLoadingPhase { initial, loading, loaded, error }
+
+/// The done screen: no card is due in what is being studied.
+class StudyDone extends Equatable {
+  const StudyDone({
+    required this.more,
+    required this.load,
+    this.isCelebrated = false,
+    this.isCardDue = false,
+  });
+
+  final StudyMore more;
+
+  /// Changes with each update of [more], whose countdown then starts over.
+  final int load;
+
+  /// The user just completed the daily goal.
+  final bool isCelebrated;
+
+  /// A card became due while the screen was open.
+  final bool isCardDue;
+
+  @override
+  List<Object?> get props => [more, load, isCelebrated, isCardDue];
+}
 
 class DeckStudyState extends Equatable {
   const DeckStudyState({
@@ -28,6 +53,10 @@ class DeckStudyState extends Equatable {
     this.loadFailed = false,
     this.localCopyOutdated = false,
     this.postponePreview,
+    this.mode = StudyMode.due,
+    this.batchSize = 0,
+    this.batchReviewed = 0,
+    this.done,
   });
 
   final String deckId;
@@ -70,6 +99,15 @@ class DeckStudyState extends Equatable {
   /// Set while the postpone prompt is shown in place of the card.
   final PostponePreview? postponePreview;
 
+  final StudyMode mode;
+
+  /// Cards to learn, and learned so far, with [StudyMode.unseen].
+  final int batchSize;
+  final int batchReviewed;
+
+  /// Set while the done screen is shown.
+  final StudyDone? done;
+
   bool get hasCard => cardDetail != null;
 
   DeckStudyState copyWith({
@@ -101,6 +139,11 @@ class DeckStudyState extends Equatable {
     bool? localCopyOutdated,
     PostponePreview? postponePreview,
     bool clearPostponePreview = false,
+    StudyMode? mode,
+    int? batchSize,
+    int? batchReviewed,
+    StudyDone? done,
+    bool clearDone = false,
   }) {
     return DeckStudyState(
       deckId: deckId,
@@ -136,6 +179,10 @@ class DeckStudyState extends Equatable {
       postponePreview: clearPostponePreview
           ? null
           : (postponePreview ?? this.postponePreview),
+      mode: mode ?? this.mode,
+      batchSize: batchSize ?? this.batchSize,
+      batchReviewed: batchReviewed ?? this.batchReviewed,
+      done: clearDone ? null : (done ?? this.done),
     );
   }
 
@@ -162,5 +209,9 @@ class DeckStudyState extends Equatable {
     loadFailed,
     localCopyOutdated,
     postponePreview,
+    mode,
+    batchSize,
+    batchReviewed,
+    done,
   ];
 }

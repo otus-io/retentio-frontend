@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:retentio/core/network/connectivity_service.dart';
 import 'package:retentio/features/deck_study/domain/entities/postpone_preview.dart';
+import 'package:retentio/features/deck_study/domain/entities/study_more.dart';
 import 'package:retentio/features/deck_study/domain/repositories/deck_study_repository.dart';
 import 'package:retentio/features/offline_learning/domain/entities/offline_card.dart';
 import 'package:retentio/features/offline_learning/domain/entities/offline_deck.dart';
@@ -138,22 +139,28 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
   Future<DeckStudyLoadResult> loadNextDueCard({
     required String deckId,
     String? tagId,
+    StudyMode? mode,
   }) async {
     final deck = await _localDeck(deckId);
     if (deck == null) {
       if (await _isOnline()) {
-        return _remote.loadNextDueCard(deckId: deckId, tagId: tagId);
+        return _remote.loadNextDueCard(
+          deckId: deckId,
+          tagId: tagId,
+          mode: mode,
+        );
       }
       return const DeckStudyLoadResult(cardDetail: null, needsDownload: true);
     }
     final store = (await _store)!;
-    return _turns.run(deckId, () => _loadLocalCard(store, deck, tagId));
+    return _turns.run(deckId, () => _loadLocalCard(store, deck, tagId, mode));
   }
 
   Future<DeckStudyLoadResult> _loadLocalCard(
     OfflineLearningStore store,
     OfflineDeck deck,
     String? tagId,
+    StudyMode? mode,
   ) async {
     final deckId = deck.id;
     if (!await _hasCurrentCards(store, deckId)) {
@@ -163,6 +170,7 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
       );
     }
     final now = _nowSec();
+    final sinceNow = Stopwatch()..start();
     final row = await _currentRow(store, deck);
     final cards = await store.getCards(deckId);
     final latestReview = latestReviewOf(cards);
@@ -172,11 +180,15 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
         if (facts[c.factId] case final fact?)
           if (tagId == null || fact.tagIds.contains(tagId)) c,
     ];
-    final selection = selectNextCards(scoped, nowSec: now);
+    final selection = selectNextCards(scoped, nowSec: now, mode: mode);
     var card = selection.card;
     if (card != null) {
       final clamped = clampFutureLastReview(card, now);
-      if (!identical(clamped, card)) await store.putCards([clamped]);
+      // A study mode only shows the card: saving it would take an unseen card
+      // out of the queue even if the user leaves without reviewing it.
+      if (mode == null && !identical(clamped, card)) {
+        await store.putCards([clamped]);
+      }
       card = clamped;
     }
     final detail = await _detail(store, deck, facts, card, selection.urgency);
@@ -203,6 +215,13 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
           isPostponeBreak(latestReview, now) &&
           cards.where((c) => !c.hidden && c.dueDate <= now).length >=
               postponeDueRates * row.rate,
+      more: mode == StudyMode.due && card == null
+          ? buildStudyMore(scoped, [
+              for (final c in cards)
+                if (facts.containsKey(c.factId)) c,
+            ], nowSec: now)
+          : null,
+      sinceResponse: sinceNow,
     );
   }
 
@@ -414,6 +433,12 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
     await store.applyLocalChange([updated], op);
     _onLocalChange?.call();
     return true;
+  }
+
+  @override
+  Future<List<Tag>> savedDeckTags(String deckId) async {
+    if (await _localDeck(deckId) == null) return const [];
+    return (await (await _store)!.getDeck(deckId))?.tags ?? const [];
   }
 
   /// Downloaded decks cache the tags loaded online and serve them offline. An

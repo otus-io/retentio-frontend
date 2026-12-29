@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:retentio/features/deck_study/domain/entities/postpone_preview.dart';
+import 'package:retentio/features/deck_study/domain/entities/study_more.dart';
 import 'package:retentio/features/deck_study/domain/repositories/deck_study_repository.dart';
 import 'package:retentio/features/offline_learning/data/datasources/hive_offline_learning_store.dart';
 import 'package:retentio/features/offline_learning/data/repositories/offline_first_deck_study_repository.dart';
@@ -20,6 +21,7 @@ import '../../../helpers/card_test_samples.dart';
 
 class _FakeRemote implements DeckStudyRepository {
   int loads = 0;
+  final List<StudyMode?> modes = [];
   int submits = 0;
   bool deleteResult = true;
 
@@ -33,8 +35,10 @@ class _FakeRemote implements DeckStudyRepository {
   Future<DeckStudyLoadResult> loadNextDueCard({
     required String deckId,
     String? tagId,
+    StudyMode? mode,
   }) async {
     loads++;
+    modes.add(mode);
     return const DeckStudyLoadResult(cardDetail: null);
   }
 
@@ -43,6 +47,9 @@ class _FakeRemote implements DeckStudyRepository {
     submits++;
     return true;
   }
+
+  @override
+  Future<List<Tag>> savedDeckTags(String deckId) async => const [];
 
   @override
   Future<List<Tag>> loadDeckTags({required String deckId}) async => const [
@@ -599,6 +606,102 @@ void main() {
 
     online = false;
     expect((await r.loadDeckTags(deckId: 'd1')).single.id, 't1');
+  });
+
+  group('study modes', () {
+    test('measures the time since the counts were taken', () async {
+      await seedReadyDeck();
+      final gated = _GatedCardsStore(store);
+      final loading = repo(
+        s: Future.value(gated),
+      ).loadNextDueCard(deckId: 'd1', mode: StudyMode.due);
+      await gated.reading.future;
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      gated.gate.complete();
+
+      // Timers may fire a little early.
+      expect(
+        (await loading).sinceResponse!.elapsedMilliseconds,
+        greaterThan(20),
+      );
+    });
+
+    test('a queued unseen card is shown without being saved', () async {
+      await seedReadyDeck();
+      await store.putCards([_card('c1', 'f1', last: 1500, due: 1501)]);
+
+      final result = await repo().loadNextDueCard(
+        deckId: 'd1',
+        mode: StudyMode.unseen,
+      );
+
+      final shown = result.cardDetail!.card;
+      expect((shown.lastReview, shown.dueDate), (_now, _now + 1));
+      expect((await store.getCards('d1')).single.lastReview, 1500);
+      expect(result.more, isNull);
+    });
+
+    test(
+      'nothing due in a tag tells what is left there and in the deck',
+      () async {
+        await seedReadyDeck();
+        online = false;
+        await store.putCards([
+          _card('c1', 'f1', last: 1500, due: 1501),
+          _card('c2', 'f2', due: 900),
+          _card('lost', 'no-fact', due: 900),
+        ]);
+
+        final result = await repo().loadNextDueCard(
+          deckId: 'd1',
+          tagId: 't1',
+          mode: StudyMode.due,
+        );
+
+        expect(result.cardDetail, isNull);
+        expect(
+          result.more,
+          const StudyMore(
+            unseen: 1,
+            ahead: 0,
+            seen: 0,
+            deckDue: 1,
+            deckUnseen: 1,
+            nextDueIn: 501,
+          ),
+        );
+        final ahead = await repo().loadNextDueCard(
+          deckId: 'd1',
+          tagId: 't1',
+          mode: StudyMode.ahead,
+        );
+        expect((ahead.cardDetail, ahead.more), (null, null));
+      },
+    );
+
+    test('a deck served online keeps its mode once downloaded', () async {
+      final r = repo();
+      await r.loadNextDueCard(deckId: 'd1', mode: StudyMode.again);
+      expect(remote.modes, [StudyMode.again]);
+
+      await seedReadyDeck();
+      await store.putCards([_card('c1', 'f1')]);
+      final local = await r.loadNextDueCard(
+        deckId: 'd1',
+        mode: StudyMode.again,
+      );
+      expect(local.cardDetail!.card.id, 'c1');
+      expect(remote.loads, 1);
+    });
+
+    test('saved tags need a downloaded deck but no network', () async {
+      expect(await repo().savedDeckTags('d1'), isEmpty);
+      await seedReadyDeck();
+      final r = repo();
+      await r.loadDeckTags(deckId: 'd1');
+      online = false;
+      expect((await r.savedDeckTags('d1')).single.id, 't1');
+    });
   });
 
   group('postpone', () {

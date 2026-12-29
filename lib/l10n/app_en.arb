@@ -3001,5 +3001,119 @@
   "offlineCardsOutdated": "Connect to the internet to update this deck's schedule",
   "@offlineCardsOutdated": {
     "description": "Shown when the downloaded cards could not be updated after skipping time"
+  },
+  "studyDoneTitle": "All caught up in {name}",
+  "@studyDoneTitle": {
+    "description": "Title when no card is due; name of the tag or deck",
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "studyDoneGoal": "You've completed your daily goal!",
+  "@studyDoneGoal": {
+    "description": "Shown once a day after the last due card"
+  },
+  "studyDoneAllSeen": "You've seen every card in {name}",
+  "@studyDoneAllSeen": {
+    "description": "Shown when no unseen card is left; name of the tag or deck",
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "studyDoneNextCard": "Next card in {duration}",
+  "@studyDoneNextCard": {
+    "description": "Time until the next card is due, e.g. 8 min",
+    "placeholders": {
+      "duration": { "type": "String" }
+    }
+  },
+  "studyContinue": "Continue",
+  "@studyContinue": {
+    "description": "Button once a card is due again"
+  },
+  "studyKeepReviewing": "Keep reviewing",
+  "@studyKeepReviewing": {
+    "description": "Review seen cards before they are due"
+  },
+  "studyAgain": "Review again",
+  "@studyAgain": {
+    "description": "Go through the seen cards again"
+  },
+  "studyLearnTitle": "Learn unseen cards",
+  "@studyLearnTitle": {
+    "description": "Name of the slider for how many unseen cards to learn now"
+  },
+  "studyLearnNote": "Unseen cards add reviews over the next days.",
+  "@studyLearnNote": {
+    "description": "Under the slider for how many unseen cards to learn now"
+  },
+  "studyLearnButton": "{count, plural, =1{Learn 1 unseen card} other{Learn {count} unseen cards}}",
+  "@studyLearnButton": {
+    "description": "Starts learning this many unseen cards",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "studyBatchProgress": "{count} of {total}",
+  "@studyBatchProgress": {
+    "description": "Unseen cards learned out of the number chosen",
+    "placeholders": {
+      "count": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "studyChooseTag": "Choose another tag",
+  "@studyChooseTag": {
+    "description": "Opens the tag list on the done screen"
+  },
+  "studyFinish": "Finish",
+  "@studyFinish": {
+    "description": "Leaves the study screen"
+  },
+  "studyStop": "Stop",
+  "@studyStop": {
+    "description": "Ends studying extra cards"
+  },
+  "studyRestDue": "{count, plural, =1{1 card is due in the rest of the deck} other{{count} cards are due in the rest of the deck}}",
+  "@studyRestDue": {
+    "description": "Leaves the tag to study the whole deck",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "studyRestUnseen": "{count, plural, =1{1 unseen card in the rest of the deck} other{{count} unseen cards in the rest of the deck}}",
+  "@studyRestUnseen": {
+    "description": "Leaves the tag to study the whole deck",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "countdownSeconds": "{count} sec",
+  "@countdownSeconds": {
+    "description": "Time until the next card, inserted in studyDoneNextCard",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "countdownMinutes": "{count} min",
+  "@countdownMinutes": {
+    "description": "Time until the next card, inserted in studyDoneNextCard",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "countdownHours": "{count} hr",
+  "@countdownHours": {
+    "description": "Time until the next card, inserted in studyDoneNextCard",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "countdownDays": "{count, plural, =1{1 day} other{{count} days}}",
+  "@countdownDays": {
+    "description": "Time until the next card, inserted in studyDoneNextCard",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
   }
 }

@@ -1,32 +1,18 @@
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:retentio/features/deck_study/data/daily_log.dart';
 
 /// Remembers which decks' postpone prompts were answered today, so each deck
-/// asks at most once per local day. Only the latest day is kept.
+/// asks at most once per local day.
 class PostponePromptLog {
   const PostponePromptLog();
 
-  /// `[local date, deck id, deck id, …]`
   static const storageKey = 'postpone_prompt_answered';
+  static const _log = DailyLog(storageKey);
 
-  Future<bool> isAnswered(String deckId, DateTime now) async {
-    final prefs = await SharedPreferences.getInstance();
-    return _decksOf(prefs, now).contains(deckId);
-  }
+  Future<bool> isAnswered(String deckId, DateTime now) =>
+      _log.contains(deckId, now);
 
-  Future<void> recordAnswer(String deckId, DateTime now) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setStringList(storageKey, [
-      localDay(now),
-      ...{..._decksOf(prefs, now), deckId},
-    ]);
-  }
+  Future<void> recordAnswer(String deckId, DateTime now) =>
+      _log.add(deckId, now);
 
-  static List<String> _decksOf(SharedPreferences prefs, DateTime now) {
-    final stored = prefs.getStringList(storageKey) ?? const [];
-    return stored.firstOrNull == localDay(now) ? stored.sublist(1) : const [];
-  }
-
-  /// Local calendar date, `2026-12-27`.
-  static String localDay(DateTime now) =>
-      now.toLocal().toIso8601String().substring(0, 10);
+  static String localDay(DateTime now) => DailyLog.localDay(now);
 }

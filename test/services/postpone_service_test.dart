@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:retentio/core/network/network.dart';
 import 'package:retentio/features/deck_study/data/repositories/deck_study_legacy_service_repository.dart';
 import 'package:retentio/features/deck_study/domain/entities/postpone_preview.dart';
+import 'package:retentio/features/deck_study/domain/entities/study_more.dart';
 import 'package:retentio/services/apis/card_service.dart';
 
 import '../helpers/card_test_samples.dart';
@@ -87,6 +88,54 @@ void main() {
       expect(result.latestReview, isNull);
       expect(result.postponeSuggested, isFalse);
     }
+  });
+
+  test('asks for a study mode and reads what is left', () async {
+    adapter.body = {
+      'data': {'card': <dynamic>[]},
+      'meta': {
+        'msg': 'No cards due',
+        'more': {
+          'unseen': 34,
+          'ahead': 12,
+          'seen': 30,
+          'deck_due': 45,
+          'deck_unseen': 84,
+          'next_due_in': 480,
+        },
+      },
+    };
+    const more = StudyMore(
+      unseen: 34,
+      ahead: 12,
+      seen: 30,
+      deckDue: 45,
+      deckUnseen: 84,
+      nextDueIn: 480,
+    );
+
+    final tagged = await repository.loadNextDueCard(
+      deckId: 'd1',
+      tagId: 't1',
+      mode: StudyMode.due,
+    );
+    expect(adapter.last!.queryParameters, {'tag_id': 't1', 'mode': 'due'});
+    expect(tagged.more, more);
+
+    final deck = await repository.loadNextDueCard(
+      deckId: 'd1',
+      mode: StudyMode.unseen,
+    );
+    expect(adapter.last!.queryParameters, {'mode': 'unseen'});
+    expect(deck.more, more);
+    expect(await repository.savedDeckTags('d1'), isEmpty);
+
+    adapter.body = {
+      'data': {'card': <dynamic>[]},
+      'meta': {'msg': 'No cards found', 'more': <String, dynamic>{}},
+    };
+    final partial = await repository.loadNextDueCard(deckId: 'd1');
+    expect(partial.more!.unseen, 0);
   });
 
   test('loads the preview, or null on an error', () async {

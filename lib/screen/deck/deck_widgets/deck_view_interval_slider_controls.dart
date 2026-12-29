@@ -54,16 +54,12 @@ void requestDeckStudyNextCard(BuildContext context, {required String cardId}) {
   readDeckStudyBloc(context).add(DeckStudyNextCardRequested(cardId: cardId));
 }
 
-void requestDeckStudyDeleteCurrentCard(BuildContext context) {
-  readDeckStudyBloc(context).add(const DeckStudyDeleteCurrentCardRequested());
-}
-
 void requestDeckStudyReloadCurrentCard(BuildContext context) {
   readDeckStudyBloc(context).add(const DeckStudyReloadRequested());
 }
 
-void requestDeckStudyReviewAgain(BuildContext context) {
-  readDeckStudyBloc(context).add(const DeckStudyReviewAgainRequested());
+void requestDeckStudyDue(BuildContext context) {
+  readDeckStudyBloc(context).add(const DeckStudyDueRequested());
 }
 
 void requestDeckStudyTagFilterChanged(BuildContext context, String? tagId) {

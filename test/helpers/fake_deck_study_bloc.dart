@@ -1,5 +1,7 @@
+import 'package:retentio/features/deck_study/data/daily_log.dart';
 import 'package:retentio/features/deck_study/data/postpone_prompt_log.dart';
 import 'package:retentio/features/deck_study/domain/entities/postpone_preview.dart';
+import 'package:retentio/features/deck_study/domain/entities/study_more.dart';
 import 'package:retentio/features/deck_study/domain/repositories/deck_study_repository.dart';
 import 'package:retentio/features/deck_study/domain/usecases/delete_study_card_usecase.dart';
 import 'package:retentio/features/deck_study/domain/usecases/get_next_due_card_usecase.dart';
@@ -30,7 +32,9 @@ class FakeDeckStudyRepository implements DeckStudyRepository {
   int reviewSubmitCalls = 0;
   int hideSubmitCalls = 0;
   int deleteCalls = 0;
+  final List<String> deletedCardIds = [];
   final List<String?> loadTagIds = [];
+  final List<StudyMode?> loadModes = [];
   final List<String> resynced = [];
   final List<DeckStudySubmitRequest> submitRequests = [];
 
@@ -55,16 +59,30 @@ class FakeDeckStudyRepository implements DeckStudyRepository {
   bool resyncResult = false;
   Object? resyncError;
 
+  /// Answers [savedDeckTags] and [loadDeckTags]; the latter defaults to
+  /// [deckTags].
+  List<Tag> savedTags = const [];
+  Future<List<Tag>> Function()? loadTags;
+  int tagLoads = 0;
+
   @override
-  Future<List<Tag>> loadDeckTags({required String deckId}) async => deckTags;
+  Future<List<Tag>> savedDeckTags(String deckId) async => savedTags;
+
+  @override
+  Future<List<Tag>> loadDeckTags({required String deckId}) async {
+    tagLoads += 1;
+    return loadTags == null ? deckTags : loadTags!();
+  }
 
   @override
   Future<DeckStudyLoadResult> loadNextDueCard({
     required String deckId,
     String? tagId,
+    StudyMode? mode,
   }) async {
     loadCalls += 1;
     loadTagIds.add(tagId);
+    loadModes.add(mode);
     if (loadError != null) throw loadError!;
     if (loadGate != null) return loadGate!;
     if (_loadResults.isEmpty) return fallbackResult;
@@ -92,6 +110,7 @@ class FakeDeckStudyRepository implements DeckStudyRepository {
     required String cardId,
   }) async {
     deleteCalls += 1;
+    deletedCardIds.add(cardId);
     return deleteShouldSucceed;
   }
 
@@ -137,6 +156,7 @@ class FakeDeckStudyBlocHarness {
     bool startImmediately = true,
     DateTime Function()? now,
     PostponePromptLog postponePromptLog = const PostponePromptLog(),
+    DailyLog celebrationLog = const DailyLog('study_celebrated'),
   }) {
     final repository = FakeDeckStudyRepository(
       loadResults: loadResults,
@@ -155,6 +175,7 @@ class FakeDeckStudyBlocHarness {
       postponeReviewsUseCase: PostponeReviewsUseCase(repository),
       now: now,
       postponePromptLog: postponePromptLog,
+      celebrationLog: celebrationLog,
     );
 
     if (startImmediately) {

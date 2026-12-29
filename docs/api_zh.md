@@ -928,6 +928,7 @@ Authorization: Bearer <token>
 
 - `steps`：1 到 `max_steps` 的整数。
 - `latest_review`：预览返回的值。若此后卡组已被复习或推迟，服务端返回 **409** 且不做任何更改，因此重试不会重复跳过同一段时间。
+- `postponed_at`（可选，Unix 秒）：用户执行跳过的时间，用于离线排队的请求。服务端按该时间移动卡片并计算 `max_steps`；此后添加的新卡片不会移动。晚于服务端时间的值会被替换为服务端时间；早于或等于 `latest_review` 时返回 **400**。默认为服务端时间。
 
 ```json
 {
@@ -936,7 +937,7 @@ Authorization: Bearer <token>
 }
 ```
 
-- `now`（Unix 秒）是移动卡片时使用的服务端时间，客户端可据此以相同方式移动本地副本。
+- `now`（Unix 秒）是移动卡片时使用的时间：采用了 `postponed_at` 时为该值，否则为服务端时间。客户端可据此以相同方式移动本地副本。
 
 [获取下一张最紧急卡片](#获取下一张最紧急卡片) 通过 `meta.postpone_suggested` 告知客户端何时提示用户。
 
@@ -2934,8 +2935,9 @@ Accept: application/json
 | 参数     | 说明 |
 |----------|------|
 | `tag_id` | 标签 ID。提供后，仅在当前卡组中、其 `fact_id` 对应到该标签词条的卡片范围内进行“下一张”选择。 |
+| `mode`   | `due`、`ahead`、`again` 或 `unseen`：要学习哪些卡片，见 [学习模式](#学习模式)。可与 `tag_id` 组合。省略时返回最紧急的卡片，即使它尚未到期。 |
 
-示例：`GET /api/decks/{id}/card?tag_id=Kt8QmNz2`
+示例：`GET /api/decks/{id}/card?tag_id=Kt8QmNz2&mode=due`
 
 **参数:**
 
@@ -2950,6 +2952,46 @@ Accept: application/json
 | `latest_review` | 卡组最近一次复习的 Unix 秒。从未复习过时省略。 |
 | `postpone_suggested` | 应提示用户 [推迟复习](#推迟复习) 时为 `true`：距上次复习至少 3 天、到期卡片至少 `3 * rate` 张，且跳过时间能减少到期数量。否则省略。 |
 | `days_away` | 距上次复习的完整天数。仅与 `postpone_suggested` 一同返回。 |
+
+#### 学习模式
+
+`due_date - last_review == 1` 的卡片为**未学**卡片，其余为**已学**卡片。`due_date <= now` 时卡片**到期**。
+
+| `mode` | 卡片 | 顺序 |
+| ------ | ---- | ---- |
+| `due` | 到期卡片 | 按紧急度从高到低 |
+| `ahead` | 到期卡片，以及尚未到期且上次复习至少在 12 小时前的已学卡片 | 到期卡片在前，再按紧急度从高到低 |
+| `again` | 到期卡片及其余所有已学卡片 | 到期卡片在前，再按紧急度从高到低 |
+| `unseen` | 尚未到期的未学卡片 | 按 `due_date` 从早到晚 |
+
+- 顺序相同时，id 较小的卡片在前。`next_card` 为同一模式下的第二张卡片。
+- 不返回隐藏卡片。损坏的卡片（`due_date <= last_review`）会被跳过；不带 `mode` 时则返回 **400**。
+- 请求不会更改卡片。不带 `mode` 时，若返回的卡片 `last_review` 在未来，会将其改为当前时间并保存。
+- 该模式下没有卡片时，`card` 为空数组。
+
+`mode=due` 且没有到期卡片时，`meta.more` 给出接下来可以学习的内容：
+
+```json
+{
+  "data": { "card": [] },
+  "meta": {
+    "msg": "No cards due",
+    "latest_review": 1765360800,
+    "more": { "unseen": 34, "ahead": 12, "seen": 30, "deck_due": 45, "deck_unseen": 84, "next_due_in": 480 }
+  }
+}
+```
+
+| 字段 | 含义 |
+| ---- | ---- |
+| `unseen` | 尚未到期的未学卡片数；设置了 `tag_id` 时仅限该标签 |
+| `ahead` | `mode=ahead` 会返回的已学卡片数；设置了 `tag_id` 时仅限该标签 |
+| `seen` | 所有已学卡片数（含 `ahead`）；设置了 `tag_id` 时仅限该标签 |
+| `deck_due` | 整个卡组的到期卡片数，忽略 `tag_id` |
+| `deck_unseen` | 整个卡组中尚未到期的未学卡片数，忽略 `tag_id` |
+| `next_due_in` | 距下一张卡片到期的秒数，至少为 1；设置了 `tag_id` 时仅限该标签 |
+
+卡组或标签下没有卡片，或只有隐藏或损坏的卡片时，省略 `meta.more`。请以此（而非 `msg`）区分“没有可学内容”与“没有到期卡片”。
 
 下列 JSON 示例均有对应集成测试：[`api/tests/integration/card_test.go`](https://github.com/otus-io/retentio-backend/blob/main/api/tests/integration/card_test.go) 中的 `TestGetNextCard`（含卡组字段名）与 `TestNextCardUrgencySelection`（卡组列名缺失/过短、text+audio+image、多正面、仅正面、分屏 template `[[0,1],[2,3]]`、完整 URL host 以及 `next_card` 排序）。
 
@@ -3193,6 +3235,9 @@ Accept: application/json
 > ```text
 > urgency = (now - last_review) / current_interval
 > ```
+>
+> 首次复习不存在提前：对于未学卡片（`due_date - last_review == 1`），
+> 无论 `last_review` 在过去还是未来，始终使用 `urgency = 1`。
 >
 > **第 3 步 — 计算最小、最大和默认间隔：**
 >
@@ -4061,7 +4106,8 @@ QA 走查使用 `GET /api/decks/{id}/facts/ids?unverified_columns=0,2`：按升�
 | | **400** | `Deck rate must be at least 1 to add facts` |
 | | **404** | `Fact not found` |
 | | **500** | `Error parsing fact data`、`Error retrieving cards`、`Error generating card ID`、`Error merging card into deck`、`Error serializing card data`、`Error serializing deck data`、`Error adding card` |
-| `GET /api/decks/{id}/card` | **400** | `something went wrong, interval is 0 or negative, try delete fact id: {factId}` |
+| `GET /api/decks/{id}/card` | **400** | `mode must be due, ahead, again or unseen` |
+| | **400** | `something went wrong, interval is 0 or negative, try delete fact id: {factId}`（仅在不带 `mode` 时） |
 | | **404** | `Fact not found` |
 | | **404** | `tag not found`（设置了 `tag_id` 查询参数时） |
 | | **500** | `Card template invalid for fact`、`Error serializing card data`、`Error updating card in Redis`、`Error retrieving cards`、`Error retrieving facts`、`Error retrieving tag` |
@@ -4091,6 +4137,7 @@ QA 走查使用 `GET /api/decks/{id}/facts/ids?unverified_columns=0,2`：按升�
 | `POST /api/decks/{id}/postpone` | **400** | `Invalid request payload` |
 | | **400** | `steps must be at least 1` / `steps must be at most {max_steps}` |
 | | **400** | `latest_review is required` |
+| | **400** | `postponed_at must be after latest_review` |
 | | **409** | `Deck was reviewed or postponed since the preview` |
 | | **500** | `Error postponing reviews` |
 | `GET /api/decks/{id}/reviews/by-day` | **400** | `days must be between 1 and 366` |
@@ -4099,7 +4146,7 @@ QA 走查使用 `GET /api/decks/{id}/facts/ids?unverified_columns=0,2`：按升�
 | | **404** | `Deck not found` |
 | | **500** | `Error retrieving deck`、`Error parsing deck data`、`Error retrieving review stats` |
 
-> **成功（200）但无待复习卡：** `GET …/card` 可能返回 `"card": []`，`meta.msg` 为 `No cards in this deck` 或 `No cards found, please add some facts to your deck` — **不是**错误。
+> **成功（200）但无待复习卡：** `GET …/card` 可能返回 `"card": []`，`meta.msg` 为 `No cards in this deck` 或 `No cards found, please add some facts to your deck`，带 `mode` 时还可能为 `No cards due` 或 `No cards left in this mode` — **不是**错误。
 
 ---
 
@@ -4200,7 +4247,7 @@ QA 走查使用 `GET /api/decks/{id}/facts/ids?unverified_columns=0,2`：按升�
 | `/api/decks/{id}/facts/{factId}/quality`      | DELETE      | `{ "data": { "fact_id" }, "meta": { "msg": "Quality deleted successfully" } }` — 无记录时仍 200 |
 | `/api/decks/{id}/quality`                     | GET         | `{ "data": { "items": [ { "fact_id", "entries", "updated_at" } ] }, "meta": { "msg": "ok", "effective_score"?, "total_entries", "has_more", "limit", "offset" } }` — 无 `count`/`total`；默认 `limit` 50、`offset` 0 |
 | `/api/decks/{id}/quality/stats`               | GET         | `{ "data": { "verified_aspects", "total_aspects", "verified_facts", "total_facts", "last_fact_id"?, "last_fact_updated_at"?, "cursors"? }, "meta": { "msg": "ok" } }` — 见 [质量统计](#质量统计) |
-| `/api/decks/{id}/card`                        | GET         | 可选查询 `tag_id`。形状不变：`{ "data": { "card": { id, fact_id, template, …, front[], back[] }, "urgency" }, "meta": { "msg", … } }`                |
+| `/api/decks/{id}/card`                        | GET         | 可选查询 `tag_id`、`mode`。`{ "data": { "card": { id, fact_id, template, …, front[], back[] }, "urgency", "next_card"? }, "meta": { "msg", "more"?, … } }`——`next_card` 如有返回，为该 `mode` 顺序中的第二张卡片，不带 `mode` 时为紧急度第二高的卡片（含其自身的 `urgency`）；`more` 见 [学习模式](#学习模式) |
 | `/api/decks/{id}/card`                        | PATCH       | 间隔：`{ "data": { "last_review", "due_date", "new_interval" }, "meta": { "msg" } }`；可见性：`{ "data": { "hidden_status" }, "meta": { "msg" } }` |
 | `/api/decks/{id}/cards`                       | GET         | 可选查询 `tag_id`、`stats_only`。`{ "data": { "stats", "cards"? }, "meta": { "msg" } }` — `stats` 与 GET /api/decks/{id} 相同；`stats_only=true` 时省略 `cards` |
 | `/api/decks/{id}/reviews/by-day`              | GET         | 可选查询 `days`（默认 7，最大 366）。`{ "data": { "days": [ { "day", "count" } ], "timezone": "UTC" }, "meta": { "msg": "ok" } }` — 见 [按日复习统计](#按日复习统计) |

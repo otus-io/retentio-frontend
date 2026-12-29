@@ -335,6 +335,50 @@ void main() {
       expect(harness.repository.loadCalls, greaterThan(loadsBefore));
     });
 
+    testWidgets('a card is deleted after a reload removed it from view', (
+      tester,
+    ) async {
+      await setupTestEnvironment();
+      final harness = FakeDeckStudyBlocHarness(
+        deckId: sampleDeck().id,
+        loadResults: [DeckStudyLoadResult(cardDetail: sampleCardDetail())],
+      );
+      final showsCard = ValueNotifier(true);
+      addTearDown(() async {
+        showsCard.dispose();
+        await harness.dispose();
+        tearDownTestEnvironment();
+      });
+      await tester.pumpWidget(
+        buildTestableWidgetWithOverrides(
+          Scaffold(
+            body: ValueListenableBuilder(
+              valueListenable: showsCard,
+              builder: (_, shows, _) => shows
+                  ? const CardSideContent(isFront: true)
+                  : const SizedBox.shrink(),
+            ),
+          ),
+          overrides: [
+            currentDeckProvider.overrideWithValue(sampleDeck()),
+            deckStudyBlocProvider.overrideWithValue(harness.bloc),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(LucideIcons.ellipsis));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete Card').first);
+      await tester.pumpAndSettle();
+
+      showsCard.value = false;
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete Card').last);
+      await tester.pumpAndSettle();
+
+      expect(harness.repository.deletedCardIds, [sampleCardDetail().card.id]);
+    });
+
     testWidgets('menu Edit Fact opens the fact editor', (tester) async {
       await pumpMenu(tester, sampleDeck());
       await tester.tap(find.text('Edit Card'));

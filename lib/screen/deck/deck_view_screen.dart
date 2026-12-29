@@ -144,7 +144,8 @@ class _ReturnListenerState extends State<_ReturnListener> {
     super.initState();
     final bloc = context.read<DeckStudyBloc>();
     _listener = AppLifecycleListener(
-      onResume: () => bloc.add(const DeckStudyReturned()),
+      onInactive: bloc.markLeft,
+      onResume: bloc.markReturned,
     );
   }
 

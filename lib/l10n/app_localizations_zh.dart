@@ -2553,4 +2553,86 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get offlineCardsOutdated => '请联网更新此卡组的复习计划';
+
+  @override
+  String studyDoneTitle(String name) {
+    return '$name已全部复习完';
+  }
+
+  @override
+  String get studyDoneGoal => '今日目标已完成！';
+
+  @override
+  String studyDoneAllSeen(String name) {
+    return '$name的卡片你已全部学过';
+  }
+
+  @override
+  String studyDoneNextCard(String duration) {
+    return '下一张卡片：$duration 后';
+  }
+
+  @override
+  String get studyContinue => '继续';
+
+  @override
+  String get studyKeepReviewing => '继续复习';
+
+  @override
+  String get studyAgain => '再复习一遍';
+
+  @override
+  String get studyLearnTitle => '学习新卡片';
+
+  @override
+  String get studyLearnNote => '新卡片会增加接下来几天的复习量。';
+
+  @override
+  String studyLearnButton(int count) {
+    return '学习 $count 张新卡片';
+  }
+
+  @override
+  String studyBatchProgress(int count, int total) {
+    return '$count/$total';
+  }
+
+  @override
+  String get studyChooseTag => '选择其他标签';
+
+  @override
+  String get studyFinish => '结束学习';
+
+  @override
+  String get studyStop => '停止';
+
+  @override
+  String studyRestDue(int count) {
+    return '卡组其余部分有 $count 张待复习';
+  }
+
+  @override
+  String studyRestUnseen(int count) {
+    return '卡组其余部分有 $count 张新卡片';
+  }
+
+  @override
+  String countdownSeconds(int count) {
+    return '$count 秒';
+  }
+
+  @override
+  String countdownMinutes(int count) {
+    return '$count 分钟';
+  }
+
+  @override
+  String countdownHours(int count) {
+    return '$count 小时';
+  }
+
+  @override
+  String countdownDays(int count) {
+    return '$count 天';
+  }
 }

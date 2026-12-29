@@ -2802,4 +2802,110 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get offlineCardsOutdated =>
       'Connect to the internet to update this deck\'s schedule';
+
+  @override
+  String studyDoneTitle(String name) {
+    return 'All caught up in $name';
+  }
+
+  @override
+  String get studyDoneGoal => 'You\'ve completed your daily goal!';
+
+  @override
+  String studyDoneAllSeen(String name) {
+    return 'You\'ve seen every card in $name';
+  }
+
+  @override
+  String studyDoneNextCard(String duration) {
+    return 'Next card in $duration';
+  }
+
+  @override
+  String get studyContinue => 'Continue';
+
+  @override
+  String get studyKeepReviewing => 'Keep reviewing';
+
+  @override
+  String get studyAgain => 'Review again';
+
+  @override
+  String get studyLearnTitle => 'Learn unseen cards';
+
+  @override
+  String get studyLearnNote => 'Unseen cards add reviews over the next days.';
+
+  @override
+  String studyLearnButton(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Learn $count unseen cards',
+      one: 'Learn 1 unseen card',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String studyBatchProgress(int count, int total) {
+    return '$count of $total';
+  }
+
+  @override
+  String get studyChooseTag => 'Choose another tag';
+
+  @override
+  String get studyFinish => 'Finish';
+
+  @override
+  String get studyStop => 'Stop';
+
+  @override
+  String studyRestDue(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count cards are due in the rest of the deck',
+      one: '1 card is due in the rest of the deck',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String studyRestUnseen(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count unseen cards in the rest of the deck',
+      one: '1 unseen card in the rest of the deck',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String countdownSeconds(int count) {
+    return '$count sec';
+  }
+
+  @override
+  String countdownMinutes(int count) {
+    return '$count min';
+  }
+
+  @override
+  String countdownHours(int count) {
+    return '$count hr';
+  }
+
+  @override
+  String countdownDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days',
+      one: '1 day',
+    );
+    return '$_temp0';
+  }
 }

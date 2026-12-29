@@ -6,12 +6,15 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:retentio/core/error/api_error_messages.dart';
 import 'package:retentio/features/deck_study/deck_study.dart';
 import 'package:retentio/l10n/app_localizations.dart';
+import 'package:retentio/models/deck.dart';
 import 'package:retentio/screen/deck/bloc/deck_study_context_cubit.dart';
 import 'package:retentio/screen/deck/bloc/deck_study_flip_card_controller_cubit.dart';
 import 'package:retentio/screen/deck/deck_widgets/deck_study_card_stage.dart';
 import 'package:retentio/screen/deck/deck_widgets/deck_study_tag_filter_bar.dart';
 import 'package:retentio/screen/deck/deck_widgets/deck_view_interval_slider_controls.dart';
 import 'package:retentio/screen/deck/deck_widgets/postpone_prompt.dart';
+import 'package:retentio/screen/deck/deck_widgets/study_done_screen.dart';
+import 'package:retentio/screen/deck/deck_widgets/study_more_header.dart';
 import 'package:retentio/screen/decks/deck_text_styles.dart';
 import 'package:retentio/theme/theme_tokens.dart';
 import 'package:retentio/widgets/app_button.dart';
@@ -158,7 +161,9 @@ class DeckViewBody extends StatelessWidget {
                 : '${dueProgressPercent.toStringAsFixed(0)}%';
 
             if (cardDetail == null) {
-              final messageBody = state.needsDownload || state.localCopyOutdated
+              final messageBody = state.done != null
+                  ? _buildDone(context, state, state.done!, deck)
+                  : state.needsDownload || state.localCopyOutdated
                   ? _DeckStudyMessageColumn(
                       icon: LucideIcons.wifiOff,
                       title: state.needsDownload
@@ -207,8 +212,7 @@ class DeckViewBody extends StatelessWidget {
                         requestDeckStudyTagFilterChanged(context, null);
                       },
                     )
-                  // Reviewing everything due does not land here: the server
-                  // always serves the most urgent card regardless of due date.
+                  // Reviewing everything due shows the done screen instead.
                   // Reaching this means nothing is servable at all.
                   : _DeckStudyMessageColumn(
                       icon: LucideIcons.circleQuestionMark,
@@ -229,40 +233,46 @@ class DeckViewBody extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (state.deckTags.isNotEmpty) buildTagFilterBar(),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 14, 20, 8),
-                  child: Column(
-                    children: [
-                      ClipRRect(
-                        borderRadius: AppThemeTokens.borderRadiusPill,
-                        child: LinearProgressIndicator(
-                          value: dueProgress,
-                          minHeight: 6,
-                          backgroundColor: scheme.outline.withValues(
-                            alpha: 0.28,
-                          ),
-                          valueColor: AlwaysStoppedAnimation<Color>(
-                            scheme.primary,
+                if (state.mode != StudyMode.due)
+                  StudyMoreHeader(
+                    state: state,
+                    onStop: () => requestDeckStudyDue(context),
+                  )
+                else
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 14, 20, 8),
+                    child: Column(
+                      children: [
+                        ClipRRect(
+                          borderRadius: AppThemeTokens.borderRadiusPill,
+                          child: LinearProgressIndicator(
+                            value: dueProgress,
+                            minHeight: 6,
+                            backgroundColor: scheme.outline.withValues(
+                              alpha: 0.28,
+                            ),
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                              scheme.primary,
+                            ),
                           ),
                         ),
-                      ),
-                      const SizedBox(height: 6),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            loc.todaysDue,
-                            style: DeckTextStyles.progressLabel(theme),
-                          ),
-                          Text(
-                            '$clearedDue/$dueTarget ($dueProgressPercentLabel)',
-                            style: DeckTextStyles.progressValue(theme),
-                          ),
-                        ],
-                      ),
-                    ],
+                        const SizedBox(height: 6),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              loc.todaysDue,
+                              style: DeckTextStyles.progressLabel(theme),
+                            ),
+                            Text(
+                              '$clearedDue/$dueTarget ($dueProgressPercentLabel)',
+                              style: DeckTextStyles.progressValue(theme),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
-                ),
                 Expanded(
                   child: LayoutBuilder(
                     builder: (context, constraints) {
@@ -280,6 +290,31 @@ class DeckViewBody extends StatelessWidget {
           },
         ),
       ),
+    );
+  }
+
+  Widget _buildDone(
+    BuildContext context,
+    DeckStudyState state,
+    StudyDone done,
+    Deck deck,
+  ) {
+    final bloc = context.read<DeckStudyBloc>();
+    return StudyDoneScreen(
+      done: done,
+      name: _tagNameFor(state) ?? deck.name,
+      rate: deck.rate,
+      hasTag: state.activeTagId != null,
+      onContinue: () => requestDeckStudyDue(context),
+      onReview: (mode) => bloc.add(DeckStudyMoreRequested(mode)),
+      onLearn: (count) =>
+          bloc.add(DeckStudyMoreRequested(StudyMode.unseen, batchSize: count)),
+      onChooseTag: () {
+        bloc.add(const DeckStudyTagsRequested());
+        showDeckStudyTagPicker(context, bloc);
+      },
+      onStudyDeck: () => requestDeckStudyTagFilterChanged(context, null),
+      onFinish: () => Navigator.of(context).maybePop(),
     );
   }
 }

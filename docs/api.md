@@ -947,6 +947,7 @@ After a break, move the whole schedule later, as if some of the time away had no
 
 - `steps`: whole number from 1 to `max_steps`.
 - `latest_review`: the value from the preview. If the deck was reviewed or postponed since, the server answers **409** and changes nothing, so a retry never skips the same time twice.
+- `postponed_at` (optional, Unix seconds): when the user skipped, for a request that was queued offline. The cards move, and `max_steps` is computed, as of that time; new cards added later do not move. A future value is replaced by the server time; a value not after `latest_review` gives **400**. Default: the server time.
 
 ```json
 {
@@ -955,7 +956,7 @@ After a break, move the whole schedule later, as if some of the time away had no
 }
 ```
 
-- `now` (Unix seconds) is the server time the cards were moved at, so a client can move its local copy the same way.
+- `now` (Unix seconds) is the time the cards were moved at: `postponed_at` if it was used, otherwise the server time, so a client can move its local copy the same way.
 
 [Get Next Urgent Card](#get-next-urgent-card) tells clients when to offer this, in `meta.postpone_suggested`.
 
@@ -2965,8 +2966,9 @@ By default there is **one card per fact**. To add a second card for a fact (e.g.
 | Query    | Description |
 |----------|-------------|
 | `tag_id` | Tag ID. When provided, next-card selection only considers cards whose `fact_id` belongs to facts tagged with this tag in the same deck. |
+| `mode`   | `due`, `ahead`, `again` or `unseen`: which cards to study, see [Study modes](#study-modes). Can be combined with `tag_id`. When omitted, the most urgent card is returned even if it is not due. |
 
-Example: `GET /api/decks/{id}/card?tag_id=Kt8QmNz2`
+Example: `GET /api/decks/{id}/card?tag_id=Kt8QmNz2&mode=due`
 
 **Parameters:**
 
@@ -2981,6 +2983,46 @@ Example: `GET /api/decks/{id}/card?tag_id=Kt8QmNz2`
 | `latest_review` | Unix seconds of the last review in the deck. Omitted when it was never reviewed. |
 | `postpone_suggested` | `true` when the user should be offered to [postpone reviews](#postpone-reviews): at least 3 days since the last review, at least `3 * rate` cards due, and skipping time would lower that number. Omitted otherwise. |
 | `days_away` | Full days since the last review. Only with `postpone_suggested`. |
+
+#### Study modes
+
+An **unseen** card has `due_date - last_review == 1`; any other card is **seen**. A card is **due** when `due_date <= now`.
+
+| `mode` | Cards | Order |
+| ------ | ----- | ----- |
+| `due` | Due cards | Urgency, highest first |
+| `ahead` | Due cards, and seen cards not due yet that were last reviewed at least 12 hours ago | Due cards first, then urgency, highest first |
+| `again` | Due cards and all other seen cards | Due cards first, then urgency, highest first |
+| `unseen` | Unseen cards that are not due yet | `due_date`, earliest first |
+
+- Ties go to the smaller card id. `next_card` is the second card in the same mode.
+- Hidden cards are never returned. Corrupt cards (`due_date <= last_review`) are skipped, while without a `mode` they give **400**.
+- The request does not change the card. Without a `mode`, a returned card with a future `last_review` is saved with `last_review` set to now.
+- When the mode has no cards, `card` is an empty array.
+
+With `mode=due` and no due card, `meta.more` holds what can be studied next:
+
+```json
+{
+  "data": { "card": [] },
+  "meta": {
+    "msg": "No cards due",
+    "latest_review": 1765360800,
+    "more": { "unseen": 34, "ahead": 12, "seen": 30, "deck_due": 45, "deck_unseen": 84, "next_due_in": 480 }
+  }
+}
+```
+
+| Field | Meaning |
+| ----- | ------- |
+| `unseen` | Unseen cards that are not due yet, within `tag_id` if set |
+| `ahead` | Seen cards that `mode=ahead` would return, within `tag_id` if set |
+| `seen` | All seen cards, including those in `ahead`, within `tag_id` if set |
+| `deck_due` | Due cards in the whole deck, ignoring `tag_id` |
+| `deck_unseen` | Unseen cards that are not due yet in the whole deck, ignoring `tag_id` |
+| `next_due_in` | Seconds until the next card is due, at least 1, within `tag_id` if set |
+
+`meta.more` is omitted when the deck or tag has no cards, or only hidden or corrupt ones. Use this, not `msg`, to tell "nothing to study" from "nothing due".
 
 Each JSON example below has a matching integration test in [`api/tests/integration/card_test.go`](https://github.com/otus-io/retentio-backend/blob/main/api/tests/integration/card_test.go): `TestGetNextCard` (with field names from the deck) and `TestNextCardUrgencySelection` (no field names when deck labels are missing/short, text+audio+image, multi-front, front-only, split template `[[0,1],[2,3]]`, full URL host, and `next_card` ranking).
 
@@ -3226,6 +3268,9 @@ After viewing a card, you need to update its interval based on how well you reme
 > ```text
 > urgency = (now - last_review) / current_interval
 > ```
+>
+> A first review cannot be early: for an unseen card (`due_date - last_review == 1`),
+> always use `urgency = 1`, whether its `last_review` is in the past or the future.
 >
 > **Step 3 — Compute min, max, and default interval:**
 >
@@ -4092,7 +4137,8 @@ Tag **name** validation (`POST /api/tags`, `PATCH /api/tags/{tagId}`, tag names 
 | | **400** | `Deck rate must be at least 1 to add facts` |
 | | **404** | `Fact not found` |
 | | **500** | `Error parsing fact data`, `Error retrieving cards`, `Error generating card ID`, `Error merging card into deck`, `Error serializing card data`, `Error serializing deck data`, `Error adding card` |
-| `GET /api/decks/{id}/card` | **400** | `something went wrong, interval is 0 or negative, try delete fact id: {factId}` |
+| `GET /api/decks/{id}/card` | **400** | `mode must be due, ahead, again or unseen` |
+| | **400** | `something went wrong, interval is 0 or negative, try delete fact id: {factId}` (only without `mode`) |
 | | **404** | `Fact not found` |
 | | **404** | `tag not found` (when `tag_id` query is set) |
 | | **500** | `Card template invalid for fact`, `Error serializing card data`, `Error updating card in Redis`, `Error retrieving cards`, `Error retrieving facts`, `Error retrieving tag` |
@@ -4122,6 +4168,7 @@ Tag **name** validation (`POST /api/tags`, `PATCH /api/tags/{tagId}`, tag names 
 | `POST /api/decks/{id}/postpone` | **400** | `Invalid request payload` |
 | | **400** | `steps must be at least 1` / `steps must be at most {max_steps}` |
 | | **400** | `latest_review is required` |
+| | **400** | `postponed_at must be after latest_review` |
 | | **409** | `Deck was reviewed or postponed since the preview` |
 | | **500** | `Error postponing reviews` |
 | `GET /api/decks/{id}/reviews/by-day` | **400** | `days must be between 1 and 366` |
@@ -4130,7 +4177,7 @@ Tag **name** validation (`POST /api/tags`, `PATCH /api/tags/{tagId}`, tag names 
 | | **404** | `Deck not found` |
 | | **500** | `Error retrieving deck`, `Error parsing deck data`, `Error retrieving review stats` |
 
-> **Success (200) with empty study queue:** `GET …/card` may return `"card": []` and `meta.msg` of `No cards in this deck` or `No cards found, please add some facts to your deck` — these are **not** errors.
+> **Success (200) with empty study queue:** `GET …/card` may return `"card": []` and `meta.msg` of `No cards in this deck` or `No cards found, please add some facts to your deck`, and with a `mode` also `No cards due` or `No cards left in this mode` — these are **not** errors.
 
 ---
 
@@ -4231,7 +4278,7 @@ Contribution submit/inbox errors: [Deck sharing](#deck-sharing).
 | `/api/decks/{id}/facts/{factId}/quality`      | DELETE      | `{ "data": { "fact_id" }, "meta": { "msg": "Quality deleted successfully" } }` — 200 even when nothing was stored |
 | `/api/decks/{id}/quality`                     | GET         | `{ "data": { "items": [ { "fact_id", "entries", "updated_at" } ] }, "meta": { "msg": "ok", "effective_score"?, "total_entries", "has_more", "limit", "offset" } }` — no `count`/`total`; defaults `limit` 50, `offset` 0 |
 | `/api/decks/{id}/quality/stats`               | GET         | `{ "data": { "verified_aspects", "total_aspects", "verified_facts", "total_facts", "last_fact_id"?, "last_fact_updated_at"?, "cursors"? }, "meta": { "msg": "ok" } }` — see [Quality stats](#quality-stats) |
-| `/api/decks/{id}/card`                        | GET         | Optional query `tag_id`. `{ "data": { "card": { id, fact_id, template, …, front[], back[] }, "urgency", "next_card"? }, "meta": { "msg", … } }` — `next_card` is second-most urgent when present (includes its own `urgency`) |
+| `/api/decks/{id}/card`                        | GET         | Optional query `tag_id`, `mode`. `{ "data": { "card": { id, fact_id, template, …, front[], back[] }, "urgency", "next_card"? }, "meta": { "msg", "more"?, … } }` — `next_card` is the second card in the order of the `mode` when present, without a `mode` the second-most urgent (includes its own `urgency`); `more` see [Study modes](#study-modes) |
 | `/api/decks/{id}/card`                        | PATCH       | Interval: `{ "data": { "last_review", "due_date", "new_interval" }, "meta": { "msg" } }`; visibility: `{ "data": { "hidden_status" }, "meta": { "msg" } }` |
 | `/api/decks/{id}/cards`                       | GET         | Optional query `tag_id`, `stats_only`. `{ "data": { "stats", "cards"? }, "meta": { "msg" } }` — `stats` same shape as GET /api/decks/{id}; `cards` omitted when `stats_only=true` |
 | `/api/decks/{id}/reviews/by-day`              | GET         | Optional query `days` (default 7, max 366). `{ "data": { "days": [ { "day", "count" } ], "timezone": "UTC" }, "meta": { "msg": "ok" } }` — see [Reviews by day](#reviews-by-day) |

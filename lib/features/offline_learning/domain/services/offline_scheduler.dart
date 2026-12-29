@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:retentio/features/deck_study/domain/entities/postpone_preview.dart';
+import 'package:retentio/features/deck_study/domain/entities/study_more.dart';
 import 'package:retentio/features/offline_learning/domain/entities/offline_card.dart';
 
 /// Result of local next-card selection (mirrors backend `GetNextCard`).
@@ -21,10 +22,13 @@ class OfflineSelection {
   bool get isEmpty => card == null;
 }
 
-/// Picks the most urgent card plus a lookahead card; ties go to the smaller id.
+/// Picks the first card of [mode] plus a lookahead card, exactly as backend
+/// `SelectStudyCards`; without a mode, the most urgent cards even if not due.
+/// Ties go to the smaller id.
 OfflineSelection selectNextCards(
   List<OfflineCard> cards, {
   required int nowSec,
+  StudyMode? mode,
   Set<String>? allowedFactIds,
 }) {
   final ranked = <(OfflineCard, double)>[];
@@ -32,15 +36,14 @@ OfflineSelection selectNextCards(
     if (allowedFactIds != null && !allowedFactIds.contains(card.factId)) {
       continue;
     }
-    if (card.hidden) continue;
+    if (!_isStudiable(card) || !_isInMode(card, mode, nowSec)) continue;
     final span = card.dueDate - card.lastReview;
-    if (span <= 0) continue;
     ranked.add((card, _float32Urgency(nowSec - card.lastReview, span)));
   }
   if (ranked.isEmpty) return const OfflineSelection();
   ranked.sort((a, b) {
-    final byUrgency = b.$2.compareTo(a.$2);
-    return byUrgency != 0 ? byUrgency : a.$1.id.compareTo(b.$1.id);
+    final byMode = _compareInMode(a, b, mode, nowSec);
+    return byMode != 0 ? byMode : a.$1.id.compareTo(b.$1.id);
   });
   final second = ranked.length > 1 ? ranked[1] : null;
   return OfflineSelection(
@@ -48,6 +51,65 @@ OfflineSelection selectNextCards(
     urgency: ranked[0].$2,
     nextCard: second?.$1,
     nextUrgency: second?.$2 ?? 0,
+  );
+}
+
+/// Neither hidden nor corrupt.
+bool _isStudiable(OfflineCard card) =>
+    !card.hidden && card.dueDate > card.lastReview;
+
+bool _isAhead(OfflineCard card, int nowSec) =>
+    !isUnseen(card) &&
+    card.dueDate > nowSec &&
+    card.lastReview <= nowSec - reviewAheadMinSec;
+
+bool _isInMode(OfflineCard card, StudyMode? mode, int nowSec) {
+  final due = card.dueDate <= nowSec;
+  return switch (mode) {
+    null => true,
+    StudyMode.due => due,
+    StudyMode.ahead => due || _isAhead(card, nowSec),
+    StudyMode.again => due || !isUnseen(card),
+    StudyMode.unseen => !due && isUnseen(card),
+  };
+}
+
+/// Due cards are compared first because the float32 urgency of a long interval
+/// that is almost due rounds up to 1.
+int _compareInMode(
+  (OfflineCard, double) a,
+  (OfflineCard, double) b,
+  StudyMode? mode,
+  int nowSec,
+) {
+  final aDue = a.$1.dueDate <= nowSec;
+  final bDue = b.$1.dueDate <= nowSec;
+  if (mode != null && aDue != bDue) return aDue ? -1 : 1;
+  return switch (mode) {
+    StudyMode.unseen => a.$1.dueDate.compareTo(b.$1.dueDate),
+    _ => b.$2.compareTo(a.$2),
+  };
+}
+
+/// What is left to study when none of the [scope] cards is due, exactly as
+/// backend `BuildStudyMore`. Null when [scope] has nothing to study at all.
+StudyMore? buildStudyMore(
+  List<OfflineCard> scope,
+  List<OfflineCard> deckCards, {
+  required int nowSec,
+}) {
+  final cards = scope.where(_isStudiable).toList();
+  if (cards.isEmpty) return null;
+  int count(List<OfflineCard> of, StudyMode mode) =>
+      of.where((c) => _isStudiable(c) && _isInMode(c, mode, nowSec)).length;
+  final nextDue = cards.map((c) => c.dueDate).reduce(math.min);
+  return StudyMore(
+    unseen: count(cards, StudyMode.unseen),
+    ahead: cards.where((c) => _isAhead(c, nowSec)).length,
+    seen: cards.where((c) => !isUnseen(c)).length,
+    deckDue: count(deckCards, StudyMode.due),
+    deckUnseen: count(deckCards, StudyMode.unseen),
+    nextDueIn: math.max(1, nextDue - nowSec),
   );
 }
 
