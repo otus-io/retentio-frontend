@@ -4719,7 +4719,7 @@ abstract class AppLocalizations {
   /// **'You\'ve seen every card in {name}'**
   String studyDoneAllSeen(String name);
 
-  /// Time until the next card is due, e.g. 8m
+  /// Time until the next card is due, e.g. 8 min
   ///
   /// In en, this message translates to:
   /// **'Next card in {duration}'**
@@ -4796,6 +4796,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 unseen card in the rest of the deck} other{{count} unseen cards in the rest of the deck}}'**
   String studyRestUnseen(int count);
+
+  /// Time until the next card, inserted in studyDoneNextCard
+  ///
+  /// In en, this message translates to:
+  /// **'{count} sec'**
+  String countdownSeconds(int count);
+
+  /// Time until the next card, inserted in studyDoneNextCard
+  ///
+  /// In en, this message translates to:
+  /// **'{count} min'**
+  String countdownMinutes(int count);
+
+  /// Time until the next card, inserted in studyDoneNextCard
+  ///
+  /// In en, this message translates to:
+  /// **'{count} hr'**
+  String countdownHours(int count);
+
+  /// Time until the next card, inserted in studyDoneNextCard
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day} other{{count} days}}'**
+  String countdownDays(int count);
 }
 
 class _AppLocalizationsDelegate

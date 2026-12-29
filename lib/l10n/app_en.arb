@@ -3022,7 +3022,7 @@
   },
   "studyDoneNextCard": "Next card in {duration}",
   "@studyDoneNextCard": {
-    "description": "Time until the next card is due, e.g. 8m",
+    "description": "Time until the next card is due, e.g. 8 min",
     "placeholders": {
       "duration": { "type": "String" }
     }
@@ -3084,6 +3084,34 @@
   "studyRestUnseen": "{count, plural, =1{1 unseen card in the rest of the deck} other{{count} unseen cards in the rest of the deck}}",
   "@studyRestUnseen": {
     "description": "Leaves the tag to study the whole deck",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "countdownSeconds": "{count} sec",
+  "@countdownSeconds": {
+    "description": "Time until the next card, inserted in studyDoneNextCard",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "countdownMinutes": "{count} min",
+  "@countdownMinutes": {
+    "description": "Time until the next card, inserted in studyDoneNextCard",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "countdownHours": "{count} hr",
+  "@countdownHours": {
+    "description": "Time until the next card, inserted in studyDoneNextCard",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "countdownDays": "{count, plural, =1{1 day} other{{count} days}}",
+  "@countdownDays": {
+    "description": "Time until the next card, inserted in studyDoneNextCard",
     "placeholders": {
       "count": { "type": "int" }
     }

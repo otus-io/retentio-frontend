@@ -781,5 +781,9 @@
   "studyFinish": "終了",
   "studyStop": "やめる",
   "studyRestDue": "デッキの残りに要復習が {count} 枚あります",
-  "studyRestUnseen": "デッキの残りに新規カードが {count} 枚あります"
+  "studyRestUnseen": "デッキの残りに新規カードが {count} 枚あります",
+  "countdownSeconds": "{count} 秒",
+  "countdownMinutes": "{count} 分",
+  "countdownHours": "{count} 時間",
+  "countdownDays": "{count} 日"
 }

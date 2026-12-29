@@ -66,6 +66,7 @@ class DeckStudyLegacyServiceRepository implements DeckStudyRepository {
       );
       return const DeckStudyLoadResult(cardDetail: null, loadFailed: true);
     }
+    final sinceResponse = Stopwatch()..start();
 
     var cardDetail = response.cardDetail;
     if (_shouldIgnoreCardDetailForStudy(cardDetail)) {
@@ -102,10 +103,11 @@ class DeckStudyLegacyServiceRepository implements DeckStudyRepository {
         latestReview: response.latestReview,
         postponeSuggested: response.postponeSuggested,
         more: response.more,
+        sinceResponse: sinceResponse,
       );
     }
 
-    return _emptyDeckWideResult(deckId, cardsStats, response);
+    return _emptyDeckWideResult(deckId, cardsStats, response, sinceResponse);
   }
 
   /// Deck-wide empty state: fills the counts card stats could not provide from
@@ -114,6 +116,7 @@ class DeckStudyLegacyServiceRepository implements DeckStudyRepository {
     String deckId,
     DeckCardsStats? cardsStats,
     NextDueCardResult response,
+    Stopwatch sinceResponse,
   ) async {
     int? refreshedCardsCount = cardsStats?.totalCards;
     int? refreshedDueCardsCount = cardsStats?.dueCards;
@@ -139,6 +142,7 @@ class DeckStudyLegacyServiceRepository implements DeckStudyRepository {
       latestReview: response.latestReview,
       postponeSuggested: response.postponeSuggested,
       more: response.more,
+      sinceResponse: sinceResponse,
     );
   }
 

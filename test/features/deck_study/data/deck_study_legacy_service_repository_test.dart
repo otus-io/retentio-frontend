@@ -117,6 +117,27 @@ void main() {
       },
     );
 
+    test('measures the time since the card response', () async {
+      const wait = Duration(milliseconds: 30);
+      final repository = DeckStudyLegacyServiceRepository(
+        loadNextDueCardFn: (_, {tagId, mode}) async =>
+            const NextDueCardResult(),
+        getCardsStatsFn: (_, {tagId}) async {
+          await Future<void>.delayed(wait);
+          return const DeckCardsStats(totalCards: 1, dueCards: 0);
+        },
+      );
+
+      for (final tagId in [null, 't1']) {
+        final result = await repository.loadNextDueCard(
+          deckId: 'deck-1',
+          tagId: tagId,
+        );
+        // Timers may fire a little early.
+        expect(result.sinceResponse!.elapsedMilliseconds, greaterThan(20));
+      }
+    });
+
     test('loadNextDueCard passes the lookahead card through', () async {
       final repository = DeckStudyLegacyServiceRepository(
         loadNextDueCardFn: (_, {tagId, mode}) async => NextDueCardResult(

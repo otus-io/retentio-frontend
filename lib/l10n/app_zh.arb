@@ -1695,5 +1695,9 @@
   "studyFinish": "结束学习",
   "studyStop": "停止",
   "studyRestDue": "卡组其余部分有 {count} 张待复习",
-  "studyRestUnseen": "卡组其余部分有 {count} 张新卡片"
+  "studyRestUnseen": "卡组其余部分有 {count} 张新卡片",
+  "countdownSeconds": "{count} 秒",
+  "countdownMinutes": "{count} 分钟",
+  "countdownHours": "{count} 小时",
+  "countdownDays": "{count} 天"
 }

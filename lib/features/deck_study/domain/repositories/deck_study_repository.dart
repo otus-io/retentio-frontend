@@ -63,6 +63,7 @@ class DeckStudyLoadResult {
     this.latestReview,
     this.postponeSuggested = false,
     this.more,
+    this.sinceResponse,
   });
 
   final CardDetail? cardDetail;
@@ -96,6 +97,9 @@ class DeckStudyLoadResult {
 
   /// Set when [StudyMode.due] has no card but there is something to study.
   final StudyMore? more;
+
+  /// Runs since the server sent [more]; later requests take time.
+  final Stopwatch? sinceResponse;
 
   bool get hasCard => cardDetail != null;
 

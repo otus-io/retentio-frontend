@@ -2882,4 +2882,30 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String countdownSeconds(int count) {
+    return '$count sec';
+  }
+
+  @override
+  String countdownMinutes(int count) {
+    return '$count min';
+  }
+
+  @override
+  String countdownHours(int count) {
+    return '$count hr';
+  }
+
+  @override
+  String countdownDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days',
+      one: '1 day',
+    );
+    return '$_temp0';
+  }
 }

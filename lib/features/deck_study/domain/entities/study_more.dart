@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:equatable/equatable.dart';
 
 /// Which cards to study, as the `mode` parameter of `GET /api/decks/{id}/card`.
@@ -60,8 +62,18 @@ class StudyMore extends Equatable {
   /// Unseen cards not due yet in the whole deck.
   final int deckUnseen;
 
-  /// Seconds from the response until the next card is due.
+  /// Seconds from the response until the next card is due, 0 once it is.
   final int nextDueIn;
+
+  /// The same counts [elapsed] later.
+  StudyMore after(Duration elapsed) => StudyMore(
+    unseen: unseen,
+    ahead: ahead,
+    seen: seen,
+    deckDue: deckDue,
+    deckUnseen: deckUnseen,
+    nextDueIn: max(0, nextDueIn - elapsed.inSeconds),
+  );
 
   @override
   List<Object?> get props => [

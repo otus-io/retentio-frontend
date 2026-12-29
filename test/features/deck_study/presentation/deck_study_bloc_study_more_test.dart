@@ -79,6 +79,21 @@ void main() {
     expect(modes(), [StudyMode.due]);
   });
 
+  test('the countdown leaves out the time since the response', () async {
+    DeckStudyLoadResult answered(int secondsAgo) => DeckStudyLoadResult(
+      cardDetail: null,
+      more: _more,
+      sinceResponse: _Elapsed(Duration(seconds: secondsAgo)),
+    );
+    await open([answered(30), answered(500)]);
+    expect(state().done!.more, _more.after(const Duration(seconds: 30)));
+    expect(state().done!.more.nextDueIn, 450);
+
+    harness.bloc.markReturned();
+    await pumpEventQueue();
+    expect(state().done!.more.nextDueIn, 0);
+  });
+
   group('celebration', () {
     test(
       'plays after the last due card, once a day per deck and tag',
@@ -401,6 +416,13 @@ void main() {
       isNot(const StudyDone(more: _more, load: 2)),
     );
   });
+}
+
+class _Elapsed extends Fake implements Stopwatch {
+  _Elapsed(this.elapsed);
+
+  @override
+  final Duration elapsed;
 }
 
 class _BrokenLog extends DailyLog {

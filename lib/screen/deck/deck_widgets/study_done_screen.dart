@@ -7,7 +7,7 @@ import 'package:retentio/features/deck_study/domain/entities/study_more.dart';
 import 'package:retentio/features/deck_study/presentation/bloc/deck_study_state.dart';
 import 'package:retentio/l10n/app_localizations.dart';
 import 'package:retentio/screen/deck/deck_widgets/study_confetti.dart';
-import 'package:retentio/screen/deck/formatters/review_interval_label.dart';
+import 'package:retentio/screen/deck/formatters/countdown_label.dart';
 import 'package:retentio/theme/theme_tokens.dart';
 import 'package:retentio/widgets/app_button.dart';
 
@@ -164,7 +164,7 @@ class _StudyDoneScreenState extends State<StudyDoneScreen> {
     final rest = _restOfDeck(loc);
     return [
       Text(
-        loc.studyDoneNextCard(formatReviewIntervalLabel(_nextDueIn.toDouble())),
+        loc.studyDoneNextCard(formatCountdownLabel(loc, _nextDueIn)),
         textAlign: TextAlign.center,
         style: muted,
       ),

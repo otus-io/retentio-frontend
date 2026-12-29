@@ -98,7 +98,7 @@ void main() {
       await pump(tester, _more(deckDue: 45), hasTag: true);
 
       expect(find.text('All caught up in Chapter 3'), findsOneWidget);
-      expect(find.text('Next card in 8m'), findsOneWidget);
+      expect(find.text('Next card in 8 min'), findsOneWidget);
       expect(find.textContaining('daily goal'), findsNothing);
       expect(find.textContaining('every card'), findsNothing);
       expect(find.text('Review again'), findsNothing);
@@ -214,11 +214,11 @@ void main() {
     ) async {
       await pump(tester, _more(nextDueIn: 90), hasTag: true);
       await tester.pump(const Duration(seconds: 40));
-      expect(find.text('Next card in 50s'), findsOneWidget);
+      expect(find.text('Next card in 50 sec'), findsOneWidget);
 
       // A new answer starts the countdown over.
       await pump(tester, _more(nextDueIn: 90), hasTag: true, load: 2);
-      expect(find.text('Next card in 2m'), findsOneWidget);
+      expect(find.text('Next card in 2 min'), findsOneWidget);
 
       await tester.pump(const Duration(seconds: 90));
       for (final gone in ['Next card', 'Keep', 'Learn', 'Choose', 'Finish']) {
@@ -272,6 +272,10 @@ void main() {
             .map((t) => t.data!.replaceAll('Chapter 3', ''));
         expect(texts.where(RegExp('[a-z]{4,}').hasMatch), isEmpty);
         expect(find.textContaining('45'), findsOneWidget);
+        expect(
+          find.textContaining(code == 'zh' ? '8 分钟' : '8 分'),
+          findsOneWidget,
+        );
         await pump(
           tester,
           _more(unseen: 0, ahead: 0, deckUnseen: 51),

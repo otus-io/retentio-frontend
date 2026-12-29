@@ -2631,4 +2631,24 @@ class AppLocalizationsJa extends AppLocalizations {
   String studyRestUnseen(int count) {
     return 'デッキの残りに新規カードが $count 枚あります';
   }
+
+  @override
+  String countdownSeconds(int count) {
+    return '$count 秒';
+  }
+
+  @override
+  String countdownMinutes(int count) {
+    return '$count 分';
+  }
+
+  @override
+  String countdownHours(int count) {
+    return '$count 時間';
+  }
+
+  @override
+  String countdownDays(int count) {
+    return '$count 日';
+  }
 }

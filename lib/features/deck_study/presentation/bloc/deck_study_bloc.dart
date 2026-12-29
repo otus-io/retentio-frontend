@@ -429,7 +429,7 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
         postponePreview: preview,
         clearDone: !result.hasCard && more == null,
         done: StudyDone(
-          more: more ?? done.more,
+          more: more?.after(_ageOf(result)) ?? done.more,
           load: loads,
           isCelebrated: done.isCelebrated,
           isCardDue: result.hasCard,
@@ -609,12 +609,13 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
     }
 
     final more = result.more;
+    final isCelebrated = more != null && await _shouldCelebrate();
     final done = more == null
         ? null
         : StudyDone(
-            more: more,
+            more: more.after(_ageOf(result)),
             load: _loads,
-            isCelebrated: await _shouldCelebrate(),
+            isCelebrated: isCelebrated,
           );
     _emit(
       _withRefreshedCounts(state, result).copyWith(
@@ -635,6 +636,9 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
       ),
     );
   }
+
+  static Duration _ageOf(DeckStudyLoadResult result) =>
+      result.sinceResponse?.elapsed ?? Duration.zero;
 
   /// True once per local day for each deck and tag, when the last due card was
   /// just reviewed.

@@ -2615,4 +2615,24 @@ class AppLocalizationsZh extends AppLocalizations {
   String studyRestUnseen(int count) {
     return '卡组其余部分有 $count 张新卡片';
   }
+
+  @override
+  String countdownSeconds(int count) {
+    return '$count 秒';
+  }
+
+  @override
+  String countdownMinutes(int count) {
+    return '$count 分钟';
+  }
+
+  @override
+  String countdownHours(int count) {
+    return '$count 小时';
+  }
+
+  @override
+  String countdownDays(int count) {
+    return '$count 天';
+  }
 }
