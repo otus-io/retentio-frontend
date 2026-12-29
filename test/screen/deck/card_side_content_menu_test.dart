@@ -134,6 +134,7 @@ void main() {
     });
 
     late FakeFactApiInterceptor api;
+    const flagFailed = 'Something went wrong. Please try again later.';
 
     Future<FakeDeckStudyBlocHarness> pumpMenu(
       WidgetTester tester,
@@ -315,25 +316,48 @@ void main() {
       await tester.pumpAndSettle();
       expect(api.signOffDeletes, hasLength(2));
       expect(find.text('Card is back in Quality Check'), findsNothing);
+      expect(find.text(flagFailed), findsOneWidget);
       await tester.pump(const Duration(seconds: 5));
     });
 
-    testWidgets('reports the flag after the card has gone', (tester) async {
-      final shown = ValueNotifier(true);
-      await pumpMenu(tester, sampleDeck(), cardShown: shown);
-      final gate = api.signOffDeleteGate = Completer<void>();
-      await tester.tap(find.text('Flag for recheck'));
-      await tester.pumpAndSettle();
-      expect(api.signOffDeletes, hasLength(1));
-      shown.value = false;
-      await tester.pumpAndSettle();
-      expect(find.byType(CardSideContent), findsNothing);
+    for (final fails in [false, true]) {
+      final message = fails ? flagFailed : 'Card is back in Quality Check';
 
-      gate.complete();
-      await tester.pumpAndSettle();
-      expect(find.text('Card is back in Quality Check'), findsOneWidget);
-      await tester.pump(const Duration(seconds: 3));
-    });
+      testWidgets('reports a flag after the card has gone (fails: $fails)', (
+        tester,
+      ) async {
+        final shown = ValueNotifier(true);
+        await pumpMenu(tester, sampleDeck(), cardShown: shown);
+        api.signOffDeleteFails = fails;
+        final gate = api.signOffDeleteGate = Completer<void>();
+        await tester.tap(find.text('Flag for recheck'));
+        await tester.pumpAndSettle();
+        expect(api.signOffDeletes, hasLength(1));
+        shown.value = false;
+        await tester.pumpAndSettle();
+        expect(find.byType(CardSideContent), findsNothing);
+
+        gate.complete();
+        await tester.pumpAndSettle();
+        expect(find.text(message), findsOneWidget);
+        await tester.pump(const Duration(seconds: 3));
+      });
+
+      testWidgets('a flag ending after the page has gone is quiet '
+          '(fails: $fails)', (tester) async {
+        await pumpMenu(tester, sampleDeck());
+        api.signOffDeleteFails = fails;
+        final gate = api.signOffDeleteGate = Completer<void>();
+        await tester.tap(find.text('Flag for recheck'));
+        await tester.pumpAndSettle();
+        await tester.pumpWidget(const MaterialApp(home: SizedBox()));
+
+        gate.complete();
+        await tester.pumpAndSettle();
+        expect(find.text(message), findsNothing);
+        expect(tester.takeException(), isNull);
+      });
+    }
 
     testWidgets('importers report instead of flagging', (tester) async {
       await pumpMenu(tester, sampleDeck(sourceDeckId: 'src-1'));

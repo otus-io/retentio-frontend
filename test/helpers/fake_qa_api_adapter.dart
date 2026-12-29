@@ -85,6 +85,9 @@ class FakeQaApiAdapter implements HttpClientAdapter {
   /// Paths of each `DELETE …/quality/sign-offs`. Fails with [deleteFactError].
   final List<String> signOffDeletes = [];
 
+  /// When true, `DELETE …/quality/sign-offs` answers 200 with a null body.
+  bool signOffDeleteAnswersNull = false;
+
   /// How many times `GET …/facts/ids` was hit.
   int factIdsRequestCount = 0;
 
@@ -248,6 +251,17 @@ class FakeQaApiAdapter implements HttpClientAdapter {
       final error = deleteFactError;
       if (error != null) return _error(error, 500);
       signOffDeletes.add(path);
+      if (signOffDeleteAnswersNull) {
+        return ResponseBody.fromString(
+          'null',
+          200,
+          headers: {
+            Headers.contentTypeHeader: [Headers.jsonContentType],
+          },
+        );
+      }
+      final factId = _factIdFrom(path, suffix: '/quality/sign-offs');
+      verifiedFactIds.remove(factId);
       return _ok({'fact_id': 'fact-1'});
     }
 

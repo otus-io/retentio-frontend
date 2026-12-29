@@ -79,7 +79,7 @@ class FactQualityService {
       pathParams: {'id': deckId, 'factId': factId},
     );
     if (res == null || !res.isSuccess) {
-      throw Exception(res?.msg ?? 'flag_recheck_failed');
+      throw Exception(res?.msg ?? 'Unknown error');
     }
   }
 }

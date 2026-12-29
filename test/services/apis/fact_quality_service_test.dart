@@ -3,6 +3,9 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:retentio/core/error/api_error_messages.dart';
+import 'package:retentio/core/error/raw_api_error_message.dart';
+import 'package:retentio/l10n/app_localizations_en.dart';
 import 'package:retentio/core/network/network.dart';
 import 'package:retentio/services/apis/api_service.dart';
 import 'package:retentio/models/fact_quality.dart';
@@ -166,6 +169,26 @@ void main() {
         ),
         throwsA(
           predicate((e) => e.toString().contains('Error removing sign-offs')),
+        ),
+      );
+    });
+
+    test('an empty answer throws a message the app can translate', () async {
+      adapter.signOffDeleteAnswersNull = true;
+      await expectLater(
+        FactQualityService.of.flagForRecheck(
+          deckId: 'deck-1',
+          factId: 'fact-1',
+        ),
+        throwsA(
+          predicate(
+            (e) =>
+                ApiErrorMessages.resolve(
+                  rawApiErrorMessage(e!),
+                  AppLocalizationsEn(),
+                ) ==
+                AppLocalizationsEn().apiUnknownError,
+          ),
         ),
       );
     });
