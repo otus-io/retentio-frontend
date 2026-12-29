@@ -19,7 +19,8 @@ bool isPostponeBreak(int? latestReview, int nowSec) =>
     latestReview != null &&
     nowSec - latestReview >= postponeAwayDays * Duration.secondsPerDay;
 
-/// Whether [due] cards are enough for a prompt.
+/// Whether [due] cards are enough for a prompt. Not while the device clock is
+/// behind the latest review, since the server refuses such an offline postpone.
 bool isPostponePile(
   int due, {
   required int? latestReview,
@@ -27,6 +28,7 @@ bool isPostponePile(
   required int nowSec,
 }) =>
     latestReview != null &&
+    latestReview < nowSec &&
     due >=
         rate *
             (isPostponeBreak(latestReview, nowSec)

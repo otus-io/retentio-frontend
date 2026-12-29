@@ -331,6 +331,7 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
             : buildPostponePreview(cards, rate: deck.rate, nowSec: now);
         if (current == null ||
             current.latestReview != latestReview ||
+            latestReview >= now ||
             current.queueStart != queueStart ||
             steps > current.maxSteps) {
           isConflict = true;

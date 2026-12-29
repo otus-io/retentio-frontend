@@ -812,6 +812,32 @@ void main() {
       expect(await dueDates(), moved);
     });
 
+    test('waits while the clock is behind the latest review', () async {
+      // The server refuses a skip made at or before the latest review.
+      for (final (ahead, expected) in [(0, false), (60, false), (-1, true)]) {
+        final reviewed = _card('c2', 'f1', last: now + ahead, due: now + day);
+        await seed([
+          reviewed,
+          for (var i = 1; i <= 5; i++)
+            _card('u$i', 'f1', last: now - i * day - 1, due: now - i * day),
+        ]);
+        final r = repo(now: now);
+        final result = await r.loadNextDueCard(deckId: 'd1');
+        expect(result.postponeSuggested, expected, reason: '$ahead');
+        final outcome = await r.postpone(
+          deckId: 'd1',
+          steps: 4,
+          latestReview: reviewed.lastReview,
+          queueStart: now - 5 * day,
+        );
+        expect(
+          outcome,
+          expected ? PostponeOutcome.applied : PostponeOutcome.conflict,
+          reason: '$ahead',
+        );
+      }
+    });
+
     test('a hidden card counts as a review but not as due', () async {
       await seed([
         ...duePile,
