@@ -127,6 +127,10 @@ class DeckViewBody extends StatelessWidget {
                 onTagSelected: (tagId) {
                   requestDeckStudyTagFilterChanged(context, tagId);
                 },
+                onOpenList: () => showDeckStudyTagPicker(
+                  context,
+                  context.read<DeckStudyBloc>(),
+                ),
               );
             }
 

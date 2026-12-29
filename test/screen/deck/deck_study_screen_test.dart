@@ -37,6 +37,7 @@ void main() {
               tags: const [Tag(id: 'tag-1', name: 'Grammar', description: '')],
               activeTagId: 'tag-missing',
               onTagSelected: (_) {},
+              onOpenList: () {},
             ),
           ),
         ),

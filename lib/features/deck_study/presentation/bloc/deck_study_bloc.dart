@@ -180,6 +180,10 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
       await _startStudy(event.mode, batchSize: event.batchSize);
       return;
     }
+    if (event is DeckStudyTagsRequested) {
+      unawaited(_refreshDeckTags());
+      return;
+    }
     if (event is DeckStudyReloadRequested) {
       await _handleReload();
       return;

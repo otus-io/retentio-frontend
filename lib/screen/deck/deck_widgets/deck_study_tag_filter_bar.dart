@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:retentio/features/deck_study/presentation/bloc/deck_study_bloc.dart';
+import 'package:retentio/features/deck_study/presentation/bloc/deck_study_event.dart';
+import 'package:retentio/features/deck_study/presentation/bloc/deck_study_state.dart';
 import 'package:retentio/l10n/app_localizations.dart';
 import 'package:retentio/models/tag.dart';
 import 'package:retentio/widgets/app_input.dart';
@@ -31,17 +35,40 @@ Future<_TagFilterPick?> _showTagSheet(BuildContext context, Widget sheet) {
   );
 }
 
+/// Opens the tag list and studies the tag picked. The list opens with the tags
+/// known by now and follows a refresh.
+Future<void> showDeckStudyTagPicker(
+  BuildContext context,
+  DeckStudyBloc bloc,
+) async {
+  bloc.add(const DeckStudyTagsRequested());
+  final pick = await _showTagSheet(
+    context,
+    BlocBuilder<DeckStudyBloc, DeckStudyState>(
+      bloc: bloc,
+      builder: (context, state) => _DeckStudyTagFilterSheet(
+        tags: state.deckTags,
+        activeTagId: state.activeTagId,
+      ),
+    ),
+  );
+  if (pick == null || pick.tagId == bloc.state.activeTagId) return;
+  bloc.add(DeckStudyTagFilterChanged(pick.tagId));
+}
+
 class DeckStudyTagFilterBar extends HookWidget {
   const DeckStudyTagFilterBar({
     super.key,
     required this.tags,
     required this.activeTagId,
     required this.onTagSelected,
+    required this.onOpenList,
   });
 
   final List<Tag> tags;
   final String? activeTagId;
   final void Function(String? tagId) onTagSelected;
+  final VoidCallback onOpenList;
   static const _allTagContextKey = '__all__';
 
   void _selectTag(String? tagId) {
@@ -61,17 +88,6 @@ class DeckStudyTagFilterBar extends HookWidget {
       selected: selected,
       onSelected: (_) => onTap(),
     );
-  }
-
-  Future<void> _openSheet(BuildContext context) async {
-    final pick = await _showTagSheet(
-      context,
-      _DeckStudyTagFilterSheet(tags: tags, activeTagId: activeTagId),
-    );
-    if (pick == null || !context.mounted) {
-      return;
-    }
-    _selectTag(pick.tagId);
   }
 
   @override
@@ -164,7 +180,7 @@ class DeckStudyTagFilterBar extends HookWidget {
             clipBehavior: Clip.antiAlias,
             child: InkWell(
               key: const Key('deck_study_tag_filter'),
-              onTap: () => _openSheet(context),
+              onTap: onOpenList,
               customBorder: const CircleBorder(),
               child: Padding(
                 padding: const EdgeInsets.all(7),

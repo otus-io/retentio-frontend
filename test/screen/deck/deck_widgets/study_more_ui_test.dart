@@ -420,7 +420,9 @@ void main() {
       expect(harness.repository.loadTagIds, [null, 't2', null]);
     });
 
-    testWidgets('the tag list opens at the current one', (tester) async {
+    testWidgets('the tag list opens at the current one and refreshes', (
+      tester,
+    ) async {
       await open(
         tester,
         [_done()],
@@ -432,6 +434,11 @@ void main() {
       harness.bloc.add(const DeckStudyTagFilterChanged('t30'));
       await tester.pumpAndSettle();
 
+      harness.repository.loadTags = () async => [
+        for (var i = 41; i > 0; i--)
+          Tag(id: 't$i', name: 'Chapter $i', description: ''),
+      ];
+
       await tester.tap(find.byKey(const Key('deck_study_tag_filter')));
       await tester.pumpAndSettle();
       Finder tile(int i) => find.descendant(
@@ -440,7 +447,7 @@ void main() {
       );
       expect(tile(30).hitTestable(), findsOneWidget);
       expect(tile(1).hitTestable(), findsNothing);
-      expect(tile(40), findsOneWidget);
+      expect(tile(41), findsOneWidget);
       expect(
         tester.getTopLeft(tile(31)).dy,
         greaterThan(tester.getTopLeft(tile(30)).dy),
