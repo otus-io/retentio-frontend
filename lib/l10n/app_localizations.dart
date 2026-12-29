@@ -4420,7 +4420,7 @@ abstract class AppLocalizations {
   /// **'All cards have been checked by a human.'**
   String get qaVerifiedBadgeExplain;
 
-  /// Profile row and dialog title for the public display name
+  /// Edit button tooltip and dialog title for the public display name
   ///
   /// In en, this message translates to:
   /// **'Display name'**

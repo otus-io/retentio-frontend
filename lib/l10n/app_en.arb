@@ -2785,7 +2785,7 @@
     "description": "Tooltip shown when tapping the verified badge"
   },
   "displayName": "Display name",
-  "@displayName": {"description": "Profile row and dialog title for the public display name"},
+  "@displayName": {"description": "Edit button tooltip and dialog title for the public display name"},
   "displayNameMessage": "Shown on decks you share and in contribution credits. Leave it empty to show your username, {username}.",
   "@displayNameMessage": {"description": "Display name dialog: where the name appears and what an empty name does", "placeholders": {"username": {"type": "String"}}},
   "displayNameUpdated": "Display name updated",
