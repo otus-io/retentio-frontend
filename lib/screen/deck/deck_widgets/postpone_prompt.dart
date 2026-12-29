@@ -50,14 +50,17 @@ class _PostponePromptState extends State<PostponePrompt> {
   }
 
   /// Starts at the whole break, or at the nearest stop that moves any card.
+  /// Without a break it starts at the fewest cards.
   void _reset() {
     final PostponePreview(:options, :breakSteps, :stops) = widget.preview;
     final due = options[breakSteps].due;
     _stops = stops;
-    _position = min(
-      stops.indexWhere((steps) => options[steps].due == due),
-      stops.length - 2,
-    );
+    _position = widget.daysAway == null
+        ? 0
+        : min(
+            stops.indexWhere((steps) => options[steps].due == due),
+            stops.length - 2,
+          );
   }
 
   @override
