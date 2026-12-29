@@ -30,6 +30,8 @@ class Api {
 
   // Fact quality (QA mode)
   static const String factQuality = '/api/decks/{id}/facts/{factId}/quality';
+  static const String factSignOffs =
+      '/api/decks/{id}/facts/{factId}/quality/sign-offs';
   static const String deckQualityStats = '/api/decks/{id}/quality/stats';
 
   static const String media = '/api/media';

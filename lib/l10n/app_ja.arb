@@ -617,6 +617,8 @@
   "qaModeHideFactConfirm": "このカードは復習キューに表示されなくなります。",
   "qaModeFactDeleted": "カードを削除しました",
   "qaModeFactHidden": "カードを非表示にしました",
+  "qaFlagRecheck": "再確認に回す",
+  "qaFlagRecheckDone": "カードを品質チェックに戻しました",
   "qaReviewType": "QAレビュー",
   "qaReviewSummary": "{facts}件の項目を確認（確認{aspects}件）",
   "qaReviewSharedNotice": "品質チェックを終了すると、あなたの確認結果はデッキの作成者と共有されます。",

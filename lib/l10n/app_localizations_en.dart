@@ -2152,6 +2152,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get qaModeFactHidden => 'Card hidden';
 
   @override
+  String get qaFlagRecheck => 'Flag for recheck';
+
+  @override
+  String get qaFlagRecheckDone => 'Card is back in Quality Check';
+
+  @override
   String get qaReviewType => 'QA review';
 
   @override

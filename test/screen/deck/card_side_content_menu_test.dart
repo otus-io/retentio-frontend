@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -131,13 +133,17 @@ void main() {
       expect(prefs.getBool('skip_hide_card_confirm'), isTrue);
     });
 
+    late FakeFactApiInterceptor api;
+    const flagFailed = 'Something went wrong. Please try again later.';
+
     Future<FakeDeckStudyBlocHarness> pumpMenu(
       WidgetTester tester,
       Deck deck, {
       bool openMenu = true,
+      ValueNotifier<bool>? cardShown,
     }) async {
       await setupTestEnvironment();
-      final interceptor = attachFakeFactApiInterceptor();
+      final interceptor = api = attachFakeFactApiInterceptor();
       final harness = FakeDeckStudyBlocHarness(
         deckId: deck.id,
         loadResults: [DeckStudyLoadResult(cardDetail: sampleCardDetail())],
@@ -151,11 +157,14 @@ void main() {
         buildTestableWidgetWithOverrides(
           BlocProvider<DeckStudyBloc>.value(
             value: harness.bloc,
-            child: const Scaffold(
-              body: SizedBox(
-                width: 420,
-                height: 420,
-                child: CardSideContent(isFront: true),
+            child: Scaffold(
+              body: ValueListenableBuilder(
+                valueListenable: cardShown ?? ValueNotifier(true),
+                builder: (_, shown, _) => SizedBox(
+                  width: 420,
+                  height: 420,
+                  child: shown ? const CardSideContent(isFront: true) : null,
+                ),
               ),
             ),
           ),
@@ -285,6 +294,75 @@ void main() {
       await tester.tap(find.text('Edit Card'));
       await tester.pumpAndSettle();
       await expectFactEditOpen(tester);
+    });
+
+    testWidgets('the author flags the card for a recheck', (tester) async {
+      final deck = sampleDeck();
+      await pumpMenu(tester, deck);
+      expect(find.text('Report issue'), findsNothing);
+      await tester.tap(find.text('Flag for recheck'));
+      await tester.pumpAndSettle();
+      expect(api.signOffDeletes, [
+        '/api/decks/${deck.id}/facts/${sampleCardDetail().card.factId}'
+            '/quality/sign-offs',
+      ]);
+      expect(find.text('Card is back in Quality Check'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 3));
+
+      api.signOffDeleteFails = true;
+      await tester.tap(find.byIcon(LucideIcons.ellipsis));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Flag for recheck'));
+      await tester.pumpAndSettle();
+      expect(api.signOffDeletes, hasLength(2));
+      expect(find.text('Card is back in Quality Check'), findsNothing);
+      expect(find.text(flagFailed), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+    });
+
+    for (final fails in [false, true]) {
+      final message = fails ? flagFailed : 'Card is back in Quality Check';
+
+      testWidgets('reports a flag after the card has gone (fails: $fails)', (
+        tester,
+      ) async {
+        final shown = ValueNotifier(true);
+        await pumpMenu(tester, sampleDeck(), cardShown: shown);
+        api.signOffDeleteFails = fails;
+        final gate = api.signOffDeleteGate = Completer<void>();
+        await tester.tap(find.text('Flag for recheck'));
+        await tester.pumpAndSettle();
+        expect(api.signOffDeletes, hasLength(1));
+        shown.value = false;
+        await tester.pumpAndSettle();
+        expect(find.byType(CardSideContent), findsNothing);
+
+        gate.complete();
+        await tester.pumpAndSettle();
+        expect(find.text(message), findsOneWidget);
+        await tester.pump(const Duration(seconds: 3));
+      });
+
+      testWidgets('a flag ending after the page has gone is quiet '
+          '(fails: $fails)', (tester) async {
+        await pumpMenu(tester, sampleDeck());
+        api.signOffDeleteFails = fails;
+        final gate = api.signOffDeleteGate = Completer<void>();
+        await tester.tap(find.text('Flag for recheck'));
+        await tester.pumpAndSettle();
+        await tester.pumpWidget(const MaterialApp(home: SizedBox()));
+
+        gate.complete();
+        await tester.pumpAndSettle();
+        expect(find.text(message), findsNothing);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('importers report instead of flagging', (tester) async {
+      await pumpMenu(tester, sampleDeck(sourceDeckId: 'src-1'));
+      expect(find.text('Report issue'), findsOneWidget);
+      expect(find.text('Flag for recheck'), findsNothing);
     });
 
     testWidgets('Report issue > Fix it yourself opens the fact editor', (

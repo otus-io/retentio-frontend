@@ -2456,6 +2456,8 @@
   "qaModeHideFactConfirm": "This card won't show up in your review queue anymore.",
   "qaModeFactDeleted": "Card deleted",
   "qaModeFactHidden": "Card hidden",
+  "qaFlagRecheck": "Flag for recheck",
+  "qaFlagRecheckDone": "Card is back in Quality Check",
   "qaReviewType": "QA review",
   "@qaReviewType": { "description": "Inbox label for a contribution asking the author to adopt an importer's QA sign-offs" },
   "qaReviewSummary": "{facts, plural, =1{Verified 1 entry} other{Verified {facts} entries}} ({aspects, plural, =1{1 check} other{{aspects} checks}})",

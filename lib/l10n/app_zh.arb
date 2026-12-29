@@ -1510,6 +1510,8 @@
   "qaModeHideFactConfirm": "这张卡片将不再出现在你的复习队列中。",
   "qaModeFactDeleted": "卡片已删除",
   "qaModeFactHidden": "卡片已隐藏",
+  "qaFlagRecheck": "标记需重新检查",
+  "qaFlagRecheckDone": "卡片已重新加入质量检查",
   "qaReviewType": "内容核对",
   "qaReviewSummary": "已校验 {facts} 个词条（{aspects} 项校验）",
   "qaReviewSharedNotice": "离开质量检查时，你的校验会分享给卡组作者。",

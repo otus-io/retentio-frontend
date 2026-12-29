@@ -1980,6 +1980,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get qaModeFactHidden => '卡片已隐藏';
 
   @override
+  String get qaFlagRecheck => '标记需重新检查';
+
+  @override
+  String get qaFlagRecheckDone => '卡片已重新加入质量检查';
+
+  @override
   String get qaReviewType => '内容核对';
 
   @override

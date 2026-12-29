@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:retentio/core/error/api_error_messages.dart';
+import 'package:retentio/core/error/raw_api_error_message.dart';
 import 'package:retentio/features/deck_study/deck_study.dart';
 import 'package:retentio/features/tags/tag_manager_cubit.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -9,8 +11,10 @@ import 'package:retentio/models/deck.dart';
 import 'package:retentio/screen/deck/card_widgets/report_issue_dialog.dart';
 import 'package:retentio/screen/deck/deck_widgets/deck_view_interval_slider_controls.dart';
 import 'package:retentio/screen/deck/fact_widgets/fact_edit.dart';
+import 'package:retentio/services/apis/fact_quality_service.dart';
 import 'package:retentio/widgets/app_button.dart';
 import 'package:retentio/widgets/app_icon_button.dart';
+import 'package:retentio/widgets/app_toast.dart';
 import 'package:retentio/widgets/common_bottom_sheet.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -104,6 +108,15 @@ class CardMenu extends StatelessWidget {
                 itemTheme: PullDownMenuItemTheme(
                   textStyle: menuItemStyle(scheme.onSurface),
                 ),
+              )
+            else
+              PullDownMenuItem(
+                title: loc.qaFlagRecheck,
+                onTap: () => _flagForRecheck(context, deck),
+                icon: LucideIcons.flag,
+                itemTheme: PullDownMenuItemTheme(
+                  textStyle: menuItemStyle(scheme.onSurface),
+                ),
               ),
             PullDownMenuItem(
               title: loc.deleteCard,
@@ -147,6 +160,25 @@ class CardMenu extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// Sends the current card back to the QA list after its author found a mistake.
+Future<void> _flagForRecheck(BuildContext context, Deck deck) async {
+  final card = context.read<DeckStudyBloc>().state.cardDetail?.card;
+  if (card == null) return;
+  final loc = AppLocalizations.of(context)!;
+  // The card may be rated away before the answer; its page stays.
+  final page = ModalRoute.of(context)?.subtreeContext ?? context;
+  try {
+    await FactQualityService.of.flagForRecheck(
+      deckId: deck.id,
+      factId: card.factId,
+    );
+    if (page.mounted) AppToast.success(page, loc.qaFlagRecheckDone);
+  } catch (e) {
+    if (!page.mounted) return;
+    AppToast.error(page, ApiErrorMessages.resolve(rawApiErrorMessage(e), loc));
   }
 }
 
