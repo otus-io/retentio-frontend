@@ -305,6 +305,39 @@ void main() {
     expect(await store.getCard('d3', 'c1'), isNull);
   });
 
+  test('deck change does not undo a review confirmed meanwhile', () async {
+    await store.putDeck(const OfflineDeck(id: 'd1', name: '', fields: []));
+    await store.putCards([_card('c1', due: 1).copyWith(dirty: true)]);
+
+    final moving = store.applyDeckChange('d1', (deck, cards) {
+      expect(deck!.id, 'd1');
+      return (
+        [for (final c in cards) c.copyWith(dueDate: c.dueDate + 10)],
+        _op('p', 1),
+      );
+    });
+    // Reading and writing is one step: nothing can run in between.
+    late int seen;
+    final confirming = store.updateCard('d1', 'c1', (c, _) {
+      seen = c.dueDate;
+      return c.copyWith(dirty: false);
+    });
+    await Future.wait([moving, confirming]);
+    expect(seen, 11);
+
+    final card = (await store.getCard('d1', 'c1'))!;
+    expect(card.dueDate, 11);
+    expect(card.dirty, isFalse);
+    expect(await store.getOperations(), hasLength(1));
+
+    await store.applyDeckChange('gone', (deck, cards) {
+      expect(deck, isNull);
+      expect(cards, isEmpty);
+      return null;
+    });
+    expect(await store.getOperations(), hasLength(1));
+  });
+
   test('card update does not undo a postpone made at the same time', () async {
     const card = OfflineCard(
       deckId: 'd1',

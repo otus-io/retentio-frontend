@@ -120,10 +120,13 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
   Future<bool> isCardCurrent(String deckId, Card card) async {
     if (await _localDeck(deckId) == null) return true;
     final store = (await _store)!;
-    if ((await store.getDeck(deckId))?.cardsOutdated ?? true) return false;
+    // The mark is read last: it is set before any card changes.
     final local = await store.getCard(deckId, card.id);
-    return local?.dueDate == card.dueDate &&
-        local?.lastReview == card.lastReview;
+    if ((await store.getDeck(deckId))?.cardsOutdated ?? true) return false;
+    return local != null &&
+        !local.hidden &&
+        local.dueDate == card.dueDate &&
+        local.lastReview == card.lastReview;
   }
 
   @override
@@ -268,28 +271,28 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
     var outcome = PostponeOutcome.failed;
     await write(() async {
       final sequence = await store.nextSequence();
-      final deck = await store.getDeck(deckId);
-      final cards = await store.getCards(deckId);
-      final now = _nowSec();
-      if (deck == null ||
-          deck.cardsOutdated ||
-          latestReviewOf(cards) != latestReview) {
-        outcome = PostponeOutcome.conflict;
-        return;
-      }
-      await store.applyLocalChange(
-        postponeCards(cards, steps: steps, nowSec: now),
-        StudySyncOperation(
-          operationId: _newOperationId(),
-          sequence: sequence,
-          deckId: deckId,
-          type: StudySyncType.postpone,
-          createdAt: now,
-          lastReview: latestReview,
-          steps: steps,
-        ),
-      );
-      outcome = PostponeOutcome.applied;
+      var isConflict = false;
+      await store.applyDeckChange(deckId, (deck, cards) {
+        isConflict =
+            deck == null ||
+            deck.cardsOutdated ||
+            latestReviewOf(cards) != latestReview;
+        if (isConflict) return null;
+        final now = _nowSec();
+        return (
+          postponeCards(cards, steps: steps, nowSec: now),
+          StudySyncOperation(
+            operationId: _newOperationId(),
+            sequence: sequence,
+            deckId: deckId,
+            type: StudySyncType.postpone,
+            createdAt: now,
+            lastReview: latestReview,
+            steps: steps,
+          ),
+        );
+      });
+      outcome = isConflict ? PostponeOutcome.conflict : PostponeOutcome.applied;
     });
     if (outcome == PostponeOutcome.applied) _onLocalChange?.call();
     return outcome;

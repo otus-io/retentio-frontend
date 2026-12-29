@@ -117,6 +117,15 @@ class _FakeStore implements OfflineLearningStore {
     StudySyncOperation op,
   ) => throw UnimplementedError();
   @override
+  Future<void> applyDeckChange(
+    String deckId,
+    (List<OfflineCard>, StudySyncOperation)? Function(
+      OfflineDeck? deck,
+      List<OfflineCard> cards,
+    )
+    change,
+  ) => throw UnimplementedError();
+  @override
   Future<int> nextSequence() => throw UnimplementedError();
   @override
   Future<void> clear() => throw UnimplementedError();

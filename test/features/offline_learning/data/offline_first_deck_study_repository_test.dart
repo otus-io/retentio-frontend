@@ -127,6 +127,16 @@ class _GatedCardsStore extends Fake implements OfflineLearningStore {
     List<OfflineCard> cards,
     StudySyncOperation op,
   ) => _store.applyLocalChange(cards, op);
+
+  @override
+  Future<void> applyDeckChange(
+    String deckId,
+    (List<OfflineCard>, StudySyncOperation)? Function(
+      OfflineDeck? deck,
+      List<OfflineCard> cards,
+    )
+    change,
+  ) => _store.applyDeckChange(deckId, change);
 }
 
 const _now = 1000;
@@ -857,6 +867,7 @@ void main() {
       for (final changed in [
         row.copyWith(dueDate: row.dueDate + 1),
         row.copyWith(lastReview: row.lastReview + 1),
+        row.copyWith(hidden: true),
       ]) {
         await store.putCards([changed]);
         expect(await r.isCardCurrent('d1', card), isFalse);

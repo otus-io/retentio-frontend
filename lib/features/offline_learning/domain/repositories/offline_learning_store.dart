@@ -77,6 +77,17 @@ abstract class OfflineLearningStore {
   /// process never keeps one without the other.
   Future<void> applyLocalChange(List<OfflineCard> cards, StudySyncOperation op);
 
+  /// [applyLocalChange] for the whole deck in one step, so that a review
+  /// confirmed meanwhile is not undone. Null from [change] writes nothing.
+  Future<void> applyDeckChange(
+    String deckId,
+    (List<OfflineCard>, StudySyncOperation)? Function(
+      OfflineDeck? deck,
+      List<OfflineCard> cards,
+    )
+    change,
+  );
+
   /// Next value for [StudySyncOperation.sequence].
   Future<int> nextSequence();
 
