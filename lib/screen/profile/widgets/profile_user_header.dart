@@ -125,7 +125,7 @@ class _ProfileUserHeaderState extends State<ProfileUserHeader> {
                           ),
                         ),
                         AppIconButton(
-                          icon: LucideIcons.pencil,
+                          icon: LucideIcons.userPen,
                           variant: AppIconButtonVariant.subtle,
                           size: _kEditNameIconSize,
                           tooltip: loc.displayName,

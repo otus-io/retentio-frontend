@@ -79,7 +79,7 @@ Tabs: **Decks** | **Discover** | **Profile**
 ## 3. Profile
 
 - [ ] Loads user header (display name, or username when none / email)
-- [ ] Display name (pencil next to the name, on an account without one): dialog shows the current name; saving a
+- [ ] Display name (edit icon by the name, on an account without one): dialog shows the current name; saving a
   first name updates the header and shows a confirmation
 - [ ] Display name: a name another user has (any case), or their username, shows "already taken"
 - [ ] Display name: changing only the case saves; then clearing it shows the username again

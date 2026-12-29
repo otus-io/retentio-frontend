@@ -148,7 +148,7 @@ void main() {
       expect(find.text(loc.newEmail), findsOneWidget);
     });
 
-    testWidgets('the pencil by the name opens the display name dialog', (
+    testWidgets('the edit icon by the name opens the display name dialog', (
       tester,
     ) async {
       await tester.pumpWidget(buildTestableWidget(const ProfileScreen()));
