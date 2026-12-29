@@ -45,9 +45,10 @@ class DeckSharingStatusState {
   }
 }
 
-/// Polls publish-preview and open contribution inbox (published sources),
-/// and updates summary (imports), every 60s.
-/// Offline it neither polls nor shows badges.
+/// Checks publish-preview and open contribution inbox (published sources),
+/// and updates summary (imports), when asked to.
+/// Offline it sends nothing, shows no badges and, while the list is watched,
+/// looks for a network again soon.
 class DeckSharingStatusCubit extends Cubit<DeckSharingStatusState> {
   DeckSharingStatusCubit({Future<bool> Function()? isOnline})
     : _isOnline = isOnline ?? hasNetworkConnection,
@@ -55,26 +56,31 @@ class DeckSharingStatusCubit extends Cubit<DeckSharingStatusState> {
 
   final Future<bool> Function() _isOnline;
 
-  static const _pollInterval = Duration(seconds: 60);
+  static const _offlineRetry = Duration(seconds: 10);
 
-  Timer? _timer;
+  Timer? _offlineTimer;
+  bool _watching = false;
   List<Deck> _decks = const [];
   bool _disposed = false;
   bool _refreshing = false;
+
+  /// Asked to refresh during a check, whose answers may be outdated by now.
+  bool _refreshAgain = false;
 
   void setDecks(List<Deck> decks) {
     _decks = List<Deck>.from(decks);
   }
 
-  void startPolling() {
-    _timer?.cancel();
-    _timer = Timer.periodic(_pollInterval, (_) => refresh());
-    unawaited(refresh());
+  /// The deck list is visible. Without [checkNow], a check follows anyway.
+  void startWatching({required bool checkNow}) {
+    _watching = true;
+    if (checkNow) unawaited(refresh());
   }
 
-  void stopPolling() {
-    _timer?.cancel();
-    _timer = null;
+  void stopWatching() {
+    _watching = false;
+    _refreshAgain = false;
+    _offlineTimer?.cancel();
   }
 
   void markDirty(String deckId) {
@@ -104,83 +110,96 @@ class DeckSharingStatusCubit extends Cubit<DeckSharingStatusState> {
   }
 
   Future<void> refresh() async {
-    if (_disposed || _refreshing) return;
+    if (_disposed) return;
+    if (_refreshing) {
+      _refreshAgain = true;
+      return;
+    }
     _refreshing = true;
+    try {
+      do {
+        _refreshAgain = false;
+        await _check();
+      } while (_refreshAgain);
+    } finally {
+      _refreshing = false;
+    }
+  }
+
+  Future<void> _check() async {
+    _offlineTimer?.cancel();
     final previousFlash = state.flashingDeckIds;
     final previousContrib = state.openContributionDeckIds;
-    try {
-      final nextFlash = <String>{};
-      final nextContrib = <String>{};
-      if (_decks.isNotEmpty &&
-          !await _isOnline().catchError((Object _) => true)) {
-        if (!_disposed) {
-          emit(
-            state.copyWith(
-              flashingDeckIds: nextFlash,
-              openContributionDeckIds: nextContrib,
-              contributionFeedbackDeckIds: const {},
-            ),
-          );
-        }
-        return;
+    final nextFlash = <String>{};
+    final nextContrib = <String>{};
+    if (_decks.isNotEmpty &&
+        !await _isOnline().catchError((Object _) => true)) {
+      if (_watching) _offlineTimer = Timer(_offlineRetry, refresh);
+      if (!_disposed) {
+        emit(
+          state.copyWith(
+            flashingDeckIds: nextFlash,
+            openContributionDeckIds: nextContrib,
+            contributionFeedbackDeckIds: const {},
+          ),
+        );
       }
-      final feedbackFuture = _contributionFeedbackDeckIds();
-      await Future.wait(
-        _decks.map((deck) async {
-          if (deck.isImported) {
-            try {
-              final summary = await DeckCatalogService.of.getDeckUpdatesSummary(
-                deck.id,
-              );
-              if (summary.hasUpdates) nextFlash.add(deck.id);
-            } catch (_) {
-              if (previousFlash.contains(deck.id)) {
-                nextFlash.add(deck.id);
-              }
-            }
-            return;
-          }
-
+      return;
+    }
+    final feedbackFuture = _contributionFeedbackDeckIds();
+    await Future.wait(
+      _decks.map((deck) async {
+        if (deck.isImported) {
           try {
-            // Contributions and shared suggestions share the one inbox.
-            final page = await DeckCatalogService.of.listContributions(
-              deck.id,
-              status: 'open',
-              limit: 1,
-            );
-            if (page.contributions.isNotEmpty) nextContrib.add(deck.id);
-          } catch (_) {
-            if (previousContrib.contains(deck.id)) {
-              nextContrib.add(deck.id);
-            }
-          }
-
-          if (!deck.isPublishedSource) return;
-
-          try {
-            final preview = await DeckPublishService.of.getPublishPreview(
+            final summary = await DeckCatalogService.of.getDeckUpdatesSummary(
               deck.id,
             );
-            if (preview.hasUnpublishedChanges) nextFlash.add(deck.id);
+            if (summary.hasUpdates) nextFlash.add(deck.id);
           } catch (_) {
             if (previousFlash.contains(deck.id)) {
               nextFlash.add(deck.id);
             }
           }
-        }),
-      );
-      final feedback = await feedbackFuture;
-      if (_disposed) return;
-      emit(
-        state.copyWith(
-          flashingDeckIds: nextFlash,
-          openContributionDeckIds: nextContrib,
-          contributionFeedbackDeckIds: feedback,
-        ),
-      );
-    } finally {
-      _refreshing = false;
-    }
+          return;
+        }
+
+        try {
+          // Contributions and shared suggestions share the one inbox.
+          final page = await DeckCatalogService.of.listContributions(
+            deck.id,
+            status: 'open',
+            limit: 1,
+          );
+          if (page.contributions.isNotEmpty) nextContrib.add(deck.id);
+        } catch (_) {
+          if (previousContrib.contains(deck.id)) {
+            nextContrib.add(deck.id);
+          }
+        }
+
+        if (!deck.isPublishedSource) return;
+
+        try {
+          final preview = await DeckPublishService.of.getPublishPreview(
+            deck.id,
+          );
+          if (preview.hasUnpublishedChanges) nextFlash.add(deck.id);
+        } catch (_) {
+          if (previousFlash.contains(deck.id)) {
+            nextFlash.add(deck.id);
+          }
+        }
+      }),
+    );
+    final feedback = await feedbackFuture;
+    if (_disposed || _refreshAgain) return;
+    emit(
+      state.copyWith(
+        flashingDeckIds: nextFlash,
+        openContributionDeckIds: nextContrib,
+        contributionFeedbackDeckIds: feedback,
+      ),
+    );
   }
 
   /// Import decks with unseen author feedback: one request covers every deck.
@@ -220,7 +239,7 @@ class DeckSharingStatusCubit extends Cubit<DeckSharingStatusState> {
   @override
   Future<void> close() {
     _disposed = true;
-    stopPolling();
+    stopWatching();
     return super.close();
   }
 }

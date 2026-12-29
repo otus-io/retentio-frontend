@@ -75,6 +75,10 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
   /// Latest review of the deck (Unix seconds) as far as this screen knows.
   int? _latestReview;
 
+  /// Last successful card load that could offer the prompt (Unix seconds).
+  /// Stands in for [_latestReview] in a deck never reviewed.
+  int? _loadedAt;
+
   /// Local day on which the card was last loaded after a break. Returning
   /// again that day keeps the card on screen.
   String? _breakCheckedOn;
@@ -87,9 +91,9 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
   /// the one after a break or a refused postpone.
   bool _offerOnLoad = true;
 
-  /// Latest review the deck has if the postpone refused last was applied
-  /// before, e.g. when its response was lost.
-  int? _refusedLatestReview;
+  /// The postpone refused last, which may have been applied before, e.g. when
+  /// its response was lost.
+  ({PostponePreview preview, int steps})? _refused;
 
   /// A postpone request failed without telling whether it was applied.
   bool _postponeUnconfirmed = false;
@@ -301,6 +305,8 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
     }
 
     if (!hideCurrentCard) {
+      // The break is over, and the backlog may be small enough by now.
+      _offerPending = false;
       _latestReview = _nowSec();
       if (state.mode == StudyMode.due) _hasReviewedDue = true;
       if (state.mode == StudyMode.unseen) {
@@ -389,8 +395,8 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
       unawaited(_refreshDone());
       return;
     }
-    if (!isPostponeBreak(_latestReview, _nowSec())) return;
-    if (_breakCheckedOn == PostponePromptLog.localDay(_now())) {
+    if (!isPostponeBreak(_latestReview ?? _loadedAt, _nowSec()) ||
+        _breakCheckedOn == PostponePromptLog.localDay(_now())) {
       if (_offerPending) {
         final preview = await _postponePreview(suggested: true);
         _emit(state.copyWith(postponePreview: preview));
@@ -470,6 +476,7 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
         deckId: state.deckId,
         steps: steps,
         latestReview: preview.latestReview,
+        queueStart: preview.queueStart,
       );
     } catch (e, s) {
       logger.e('postpone failed: $e', stackTrace: s);
@@ -482,7 +489,7 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
     }
     final isConflict = outcome == PostponeOutcome.conflict;
     if (isConflict) {
-      _refusedLatestReview = preview.latestReview + steps * postponeStepSec;
+      _refused = (preview: preview, steps: steps);
     }
     await _reloadAfterPostpone(isAnswered: !isConflict);
   }
@@ -534,7 +541,12 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
           .preview(deckId)
           .timeout(postponePreviewTimeout);
       _offerPending = preview == null;
-      return preview;
+      final refused = _refused;
+      if (preview == null || refused == null) return preview;
+      _refused = null;
+      if (!preview.isAfter(refused.preview, refused.steps)) return preview;
+      await _recordAnswer();
+      return null;
     } catch (e) {
       logger.w('postpone preview failed: $e');
       _offerPending = true;
@@ -594,11 +606,16 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
     _latestReview = result.latestReview ?? _latestReview;
     var wasApplied = false;
     if (result.isKnown) {
+      if (offerPostpone) _loadedAt = _nowSec();
       _offerOnLoad = false;
-      if (_refusedLatestReview case final refused?) {
-        _refusedLatestReview = null;
-        wasApplied = result.latestReview == refused;
+      if (_refused case final refused?) {
+        final before = refused.preview.latestReview;
+        wasApplied =
+            before != null &&
+            result.latestReview == before + refused.steps * postponeStepSec;
         if (wasApplied) await _recordAnswer();
+        // Otherwise the preview tells, once it could be loaded.
+        if (wasApplied || !result.postponeSuggested) _refused = null;
       }
     }
     if (offerPostpone) {

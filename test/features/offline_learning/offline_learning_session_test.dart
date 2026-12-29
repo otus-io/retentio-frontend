@@ -445,8 +445,12 @@ void main() {
       await store.putCards([card]);
 
       // While the deck is being removed, its cards are not written.
-      Future<PostponeOutcome> skip() =>
-          repo.postpone(deckId: 'd1', steps: 2, latestReview: latest);
+      Future<PostponeOutcome> skip() => repo.postpone(
+        deckId: 'd1',
+        steps: 2,
+        latestReview: latest,
+        queueStart: null,
+      );
       await session.downloader.whileHalted('d1', () async {
         expect(await skip(), PostponeOutcome.failed);
       });
@@ -634,7 +638,7 @@ void main() {
           opened.future,
           remote: DeckStudyLegacyServiceRepository(),
           isOnline: () async => true,
-        ).postpone(deckId: 'd3', steps: 1, latestReview: 1);
+        ).postpone(deckId: 'd3', steps: 1, latestReview: 1, queueStart: null);
         await remove();
         opened.complete(session);
 

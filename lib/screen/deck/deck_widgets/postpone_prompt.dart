@@ -6,8 +6,9 @@ import 'package:retentio/l10n/app_localizations.dart';
 import 'package:retentio/theme/theme_tokens.dart';
 import 'package:retentio/widgets/app_button.dart';
 
-/// Shown in place of the first card after a break: the slider picks how many
-/// cards stay due today, which sets how much of the time away is skipped.
+/// Shown in place of the first card after a break or with a large backlog: the
+/// slider picks how many cards stay due today, which sets how much time is
+/// skipped.
 class PostponePrompt extends StatefulWidget {
   const PostponePrompt({
     super.key,
@@ -20,7 +21,9 @@ class PostponePrompt extends StatefulWidget {
   });
 
   final PostponePreview preview;
-  final int daysAway;
+
+  /// Null when the user was not away.
+  final int? daysAway;
   final bool isBusy;
 
   /// Called when every card stays due.
@@ -47,14 +50,17 @@ class _PostponePromptState extends State<PostponePrompt> {
   }
 
   /// Starts at the whole break, or at the nearest stop that moves any card.
+  /// Without a break it starts at the fewest cards.
   void _reset() {
     final PostponePreview(:options, :breakSteps, :stops) = widget.preview;
     final due = options[breakSteps].due;
     _stops = stops;
-    _position = min(
-      stops.indexWhere((steps) => options[steps].due == due),
-      stops.length - 2,
-    );
+    _position = widget.daysAway == null
+        ? 0
+        : min(
+            stops.indexWhere((steps) => options[steps].due == due),
+            stops.length - 2,
+          );
   }
 
   @override
@@ -86,7 +92,13 @@ class _PostponePromptState extends State<PostponePrompt> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Text(
-                        loc.postponeSummary(widget.daysAway, options.first.due),
+                        switch (widget.daysAway) {
+                          final days? => loc.postponeSummary(
+                            days,
+                            options.first.due,
+                          ),
+                          null => loc.postponeBacklog(options.first.due),
+                        },
                         textAlign: TextAlign.center,
                         style: textTheme.titleLarge?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,

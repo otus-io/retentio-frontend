@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -268,6 +269,86 @@ void main() {
       expect(cubit.state.openContributionDeckIds, isEmpty);
     });
 
+    test('a refresh during a check replaces its outdated answer', () async {
+      networkDioClient.dio.httpClientAdapter = _SharingStatusAdapter(
+        unpublished: true,
+      );
+      final online = [Completer<bool>(), Completer<bool>()];
+      var checks = 0;
+      final cubit = DeckSharingStatusCubit(
+        isOnline: () => online[checks++].future,
+      );
+      addTearDown(cubit.close);
+      final emitted = <bool>[];
+      final sub = cubit.stream.listen((s) => emitted.add(s.shouldFlash('a')));
+      addTearDown(sub.cancel);
+      cubit.setDecks([_source(id: 'a')]);
+
+      final running = cubit.refresh();
+      // Published meanwhile, and the reloaded list has another deck.
+      cubit.setDecks([_source(id: 'a'), _source(id: 'b')]);
+      await cubit.refresh();
+      expect(checks, 1);
+      online[0].complete(true);
+      await pumpEventQueue();
+      networkDioClient.dio.httpClientAdapter = _SharingStatusAdapter(
+        openContributions: true,
+      );
+      online[1].complete(true);
+      await running;
+      await pumpEventQueue();
+
+      expect(checks, 2);
+      expect(emitted, [false]);
+      expect(cubit.state.hasOpenContributions('b'), isTrue);
+    });
+
+    test('no repeat check once the list is left', () async {
+      networkDioClient.dio.httpClientAdapter = _SharingStatusAdapter();
+      final online = Completer<bool>();
+      var checks = 0;
+      final cubit = DeckSharingStatusCubit(
+        isOnline: () {
+          checks++;
+          return online.future;
+        },
+      );
+      addTearDown(cubit.close);
+      cubit.setDecks([_source(id: 'a')]);
+      cubit.startWatching(checkNow: true);
+      final running = cubit.refresh();
+
+      cubit.stopWatching();
+      online.complete(true);
+      await running;
+      await pumpEventQueue();
+
+      expect(checks, 1);
+    });
+
+    testWidgets('looks for a network again soon after an offline check', (
+      tester,
+    ) async {
+      var checks = 0;
+      final cubit = DeckSharingStatusCubit(
+        isOnline: () async {
+          checks++;
+          return false;
+        },
+      );
+      cubit.setDecks([importedDeck]);
+      cubit.startWatching(checkNow: true);
+      await tester.pump();
+      expect(checks, 1);
+      await tester.pump(const Duration(seconds: 10));
+      expect(checks, 2);
+
+      cubit.stopWatching();
+      await tester.pump(const Duration(minutes: 10));
+      expect(checks, 2);
+      await cubit.close();
+    });
+
     test('unknown connectivity keeps the previous badges', () async {
       networkDioClient.dio.httpClientAdapter = _SharingStatusAdapter(
         failUpdates: true,
@@ -284,12 +365,12 @@ void main() {
       expect(cubit.state.shouldFlash('imp1'), isTrue);
     });
 
-    test('startPolling and stopPolling do not throw', () {
+    test('startWatching and stopWatching do not throw', () {
       final cubit = DeckSharingStatusCubit();
       addTearDown(cubit.close);
       cubit.setDecks(const []);
-      cubit.startPolling();
-      cubit.stopPolling();
+      cubit.startWatching(checkNow: true);
+      cubit.stopWatching();
     });
 
     test('setDecks stores list for later refresh', () {

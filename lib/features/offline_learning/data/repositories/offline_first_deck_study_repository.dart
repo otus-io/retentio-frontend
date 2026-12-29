@@ -212,9 +212,12 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
       // The preview checks the rest. An outdated copy cannot be postponed.
       postponeSuggested:
           !row.cardsOutdated &&
-          isPostponeBreak(latestReview, now) &&
-          cards.where((c) => !c.hidden && c.dueDate <= now).length >=
-              postponeDueRates * row.rate,
+          isPostponePile(
+            cards.where((c) => !c.hidden && c.dueDate <= now).length,
+            latestReview: latestReview,
+            rate: row.rate,
+            nowSec: now,
+          ),
       more: mode == StudyMode.due && card == null
           ? buildStudyMore(scoped, [
               for (final c in cards)
@@ -270,16 +273,15 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
       rate: row.rate,
       nowSec: now,
     );
-    return preview != null && preview.isSuggested(rate: row.rate, nowSec: now)
-        ? preview
-        : null;
+    return preview.isSuggested(rate: row.rate, nowSec: now) ? preview : null;
   }
 
   @override
   Future<PostponeOutcome> postpone({
     required String deckId,
     required int steps,
-    required int latestReview,
+    required int? latestReview,
+    required int? queueStart,
   }) {
     // Read before waiting for the turn or the store.
     final removals = _removalsOf(deckId);
@@ -291,8 +293,15 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
             if (_removalsOf(deckId) == removals) await action();
           });
       return await _localDeck(deckId) == null
-          ? _sendPostpone(store, write, deckId, steps, latestReview)
-          : _postponeLocally(store, write, deckId, steps, latestReview);
+          ? _sendPostpone(store, write, deckId, steps, latestReview, queueStart)
+          : _postponeLocally(
+              store,
+              write,
+              deckId,
+              steps,
+              latestReview,
+              queueStart,
+            );
     });
   }
 
@@ -304,7 +313,8 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
     Future<void> Function(Future<void> Function() action) write,
     String deckId,
     int steps,
-    int latestReview,
+    int? latestReview,
+    int? queueStart,
   ) async {
     var outcome = PostponeOutcome.failed;
     await write(() async {
@@ -314,19 +324,24 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
         final now = _nowSec();
         // The server refuses more steps than its own preview has, which are
         // fewer once the rate was raised.
-        isConflict =
-            deck == null ||
-            deck.cardsOutdated ||
-            latestReviewOf(cards) != latestReview ||
-            steps >
-                buildPostponePreview(
-                  cards,
-                  rate: deck.rate,
-                  nowSec: now,
-                )!.maxSteps;
-        if (isConflict) return null;
+        final current = deck == null || deck.cardsOutdated
+            ? null
+            : buildPostponePreview(cards, rate: deck.rate, nowSec: now);
+        if (current == null ||
+            current.latestReview != latestReview ||
+            (latestReview != null && latestReview >= now) ||
+            current.queueStart != queueStart ||
+            steps > current.maxSteps) {
+          isConflict = true;
+          return null;
+        }
         return (
-          postponeCards(cards, steps: steps, nowSec: now),
+          postponeCards(
+            cards,
+            steps: steps,
+            seenSteps: current.seenSteps,
+            nowSec: now,
+          ),
           StudySyncOperation(
             operationId: _newOperationId(),
             sequence: sequence,
@@ -335,6 +350,7 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
             createdAt: now,
             lastReview: latestReview,
             steps: steps,
+            queueStart: queueStart,
           ),
         );
       });
@@ -352,7 +368,8 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
     Future<void> Function(Future<void> Function() action) write,
     String deckId,
     int steps,
-    int latestReview,
+    int? latestReview,
+    int? queueStart,
   ) async {
     if (!await _isOnline()) return PostponeOutcome.failed;
     var marked = false;
@@ -371,6 +388,7 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
         deckId: deckId,
         steps: steps,
         latestReview: latestReview,
+        queueStart: queueStart,
       ),
     );
   }

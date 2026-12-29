@@ -1,9 +1,10 @@
 import 'package:dio/dio.dart';
 import 'package:retentio/utils/log.dart';
 
-/// Returns a log-safe representation of a response body: long strings are
-/// summarized by length and binary [ResponseBody] payloads are omitted, so large
-/// or non-text bodies never get dumped in full.
+/// Returns a log-safe representation of a request or response body: passwords
+/// and tokens are masked, long strings are summarized by length and binary
+/// [ResponseBody] payloads are omitted, so large or non-text bodies never get
+/// dumped in full.
 Object loggableResponseData(dynamic data) {
   if (data == null) return 'null';
   if (data is Map || data is List) return _trimForLog(data)!;
@@ -20,11 +21,20 @@ Object loggableResponseData(dynamic data) {
 /// Items of a list kept in the log. Printing a deck's every card stalls the app.
 const int _maxLoggedItems = 3;
 
-/// [value] with long lists, at any depth, cut to their first items and a count
-/// of the rest.
+const _secretKeys = {'password', 'new_password', 'token', 'reset_token'};
+
+/// [value] with secrets masked and long lists cut to their first items and a
+/// count of the rest, at any depth.
 Object? _trimForLog(Object? value) {
   if (value is Map) {
-    return {for (final e in value.entries) '${e.key}': _trimForLog(e.value)};
+    return {
+      for (final e in value.entries)
+        '${e.key}': _secretKeys.contains(e.key) && e.value != null
+            ? '<redacted>'
+            : _trimForLog(e.value),
+      // Elsewhere `code` is a status, not the emailed sign-up code.
+      if (value case {'signup_id': _, 'code': _}) 'code': '<redacted>',
+    };
   }
   if (value is List) {
     return [

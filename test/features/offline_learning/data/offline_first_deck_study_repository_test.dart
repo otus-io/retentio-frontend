@@ -80,7 +80,8 @@ class _FakeRemote implements DeckStudyRepository {
   Future<PostponeOutcome> postpone({
     required String deckId,
     required int steps,
-    required int latestReview,
+    required int? latestReview,
+    required int? queueStart,
   }) async {
     postpones++;
     await onPostpone?.call();
@@ -734,7 +735,13 @@ void main() {
     Future<PostponeOutcome> skip(
       OfflineFirstDeckStudyRepository r, {
       int steps = 1,
-    }) => r.postpone(deckId: 'd1', steps: steps, latestReview: latest);
+      int? queueStart = 50 * day + 1,
+    }) => r.postpone(
+      deckId: 'd1',
+      steps: steps,
+      latestReview: latest,
+      queueStart: queueStart,
+    );
 
     Future<bool> isOutdated() async =>
         (await store.getDeck('d1'))!.cardsOutdated;
@@ -775,6 +782,62 @@ void main() {
       });
     }
 
+    test('an unseen backlog is offered on a day with a review', () async {
+      final reviewed = _card('c2', 'f1', last: now - 60, due: now + day);
+      await seed([
+        reviewed,
+        for (var i = 1; i <= 5; i++)
+          _card('u$i', 'f1', last: now - i * day - 1, due: now - i * day),
+      ]);
+      final r = repo(now: now);
+      expect((await r.loadNextDueCard(deckId: 'd1')).postponeSuggested, isTrue);
+      final preview = (await r.loadPostponePreview('d1'))!;
+      Future<PostponeOutcome> skipQueue() => r.postpone(
+        deckId: 'd1',
+        steps: 4,
+        latestReview: preview.latestReview,
+        queueStart: preview.queueStart,
+      );
+
+      expect(await skipQueue(), PostponeOutcome.applied);
+      Future<List<int>> dueDates() async => [
+        for (final id in ['c2', 'u1', 'u5'])
+          (await store.getCard('d1', id))!.dueDate,
+      ];
+      final moved = [reviewed.dueDate, now + day, now - 3 * day];
+      expect(await dueDates(), moved);
+
+      // Only the start of the queue tells that this was applied already.
+      expect(await skipQueue(), PostponeOutcome.conflict);
+      expect(await dueDates(), moved);
+    });
+
+    test('waits while the clock is behind the latest review', () async {
+      // The server refuses a skip made at or before the latest review.
+      for (final (ahead, expected) in [(0, false), (60, false), (-1, true)]) {
+        final reviewed = _card('c2', 'f1', last: now + ahead, due: now + day);
+        await seed([
+          reviewed,
+          for (var i = 1; i <= 5; i++)
+            _card('u$i', 'f1', last: now - i * day - 1, due: now - i * day),
+        ]);
+        final r = repo(now: now);
+        final result = await r.loadNextDueCard(deckId: 'd1');
+        expect(result.postponeSuggested, expected, reason: '$ahead');
+        final outcome = await r.postpone(
+          deckId: 'd1',
+          steps: 4,
+          latestReview: reviewed.lastReview,
+          queueStart: now - 5 * day,
+        );
+        expect(
+          outcome,
+          expected ? PostponeOutcome.applied : PostponeOutcome.conflict,
+          reason: '$ahead',
+        );
+      }
+    });
+
     test('a hidden card counts as a review but not as due', () async {
       await seed([
         ...duePile,
@@ -799,6 +862,56 @@ void main() {
 
       expect(result.latestReview, isNull);
       expect(result.postponeSuggested, isFalse);
+    });
+
+    test('a backlog never reviewed is postponed once', () async {
+      online = false;
+      await seed([
+        for (var i = 1; i <= 5; i++)
+          _card('u$i', 'f1', last: now - i * day - 1, due: now - i * day),
+      ]);
+      final r = repo(now: now);
+      expect((await r.loadNextDueCard(deckId: 'd1')).postponeSuggested, isTrue);
+      final preview = (await r.loadPostponePreview('d1'))!;
+      expect(preview.latestReview, isNull);
+
+      for (final expected in [
+        PostponeOutcome.applied,
+        PostponeOutcome.conflict,
+      ]) {
+        final outcome = await r.postpone(
+          deckId: 'd1',
+          steps: 4,
+          latestReview: null,
+          queueStart: preview.queueStart,
+        );
+        expect(outcome, expected);
+        expect((await store.getCard('d1', 'u5'))!.dueDate, now - 3 * day);
+      }
+      final op = (await store.getOperations()).single;
+      expect(StudySyncOperation.fromJson(op.toJson()).toBody(), {
+        'steps': 4,
+        'queue_start': now - 5 * day,
+        'postponed_at': now,
+      });
+    });
+
+    test('a review since the preview refuses the postpone', () async {
+      await seed([
+        _card('c2', 'f1', last: now - 60, due: now + day),
+        for (var i = 1; i <= 5; i++)
+          _card('u$i', 'f1', last: now - i * day - 1, due: now - i * day),
+      ]);
+
+      final outcome = await repo(now: now).postpone(
+        deckId: 'd1',
+        steps: 4,
+        latestReview: null,
+        queueStart: now - 5 * day,
+      );
+
+      expect(outcome, PostponeOutcome.conflict);
+      expect((await store.getCard('d1', 'u5'))!.dueDate, now - 5 * day);
     });
 
     for (final isOnline in [true, false]) {
@@ -833,6 +946,7 @@ void main() {
           expect(op.toBody(), {
             'steps': 4,
             'latest_review': latest,
+            'queue_start': 50 * day + 1,
             'postponed_at': now,
           });
           expect(changes, 1);
@@ -988,7 +1102,7 @@ void main() {
     });
 
     test('follows a rate that changed while the deck is open', () async {
-      // Skipping past the break leaves two reviews due.
+      // Skipping past the break leaves three cards due, one of them unseen.
       await seed([
         ...duePile,
         _card('c4', 'f1', last: 40 * day, due: 60 * day),
@@ -999,7 +1113,7 @@ void main() {
       final first = await r.loadNextDueCard(deckId: 'd1');
       expect(first.postponeSuggested, isTrue);
 
-      await store.updateDeck('d1', (d) => d!.copyWith(rate: 3));
+      await store.updateDeck('d1', (d) => d!.copyWith(rate: 4));
 
       expect(await skip(r, steps: before.maxSteps), PostponeOutcome.conflict);
       expect(await store.getOperations(), isEmpty);

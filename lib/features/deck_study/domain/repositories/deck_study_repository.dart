@@ -138,10 +138,11 @@ abstract class DeckStudyRepository {
   Future<PostponePreview?> loadPostponePreview(String deckId);
 
   /// Moves the deck's schedule later by [steps] of the preview taken at
-  /// [latestReview].
+  /// [latestReview] and [queueStart]. A deck never reviewed has only the latter.
   Future<PostponeOutcome> postpone({
     required String deckId,
     required int steps,
-    required int latestReview,
+    required int? latestReview,
+    required int? queueStart,
   });
 }

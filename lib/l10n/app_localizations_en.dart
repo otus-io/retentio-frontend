@@ -2762,6 +2762,17 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String postponeBacklog(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count cards have',
+      one: '1 card has',
+    );
+    return '$_temp0 piled up.';
+  }
+
+  @override
   String postponeDue(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

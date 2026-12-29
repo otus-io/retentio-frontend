@@ -128,7 +128,7 @@ Tabs: **Decks** | **Discover** | **Profile**
 - [ ] Published source: publish/update control + badge when unpublished changes exist
 - [ ] Imported deck: check-updates control + badge when updates available
 - [ ] Badges clear after publish/sync
-- [ ] App background → foreground: sharing status polling resumes
+- [ ] App background → foreground on the deck list: badges are checked again
 
 ---
 

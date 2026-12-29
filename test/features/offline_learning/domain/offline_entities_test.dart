@@ -215,12 +215,14 @@ void main() {
       createdAt: 90,
       lastReview: 20,
       steps: 4,
+      queueStart: 70,
     );
     final stored = StudySyncOperation.fromJson(postpone.toJson());
     expect(stored.type, StudySyncType.postpone);
     expect(stored.copyWith(attempts: 1).toBody(), {
       'steps': 4,
       'latest_review': 20,
+      'queue_start': 70,
       'postponed_at': 90,
     });
 

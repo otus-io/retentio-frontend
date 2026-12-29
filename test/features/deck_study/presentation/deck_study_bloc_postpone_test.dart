@@ -10,6 +10,7 @@ import '../../../helpers/fake_deck_study_bloc.dart';
 
 const _preview = PostponePreview(
   latestReview: 1000,
+  queueStart: 900,
   breakSteps: 1,
   options: [
     PostponeOption(dueReviews: 30, dueNew: 0),
@@ -170,7 +171,7 @@ void main() {
       await send(const DeckStudyPostponeRequested(1));
 
       expect(harness.repository.postponeRequests, [
-        (steps: 1, latestReview: 1000),
+        (steps: 1, latestReview: 1000, queueStart: 900),
       ]);
       expect(state().postponePreview, isNull);
       expect(state().cardDetail!.card.id, 'b');
@@ -241,6 +242,61 @@ void main() {
         );
       }
     });
+
+    for (final (name, queueStart, isApplied) in [
+      ('was applied before', 900 + postponeStepSec, true),
+      ('was refused', 900, false),
+    ]) {
+      test('a skip in a deck never reviewed that $name', () async {
+        PostponePreview unseen(int queueStart) => PostponePreview(
+          latestReview: null,
+          queueStart: queueStart,
+          breakSteps: 0,
+          options: _preview.options,
+        );
+        final result = DeckStudyLoadResult(
+          cardDetail: sampleCardDetail(id: 'a'),
+          postponeSuggested: true,
+        );
+        await open([result, result], preview: () async => unseen(900));
+        harness.repository
+          ..postponeOutcome = (() async => PostponeOutcome.conflict)
+          ..postponePreview = () async => unseen(queueStart);
+        await send(const DeckStudyPostponeRequested(1));
+
+        expect(harness.repository.postponeRequests, [
+          (steps: 1, latestReview: null, queueStart: 900),
+        ]);
+        expect(state().postponePreview, isApplied ? isNull : unseen(900));
+        expect(
+          await const PostponePromptLog().isAnswered('d1', now),
+          isApplied,
+        );
+      });
+    }
+
+    for (final (name, latest, queueStart) in [
+      ('only unseen cards', 1000, 900 + postponeStepSec),
+      ('seen cards', 1000 + postponeStepSec, 900),
+    ]) {
+      // The card response may still name the time of the last real review.
+      test('the preview shows that $name were moved before', () async {
+        await open([loaded('a'), reloaded(1000)]);
+        harness.repository
+          ..postponeOutcome = (() async => PostponeOutcome.conflict)
+          ..postponePreview = () async => PostponePreview(
+            latestReview: latest,
+            queueStart: queueStart,
+            breakSteps: 1,
+            options: _preview.options,
+          );
+        await send(const DeckStudyPostponeRequested(1));
+
+        expect(state().postponePreview, isNull);
+        expect(state().cardDetail!.card.id, 'b');
+        expect(await const PostponePromptLog().isAnswered('d1', now), isTrue);
+      });
+    }
 
     for (final (name, retried, latest) in [
       ('nothing was applied', 1, 1000),
@@ -390,6 +446,41 @@ void main() {
       expect(state().postponePreview, _preview);
       expect(state().cardDetail!.card.id, 'b');
     });
+
+    test(
+      'a deck never reviewed goes by the last load that could prompt',
+      () async {
+        DeckStudyLoadResult unseen(String id, {required bool suggested}) =>
+            DeckStudyLoadResult(
+              cardDetail: sampleCardDetail(id: id),
+              postponeSuggested: suggested,
+            );
+        await open([
+          unseen('a', suggested: false),
+          unseen('a', suggested: true),
+          const DeckStudyLoadResult(cardDetail: null, loadFailed: true),
+          unseen('b', suggested: true),
+        ]);
+
+        // Neither a short look at the app nor an edit restarts the three days.
+        now = now.add(const Duration(days: 1));
+        await send(const DeckStudyReloadRequested());
+        for (final (wait, loads) in [
+          (const Duration(days: 1), 2),
+          (const Duration(days: 1, seconds: -1), 2),
+          (const Duration(seconds: 1), 3),
+          (const Duration(seconds: 10), 4),
+        ]) {
+          expect(state().postponePreview, isNull);
+          now = now.add(wait);
+          await send(DeckStudyReturned(away: wait));
+          expect(harness.repository.loadCalls, loads);
+        }
+
+        expect(state().postponePreview, _preview);
+        expect(state().cardDetail!.card.id, 'b');
+      },
+    );
 
     test('shows the new card when no prompt is suggested', () async {
       await open([
@@ -580,6 +671,51 @@ void main() {
       expect(state().cardDetail!.card.id, 'a');
       expect(harness.repository.loadCalls, 1);
     });
+
+    test('offers a backlog again without a break', () async {
+      await open([loaded('a', since: recent)], preview: () async => null);
+      expect(state().postponePreview, isNull);
+
+      harness.repository.postponePreview = () async => _preview;
+      await send(const DeckStudyReturned());
+
+      expect(state().postponePreview, _preview);
+      expect(state().cardDetail!.card.id, 'a');
+      expect(harness.repository.loadCalls, 1);
+    });
+
+    test('an applied skip is recognized once a preview loads', () async {
+      await open([loaded('a'), loaded('b', since: recent)]);
+      harness.repository
+        ..postponeOutcome = (() async => PostponeOutcome.conflict)
+        ..postponePreview = () async => throw StateError('x');
+      await send(const DeckStudyPostponeRequested(1));
+      expect(state().postponePreview, isNull);
+
+      harness.repository.postponePreview = () async => PostponePreview(
+        latestReview: _preview.latestReview,
+        queueStart: _preview.queueStart! + postponeStepSec,
+        breakSteps: 1,
+        options: _preview.options,
+      );
+      for (var i = 0; i < 2; i++) {
+        await send(const DeckStudyReturned());
+        expect(state().postponePreview, isNull);
+      }
+      expect(await const PostponePromptLog().isAnswered('d1', now), isTrue);
+    });
+
+    for (final since in [const Duration(days: 10), recent]) {
+      test('a review ends a pending prompt, last one $since ago', () async {
+        await open([loaded('a', since: since)], preview: () async => null);
+        harness.repository.loadError = StateError('offline');
+        await send(const DeckStudyNextCardRequested());
+
+        harness.repository.postponePreview = () async => _preview;
+        await send(const DeckStudyReturned());
+        expect(state().postponePreview, isNull);
+      });
+    }
 
     test('starts the progress over', () async {
       await open([

@@ -60,7 +60,7 @@ Removing a deck or clearing the account’s data first stops the running downloa
 - If the offline store cannot be opened, fall back to the server list.
 - After a successful server delete, remove that deck’s local copy and media files no other downloaded deck uses. A local cleanup failure does not undo the delete. A rejected delete keeps the local copy.
 
-While offline, the app does not poll and does not show shared-deck update badges.
+The app checks the shared-deck badges when the deck list loads or reloads and when the user returns to it, not on a timer. While offline, it does not check and does not show these badges; with the list open, it checks once the network is back.
 
 ## Study
 
@@ -80,10 +80,10 @@ Dealing uses only cards that still match a local fact. Front and back are built 
 
 ## Postpone reviews
 
-After at least 3 days without a review, a deck with at least 3 days’ worth of due cards offers to skip some of the time away before its first card, at most once per deck per local day. The same check runs when the user returns to a deck left open; if the card cannot be loaded again then, a retry screen replaces the old card. Design: `retentio-backend/docs/WIP-postpone-reviews.md`.
+A deck offers to postpone cards before its first card, at most once per deck per local day: after at least 3 days without a review when at least 3 days’ worth of cards is due, or at any time when at least 5 days’ worth is due, also in a deck never reviewed. Due cards are seen and unseen cards together, and the scale goes down to about one day’s worth. Unseen cards can move further than seen cards. The same check runs when the user returns to a deck left open; if the card cannot be loaded again then, a retry screen replaces the old card. Design: `retentio-backend/docs/WIP-postpone-reviews.md`.
 
 - **Downloaded decks** work the same online and offline. The check and the preview use the local cards with the backend's rules. Skipping moves the local cards and queues the request in one write, so the user goes on at once.
-- **Upload order:** a queued postpone waits for every earlier operation of its deck, and later ones wait for it. A rejected review therefore holds it until the user retries or discards that review. The request carries the time of the skip, so the server moves the cards as of then.
+- **Upload order:** a queued postpone waits for every earlier operation of its deck, and later ones wait for it. A rejected review therefore holds it until the user retries or discards that review. The request carries the time of the skip, so the server moves the cards as of then, and the start of the unseen queue, so that a repeated request is recognized when only unseen cards moved.
 - **While it is queued**, a card refresh changes no local card, because the server still lists the old schedule.
 - **Once the server answered**, the cards are downloaded again, also after a success: a device clock that is off moves them differently. Cards with newer queued reviews are kept. If that download fails, each later sync tries it again; the local cards can be studied meanwhile.
 - **If the server refuses it** (400, 403, 404 or 409, also after a lost response), the operation is dropped and its schedule wins. The local copy is marked outdated until the cards were downloaded. Until then no local card is dealt, not even one prefetched before; the card on screen can still be answered; the study screen shows a retry button, and the deck list uses the server counts while online. No review is lost.
