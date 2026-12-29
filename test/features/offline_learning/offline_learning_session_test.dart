@@ -6,6 +6,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:logger/logger.dart';
+import 'package:retentio/features/deck_study/domain/entities/postpone_preview.dart';
 import 'package:retentio/core/network/network.dart';
 import 'package:retentio/features/auth/data/datasources/local_auth_data_source.dart';
 import 'package:retentio/features/deck_study/data/repositories/deck_study_legacy_service_repository.dart';
@@ -60,6 +61,10 @@ class _GatedRemote implements StudySyncRemoteDataSource {
   }
 
   @override
+  Future<StudyPatchResult> postpone(String deckId, Map<String, dynamic> body) =>
+      throw UnimplementedError();
+
+  @override
   Future<OfflineDeckCounts?> fetchDeckCounts(String deckId) async => null;
 
   @override
@@ -83,6 +88,31 @@ class _SessionThenNull implements Future<OfflineLearningSession?> {
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// Answers postpones and lists [card] as the only card of every deck.
+class _StudyServer extends Interceptor {
+  Map<String, dynamic> card = {};
+  final requests = <String>[];
+
+  @override
+  void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
+    requests.add('${options.method} ${options.path}');
+    handler.resolve(
+      Response(
+        requestOptions: options,
+        statusCode: 200,
+        data: <String, dynamic>{
+          'data': options.path.endsWith('/cards')
+              ? {
+                  'cards': [card],
+                }
+              : <String, dynamic>{},
+          'meta': {'msg': 'ok'},
+        },
+      ),
+    );
+  }
 }
 
 void main() {
@@ -373,6 +403,95 @@ void main() {
     expect(downloads, 2);
   });
 
+  test(
+    'a postpone moves the cards, uploads, then takes the server ones',
+    () async {
+      final server = _StudyServer();
+      networkDioClient.dio.interceptors.add(server);
+      var online = false;
+      final sessions = OfflineLearningSessions(
+        readUsername: () async => 'alice',
+        documentsDir: () async => dir.path,
+        isOnline: () async => online,
+        connectivityChanged: () => const Stream.empty(),
+        backgroundBatches: false,
+      );
+      final session = (await sessions.current())!;
+      final store = session.store;
+      addTearDown(session.dispose);
+      DeckStudyRepository build(Future<OfflineLearningSession?> s) =>
+          offlineFirstStudyRepository(
+            s,
+            remote: DeckStudyLegacyServiceRepository(),
+            isOnline: () async => online,
+          );
+      final repo = build(Future.value(session));
+      final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+      final latest = now - 10 * Duration.secondsPerDay;
+      final card = OfflineCard(
+        deckId: 'd1',
+        id: 'c1',
+        factId: 'f1',
+        template: const [
+          [0],
+          [0],
+        ],
+        lastReview: latest,
+        dueDate: latest + 60,
+      );
+      await store.putDeck(
+        const OfflineDeck(id: 'd1', name: 'N5', fields: ['W'], downloadedAt: 1),
+      );
+      await store.putCards([card]);
+
+      // While the deck is being removed, its cards are not written.
+      Future<PostponeOutcome> skip() =>
+          repo.postpone(deckId: 'd1', steps: 2, latestReview: latest);
+      await session.downloader.whileHalted('d1', () async {
+        expect(await skip(), PostponeOutcome.failed);
+      });
+      expect((await store.getCard('d1', 'c1'))!.dueDate, card.dueDate);
+
+      expect(await skip(), PostponeOutcome.applied);
+      expect(
+        (await store.getCard('d1', 'c1'))!.dueDate,
+        card.dueDate + Duration.secondsPerDay,
+      );
+      expect(server.requests, isEmpty);
+
+      // The server's clock differs, so it moved the card to another time.
+      server.card = {
+        'id': 'c1',
+        'fact_id': 'f1',
+        'template': card.template,
+        'last_review': 500,
+        'due_date': 560,
+      };
+      online = true;
+      await session.sync.flush(force: true);
+      await pumpEventQueue();
+      expect(server.requests.first, 'POST /api/decks/d1/postpone');
+      expect((await store.getCard('d1', 'c1'))!.dueDate, 560);
+      expect(await store.getOperations(), isEmpty);
+
+      // A copy marked outdated is downloaded again before it is dealt.
+      Future<void> mark() =>
+          store.updateDeck('d1', (d) => d!.copyWith(cardsOutdated: true));
+      await mark();
+      server.card['due_date'] = 570;
+      final result = await repo.loadNextDueCard(deckId: 'd1');
+      expect(result.localCopyOutdated, isFalse);
+      expect((await store.getCard('d1', 'c1'))!.dueDate, 570);
+
+      await mark();
+      final gone = build(_SessionThenNull(session));
+      expect(
+        (await gone.loadNextDueCard(deckId: 'd1')).localCopyOutdated,
+        isTrue,
+      );
+    },
+  );
+
   test('a re-sync whose session is gone is not reported as fresh', () async {
     final session = (await OfflineLearningSessions(
       readUsername: () async => 'alice',
@@ -504,6 +623,24 @@ void main() {
       );
       // The paused flush did not go on to the other deck's op.
       expect(remote.patched, ['op1']);
+    });
+
+    test('a postpone waiting for the session leaves no deck row', () async {
+      deckGate.complete();
+      patchGate.complete();
+      for (final remove in [() => session.removeDeck('d3'), session.clear]) {
+        final opened = Completer<OfflineLearningSession?>();
+        final skipping = offlineFirstStudyRepository(
+          opened.future,
+          remote: DeckStudyLegacyServiceRepository(),
+          isOnline: () async => true,
+        ).postpone(deckId: 'd3', steps: 1, latestReview: 1);
+        await remove();
+        opened.complete(session);
+
+        expect(await skipping, PostponeOutcome.failed);
+        expect(await store.getDeck('d3'), isNull);
+      }
     });
 
     test('clear is not undone by the download or upload', () async {

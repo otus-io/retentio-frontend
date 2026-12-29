@@ -51,6 +51,16 @@ class _StudyApiAdapter implements HttpClientAdapter {
         },
       }, 200);
     }
+    if (options.path.endsWith('/postpone')) {
+      return switch ((options.data as Map)['steps']) {
+        1 => _json({
+          'data': {'steps': 1, 'now': 5},
+          'meta': {'msg': 'ok'},
+        }, 200),
+        2 => _json({'msg': 'changed'}, 409),
+        _ => _json({'msg': 'unauthorized'}, 401),
+      };
+    }
     switch ((options.data as Map)['card_id']) {
       case 'ok':
         return _json({
@@ -194,6 +204,19 @@ void main() {
     });
   });
 
+  test('sends a postpone and tells an API refusal from other errors', () async {
+    final sent = await source.postpone('deck-1', {'steps': 1});
+    final request = adapter.requests.single;
+    expect(request.method, 'POST');
+    expect(request.path, '/api/decks/deck-1/postpone');
+    expect(request.data, {'steps': 1});
+    expect(sent.isSuccess, isTrue);
+
+    final refused = await source.postpone('deck-1', {'steps': 2});
+    expect(refused.httpStatus, 409);
+    expect(refused.isApiError, isTrue);
+  });
+
   group('401 handling', () {
     setUp(() async {
       await ApiService.setToken('t');
@@ -205,6 +228,17 @@ void main() {
       final result = await source.patchCard('deck-1', {
         'card_id': 'auth',
       }, operationId: 'op-401');
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      expect(result.httpStatus, 401);
+      expect(adapter.requests.single.extra, {
+        ResponseNormalizeInterceptor.keepSessionOn401: true,
+      });
+      expect(ApiService.authorization, 't');
+    });
+
+    test('a queued postpone keeps the session', () async {
+      final result = await source.postpone('deck-1', {'steps': 3});
       await Future<void>.delayed(const Duration(milliseconds: 50));
 
       expect(result.httpStatus, 401);

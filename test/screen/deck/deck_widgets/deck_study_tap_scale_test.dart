@@ -9,6 +9,7 @@ import 'package:retentio/features/deck_study/domain/repositories/deck_study_repo
 import 'package:retentio/features/deck_study/domain/usecases/delete_study_card_usecase.dart';
 import 'package:retentio/features/deck_study/domain/usecases/get_next_due_card_usecase.dart';
 import 'package:retentio/features/deck_study/domain/usecases/load_deck_tags_usecase.dart';
+import 'package:retentio/features/deck_study/domain/usecases/postpone_reviews_usecase.dart';
 import 'package:retentio/features/deck_study/domain/usecases/submit_card_review_usecase.dart';
 import 'package:retentio/features/deck_study/presentation/bloc/deck_study_bloc.dart';
 import 'package:retentio/features/deck_study/presentation/bloc/deck_study_event.dart';
@@ -330,6 +331,7 @@ void main() {
         submitCardReviewUseCase: SubmitCardReviewUseCase(repository),
         deleteStudyCardUseCase: DeleteStudyCardUseCase(repository),
         loadDeckTagsUseCase: LoadDeckTagsUseCase(repository),
+        postponeReviewsUseCase: PostponeReviewsUseCase(repository),
       )..add(const DeckStudyStarted());
       addTearDown(() async {
         await bloc.close();
@@ -573,6 +575,7 @@ void main() {
         submitCardReviewUseCase: SubmitCardReviewUseCase(repository),
         deleteStudyCardUseCase: DeleteStudyCardUseCase(repository),
         loadDeckTagsUseCase: LoadDeckTagsUseCase(repository),
+        postponeReviewsUseCase: PostponeReviewsUseCase(repository),
       )..add(const DeckStudyStarted());
       addTearDown(() async {
         await bloc.close();
@@ -711,6 +714,46 @@ void main() {
       expect(repository.hideSubmitCalls, 1);
       expect(repository.reviewSubmitCalls, 0);
       expect(bloc.state.cardDetail?.card.id, 'card-b');
+    });
+
+    testWidgets('a rating tapped during a load never rates the new card', (
+      tester,
+    ) async {
+      final (repository, bloc) = await pumpGated(tester);
+      await tester.tap(find.text('Show Answer'));
+      await tester.pumpAndSettle();
+      final scale = _trackPoint(tester, 0);
+
+      bloc.add(const DeckStudyReloadRequested());
+      await tester.idle();
+      expect(bloc.state.isLoading, isTrue);
+      // No pump: the scale on screen still accepts the tap.
+      await tester.tapAt(scale);
+      repository.gate.complete();
+      await tester.pumpAndSettle();
+
+      expect(repository.reviewSubmitCalls, 0);
+      expect(bloc.state.cardDetail?.card.id, 'card-b');
+      expect(bloc.state.selectedInterval, bloc.state.midInterval);
+    });
+
+    testWidgets('a rating tapped before the new card is drawn is dropped', (
+      tester,
+    ) async {
+      final (repository, bloc) = await pumpGated(tester);
+      await tester.tap(find.text('Show Answer'));
+      await tester.pumpAndSettle();
+      final scale = _trackPoint(tester, 0);
+
+      repository.gate.complete();
+      bloc.add(const DeckStudyReloadRequested());
+      await tester.idle();
+      expect(bloc.state.cardDetail?.card.id, 'card-b');
+      await tester.tapAt(scale);
+      await tester.pumpAndSettle();
+
+      expect(repository.reviewSubmitCalls, 0);
+      expect(bloc.state.selectedInterval, bloc.state.midInterval);
     });
 
     for (final (name, reloadedId, hides) in [

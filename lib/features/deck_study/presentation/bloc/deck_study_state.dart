@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:retentio/features/deck_study/domain/entities/postpone_preview.dart';
 import 'package:retentio/models/card.dart';
 import 'package:retentio/models/tag.dart';
 
@@ -25,6 +26,8 @@ class DeckStudyState extends Equatable {
     this.errorMessage,
     this.needsDownload = false,
     this.loadFailed = false,
+    this.localCopyOutdated = false,
+    this.postponePreview,
   });
 
   final String deckId;
@@ -60,6 +63,13 @@ class DeckStudyState extends Equatable {
   /// The last card load failed; the screen offers a retry.
   final bool loadFailed;
 
+  /// The downloaded cards could not be updated after a postpone; the screen
+  /// offers a retry.
+  final bool localCopyOutdated;
+
+  /// Set while the postpone prompt is shown in place of the card.
+  final PostponePreview? postponePreview;
+
   bool get hasCard => cardDetail != null;
 
   DeckStudyState copyWith({
@@ -88,6 +98,9 @@ class DeckStudyState extends Equatable {
     bool clearErrorMessage = false,
     bool? needsDownload,
     bool? loadFailed,
+    bool? localCopyOutdated,
+    PostponePreview? postponePreview,
+    bool clearPostponePreview = false,
   }) {
     return DeckStudyState(
       deckId: deckId,
@@ -119,6 +132,10 @@ class DeckStudyState extends Equatable {
           : (errorMessage ?? this.errorMessage),
       needsDownload: needsDownload ?? this.needsDownload,
       loadFailed: loadFailed ?? this.loadFailed,
+      localCopyOutdated: localCopyOutdated ?? this.localCopyOutdated,
+      postponePreview: clearPostponePreview
+          ? null
+          : (postponePreview ?? this.postponePreview),
     );
   }
 
@@ -143,5 +160,7 @@ class DeckStudyState extends Equatable {
     errorMessage,
     needsDownload,
     loadFailed,
+    localCopyOutdated,
+    postponePreview,
   ];
 }

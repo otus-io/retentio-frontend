@@ -4646,6 +4646,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Use tag \"{tag}\"'**
   String fieldTagUse(String tag);
+
+  /// Heading of the prompt offering to move cards to later days after a break
+  ///
+  /// In en, this message translates to:
+  /// **'You don\'t have to review them all today. Choose how many.'**
+  String get postponeHeading;
+
+  /// Above the heading: time since the last review and all due cards, new ones included
+  ///
+  /// In en, this message translates to:
+  /// **'You haven\'t reviewed for {days} days, and {count, plural, =1{1 card has} other{{count} cards have}} piled up.'**
+  String postponeSummary(int days, int count);
+
+  /// Cards to review today, at the ends and handle of the postpone slider
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 card} other{{count} cards}}'**
+  String postponeDue(int count);
+
+  /// Due cards split by kind
+  ///
+  /// In en, this message translates to:
+  /// **'{reviews} due and {newCards} new'**
+  String postponeSplit(int reviews, int newCards);
+
+  /// Shown in the postpone prompt while a tag filter is on
+  ///
+  /// In en, this message translates to:
+  /// **'This changes the whole deck, not just {tag}.'**
+  String postponeWholeDeck(String tag);
+
+  /// Under the postpone slider: reviewing only a few cards is fine
+  ///
+  /// In en, this message translates to:
+  /// **'Start small and keep going.'**
+  String get postponeEncouragement;
+
+  /// Applies the postpone, leaving this many cards for today
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Move all to later} other{Review {count} today}}'**
+  String postponeApply(int count);
+
+  /// Error after a failed postpone request
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t move your cards. Try again.'**
+  String get postponeFailed;
+
+  /// Shown when the downloaded cards could not be updated after skipping time
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to the internet to update this deck\'s schedule'**
+  String get offlineCardsOutdated;
 }
 
 class _AppLocalizationsDelegate

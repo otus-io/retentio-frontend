@@ -1,12 +1,15 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:retentio/core/network/connectivity_service.dart';
+import 'package:retentio/features/deck_study/domain/entities/postpone_preview.dart';
 import 'package:retentio/features/deck_study/domain/repositories/deck_study_repository.dart';
 import 'package:retentio/features/offline_learning/domain/entities/offline_card.dart';
 import 'package:retentio/features/offline_learning/domain/entities/offline_deck.dart';
 import 'package:retentio/features/offline_learning/domain/entities/offline_fact.dart';
 import 'package:retentio/features/offline_learning/domain/entities/study_sync_operation.dart';
 import 'package:retentio/features/offline_learning/domain/repositories/offline_learning_store.dart';
+import 'package:retentio/features/offline_learning/domain/services/deck_turns.dart';
 import 'package:retentio/features/offline_learning/domain/services/offline_card_detail_builder.dart';
 import 'package:retentio/features/offline_learning/domain/services/offline_scheduler.dart';
 import 'package:retentio/models/card.dart';
@@ -25,6 +28,16 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
     required String Function(String mediaId) remoteMediaUrl,
     void Function()? onLocalChange,
     Future<bool> Function(String deckId)? refreshLocalCopy,
+    Future<bool> Function(String deckId)? refreshLocalCards,
+    Future<void> Function(String deckId, Future<void> Function() write)?
+    writeCards,
+    Object Function(String deckId)? removalsOf,
+    Future<PostponeOutcome> Function(
+      String deckId,
+      Future<PostponeOutcome> Function() send,
+    )?
+    trackPostpone,
+    bool Function(String deckId)? mayStillPostpone,
     Future<bool> Function()? isOnline,
     int Function()? nowSec,
     String Function()? newOperationId,
@@ -33,6 +46,11 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
        _remoteMediaUrl = remoteMediaUrl,
        _onLocalChange = onLocalChange,
        _refreshLocalCopy = refreshLocalCopy,
+       _refreshLocalCards = refreshLocalCards,
+       _writeCards = writeCards ?? ((_, write) => write()),
+       _removalsOf = removalsOf ?? ((_) => 0),
+       _trackPostpone = trackPostpone ?? ((_, send) => send()),
+       _mayStillPostpone = mayStillPostpone ?? ((_) => false),
        _isOnline = isOnline ?? hasNetworkConnection,
        _nowSec = nowSec ?? _unixNow,
        _newOperationId = newOperationId ?? (() => 'op-${newMediaClientId()}');
@@ -42,6 +60,29 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
   final String Function(String mediaId) _remoteMediaUrl;
   final void Function()? _onLocalChange;
   final Future<bool> Function(String deckId)? _refreshLocalCopy;
+  final Future<bool> Function(String deckId)? _refreshLocalCards;
+
+  /// Runs a card write so that removing the deck or its account waits for it.
+  final Future<void> Function(String deckId, Future<void> Function() write)
+  _writeCards;
+
+  /// Changes whenever the deck or its account is removed.
+  final Object Function(String deckId) _removalsOf;
+
+  /// Sends an online postpone, so that a download knows of it.
+  final Future<PostponeOutcome> Function(
+    String deckId,
+    Future<PostponeOutcome> Function() send,
+  )
+  _trackPostpone;
+
+  /// Whether the server may still apply an online postpone of the deck.
+  final bool Function(String deckId) _mayStillPostpone;
+
+  /// Postpones and local loads of each deck. Shared by all study screens: a
+  /// deck left and opened again must not download the old cards, clear the
+  /// outdated mark or deal an old card while a postpone is being sent.
+  static final DeckTurns _turns = DeckTurns();
   final Future<bool> Function() _isOnline;
   final int Function() _nowSec;
   final String Function() _newOperationId;
@@ -81,6 +122,19 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
   }
 
   @override
+  Future<bool> isCardCurrent(String deckId, Card card) async {
+    if (await _localDeck(deckId) == null) return true;
+    final store = (await _store)!;
+    // The mark is read last: it is set before any card changes.
+    final local = await store.getCard(deckId, card.id);
+    if ((await store.getDeck(deckId))?.cardsOutdated ?? true) return false;
+    return local != null &&
+        !local.hidden &&
+        local.dueDate == card.dueDate &&
+        local.lastReview == card.lastReview;
+  }
+
+  @override
   Future<DeckStudyLoadResult> loadNextDueCard({
     required String deckId,
     String? tagId,
@@ -93,10 +147,28 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
       return const DeckStudyLoadResult(cardDetail: null, needsDownload: true);
     }
     final store = (await _store)!;
+    return _turns.run(deckId, () => _loadLocalCard(store, deck, tagId));
+  }
+
+  Future<DeckStudyLoadResult> _loadLocalCard(
+    OfflineLearningStore store,
+    OfflineDeck deck,
+    String? tagId,
+  ) async {
+    final deckId = deck.id;
+    if (!await _hasCurrentCards(store, deckId)) {
+      return const DeckStudyLoadResult(
+        cardDetail: null,
+        localCopyOutdated: true,
+      );
+    }
     final now = _nowSec();
+    final row = await _currentRow(store, deck);
+    final cards = await store.getCards(deckId);
+    final latestReview = latestReviewOf(cards);
     final facts = {for (final f in await store.getFacts(deckId)) f.id: f};
     final scoped = [
-      for (final c in await store.getCards(deckId))
+      for (final c in cards)
         if (facts[c.factId] case final fact?)
           if (tagId == null || fact.tagIds.contains(tagId)) c,
     ];
@@ -124,6 +196,163 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
       refreshedDueCardsCount: scoped
           .where((c) => !c.hidden && c.dueDate <= now)
           .length,
+      latestReview: latestReview,
+      // The preview checks the rest. An outdated copy cannot be postponed.
+      postponeSuggested:
+          !row.cardsOutdated &&
+          isPostponeBreak(latestReview, now) &&
+          cards.where((c) => !c.hidden && c.dueDate <= now).length >=
+              postponeDueRates * row.rate,
+    );
+  }
+
+  /// Downloads the cards again when a postpone left them outdated. False while
+  /// that fails, so the pile from before the postpone is never dealt. While the
+  /// server may still apply it, each load downloads them again.
+  Future<bool> _hasCurrentCards(
+    OfflineLearningStore store,
+    String deckId,
+  ) async {
+    if ((await store.getDeck(deckId))?.cardsOutdated != true) return true;
+    final isSettled = !_mayStillPostpone(deckId);
+    if (!await _isOnline() || !await _downloadCards(deckId)) return false;
+    if (isSettled) {
+      await store.updateDeck(deckId, (d) => d?.copyWith(cardsOutdated: false));
+    }
+    _localDecks.remove(deckId);
+    return true;
+  }
+
+  Future<bool> _downloadCards(String deckId) async =>
+      await _refreshLocalCards?.call(deckId) ?? false;
+
+  /// The rate and mark may have changed since [deck] was cached.
+  Future<OfflineDeck> _currentRow(
+    OfflineLearningStore store,
+    OfflineDeck deck,
+  ) async => await store.getDeck(deck.id) ?? deck;
+
+  /// Built from the local cards for a downloaded deck, also online: they
+  /// already hold the reviews still queued. Without the store nobody knows
+  /// whether there is a copy to keep in step, so nothing is offered.
+  @override
+  Future<PostponePreview?> loadPostponePreview(String deckId) async {
+    final store = await _store;
+    if (store == null) return null;
+    final deck = await _localDeck(deckId);
+    if (deck == null) {
+      return await _isOnline() ? _remote.loadPostponePreview(deckId) : null;
+    }
+    final now = _nowSec();
+    final row = await _currentRow(store, deck);
+    if (row.cardsOutdated) return null;
+    final preview = buildPostponePreview(
+      await store.getCards(deckId),
+      rate: row.rate,
+      nowSec: now,
+    );
+    return preview != null && preview.isSuggested(rate: row.rate, nowSec: now)
+        ? preview
+        : null;
+  }
+
+  @override
+  Future<PostponeOutcome> postpone({
+    required String deckId,
+    required int steps,
+    required int latestReview,
+  }) {
+    // Read before waiting for the turn or the store.
+    final removals = _removalsOf(deckId);
+    return _turns.run(deckId, () async {
+      final store = await _store;
+      if (store == null) return PostponeOutcome.failed;
+      Future<void> write(Future<void> Function() action) =>
+          _writeCards(deckId, () async {
+            if (_removalsOf(deckId) == removals) await action();
+          });
+      return await _localDeck(deckId) == null
+          ? _sendPostpone(store, write, deckId, steps, latestReview)
+          : _postponeLocally(store, write, deckId, steps, latestReview);
+    });
+  }
+
+  /// Moves the local cards and queues the request, without waiting for the
+  /// network. The outcome stays failed when the deck was or is being removed,
+  /// as [write] then does nothing.
+  Future<PostponeOutcome> _postponeLocally(
+    OfflineLearningStore store,
+    Future<void> Function(Future<void> Function() action) write,
+    String deckId,
+    int steps,
+    int latestReview,
+  ) async {
+    var outcome = PostponeOutcome.failed;
+    await write(() async {
+      final sequence = await store.nextSequence();
+      var isConflict = false;
+      await store.applyDeckChange(deckId, (deck, cards) {
+        final now = _nowSec();
+        // The server refuses more steps than its own preview has, which are
+        // fewer once the rate was raised.
+        isConflict =
+            deck == null ||
+            deck.cardsOutdated ||
+            latestReviewOf(cards) != latestReview ||
+            steps >
+                buildPostponePreview(
+                  cards,
+                  rate: deck.rate,
+                  nowSec: now,
+                )!.maxSteps;
+        if (isConflict) return null;
+        return (
+          postponeCards(cards, steps: steps, nowSec: now),
+          StudySyncOperation(
+            operationId: _newOperationId(),
+            sequence: sequence,
+            deckId: deckId,
+            type: StudySyncType.postpone,
+            createdAt: now,
+            lastReview: latestReview,
+            steps: steps,
+          ),
+        );
+      });
+      outcome = isConflict ? PostponeOutcome.conflict : PostponeOutcome.applied;
+    });
+    if (outcome == PostponeOutcome.applied) _onLocalChange?.call();
+    return outcome;
+  }
+
+  /// Marks the deck before sending, in a row that is not study-ready: a first
+  /// download running now may hold the old cards, and keeps the mark when it
+  /// finishes. Not sent when [write] did nothing because of a removal.
+  Future<PostponeOutcome> _sendPostpone(
+    OfflineLearningStore store,
+    Future<void> Function(Future<void> Function() action) write,
+    String deckId,
+    int steps,
+    int latestReview,
+  ) async {
+    if (!await _isOnline()) return PostponeOutcome.failed;
+    var marked = false;
+    await write(() async {
+      await store.updateDeck(
+        deckId,
+        (d) => (d ?? OfflineDeck(id: deckId, name: '', fields: const []))
+            .copyWith(cardsOutdated: true),
+      );
+      marked = true;
+    });
+    if (!marked) return PostponeOutcome.failed;
+    return _trackPostpone(
+      deckId,
+      () => _remote.postpone(
+        deckId: deckId,
+        steps: steps,
+        latestReview: latestReview,
+      ),
     );
   }
 
@@ -182,7 +411,7 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
       lastReview: isReview ? updated.lastReview : null,
       hidden: isReview ? null : true,
     );
-    await store.applyLocalChange(updated, op);
+    await store.applyLocalChange([updated], op);
     _onLocalChange?.call();
     return true;
   }
@@ -199,9 +428,8 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
       return (await store.getDeck(deckId))?.tags ?? const [];
     }
     final tags = await _remote.loadDeckTags(deckId: deckId);
-    final latest = await store.getDeck(deckId);
-    if (latest != null && tags.isNotEmpty) {
-      await store.putDeck(latest.copyWith(tags: tags));
+    if (tags.isNotEmpty) {
+      await store.updateDeck(deckId, (d) => d?.copyWith(tags: tags));
     }
     return tags;
   }

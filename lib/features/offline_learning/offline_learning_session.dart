@@ -98,6 +98,21 @@ DeckStudyRepository offlineFirstStudyRepository(
         'offline refresh after edit',
       ) ??
       false,
+  refreshLocalCards: (deckId) async =>
+      await _runSessionTask(
+        session,
+        (s) => s.downloader.downloadCards(deckId),
+        'offline refresh after postpone',
+      ) ??
+      false,
+  writeCards: (deckId, write) => _runSessionTask(
+    session,
+    (s) => s.downloader.writeCards(deckId, write),
+    'offline postpone',
+  ),
+  removalsOf: OfflinePackageDownloader.haltCount,
+  trackPostpone: OfflinePackageDownloader.whilePostponing,
+  mayStillPostpone: OfflinePackageDownloader.mayStillPostpone,
   isOnline: isOnline,
 );
 
@@ -256,28 +271,30 @@ class OfflineLearningSessions {
     final store = await _openStore(accountId);
     final mediaRoot = p.join(await _documentsDir(), 'offline_media', accountId);
     final foreground = AppForeground();
+    final downloader = OfflinePackageDownloader(
+      store: store,
+      mediaRootDir: mediaRoot,
+      backgroundMediaBatch: _backgroundBatches
+          ? backgroundMediaBatchDownloader(
+              ready: _leftoverBatchesCleared ??= _clearLeftoverBatches(),
+            )
+          : null,
+      isOnline: _isOnline,
+      foreground: foreground,
+      connectivityChanged: _connectivityChanged,
+    );
     return OfflineLearningSession(
       accountId: accountId,
       store: store,
       foreground: foreground,
-      downloader: OfflinePackageDownloader(
-        store: store,
-        mediaRootDir: mediaRoot,
-        backgroundMediaBatch: _backgroundBatches
-            ? backgroundMediaBatchDownloader(
-                ready: _leftoverBatchesCleared ??= _clearLeftoverBatches(),
-              )
-            : null,
-        isOnline: _isOnline,
-        foreground: foreground,
-        connectivityChanged: _connectivityChanged,
-      ),
+      downloader: downloader,
       sync: OfflineSyncService(
         store: store,
         remote: StudySyncRemoteDataSource(),
         isOnline: _isOnline,
         nowSec: () => DateTime.now().millisecondsSinceEpoch ~/ 1000,
         authToken: () => ApiService.authorization,
+        onPostponeSettled: downloader.refreshPostponedCards,
       ),
       mediaRootDir: mediaRoot,
     );

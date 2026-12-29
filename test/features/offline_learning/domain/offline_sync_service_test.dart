@@ -21,6 +21,16 @@ class _FakeStore implements OfflineLearningStore {
   Future<void> putDeck(OfflineDeck deck) async => decks[deck.id] = deck;
 
   @override
+  Future<OfflineDeck?> updateDeck(
+    String deckId,
+    OfflineDeck? Function(OfflineDeck? current) change,
+  ) async {
+    final deck = change(decks[deckId]);
+    if (deck != null) decks[deckId] = deck;
+    return deck;
+  }
+
+  @override
   Future<List<OfflineCard>> getCards(String deckId) async =>
       cards.values.where((c) => c.deckId == deckId).toList();
 
@@ -28,6 +38,22 @@ class _FakeStore implements OfflineLearningStore {
   Future<OfflineCard?> getCard(String deckId, String cardId) async {
     final card = cards[cardId];
     return card?.deckId == deckId ? card : null;
+  }
+
+  @override
+  Future<void> updateCard(
+    String deckId,
+    String cardId,
+    OfflineCard? Function(OfflineCard card, List<StudySyncOperation> queued)
+    change,
+  ) async {
+    final card = cards[cardId];
+    if (card?.deckId != deckId) return;
+    final changed = change(card!, [
+      for (final op in ops.values)
+        if (op.deckId == deckId) op,
+    ]);
+    if (changed != null) cards[cardId] = changed;
   }
 
   @override
@@ -86,8 +112,19 @@ class _FakeStore implements OfflineLearningStore {
   Future<void> putMediaPath(String mediaId, String localPath) =>
       throw UnimplementedError();
   @override
-  Future<void> applyLocalChange(OfflineCard card, StudySyncOperation op) =>
-      throw UnimplementedError();
+  Future<void> applyLocalChange(
+    List<OfflineCard> cards,
+    StudySyncOperation op,
+  ) => throw UnimplementedError();
+  @override
+  Future<void> applyDeckChange(
+    String deckId,
+    (List<OfflineCard>, StudySyncOperation)? Function(
+      OfflineDeck? deck,
+      List<OfflineCard> cards,
+    )
+    change,
+  ) => throw UnimplementedError();
   @override
   Future<int> nextSequence() => throw UnimplementedError();
   @override
@@ -106,7 +143,7 @@ class _FakeStore implements OfflineLearningStore {
   Future<void> deleteDownloadCheckpoint(String deckId) =>
       throw UnimplementedError();
   @override
-  Future<List<OfflineDeck>> getDecks() => throw UnimplementedError();
+  Future<List<OfflineDeck>> getDecks() async => decks.values.toList();
 }
 
 class _FakeRemote implements StudySyncRemoteDataSource {
@@ -155,6 +192,10 @@ class _FakeRemote implements StudySyncRemoteDataSource {
       isApiError: apiErrorOps.contains(operationId),
     );
   }
+
+  @override
+  Future<StudyPatchResult> postpone(String deckId, Map<String, dynamic> body) =>
+      patchCard(deckId, body, operationId: 'postpone');
 
   @override
   Future<OfflineDeckCounts?> fetchDeckCounts(String deckId) async {
@@ -228,10 +269,29 @@ StudySyncOperation _hide(String id, int seq, {String cardId = 'c1'}) =>
       hidden: true,
     );
 
+const _postpone = StudySyncOperation(
+  operationId: 'postpone',
+  sequence: 5,
+  deckId: 'd1',
+  type: StudySyncType.postpone,
+  createdAt: 950,
+  lastReview: 900,
+  steps: 4,
+);
+
 void main() {
   late _FakeStore store;
   late _FakeRemote remote;
   late bool online;
+  late List<String> settled;
+  late bool refreshWorks;
+
+  /// Like the downloader, which clears the marks once it has the cards.
+  Future<void> refresh(String deckId) async {
+    settled.add(deckId);
+    if (!refreshWorks) return;
+    await store.updateDeck(deckId, (d) => d?.copyWith(cardsRefreshDue: 0));
+  }
 
   OfflineSyncService service({int threshold = 100}) => OfflineSyncService(
     store: store,
@@ -239,6 +299,7 @@ void main() {
     isOnline: () async => online,
     nowSec: () => _now,
     threshold: threshold,
+    onPostponeSettled: refresh,
   );
 
   void queue(List<StudySyncOperation> ops) {
@@ -251,6 +312,8 @@ void main() {
     store = _FakeStore();
     remote = _FakeRemote();
     online = true;
+    settled = [];
+    refreshWorks = true;
   });
 
   group('skip rules', () {
@@ -978,6 +1041,164 @@ void main() {
         expect(store.ops['a']!.lastError, 'server down');
       });
     }
+  });
+
+  group('postpone', () {
+    setUp(() {
+      store.decks['d1'] = const OfflineDeck(id: 'd1', name: 'D1', fields: []);
+    });
+
+    test('is sent between the reviews before and after it', () async {
+      queue([
+        _review('after', 6, cardId: 'c2'),
+        _postpone,
+        _review('before', 4),
+      ]);
+
+      final result = await service().flush(force: true);
+
+      expect(result.sent, 3);
+      expect(remote.patched, ['before', 'postpone', 'after']);
+      expect(remote.bodies[1], {
+        'steps': 4,
+        'latest_review': 900,
+        'postponed_at': 950,
+      });
+      expect(store.ops, isEmpty);
+      expect(store.decks['d1']!.cardsOutdated, isFalse);
+      expect(settled, ['d1']);
+    });
+
+    for (final (name, blocking) in [
+      ('rejected', _review('a', 1, status: StudySyncStatus.failed)),
+      ('waiting', _review('a', 1, nextRetryAt: _now + 1)),
+    ]) {
+      test('a $name earlier review holds it and all after it', () async {
+        queue([
+          blocking,
+          _postpone,
+          _review('b', 6, cardId: 'c2'),
+          _review('other', 7, deckId: 'd2'),
+        ]);
+
+        await service().flush(force: true);
+
+        expect(remote.patched, ['other']);
+        expect(store.ops, hasLength(3));
+        expect(settled, isEmpty);
+      });
+    }
+
+    for (final (name, op, status) in [
+      ('failing', _postpone, 500),
+      ('waiting', _postpone.copyWith(nextRetryAt: _now + 1), 200),
+    ]) {
+      test('a $name postpone holds the reviews after it', () async {
+        queue([op, _review('b', 6, cardId: 'c2')]);
+        remote.statusByOp['postpone'] = status;
+
+        await service().flush(force: true);
+
+        expect(remote.patched, isNot(contains('b')));
+        expect(store.ops.keys, ['postpone', 'b']);
+        expect(store.ops['postpone']!.maybeApplied, isFalse);
+        expect(settled, isEmpty);
+      });
+    }
+
+    for (final status in [400, 403, 404, 409]) {
+      test('HTTP $status drops it for the server schedule', () async {
+        queue([_postpone, _review('b', 6, cardId: 'c2')]);
+        remote.statusByOp['postpone'] = status;
+        remote.apiErrorOps.add('postpone');
+
+        final result = await service().flush(force: true);
+
+        expect(result.status, OfflineSyncStatus.synced);
+        expect(remote.patched, ['postpone', 'b']);
+        expect(store.ops, isEmpty);
+        expect(store.decks['d1']!.cardsOutdated, isTrue);
+        expect(settled, ['d1']);
+      });
+    }
+
+    test('a failed refresh is asked for again until it works', () async {
+      queue([_postpone]);
+      refreshWorks = false;
+      await service().flush(force: true);
+      expect(store.decks['d1']!.cardsRefreshDue, _postpone.sequence);
+      expect(store.decks['d1']!.cardsOutdated, isFalse);
+
+      // Also by a new service after a restart, with an empty queue.
+      refreshWorks = true;
+      await service().flush(force: true);
+      await service().flush(force: true);
+      expect(settled, ['d1', 'd1']);
+      expect(store.decks['d1']!.cardsRefreshDue, 0);
+    });
+
+    test('discarding it asks for the server schedule', () async {
+      queue([_postpone.copyWith(status: StudySyncStatus.failed)]);
+
+      await service().discardFailed();
+
+      expect(store.ops, isEmpty);
+      expect(store.decks['d1']!.cardsOutdated, isTrue);
+      expect(settled, ['d1']);
+    });
+
+    test('discarding it during a flush reports it once removed', () async {
+      for (var delay = 0; delay < 30; delay++) {
+        queue([
+          _postpone.copyWith(status: StudySyncStatus.failed),
+          _review('other', 7, deckId: 'd2'),
+        ]);
+        final queuedAtReport = <bool>[];
+        final sync = OfflineSyncService(
+          store: store,
+          remote: remote,
+          isOnline: () async => online,
+          nowSec: () => _now,
+          onPostponeSettled: (_) async =>
+              queuedAtReport.add(store.ops.containsKey('postpone')),
+        );
+        final flush = sync.flush(force: true);
+        for (var i = 0; i < delay; i++) {
+          await Future<void>.value();
+        }
+        await sync.discardFailed();
+        await flush;
+        expect(queuedAtReport, isNotEmpty, reason: 'delay $delay');
+        expect(queuedAtReport, everyElement(isFalse), reason: 'delay $delay');
+      }
+    });
+
+    test('is reported by the next flush after an expired login', () async {
+      queue([_postpone, _review('b', 6, cardId: 'c2')]);
+      remote.statusByOp['b'] = 401;
+      final sync = service();
+
+      final result = await sync.flush(force: true);
+      expect(result.status, OfflineSyncStatus.needsLogin);
+      expect(settled, isEmpty);
+
+      remote.statusByOp.remove('b');
+      await sync.flush(force: true);
+      await sync.flush(force: true);
+      expect(settled, ['d1']);
+    });
+
+    test('a review confirmed before it keeps the moved schedule', () async {
+      store.cards['c1'] = _card('c1').copyWith(dueDate: 5000);
+      queue([_review('a', 1), _postpone]);
+      remote.dataByOp['a'] = {'last_review': 900, 'due_date': 960};
+      remote.statusByOp['postpone'] = null;
+
+      await service().flush(force: true);
+
+      expect(store.cards['c1']!.dueDate, 5000);
+      expect(store.cards['c1']!.dirty, isFalse);
+    });
   });
 
   test('refreshes counts only for decks with successful ops', () async {

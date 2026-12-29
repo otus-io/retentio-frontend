@@ -189,6 +189,16 @@ void main() {
       expect(result, tags);
     });
 
+    test('a loaded card is always current', () async {
+      expect(
+        await DeckStudyLegacyServiceRepository().isCardCurrent(
+          'deck-1',
+          sampleCardDetail().card,
+        ),
+        isTrue,
+      );
+    });
+
     test('resyncLocalCopy is a no-op', () async {
       expect(
         await DeckStudyLegacyServiceRepository().resyncLocalCopy('deck-1'),

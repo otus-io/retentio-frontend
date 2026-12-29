@@ -69,6 +69,7 @@ class ApiErrorMessages {
     'Login failed': (loc) => loc.errorLoginFailed,
     'Publish failed': (loc) => loc.publishDeckFailed,
     'submit_card_failed': (loc) => loc.errorSubmitCardFailed,
+    'postpone_failed': (loc) => loc.postponeFailed,
     'delete_card_failed': (loc) => loc.deleteCardFailed,
 
     'User not found': (loc) => loc.apiUserNotFound,

@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:retentio/features/deck_study/domain/entities/postpone_preview.dart';
 import 'package:retentio/features/offline_learning/domain/entities/offline_card.dart';
 import 'package:retentio/features/offline_learning/domain/services/offline_scheduler.dart';
 
@@ -145,5 +146,125 @@ void main() {
     final c = applyHide(_card('a'));
     expect(c.hidden, isTrue);
     expect(c.dirty, isTrue);
+  });
+
+  // The cases of the backend's postpone tests: change both together.
+  group('buildPostponePreview matches the backend', () {
+    const day = Duration.secondsPerDay;
+    const now = 1800000000;
+    OfflineCard seen(String id, int ago, int interval, {bool hidden = false}) =>
+        _card(id, last: now - ago, due: now - ago + interval, hidden: hidden);
+    OfflineCard unseen(String id, int due, {bool hidden = false}) =>
+        _card(id, last: due - 1, due: due, hidden: hidden);
+    PostponePreview? preview(List<OfflineCard> cards, {int rate = 1}) =>
+        buildPostponePreview(cards, rate: rate, nowSec: now);
+
+    test('the example of the design', () {
+      final result = preview([
+        seen('A', 19 * day, 8 * day),
+        seen('B', 10 * day, day),
+        seen('C', 12 * day, 7 * day),
+      ])!;
+      expect(result.latestReview, now - 10 * day);
+      expect(result.breakSteps, 20);
+      expect(result.maxSteps, 22);
+      expect(
+        result.options.first,
+        const PostponeOption(dueReviews: 3, dueNew: 0, oldestDueDays: 11),
+      );
+    });
+
+    test('more than the break only while a day of reviews is left', () {
+      final cards = [
+        seen('recent', 5 * day, day),
+        seen('old1', 30 * day, 10 * day),
+        seen('old2', 30 * day, 12 * day),
+      ];
+      expect(preview(cards, rate: 2)!.maxSteps, 36);
+      expect(preview(cards, rate: 10)!.maxSteps, 10);
+    });
+
+    test('only seen cards make a break', () {
+      expect(preview([unseen('a', now - 4 * day)]), isNull);
+      expect(latestReviewOf([unseen('a', now)]), isNull);
+      expect(preview([seen('a', day ~/ 2 - 1, 60)])!.breakSteps, 0);
+      expect(preview([seen('a', day ~/ 2, 60)])!.breakSteps, 1);
+      expect(preview([seen('a', -5 * day, 60)])!.breakSteps, 0);
+      final hidden = preview([
+        seen('a', 9 * day, 60),
+        seen('b', 4 * day, 60, hidden: true),
+        unseen('c', now),
+      ])!;
+      expect(hidden.breakSteps, 8);
+    });
+
+    test('counts due cards only, without hidden ones', () {
+      final cards = [
+        seen('due now', 60, 60),
+        seen('due in a second', 60, 61),
+        seen('hidden', 2 * day, 60, hidden: true),
+        unseen('hidden unseen', now - 5 * day, hidden: true),
+      ];
+      expect(preview(cards)!.options, const [
+        PostponeOption(dueReviews: 1, dueNew: 0, oldestDueDays: 0),
+      ]);
+    });
+
+    test('every option equals the due cards after moving', () {
+      final cards = [
+        for (var i = 0; i < 40; i++)
+          seen('s$i', (4 + i) * day + i * 5000, (1 + i % 9) * day),
+        for (var i = 0; i < 20; i++) unseen('u$i', now - 6 * day + i * 40000),
+      ];
+      final result = preview(cards, rate: 5)!;
+      expect(result.maxSteps, greaterThan(result.breakSteps));
+      for (final (steps, option) in result.options.indexed) {
+        final due = postponeCards(
+          cards,
+          steps: steps,
+          nowSec: now,
+        ).where((c) => c.dueDate <= now);
+        final reviews = due.where((c) => !isUnseen(c));
+        expect(option.dueReviews, reviews.length, reason: '$steps');
+        expect(option.dueNew, due.length - reviews.length, reason: '$steps');
+        final late = reviews.map((c) => (now - c.dueDate) ~/ day).toList()
+          ..sort();
+        expect(option.oldestDueDays, late.lastOrNull, reason: '$steps');
+      }
+    });
+  });
+
+  // Backend `TestPostponeCardsSharedWithFlutter` has the same table: change
+  // both together.
+  group('postponeCards matches the backend', () {
+    final cards = [
+      _card('old', last: 9000000, due: 9100000),
+      _card('recent', last: 9950000, due: 9950600),
+      _card('hidden', last: 9000000, due: 9000600, hidden: true),
+      _card('future', last: 10000100, due: 10000700),
+      _card('new', last: 9899999, due: 9900000),
+      _card('newLater', last: 10049999, due: 10050000),
+      _card('newHidden', last: 8999999, due: 9000000, hidden: true),
+    ];
+    for (final (steps, offsets) in [
+      (1, [43200, 43200, 43200, 0, 43200, 43200, 43200]),
+      (2, [86400, 50000, 86400, 0, 86400, 86400, 86400]),
+      (5, [216000, 50000, 216000, 0, 86400, 86400, 86400]),
+    ]) {
+      test('skipping $steps steps', () {
+        final moved = postponeCards(cards, steps: steps, nowSec: 10000000);
+        for (final (i, card) in cards.indexed) {
+          expect(
+            moved[i].toJson(),
+            card
+                .copyWith(
+                  lastReview: card.lastReview + offsets[i],
+                  dueDate: card.dueDate + offsets[i],
+                )
+                .toJson(),
+          );
+        }
+      });
+    }
   });
 }

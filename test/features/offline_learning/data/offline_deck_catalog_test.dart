@@ -7,7 +7,9 @@ import 'package:retentio/features/offline_learning/data/offline_deck_catalog.dar
 import 'package:retentio/features/offline_learning/data/offline_package_downloader.dart';
 import 'package:retentio/features/offline_learning/domain/entities/offline_card.dart';
 import 'package:retentio/features/offline_learning/domain/entities/offline_deck.dart';
+import 'package:retentio/features/offline_learning/domain/entities/offline_fact.dart';
 import 'package:retentio/features/offline_learning/domain/entities/study_sync_operation.dart';
+import 'package:retentio/features/offline_learning/domain/repositories/offline_learning_store.dart';
 import 'package:retentio/features/offline_learning/domain/services/offline_sync_service.dart';
 import 'package:retentio/features/offline_learning/offline_learning_session.dart';
 import 'package:retentio/models/deck.dart';
@@ -22,6 +24,31 @@ class _Unused implements OfflinePackageDownloader, OfflineSyncService {
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// Cannot save, as on a full disk.
+class _ReadOnlyStore extends Fake implements OfflineLearningStore {
+  _ReadOnlyStore(this._store);
+
+  final OfflineLearningStore _store;
+
+  @override
+  Future<List<OfflineDeck>> getDecks() => _store.getDecks();
+
+  @override
+  Future<List<OfflineCard>> getCards(String deckId) => _store.getCards(deckId);
+
+  @override
+  Future<List<OfflineFact>> getFacts(String deckId) => _store.getFacts(deckId);
+
+  @override
+  Future<List<StudySyncOperation>> getOperations() => _store.getOperations();
+
+  @override
+  Future<OfflineDeck?> updateDeck(
+    String deckId,
+    OfflineDeck? Function(OfflineDeck? current) change,
+  ) async => throw const FileSystemException('full');
 }
 
 Deck _remote(String id, {int due = 99}) => Deck.fromJson({
@@ -106,6 +133,57 @@ void main() {
       expect(decks[0].stats.dueCards, 1);
       expect(decks[0].stats.cardsCount, 1);
       expect(decks[1].stats.dueCards, 99);
+    },
+  );
+
+  test('online: takes over a rate changed on the server', () async {
+    final remote = Deck.fromJson({..._remote('d1').toJson(), 'rate': 20});
+
+    await catalog().decks(() async => [remote]);
+
+    final row = (await store.getDeck('d1'))!;
+    expect((row.rate, row.name), (20, 'Local'));
+  });
+
+  test('online: lists the decks when a rate cannot be saved', () async {
+    final remote = Deck.fromJson({..._remote('d1').toJson(), 'rate': 20});
+    final decks = await catalog(
+      session: Future.value(
+        OfflineLearningSession(
+          accountId: 'u1',
+          store: _ReadOnlyStore(store),
+          downloader: _Unused(),
+          sync: _Unused(),
+          mediaRootDir: dir.path,
+        ),
+      ),
+    ).decks(() async => [remote]);
+
+    expect(decks.single.rate, 20);
+  });
+
+  test('online: outdated local cards give way to the server counts', () async {
+    await store.putDeck(
+      (await store.getDeck('d1'))!.copyWith(cardsOutdated: true),
+    );
+
+    final decks = await catalog().decks(() async => [_remote('d1', due: 7)]);
+
+    expect(decks.single.stats.dueCards, 7);
+    expect(await catalog().readyDeckIds(), isEmpty);
+  });
+
+  test(
+    'online: a deck marked during the request keeps server counts',
+    () async {
+      final decks = await catalog().decks(() async {
+        await store.putDeck(
+          (await store.getDeck('d1'))!.copyWith(cardsOutdated: true),
+        );
+        return [_remote('d1', due: 7)];
+      });
+
+      expect(decks.single.stats.dueCards, 7);
     },
   );
 

@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:retentio/models/tag.dart';
 import 'package:retentio/core/network/network.dart';
 import 'package:retentio/core/network/download_http2_adapter.dart';
+import 'package:retentio/features/deck_study/domain/entities/postpone_preview.dart';
 import 'package:retentio/features/offline_learning/data/offline_package_downloader.dart';
 import 'package:retentio/features/offline_learning/data/remote_offline_package_data_source.dart';
 import 'package:retentio/features/offline_learning/domain/entities/offline_card.dart';
@@ -35,6 +36,7 @@ class _FakeStore implements OfflineLearningStore {
   bool failGetMediaPath = false;
   bool failGetMediaPaths = false;
   bool failGetDecks = false;
+  Completer<void>? putCardsGate;
 
   @override
   Future<List<StudySyncOperation>> getOperations() async => ops;
@@ -58,11 +60,23 @@ class _FakeStore implements OfflineLearningStore {
   Future<OfflineDeck?> getDeck(String deckId) async => decks[deckId];
   @override
   Future<void> putDeck(OfflineDeck deck) async => decks[deck.id] = deck;
+
+  @override
+  Future<OfflineDeck?> updateDeck(
+    String deckId,
+    OfflineDeck? Function(OfflineDeck? current) change,
+  ) async {
+    final deck = change(decks[deckId]);
+    if (deck != null) decks[deckId] = deck;
+    return deck;
+  }
+
   @override
   Future<List<OfflineCard>> getCards(String deckId) async =>
       cards.values.where((c) => c.deckId == deckId).toList();
   @override
   Future<void> putCards(List<OfflineCard> list) async {
+    await putCardsGate?.future;
     for (final c in list) {
       cards[c.id] = c;
     }
@@ -369,6 +383,543 @@ void main() {
     expect(await Future.wait([stale, fresh, shared]), [true, true, true]);
     expect(listings, 2);
     expect(store.facts.keys, unorderedEquals(['f1', 'f2']));
+  });
+
+  group('downloadCards', () {
+    test('wins over a running download that listed the old cards', () async {
+      final oldCards = Completer<List<OfflineCard>>();
+      final newCards = Completer<List<OfflineCard>>();
+      final answers = [
+        Future.value([_card('c1', dueDate: 1)]),
+        oldCards.future,
+        newCards.future,
+      ];
+      final downloader = build(
+        fetchDeck: (_) async => _remoteDeck(updatedAt: DateTime.utc(2026)),
+        factIds: const [],
+        fetchCards: (_) => answers.removeAt(0),
+      );
+      expect(await downloader.download('d1'), isTrue);
+
+      final running = downloader.download('d1');
+      await pumpEventQueue();
+      final cards = downloader.downloadCards('d1');
+      await pumpEventQueue();
+      // The old list is written while the new one is on its way.
+      oldCards.complete([_card('c1', dueDate: 2)]);
+      expect(await running, isTrue);
+      expect(store.cards['c1']!.dueDate, 2);
+      newCards.complete([_card('c1', dueDate: 3)]);
+
+      expect(await cards, isTrue);
+      expect(store.cards['c1']!.dueDate, 3);
+      expect(factOffsets, hasLength(1));
+    });
+
+    test('is not undone by a download that finishes later', () async {
+      final oldCards = Completer<List<OfflineCard>>();
+      final answers = [
+        Future.value([_card('c1', dueDate: 1), _card('c2')]),
+        oldCards.future,
+        // c2 was deleted on the server after the download listed it.
+        Future.value([_card('c1', dueDate: 3)]),
+      ];
+      final downloader = build(
+        fetchDeck: (_) async => _remoteDeck(updatedAt: DateTime.utc(2026)),
+        factIds: const [],
+        fetchCards: (_) => answers.removeAt(0),
+      );
+      expect(await downloader.download('d1'), isTrue);
+
+      final running = downloader.download('d1');
+      await pumpEventQueue();
+      expect(await downloader.downloadCards('d1'), isTrue);
+      oldCards.complete([_card('c1', dueDate: 2), _card('c2')]);
+      expect(await running, isTrue);
+
+      expect(store.cards.keys, ['c1']);
+      expect(store.cards['c1']!.dueDate, 3);
+    });
+
+    test('does not touch a copy downloaded after a removal', () async {
+      for (final halted in ['d1', null]) {
+        final oldCards = Completer<List<OfflineCard>>();
+        final answers = [
+          Future.value([_card('c1', dueDate: 1)]),
+          oldCards.future,
+          Future.value([_card('c1', dueDate: 3), _card('c2')]),
+        ];
+        final downloader = build(
+          fetchFactsPage: (_, _, _) async =>
+              const OfflineFactsPage(facts: [], hasMore: false),
+          factIds: const [],
+          fetchCards: (_) => answers.removeAt(0),
+        );
+        expect(await downloader.download('d1'), isTrue);
+
+        final late = downloader.downloadCards('d1');
+        await pumpEventQueue();
+        await downloader.whileHalted(halted, () async {
+          store.decks.clear();
+          store.cards.clear();
+        });
+        expect(await downloader.download('d1'), isTrue);
+        oldCards.complete([_card('c1', dueDate: 2)]);
+
+        expect(await late, isFalse);
+        expect(store.cards['c1']!.dueDate, 3);
+        expect(store.cards.keys, unorderedEquals(['c1', 'c2']));
+        store.decks.clear();
+        store.cards.clear();
+      }
+    });
+
+    for (final (name, before, after) in [
+      (
+        'an upload finished',
+        _card('c1').copyWith(lastReview: 5, dirty: true),
+        _card('c1').copyWith(lastReview: 5),
+      ),
+      ('a review', _card('c1'), _card('c1').copyWith(lastReview: 5)),
+      ('hiding', _card('c1'), _card('c1').copyWith(hidden: true)),
+      ('a deletion', _card('c1'), null),
+    ]) {
+      test('lists again when the list misses $name', () async {
+        final listed = Completer<List<OfflineCard>>();
+        final answers = [
+          Future.value([_card('c1'), _card('c2')]),
+          listed.future,
+          Future.value([?after, _card('c2', dueDate: 2)]),
+        ];
+        final downloader = build(
+          factIds: const [],
+          fetchCards: (_) => answers.removeAt(0),
+        );
+        expect(await downloader.download('d1'), isTrue);
+        await store.putCards([before]);
+
+        final cards = downloader.downloadCards('d1');
+        await pumpEventQueue();
+        if (after == null) {
+          store.cards.remove('c1');
+        } else {
+          await store.putCards([after]);
+        }
+        listed.complete([_card('c1'), _card('c2')]);
+
+        expect(await cards, isTrue);
+        expect(answers, isEmpty);
+        expect(store.cards['c1']?.toJson(), after?.toJson());
+        expect(store.cards['c2']!.dueDate, 2);
+      });
+    }
+
+    test('without overwrite keeps a review made meanwhile', () async {
+      final listed = Completer<List<OfflineCard>>();
+      final answers = [
+        Future.value([_card('c1', dueDate: 1), _card('c2', dueDate: 1)]),
+        listed.future,
+      ];
+      final downloader = build(
+        factIds: const [],
+        fetchCards: (_) => answers.removeAt(0),
+      );
+      expect(await downloader.download('d1'), isTrue);
+
+      final cards = downloader.downloadCards('d1', overwrite: false);
+      await pumpEventQueue();
+      await store.putCards([_card('c1', dueDate: 9)]);
+      listed.complete([_card('c1', dueDate: 2), _card('c2', dueDate: 2)]);
+
+      expect(await cards, isTrue);
+      expect(store.cards['c1']!.dueDate, 9);
+      expect(store.cards['c2']!.dueDate, 2);
+    });
+
+    test('a removal waits for its writes, not for its request', () async {
+      final listed = Completer<List<OfflineCard>>();
+      final answers = [
+        Future.value([_card('c1')]),
+        listed.future,
+        Future.value([_card('c1', dueDate: 9)]),
+      ];
+      final downloader = build(
+        factIds: const [],
+        fetchCards: (_) => answers.removeAt(0),
+      );
+      expect(await downloader.download('d1'), isTrue);
+
+      final requesting = downloader.downloadCards('d1');
+      await pumpEventQueue();
+      expect(await downloader.whileHalted('d1', () async => true), isTrue);
+
+      for (final halted in ['d1', null]) {
+        if (answers.isEmpty) answers.add(Future.value([_card('c1')]));
+        store.putCardsGate = Completer<void>();
+        final writing = downloader.downloadCards('d1');
+        await pumpEventQueue();
+        var removed = false;
+        final removal = downloader.whileHalted(
+          halted,
+          () async => removed = true,
+        );
+        await pumpEventQueue();
+        expect(removed, isFalse);
+        store.putCardsGate!.complete();
+        expect(await writing, isTrue);
+        await removal;
+        expect(removed, isTrue);
+      }
+
+      // The first request outlives the session.
+      downloader.dispose();
+      listed.complete([_card('c1', dueDate: 5)]);
+      expect(await requesting, isFalse);
+      expect(store.cards['c1']!.dueDate, isNot(5));
+    });
+
+    test('keeps the moved cards while a postpone is queued', () async {
+      const postpone = StudySyncOperation(
+        operationId: 'p',
+        sequence: 1,
+        deckId: 'd1',
+        type: StudySyncType.postpone,
+        createdAt: 1,
+      );
+      final listed = Completer<List<OfflineCard>>();
+      final answers = [
+        Future.value([_card('c1', dueDate: 1), _card('gone')]),
+        Future.value([_card('c1', dueDate: 2), _card('c2')]),
+        listed.future,
+      ];
+      final downloader = build(
+        factIds: const [],
+        fetchCards: (_) => answers.removeAt(0),
+      );
+      expect(await downloader.download('d1'), isTrue);
+
+      // An earlier postpone was refused while this one is still queued.
+      store.ops.add(postpone);
+      store.decks['d1'] = store.decks['d1']!.copyWith(cardsOutdated: true);
+      await downloader.refreshPostponedCards('d1');
+      expect(store.decks['d1']!.cardsOutdated, isTrue);
+      expect(store.cards['c1']!.dueDate, 1);
+      expect(store.cards.keys, containsAll(['c2', 'gone']));
+
+      // Sent while the cards from before it were on their way.
+      final late = downloader.downloadCards('d1');
+      await pumpEventQueue();
+      store.ops.clear();
+      listed.complete([_card('c1', dueDate: 2)]);
+      expect(await late, isFalse);
+      expect(store.cards['c1']!.dueDate, 1);
+    });
+
+    test('takes over the schedule of an answered postpone', () async {
+      final answers = [
+        Future.value([_card('c1', dueDate: 1)]),
+        Future<List<OfflineCard>>.error(StateError('offline')),
+        Future.value([_card('c1', dueDate: 2)]),
+      ]..[1].ignore();
+      final downloader = build(
+        factIds: const [],
+        fetchCards: (_) => answers.removeAt(0),
+      );
+      expect(await downloader.download('d1'), isTrue);
+      store.decks['d1'] = store.decks['d1']!.copyWith(
+        cardsOutdated: true,
+        cardsRefreshDue: 4,
+      );
+
+      await downloader.refreshPostponedCards('d1');
+      expect(store.decks['d1']!.cardsOutdated, isTrue);
+      expect(store.decks['d1']!.cardsRefreshDue, 4);
+
+      await downloader.refreshPostponedCards('d1');
+      expect(store.cards['c1']!.dueDate, 2);
+      expect(store.decks['d1']!.cardsOutdated, isFalse);
+      expect(store.decks['d1']!.cardsRefreshDue, 0);
+    });
+
+    test('one refresh runs at a time, again for a newer postpone', () async {
+      final listed = [
+        for (var i = 0; i < 2; i++) Completer<List<OfflineCard>>(),
+      ];
+      var requests = 0;
+      final downloader = build(fetchCards: (_) => listed[requests++].future);
+      void mark(int sequence) => store.decks['d1'] = OfflineDeck(
+        id: 'd1',
+        name: '',
+        fields: const [],
+        cardsOutdated: true,
+        cardsRefreshDue: sequence,
+      );
+      mark(1);
+
+      final first = downloader.refreshPostponedCards('d1');
+      await pumpEventQueue();
+      final joined = downloader.refreshPostponedCards('d1');
+      await pumpEventQueue();
+      expect(requests, 1);
+
+      // A second postpone is refused while the cards are on their way.
+      mark(2);
+      final again = downloader.refreshPostponedCards('d1');
+      listed[0].complete([_card('c1', dueDate: 1)]);
+      await pumpEventQueue();
+      expect(requests, 2);
+      expect(store.decks['d1']!.cardsOutdated, isTrue);
+      expect(store.decks['d1']!.cardsRefreshDue, 2);
+
+      listed[1].complete([_card('c1', dueDate: 2)]);
+      await Future.wait([first, joined, again]);
+      expect(store.cards['c1']!.dueDate, 2);
+      expect(store.decks['d1']!.cardsOutdated, isFalse);
+      expect(store.decks['d1']!.cardsRefreshDue, 0);
+    });
+
+    test('a refresh asked for while a postpone leaves the queue', () async {
+      final listed = [
+        for (var i = 0; i < 2; i++) Completer<List<OfflineCard>>(),
+      ];
+      var requests = 0;
+      final downloader = build(fetchCards: (_) => listed[requests++].future);
+      store.decks['d1'] = const OfflineDeck(
+        id: 'd1',
+        name: '',
+        fields: [],
+        cardsOutdated: true,
+        cardsRefreshDue: 2,
+      );
+      // Its answer is saved, but it is not removed from the queue yet.
+      store.ops.add(
+        const StudySyncOperation(
+          operationId: 'p',
+          sequence: 2,
+          deckId: 'd1',
+          type: StudySyncType.postpone,
+          createdAt: 1,
+        ),
+      );
+
+      final first = downloader.refreshPostponedCards('d1');
+      await pumpEventQueue();
+      store.ops.clear();
+      final second = downloader.refreshPostponedCards('d1');
+      listed[0].complete([_card('c1', dueDate: 1)]);
+      await pumpEventQueue();
+      expect(requests, 2);
+
+      listed[1].complete([_card('c1', dueDate: 2)]);
+      await Future.wait([first, second]);
+      expect(store.cards['c1']!.dueDate, 2);
+      expect(store.decks['d1']!.cardsOutdated, isFalse);
+      expect(store.decks['d1']!.cardsRefreshDue, 0);
+    });
+
+    test('a removal waits for writeCards, which then no longer runs', () async {
+      final downloader = build();
+      for (final halted in ['d1', null]) {
+        final gate = Completer<void>();
+        final writing = downloader.writeCards('d1', () => gate.future);
+        var removed = false;
+        var lateWrites = 0;
+        final removal = downloader.whileHalted(halted, () async {
+          removed = true;
+          await downloader.writeCards('d1', () async => lateWrites++);
+        });
+        await pumpEventQueue();
+        expect(removed, isFalse);
+
+        gate.complete();
+        await writing;
+        await removal;
+        expect(removed, isTrue);
+        expect(lateWrites, 0);
+      }
+
+      await expectLater(
+        downloader.writeCards('d1', () async => throw StateError('x')),
+        throwsStateError,
+      );
+      // A failed write does not block a removal.
+      expect(await downloader.whileHalted('d1', () async => true), isTrue);
+
+      downloader.dispose();
+      var writes = 0;
+      await downloader.writeCards('d1', () async => writes++);
+      expect(writes, 0);
+    });
+
+    test('writeCards waits for a download writing its cards', () async {
+      final answers = [
+        Future.value([_card('c1', dueDate: 1)]),
+        Future.value([_card('c1', dueDate: 2)]),
+      ];
+      final downloader = build(
+        fetchDeck: (_) async => _remoteDeck(updatedAt: DateTime.utc(2026)),
+        factIds: const [],
+        fetchCards: (_) => answers.removeAt(0),
+      );
+      expect(await downloader.download('d1'), isTrue);
+
+      final gate = store.putCardsGate = Completer<void>();
+      final running = downloader.download('d1');
+      await pumpEventQueue();
+      final moving = downloader.writeCards(
+        'd1',
+        () async => store.cards['c1'] = _card('c1', dueDate: 9),
+      );
+      await pumpEventQueue();
+      gate.complete();
+      expect(await running, isTrue);
+      await moving;
+
+      expect(store.cards['c1']!.dueDate, 9);
+    });
+
+    test('haltCount changes when a removal starts and when it ends', () async {
+      final downloader = build();
+      for (final halted in ['d1', null]) {
+        final before = OfflinePackageDownloader.haltCount('d1');
+        late (int, int) during;
+        await downloader.whileHalted(
+          halted,
+          () async => during = OfflinePackageDownloader.haltCount('d1'),
+        );
+        expect(during, isNot(before));
+        expect(OfflinePackageDownloader.haltCount('d1'), isNot(during));
+      }
+    });
+
+    test('fails without writing when the deck is gone or unreadable', () async {
+      expect(
+        await build(remoteCards: [_card('c1')]).downloadCards('d1'),
+        isFalse,
+      );
+      expect(store.cards, isEmpty);
+      expect(
+        await build(cardsError: StateError('x')).downloadCards('d1'),
+        isFalse,
+      );
+      final disposed = build()..dispose();
+      expect(await disposed.downloadCards('d1'), isFalse);
+    });
+  });
+
+  test('a first download keeps a postpone mark set meanwhile', () async {
+    final downloader = build(
+      fetchCards: (_) async {
+        await store.putDeck(
+          const OfflineDeck(
+            id: 'd1',
+            name: '',
+            fields: [],
+            cardsOutdated: true,
+            cardsRefreshDue: 4,
+          ),
+        );
+        return [_card('c1')];
+      },
+    );
+
+    expect(await downloader.download('d1'), isTrue);
+
+    final deck = store.decks['d1']!;
+    expect(deck.isReady, isTrue);
+    expect(deck.cardsOutdated, isTrue);
+    expect(deck.cardsRefreshDue, 4);
+    expect(deck.name, _deck.name);
+    expect(deck.totalReviews, _deck.stats.totalReviews);
+  });
+
+  group('a download of a deck marked outdated', () {
+    Future<bool> isMarkedAfter(
+      Future<List<OfflineCard>> Function() cards, {
+      bool ready = false,
+      int now = 1000,
+    }) async {
+      await store.putDeck(
+        OfflineDeck(
+          id: 'd1',
+          name: '',
+          fields: const [],
+          downloadedAt: ready ? 1 : 0,
+          sourceVersion: 3,
+          remoteUpdatedAt: DateTime.utc(2026).toIso8601String(),
+          cardsOutdated: true,
+        ),
+      );
+      final downloader = build(
+        fetchDeck: (_) async => _remoteDeck(updatedAt: DateTime.utc(2026)),
+        fetchCards: (_) => cards(),
+        now: now,
+      );
+      expect(await downloader.download('d1'), isTrue);
+      return store.decks['d1']!.cardsOutdated;
+    }
+
+    for (final ready in [false, true]) {
+      test('clears the mark (ready: $ready)', () async {
+        expect(
+          await isMarkedAfter(() async => [_card('c1')], ready: ready),
+          isFalse,
+        );
+        expect(factOffsets, hasLength(ready ? 0 : 1));
+      });
+    }
+
+    test('keeps the mark when a postpone runs meanwhile', () async {
+      final kept = await isMarkedAfter(() async {
+        await OfflinePackageDownloader.whilePostponing(
+          'd1',
+          () async => PostponeOutcome.applied,
+        );
+        return [_card('c1')];
+      });
+      expect(kept, isTrue);
+    });
+
+    test('keeps the mark until the server answered a postpone', () async {
+      Future<bool> marked({int now = 1000}) =>
+          isMarkedAfter(() async => [_card('c1')], ready: true, now: now);
+      late bool kept;
+      await OfflinePackageDownloader.whilePostponing('d1', () async {
+        kept = await marked();
+        return PostponeOutcome.applied;
+      });
+      expect(kept, isTrue);
+      expect(await marked(), isFalse);
+
+      // The server may still apply a request that timed out.
+      await OfflinePackageDownloader.whilePostponing(
+        'd1',
+        () async => PostponeOutcome.failed,
+        nowSec: () => 1000,
+      );
+      const settled = 1000 + OfflinePackageDownloader.postponeSettleSec;
+      expect(await marked(now: settled - 1), isTrue);
+      expect(await marked(now: settled), isFalse);
+
+      await expectLater(
+        OfflinePackageDownloader.whilePostponing(
+          'd1',
+          () async => throw StateError('x'),
+          nowSec: () => 1000,
+        ),
+        throwsStateError,
+      );
+      expect(await marked(), isTrue);
+
+      await OfflinePackageDownloader.whilePostponing(
+        'd1',
+        () async => PostponeOutcome.conflict,
+      );
+      expect(
+        await isMarkedAfter(() async => [_card('c1')], ready: true),
+        isFalse,
+      );
+    });
   });
 
   test('a disposed downloader starts no download', () async {
@@ -3375,6 +3926,33 @@ void main() {
         options: BaseOptions(),
       );
       networkDioClient.dio.httpClientAdapter = _FakeAdapter();
+    });
+
+    test('only a refresh of a sync keeps the session on HTTP 401', () async {
+      final requests = <RequestOptions>[];
+      final interceptor = InterceptorsWrapper(
+        onRequest: (options, handler) {
+          requests.add(options);
+          handler.reject(DioException(requestOptions: options));
+        },
+      );
+      networkDioClient.dio.interceptors.add(interceptor);
+      addTearDown(() => networkDioClient.dio.interceptors.remove(interceptor));
+      final downloader = OfflinePackageDownloader(
+        store: store,
+        mediaRootDir: tmp.path,
+      );
+
+      await downloader.refreshPostponedCards('d1');
+      expect(await downloader.downloadCards('d1'), isFalse);
+
+      expect(
+        [
+          for (final r in requests)
+            r.extra[ResponseNormalizeInterceptor.keepSessionOn401],
+        ],
+        [true, false],
+      );
     });
 
     test('download uses the real API helpers', () async {

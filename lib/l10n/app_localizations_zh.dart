@@ -2510,4 +2510,47 @@ class AppLocalizationsZh extends AppLocalizations {
   String fieldTagUse(String tag) {
     return '使用标签“$tag”';
   }
+
+  @override
+  String get postponeHeading => '不必今日全数攻克，量力而行就好。';
+
+  @override
+  String postponeSummary(int days, int count) {
+    return '$days天没碰复习，\n$count张卡片积攒成堆。';
+  }
+
+  @override
+  String postponeDue(int count) {
+    return '$count 张';
+  }
+
+  @override
+  String postponeSplit(int reviews, int newCards) {
+    return '$reviews 张待复习，$newCards 张新卡';
+  }
+
+  @override
+  String postponeWholeDeck(String tag) {
+    return '这会影响整个卡组，不只是“$tag”。';
+  }
+
+  @override
+  String get postponeEncouragement => '从少量开始，坚持下去。';
+
+  @override
+  String postponeApply(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '今天复习 $count 张',
+      zero: '全部推迟',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get postponeFailed => '无法推迟卡片，请重试。';
+
+  @override
+  String get offlineCardsOutdated => '请联网更新此卡组的复习计划';
 }

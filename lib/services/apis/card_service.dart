@@ -1,3 +1,4 @@
+import 'package:retentio/features/deck_study/domain/entities/postpone_preview.dart';
 import 'package:retentio/models/card.dart';
 import 'package:retentio/models/fact.dart';
 import 'package:retentio/models/api_response.dart';
@@ -16,10 +17,21 @@ class DeckCardsStats {
 /// Most urgent card plus the server's second-most urgent card (`next_card`),
 /// used as a one-card lookahead so the next review needs no extra round trip.
 class NextDueCardResult {
-  const NextDueCardResult({this.cardDetail, this.nextCardDetail});
+  const NextDueCardResult({
+    this.cardDetail,
+    this.nextCardDetail,
+    this.latestReview,
+    this.postponeSuggested = false,
+  });
 
   final CardDetail? cardDetail;
   final CardDetail? nextCardDetail;
+
+  /// Latest review of the whole deck (Unix seconds); null when never reviewed.
+  final int? latestReview;
+
+  /// The user is back after a break and can skip some of it.
+  final bool postponeSuggested;
 }
 
 /// Parses GET `/api/decks/{id}/cards` payload (`data` object).
@@ -121,13 +133,43 @@ class CardService {
     if (data == null) {
       return const NextDueCardResult();
     }
+    final meta = res?.meta;
 
     return NextDueCardResult(
       cardDetail: CardDetail.tryFromApiData(data),
       nextCardDetail: data is Map
           ? CardDetail.tryFromNextCardData(data['next_card'])
           : null,
+      latestReview: meta is Map ? _readInt(meta['latest_review']) : null,
+      postponeSuggested: meta is Map && meta['postpone_suggested'] == true,
     );
+  }
+
+  /// Null when the preview cannot be read or there is nothing to skip.
+  static Future<PostponePreview?> getPostponePreview(String deckId) async {
+    final res = await ApiService.get(Api.postpone, pathParams: {'id': deckId});
+    return res?.isSuccess == true
+        ? PostponePreview.tryFromApiData(res!.data)
+        : null;
+  }
+
+  /// [latestReview] is the preview's, so the server can refuse a request made
+  /// from an outdated preview.
+  static Future<PostponeOutcome> postpone(
+    String deckId, {
+    required int steps,
+    required int latestReview,
+  }) async {
+    final res = await ApiService.post(
+      Api.postpone,
+      pathParams: {'id': deckId},
+      body: {'steps': steps, 'latest_review': latestReview},
+    );
+    if (res?.isSuccess == true) return PostponeOutcome.applied;
+    return switch (res?.exception?.response?.statusCode) {
+      400 || 409 => PostponeOutcome.conflict,
+      _ => PostponeOutcome.failed,
+    };
   }
 
   /// Loads a single fact (entries + fields) for editing.

@@ -19,6 +19,7 @@ class Api {
   static const String cards = '/api/decks/{id}/cards';
   static const String cardById = '/api/decks/{id}/cards/{cardId}';
   static const String reschedule = '/api/decks/{id}/reschedule';
+  static const String postpone = '/api/decks/{id}/postpone';
   static const String reviewsByDay = '/api/decks/{id}/reviews/by-day';
 
   static const String facts = '/api/decks/{id}/facts';

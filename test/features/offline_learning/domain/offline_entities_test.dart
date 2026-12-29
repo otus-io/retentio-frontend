@@ -117,6 +117,21 @@ void main() {
     expect(OfflineDeck.fromJson({}).remoteUpdatedAt, '');
   });
 
+  test('OfflineDeck keeps the outdated mark through JSON and copyWith', () {
+    const deck = OfflineDeck(id: 'd1', name: 'N5', fields: []);
+    final marked = deck.copyWith(cardsOutdated: true);
+
+    expect(OfflineDeck.fromJson(deck.toJson()).cardsOutdated, isFalse);
+    expect(OfflineDeck.fromJson({}).cardsOutdated, isFalse);
+    expect(OfflineDeck.fromJson(marked.toJson()).cardsOutdated, isTrue);
+    expect(marked.copyWith(lastSyncedAt: 5).cardsOutdated, isTrue);
+
+    final due = deck.copyWith(cardsRefreshDue: 4);
+    expect(OfflineDeck.fromJson({}).cardsRefreshDue, 0);
+    expect(OfflineDeck.fromJson(due.toJson()).cardsRefreshDue, 4);
+    expect(due.copyWith(lastSyncedAt: 5).cardsRefreshDue, 4);
+  });
+
   test('OfflineDeck keeps the remote updated_at through JSON and copyWith', () {
     const deck = OfflineDeck(
       id: 'd1',
@@ -146,7 +161,7 @@ void main() {
       interval: 86400,
       lastReview: 100,
     );
-    expect(review.toPatchBody(), {
+    expect(review.toBody(), {
       'card_id': 'c1',
       'interval': 86400,
       'last_review': 100,
@@ -160,7 +175,7 @@ void main() {
       type: StudySyncType.hide,
       createdAt: 100,
     );
-    expect(hide.toPatchBody(), {'card_id': 'c1', 'hidden': true});
+    expect(hide.toBody(), {'card_id': 'c1', 'hidden': true});
   });
 
   test('StudySyncOperation round-trips and copyWith updates retry state', () {
@@ -191,6 +206,23 @@ void main() {
     expect(op.copyWith().toJson(), op.toJson());
     expect(failed.copyWith().lastError, '400');
     expect(failed.copyWith(clearLastError: true).lastError, isNull);
+
+    const postpone = StudySyncOperation(
+      operationId: 'o3',
+      sequence: 3,
+      deckId: 'd1',
+      type: StudySyncType.postpone,
+      createdAt: 90,
+      lastReview: 20,
+      steps: 4,
+    );
+    final stored = StudySyncOperation.fromJson(postpone.toJson());
+    expect(stored.type, StudySyncType.postpone);
+    expect(stored.copyWith(attempts: 1).toBody(), {
+      'steps': 4,
+      'latest_review': 20,
+      'postponed_at': 90,
+    });
 
     final defaults = StudySyncOperation.fromJson({});
     expect(defaults.type, StudySyncType.review);

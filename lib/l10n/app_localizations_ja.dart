@@ -2526,4 +2526,47 @@ class AppLocalizationsJa extends AppLocalizations {
   String fieldTagUse(String tag) {
     return 'タグ「$tag」を使う';
   }
+
+  @override
+  String get postponeHeading => '全部復習しなくても大丈夫。\n今日の枚数を選びましょう。';
+
+  @override
+  String postponeSummary(int days, int count) {
+    return '$days 日間復習していないので、\n$count 枚のカードがたまっています。';
+  }
+
+  @override
+  String postponeDue(int count) {
+    return '$count 枚';
+  }
+
+  @override
+  String postponeSplit(int reviews, int newCards) {
+    return '要復習 $reviews 枚、新規 $newCards 枚';
+  }
+
+  @override
+  String postponeWholeDeck(String tag) {
+    return '「$tag」だけでなく、デッキ全体が対象です。';
+  }
+
+  @override
+  String get postponeEncouragement => '少しずつ、続けていきましょう。';
+
+  @override
+  String postponeApply(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '今日は $count 枚復習',
+      zero: 'すべて後日に回す',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get postponeFailed => 'カードを後日に回せませんでした。もう一度お試しください。';
+
+  @override
+  String get offlineCardsOutdated => 'ネットに接続して、このデッキの復習予定を更新してください';
 }

@@ -78,6 +78,18 @@ Tags: while online, refresh and cache the deck’s tags. An empty online result,
 
 Dealing uses only cards that still match a local fact. Front and back are built on the spot from the card template, the fact, and the deck fields. They are not stored as a separate display row. Audio and images prefer the local file, then the network URL.
 
+## Postpone reviews
+
+After at least 3 days without a review, a deck with at least 3 days’ worth of due cards offers to skip some of the time away before its first card, at most once per deck per local day. The same check runs when the user returns to a deck left open; if the card cannot be loaded again then, a retry screen replaces the old card. Design: `retentio-backend/docs/WIP-postpone-reviews.md`.
+
+- **Downloaded decks** work the same online and offline. The check and the preview use the local cards with the backend's rules. Skipping moves the local cards and queues the request in one write, so the user goes on at once.
+- **Upload order:** a queued postpone waits for every earlier operation of its deck, and later ones wait for it. A rejected review therefore holds it until the user retries or discards that review. The request carries the time of the skip, so the server moves the cards as of then.
+- **While it is queued**, a card refresh changes no local card, because the server still lists the old schedule.
+- **Once the server answered**, the cards are downloaded again, also after a success: a device clock that is off moves them differently. Cards with newer queued reviews are kept. If that download fails, each later sync tries it again; the local cards can be studied meanwhile.
+- **If the server refuses it** (400, 403, 404 or 409, also after a lost response), the operation is dropped and its schedule wins. The local copy is marked outdated until the cards were downloaded. Until then no local card is dealt, not even one prefetched before; the card on screen can still be answered; the study screen shows a retry button, and the deck list uses the server counts while online. No review is lost.
+- **Not downloaded yet:** online only, and the server decides. A first download running during the request may hold the old schedule, so the outdated mark is saved for that deck and the finished download keeps it. A download that requests the cards after the server has answered the postpone, or two minutes after a request without a clear answer, clears it.
+- **Without local storage** (it could not be opened) nothing is offered, since an existing copy could not be kept in step.
+
 ## Card selection
 
 Same rules as backend `GetNextCard`:

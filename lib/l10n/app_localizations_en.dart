@@ -2745,4 +2745,61 @@ class AppLocalizationsEn extends AppLocalizations {
   String fieldTagUse(String tag) {
     return 'Use tag \"$tag\"';
   }
+
+  @override
+  String get postponeHeading =>
+      'You don\'t have to review them all today. Choose how many.';
+
+  @override
+  String postponeSummary(int days, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count cards have',
+      one: '1 card has',
+    );
+    return 'You haven\'t reviewed for $days days, and $_temp0 piled up.';
+  }
+
+  @override
+  String postponeDue(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count cards',
+      one: '1 card',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String postponeSplit(int reviews, int newCards) {
+    return '$reviews due and $newCards new';
+  }
+
+  @override
+  String postponeWholeDeck(String tag) {
+    return 'This changes the whole deck, not just $tag.';
+  }
+
+  @override
+  String get postponeEncouragement => 'Start small and keep going.';
+
+  @override
+  String postponeApply(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Review $count today',
+      zero: 'Move all to later',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get postponeFailed => 'Couldn\'t move your cards. Try again.';
+
+  @override
+  String get offlineCardsOutdated =>
+      'Connect to the internet to update this deck\'s schedule';
 }

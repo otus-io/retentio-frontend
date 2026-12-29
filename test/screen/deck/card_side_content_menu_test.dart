@@ -289,6 +289,52 @@ void main() {
       expect(harness.repository.loadCalls, greaterThan(loadsBefore));
     });
 
+    testWidgets('an edit is saved after the card behind it is gone', (
+      tester,
+    ) async {
+      await setupTestEnvironment();
+      final interceptor = attachFakeFactApiInterceptor();
+      final harness = FakeDeckStudyBlocHarness(
+        deckId: sampleDeck().id,
+        loadResults: [DeckStudyLoadResult(cardDetail: sampleCardDetail())],
+      );
+      final showsCard = ValueNotifier(true);
+      addTearDown(() async {
+        showsCard.dispose();
+        detachFakeFactApiInterceptor(interceptor);
+        await harness.dispose();
+        tearDownTestEnvironment();
+      });
+      await tester.pumpWidget(
+        buildTestableWidgetWithOverrides(
+          Scaffold(
+            body: ValueListenableBuilder(
+              valueListenable: showsCard,
+              builder: (_, shows, _) => shows
+                  ? const CardSideContent(isFront: true)
+                  : const SizedBox.shrink(),
+            ),
+          ),
+          overrides: [
+            currentDeckProvider.overrideWithValue(sampleDeck()),
+            deckStudyBlocProvider.overrideWithValue(harness.bloc),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Edit Card'));
+      await tester.pumpAndSettle();
+      final loadsBefore = harness.repository.loadCalls;
+
+      showsCard.value = false;
+      await tester.pumpAndSettle();
+      final saved = tester.widget<FactEdit>(find.byType(FactEdit)).onSaved();
+      await tester.pumpAndSettle();
+      await saved;
+
+      expect(harness.repository.loadCalls, greaterThan(loadsBefore));
+    });
+
     testWidgets('menu Edit Fact opens the fact editor', (tester) async {
       await pumpMenu(tester, sampleDeck());
       await tester.tap(find.text('Edit Card'));

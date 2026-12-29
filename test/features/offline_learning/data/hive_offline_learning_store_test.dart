@@ -58,6 +58,37 @@ void main() {
     expect(deck?.isReady, isTrue);
   });
 
+  test('deck update keeps a write started at the same time', () async {
+    const deck = OfflineDeck(id: 'd1', name: 'One', fields: ['en']);
+    await store.putDeck(deck);
+    await Future.wait([
+      store.updateDeck('d1', (d) => d?.copyWith(cardsOutdated: true)),
+      store.updateDeck('d1', (d) => d?.copyWith(totalReviews: 7)),
+    ]);
+    final updated = await store.getDeck('d1');
+    expect(updated?.cardsOutdated, isTrue);
+    expect(updated?.totalReviews, 7);
+  });
+
+  test('deck update does not restore a deck removed meanwhile', () async {
+    const deck = OfflineDeck(id: 'd1', name: 'One', fields: ['en']);
+    await store.putDeck(deck);
+    final updating = store.updateDeck(
+      'd1',
+      (d) => d?.copyWith(cardsOutdated: true),
+    );
+    final removing = store.removeDeck('d1');
+    expect((await updating)?.cardsOutdated, isTrue);
+    await removing;
+    expect(await store.getDeck('d1'), isNull);
+
+    expect(
+      await store.updateDeck('d1', (d) => d?.copyWith(cardsOutdated: true)),
+      isNull,
+    );
+    expect(await store.getDeck('d1'), isNull);
+  });
+
   test('facts are scoped by deck and upserted', () async {
     await store.putFacts(const [
       OfflineFact(
@@ -112,10 +143,9 @@ void main() {
       OfflineFact(deckId: 'd1', id: 'f1', entries: []),
     ]);
     await store.putMediaPath('m1', '/tmp/m1');
-    await store.applyLocalChange(
+    await store.applyLocalChange([
       _card('c1'),
-      _op('o1', await store.nextSequence()),
-    );
+    ], _op('o1', await store.nextSequence()));
 
     final bob = await HiveOfflineLearningStore.open(accountId: 'bob');
     expect(await bob.getDeck('d1'), isNull);
@@ -136,7 +166,7 @@ void main() {
       ]);
       await store.putCards([_card('c$id', deckId: id)]);
     }
-    await store.applyLocalChange(_card('cd1'), _op('o1', 1));
+    await store.applyLocalChange([_card('cd1')], _op('o1', 1));
     await store.putMediaPath('m1', '/m1');
 
     await store.removeDeck('d1');
@@ -159,7 +189,9 @@ void main() {
         OfflineFact(deckId: 'd1', id: 'f1', entries: []),
       ]);
       await s.putMediaPath('m1', '/tmp/m1');
-      await s.applyLocalChange(_card('c1'), _op('o1', await s.nextSequence()));
+      await s.applyLocalChange([
+        _card('c1'),
+      ], _op('o1', await s.nextSequence()));
     }
 
     await store.clear();
@@ -176,10 +208,9 @@ void main() {
 
   test('applyLocalChange writes card and operation', () async {
     await store.putCards([_card('c1')]);
-    await store.applyLocalChange(
+    await store.applyLocalChange([
       _card('c1').copyWith(dueDate: 7, dirty: true),
-      _op('o1', 1),
-    );
+    ], _op('o1', 1));
     final card = (await store.getCards('d1')).single;
     expect(card.dueDate, 7);
     expect(card.dirty, isTrue);
@@ -187,9 +218,9 @@ void main() {
   });
 
   test('operations are ordered by sequence, updatable and removable', () async {
-    await store.applyLocalChange(_card('c1'), _op('o3', 3));
-    await store.applyLocalChange(_card('c1'), _op('o1', 1));
-    await store.applyLocalChange(_card('c1'), _op('o2', 2));
+    await store.applyLocalChange([_card('c1')], _op('o3', 3));
+    await store.applyLocalChange([_card('c1')], _op('o1', 1));
+    await store.applyLocalChange([_card('c1')], _op('o2', 2));
     expect((await store.getOperations()).map((o) => o.operationId), [
       'o1',
       'o2',
@@ -272,6 +303,87 @@ void main() {
     expect((await store.getCard('d1', 'c1'))?.dueDate, 5);
     expect(await store.getCard('d1', 'missing'), isNull);
     expect(await store.getCard('d3', 'c1'), isNull);
+  });
+
+  test('deck change does not undo a review confirmed meanwhile', () async {
+    await store.putDeck(const OfflineDeck(id: 'd1', name: '', fields: []));
+    await store.putCards([_card('c1', due: 1).copyWith(dirty: true)]);
+
+    final moving = store.applyDeckChange('d1', (deck, cards) {
+      expect(deck!.id, 'd1');
+      return (
+        [for (final c in cards) c.copyWith(dueDate: c.dueDate + 10)],
+        _op('p', 1),
+      );
+    });
+    // Reading and writing is one step: nothing can run in between.
+    late int seen;
+    final confirming = store.updateCard('d1', 'c1', (c, _) {
+      seen = c.dueDate;
+      return c.copyWith(dirty: false);
+    });
+    await Future.wait([moving, confirming]);
+    expect(seen, 11);
+
+    final card = (await store.getCard('d1', 'c1'))!;
+    expect(card.dueDate, 11);
+    expect(card.dirty, isFalse);
+    expect(await store.getOperations(), hasLength(1));
+
+    await store.applyDeckChange('gone', (deck, cards) {
+      expect(deck, isNull);
+      expect(cards, isEmpty);
+      return null;
+    });
+    expect(await store.getOperations(), hasLength(1));
+  });
+
+  test('card update does not undo a postpone made at the same time', () async {
+    const card = OfflineCard(
+      deckId: 'd1',
+      id: 'c1',
+      factId: 'f1',
+      template: [],
+      lastReview: 1,
+      dueDate: 2,
+      dirty: true,
+    );
+    const postpone = StudySyncOperation(
+      operationId: 'p',
+      sequence: 1,
+      deckId: 'd1',
+      type: StudySyncType.postpone,
+      createdAt: 1,
+    );
+    await store.putCards([card]);
+    final moving = store.applyLocalChange([
+      card.copyWith(dueDate: 9),
+    ], postpone);
+    late List<String> queued;
+    await store.updateCard('d1', 'c1', (c, ops) {
+      queued = [for (final op in ops) op.operationId];
+      return c.copyWith(dirty: false);
+    });
+    await moving;
+
+    expect(queued, ['p']);
+    final updated = await store.getCard('d1', 'c1');
+    expect(updated!.dueDate, 9);
+    expect(updated.dirty, isFalse);
+
+    // A move started just after the update is not undone either.
+    final confirming = store.updateCard(
+      'd1',
+      'c1',
+      (c, _) => c.copyWith(dirty: false),
+    );
+    await store.applyLocalChange([card.copyWith(dueDate: 20)], postpone);
+    await confirming;
+    expect((await store.getCard('d1', 'c1'))!.dueDate, 20);
+
+    await store.updateCard('d1', 'c1', (_, _) => null);
+    await store.updateCard('d1', 'gone', (c, _) => c);
+    expect(await store.getCards('d1'), hasLength(1));
   });
 
   test('staged facts stay apart from the study facts of the deck', () async {

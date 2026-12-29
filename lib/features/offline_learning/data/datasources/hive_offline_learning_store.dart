@@ -12,7 +12,7 @@ import 'package:retentio/features/offline_learning/domain/repositories/offline_l
 ///
 /// Cards and sync operations share the `offline_study` box (instead of
 /// separate `offline_cards` / `offline_sync_queue` boxes) because Hive has no
-/// cross-box transaction: [applyLocalChange] writes both rows in one `putAll`.
+/// cross-box transaction: [applyLocalChange] writes all rows in one `putAll`.
 class HiveOfflineLearningStore implements OfflineLearningStore {
   HiveOfflineLearningStore({
     required this.accountId,
@@ -84,7 +84,9 @@ class HiveOfflineLearningStore implements OfflineLearningStore {
       .map((k) => _json(box.get(k)));
 
   @override
-  Future<OfflineDeck?> getDeck(String deckId) async {
+  Future<OfflineDeck?> getDeck(String deckId) async => _deck(deckId);
+
+  OfflineDeck? _deck(String deckId) {
     final value = _decks.get(_deckKey(deckId));
     return value == null ? null : OfflineDeck.fromJson(_json(value));
   }
@@ -97,13 +99,29 @@ class HiveOfflineLearningStore implements OfflineLearningStore {
   Future<void> putDeck(OfflineDeck deck) =>
       _decks.put(_deckKey(deck.id), deck.toJson());
 
+  /// Nothing is awaited before the put, which changes the box in memory first.
   @override
-  Future<List<OfflineCard>> getCards(String deckId) async =>
+  Future<OfflineDeck?> updateDeck(
+    String deckId,
+    OfflineDeck? Function(OfflineDeck? current) change,
+  ) async {
+    final deck = change(_deck(deckId));
+    if (deck != null) await putDeck(deck);
+    return deck;
+  }
+
+  @override
+  Future<List<OfflineCard>> getCards(String deckId) async => _cards(deckId);
+
+  List<OfflineCard> _cards(String deckId) =>
       _rows(_study, _cardPrefix(deckId)).map(OfflineCard.fromJson).toList()
         ..sort((a, b) => a.id.compareTo(b.id));
 
   @override
-  Future<OfflineCard?> getCard(String deckId, String cardId) async {
+  Future<OfflineCard?> getCard(String deckId, String cardId) async =>
+      _card(deckId, cardId);
+
+  OfflineCard? _card(String deckId, String cardId) {
     final value = _study.get('${_cardPrefix(deckId)}$cardId');
     return value == null ? null : OfflineCard.fromJson(_json(value));
   }
@@ -111,6 +129,23 @@ class HiveOfflineLearningStore implements OfflineLearningStore {
   @override
   Future<void> putCards(List<OfflineCard> cards) =>
       _study.putAll({for (final c in cards) _cardKey(c): c.toJson()});
+
+  /// Nothing is awaited before the put, see [updateDeck].
+  @override
+  Future<void> updateCard(
+    String deckId,
+    String cardId,
+    OfflineCard? Function(OfflineCard card, List<StudySyncOperation> queued)
+    change,
+  ) async {
+    final card = _card(deckId, cardId);
+    if (card == null) return;
+    final changed = change(card, [
+      for (final op in _operations())
+        if (op.deckId == deckId) op,
+    ]);
+    if (changed != null) await putCards([changed]);
+  }
 
   @override
   Future<void> deleteCard(String deckId, String cardId) =>
@@ -207,11 +242,27 @@ class HiveOfflineLearningStore implements OfflineLearningStore {
       box.keys.whereType<String>().where((k) => k.startsWith(prefix)).toList();
 
   @override
-  Future<void> applyLocalChange(OfflineCard card, StudySyncOperation op) =>
-      _study.putAll({
-        _cardKey(card): card.toJson(),
-        _syncKey(op.operationId): op.toJson(),
-      });
+  Future<void> applyLocalChange(
+    List<OfflineCard> cards,
+    StudySyncOperation op,
+  ) => _study.putAll({
+    for (final c in cards) _cardKey(c): c.toJson(),
+    _syncKey(op.operationId): op.toJson(),
+  });
+
+  /// Nothing is awaited before the put, see [updateDeck].
+  @override
+  Future<void> applyDeckChange(
+    String deckId,
+    (List<OfflineCard>, StudySyncOperation)? Function(
+      OfflineDeck? deck,
+      List<OfflineCard> cards,
+    )
+    change,
+  ) async {
+    final changed = change(_deck(deckId), _cards(deckId));
+    if (changed != null) await applyLocalChange(changed.$1, changed.$2);
+  }
 
   @override
   Future<int> nextSequence() async {
@@ -221,7 +272,9 @@ class HiveOfflineLearningStore implements OfflineLearningStore {
   }
 
   @override
-  Future<List<StudySyncOperation>> getOperations() async =>
+  Future<List<StudySyncOperation>> getOperations() async => _operations();
+
+  List<StudySyncOperation> _operations() =>
       _rows(_study, _syncPrefix).map(StudySyncOperation.fromJson).toList()
         ..sort((a, b) => a.sequence.compareTo(b.sequence));
 

@@ -1,10 +1,14 @@
+import 'package:retentio/features/deck_study/data/postpone_prompt_log.dart';
+import 'package:retentio/features/deck_study/domain/entities/postpone_preview.dart';
 import 'package:retentio/features/deck_study/domain/repositories/deck_study_repository.dart';
 import 'package:retentio/features/deck_study/domain/usecases/delete_study_card_usecase.dart';
 import 'package:retentio/features/deck_study/domain/usecases/get_next_due_card_usecase.dart';
 import 'package:retentio/features/deck_study/domain/usecases/load_deck_tags_usecase.dart';
+import 'package:retentio/features/deck_study/domain/usecases/postpone_reviews_usecase.dart';
 import 'package:retentio/features/deck_study/domain/usecases/submit_card_review_usecase.dart';
 import 'package:retentio/features/deck_study/presentation/bloc/deck_study_bloc.dart';
 import 'package:retentio/features/deck_study/presentation/bloc/deck_study_event.dart';
+import 'package:retentio/models/card.dart';
 import 'package:retentio/models/tag.dart';
 
 class FakeDeckStudyRepository implements DeckStudyRepository {
@@ -37,7 +41,17 @@ class FakeDeckStudyRepository implements DeckStudyRepository {
     return resyncResult;
   }
 
+  /// Answers [isCardCurrent]; throw here for error cases.
+  bool Function(Card card) cardCurrent = (_) => true;
+
+  @override
+  Future<bool> isCardCurrent(String deckId, Card card) async =>
+      cardCurrent(card);
+
   Object? loadError;
+
+  /// When set, loads answer with this instead of the load results.
+  Future<DeckStudyLoadResult>? loadGate;
   bool resyncResult = false;
   Object? resyncError;
 
@@ -52,6 +66,7 @@ class FakeDeckStudyRepository implements DeckStudyRepository {
     loadCalls += 1;
     loadTagIds.add(tagId);
     if (loadError != null) throw loadError!;
+    if (loadGate != null) return loadGate!;
     if (_loadResults.isEmpty) return fallbackResult;
     final index = loadCalls - 1;
     if (index >= 0 && index < _loadResults.length) {
@@ -79,6 +94,29 @@ class FakeDeckStudyRepository implements DeckStudyRepository {
     deleteCalls += 1;
     return deleteShouldSucceed;
   }
+
+  /// Answers [loadPostponePreview]; throw or delay here for error cases.
+  Future<PostponePreview?> Function() postponePreview = () async => null;
+  Future<PostponeOutcome> Function() postponeOutcome = () async =>
+      PostponeOutcome.applied;
+  int previewCalls = 0;
+  final List<({int steps, int latestReview})> postponeRequests = [];
+
+  @override
+  Future<PostponePreview?> loadPostponePreview(String deckId) {
+    previewCalls += 1;
+    return postponePreview();
+  }
+
+  @override
+  Future<PostponeOutcome> postpone({
+    required String deckId,
+    required int steps,
+    required int latestReview,
+  }) {
+    postponeRequests.add((steps: steps, latestReview: latestReview));
+    return postponeOutcome();
+  }
 }
 
 class FakeDeckStudyBlocHarness {
@@ -97,6 +135,8 @@ class FakeDeckStudyBlocHarness {
       cardDetail: null,
     ),
     bool startImmediately = true,
+    DateTime Function()? now,
+    PostponePromptLog postponePromptLog = const PostponePromptLog(),
   }) {
     final repository = FakeDeckStudyRepository(
       loadResults: loadResults,
@@ -112,6 +152,9 @@ class FakeDeckStudyBlocHarness {
       submitCardReviewUseCase: SubmitCardReviewUseCase(repository),
       deleteStudyCardUseCase: DeleteStudyCardUseCase(repository),
       loadDeckTagsUseCase: LoadDeckTagsUseCase(repository),
+      postponeReviewsUseCase: PostponeReviewsUseCase(repository),
+      now: now,
+      postponePromptLog: postponePromptLog,
     );
 
     if (startImmediately) {

@@ -15,6 +15,8 @@ class OfflineDeck {
     this.lastSyncedAt = 0,
     this.tags = const [],
     this.remoteUpdatedAt = '',
+    this.cardsOutdated = false,
+    this.cardsRefreshDue = 0,
   });
 
   final String id;
@@ -37,19 +39,31 @@ class OfflineDeck {
   /// when unknown or the media is incomplete.
   final String remoteUpdatedAt;
 
+  /// A postpone was sent to the server and the cards were not downloaded again
+  /// since, so their schedule may be the old one and must not be served.
+  final bool cardsOutdated;
+
+  /// Sequence of the last queued postpone that the server answered and whose
+  /// schedule was not taken over yet, 0 when there is none. Asked for again by
+  /// each sync; does not keep the cards from study.
+  final int cardsRefreshDue;
+
   bool get isReady => downloadedAt > 0;
 
   OfflineDeck copyWith({
+    int? rate,
     int? totalReviews,
     int? totalReviewsToday,
     int? downloadedAt,
     int? lastSyncedAt,
     List<Tag>? tags,
+    bool? cardsOutdated,
+    int? cardsRefreshDue,
   }) => OfflineDeck(
     id: id,
     name: name,
     fields: fields,
-    rate: rate,
+    rate: rate ?? this.rate,
     sourceDeckId: sourceDeckId,
     sourceVersion: sourceVersion,
     totalReviews: totalReviews ?? this.totalReviews,
@@ -58,6 +72,8 @@ class OfflineDeck {
     lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
     tags: tags ?? this.tags,
     remoteUpdatedAt: remoteUpdatedAt,
+    cardsOutdated: cardsOutdated ?? this.cardsOutdated,
+    cardsRefreshDue: cardsRefreshDue ?? this.cardsRefreshDue,
   );
 
   factory OfflineDeck.fromJson(Map<String, dynamic> json) => OfflineDeck(
@@ -76,6 +92,8 @@ class OfflineDeck {
         Tag.fromJson(Map<String, dynamic>.from(t as Map)),
     ],
     remoteUpdatedAt: '${json['remote_updated_at'] ?? ''}',
+    cardsOutdated: json['cards_outdated'] == true,
+    cardsRefreshDue: (json['cards_refresh_due'] as num?)?.toInt() ?? 0,
   );
 
   Map<String, dynamic> toJson() => {
@@ -91,5 +109,7 @@ class OfflineDeck {
     'last_synced_at': lastSyncedAt,
     'tags': [for (final t in tags) t.toJson()],
     'remote_updated_at': remoteUpdatedAt,
+    'cards_outdated': cardsOutdated,
+    'cards_refresh_due': cardsRefreshDue,
   };
 }

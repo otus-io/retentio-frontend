@@ -1670,5 +1670,14 @@
   "fieldTagNone": "无标签",
   "fieldTagInvalid": "只能使用字母、数字或连字符，例如 ja 或 zh-tw。",
   "fieldTagSearch": "搜索语言或输入标签",
-  "fieldTagUse": "使用标签“{tag}”"
+  "fieldTagUse": "使用标签“{tag}”",
+  "postponeHeading": "不必今日全数攻克，量力而行就好。",
+  "postponeSummary": "{days}天没碰复习，\n{count}张卡片积攒成堆。",
+  "postponeDue": "{count} 张",
+  "postponeSplit": "{reviews} 张待复习，{newCards} 张新卡",
+  "postponeWholeDeck": "这会影响整个卡组，不只是“{tag}”。",
+  "postponeEncouragement": "从少量开始，坚持下去。",
+  "postponeApply": "{count, plural, =0{全部推迟} other{今天复习 {count} 张}}",
+  "postponeFailed": "无法推迟卡片，请重试。",
+  "offlineCardsOutdated": "请联网更新此卡组的复习计划"
 }

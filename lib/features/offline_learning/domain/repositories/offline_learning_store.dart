@@ -10,11 +10,29 @@ abstract class OfflineLearningStore {
   Future<List<OfflineDeck>> getDecks();
   Future<void> putDeck(OfflineDeck deck);
 
+  /// Replaces the deck row with what [change] makes of the current one, in one
+  /// step, so no other write or removal is lost in between. Writes nothing
+  /// when [change] returns null. Returns the row written.
+  Future<OfflineDeck?> updateDeck(
+    String deckId,
+    OfflineDeck? Function(OfflineDeck? current) change,
+  );
+
   Future<List<OfflineCard>> getCards(String deckId);
   Future<OfflineCard?> getCard(String deckId, String cardId);
 
   /// Upserts by card id.
   Future<void> putCards(List<OfflineCard> cards);
+
+  /// Replaces a stored card with what [change] makes of it and the deck's
+  /// queued operations, in one step like [updateDeck]. Writes nothing when the
+  /// card is gone or [change] returns null.
+  Future<void> updateCard(
+    String deckId,
+    String cardId,
+    OfflineCard? Function(OfflineCard card, List<StudySyncOperation> queued)
+    change,
+  );
   Future<void> deleteCard(String deckId, String cardId);
   Future<void> deleteCards(String deckId, Iterable<String> cardIds);
 
@@ -55,9 +73,20 @@ abstract class OfflineLearningStore {
   /// checkpoint.
   Future<void> removeDeck(String deckId);
 
-  /// Writes the updated card and its queued operation together, so a killed
+  /// Writes the updated cards and their queued operation together, so a killed
   /// process never keeps one without the other.
-  Future<void> applyLocalChange(OfflineCard card, StudySyncOperation op);
+  Future<void> applyLocalChange(List<OfflineCard> cards, StudySyncOperation op);
+
+  /// [applyLocalChange] for the whole deck in one step, so that a review
+  /// confirmed meanwhile is not undone. Null from [change] writes nothing.
+  Future<void> applyDeckChange(
+    String deckId,
+    (List<OfflineCard>, StudySyncOperation)? Function(
+      OfflineDeck? deck,
+      List<OfflineCard> cards,
+    )
+    change,
+  );
 
   /// Next value for [StudySyncOperation.sequence].
   Future<int> nextSequence();

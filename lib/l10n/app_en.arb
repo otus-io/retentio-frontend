@@ -2948,5 +2948,58 @@
   "fieldTagInvalid": "Use letters, digits or hyphens, such as ja or zh-tw.",
   "fieldTagSearch": "Search languages or type a tag",
   "fieldTagUse": "Use tag \"{tag}\"",
-  "@fieldTagUse": {"placeholders": {"tag": {"type": "String"}}}
+  "@fieldTagUse": {"placeholders": {"tag": {"type": "String"}}},
+  "postponeHeading": "You don't have to review them all today. Choose how many.",
+  "@postponeHeading": {
+    "description": "Heading of the prompt offering to move cards to later days after a break"
+  },
+  "postponeSummary": "You haven't reviewed for {days} days, and {count, plural, =1{1 card has} other{{count} cards have}} piled up.",
+  "@postponeSummary": {
+    "description": "Above the heading: time since the last review and all due cards, new ones included",
+    "placeholders": {
+      "days": { "type": "int" },
+      "count": { "type": "int" }
+    }
+  },
+  "postponeDue": "{count, plural, =1{1 card} other{{count} cards}}",
+  "@postponeDue": {
+    "description": "Cards to review today, at the ends and handle of the postpone slider",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "postponeSplit": "{reviews} due and {newCards} new",
+  "@postponeSplit": {
+    "description": "Due cards split by kind",
+    "placeholders": {
+      "reviews": { "type": "int" },
+      "newCards": { "type": "int" }
+    }
+  },
+  "postponeWholeDeck": "This changes the whole deck, not just {tag}.",
+  "@postponeWholeDeck": {
+    "description": "Shown in the postpone prompt while a tag filter is on",
+    "placeholders": {
+      "tag": { "type": "String" }
+    }
+  },
+  "postponeEncouragement": "Start small and keep going.",
+  "@postponeEncouragement": {
+    "description": "Under the postpone slider: reviewing only a few cards is fine"
+  },
+  "postponeApply": "{count, plural, =0{Move all to later} other{Review {count} today}}",
+  "@postponeApply": {
+    "description": "Applies the postpone, leaving this many cards for today",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "postponeFailed": "Couldn't move your cards. Try again.",
+  "@postponeFailed": {
+    "description": "Error after a failed postpone request"
+  },
+  "offlineCardsOutdated": "Connect to the internet to update this deck's schedule",
+  "@offlineCardsOutdated": {
+    "description": "Shown when the downloaded cards could not be updated after skipping time"
+  }
 }

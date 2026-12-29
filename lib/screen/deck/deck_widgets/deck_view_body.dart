@@ -11,6 +11,7 @@ import 'package:retentio/screen/deck/bloc/deck_study_flip_card_controller_cubit.
 import 'package:retentio/screen/deck/deck_widgets/deck_study_card_stage.dart';
 import 'package:retentio/screen/deck/deck_widgets/deck_study_tag_filter_bar.dart';
 import 'package:retentio/screen/deck/deck_widgets/deck_view_interval_slider_controls.dart';
+import 'package:retentio/screen/deck/deck_widgets/postpone_prompt.dart';
 import 'package:retentio/screen/decks/deck_text_styles.dart';
 import 'package:retentio/theme/theme_tokens.dart';
 import 'package:retentio/widgets/app_button.dart';
@@ -102,6 +103,20 @@ class DeckViewBody extends StatelessWidget {
         },
         child: BlocBuilder<DeckStudyBloc, DeckStudyState>(
           builder: (context, state) {
+            if (state.postponePreview case final preview?) {
+              final bloc = context.read<DeckStudyBloc>();
+              return PostponePrompt(
+                preview: preview,
+                daysAway: preview.daysAway(
+                  DateTime.now().millisecondsSinceEpoch ~/ 1000,
+                ),
+                tagName: _tagNameFor(state),
+                isBusy: state.isLoading,
+                onDecline: () => bloc.add(const DeckStudyPostponeDeclined()),
+                onApply: (steps) => bloc.add(DeckStudyPostponeRequested(steps)),
+              );
+            }
+
             Widget buildTagFilterBar() {
               return DeckStudyTagFilterBar(
                 tags: state.deckTags,
@@ -143,10 +158,12 @@ class DeckViewBody extends StatelessWidget {
                 : '${dueProgressPercent.toStringAsFixed(0)}%';
 
             if (cardDetail == null) {
-              final messageBody = state.needsDownload
+              final messageBody = state.needsDownload || state.localCopyOutdated
                   ? _DeckStudyMessageColumn(
                       icon: LucideIcons.wifiOff,
-                      title: loc.offlineDeckNeedsDownload,
+                      title: state.needsDownload
+                          ? loc.offlineDeckNeedsDownload
+                          : loc.offlineCardsOutdated,
                       theme: theme,
                       action: AppButton(
                         label: loc.retry,

@@ -1,19 +1,21 @@
-enum StudySyncType { review, hide }
+enum StudySyncType { review, hide, postpone }
 
 enum StudySyncStatus { pending, failed }
 
-/// One queued `PATCH /api/decks/{id}/card`, flushed FIFO by [sequence].
+/// One queued `PATCH /api/decks/{id}/card`, or `POST /api/decks/{id}/postpone`
+/// for a postpone, flushed FIFO by [sequence].
 class StudySyncOperation {
   const StudySyncOperation({
     required this.operationId,
     required this.sequence,
     required this.deckId,
-    required this.cardId,
+    this.cardId = '',
     required this.type,
     required this.createdAt,
     this.interval,
     this.lastReview,
     this.hidden,
+    this.steps,
     this.attempts = 0,
     this.httpAttempts = 0,
     this.nextRetryAt = 0,
@@ -25,12 +27,19 @@ class StudySyncOperation {
   final String operationId;
   final int sequence;
   final String deckId;
+
+  /// Empty for a postpone, which moves the whole deck.
   final String cardId;
   final StudySyncType type;
   final int createdAt;
   final int? interval;
+
+  /// For a postpone, the deck's latest review it was made at.
   final int? lastReview;
   final bool? hidden;
+
+  /// Steps of 12 hours a postpone skips.
+  final int? steps;
   final int attempts;
 
   /// Attempts answered with a non-2xx HTTP status; network errors excluded.
@@ -42,10 +51,20 @@ class StudySyncOperation {
   /// A send got no response, so the server may have applied it already.
   final bool maybeApplied;
 
-  /// Body for `PATCH /api/decks/{id}/card`; review and hide never mix.
-  Map<String, dynamic> toPatchBody() => type == StudySyncType.review
-      ? {'card_id': cardId, 'interval': interval, 'last_review': lastReview}
-      : {'card_id': cardId, 'hidden': hidden ?? true};
+  /// Request body; review and hide never mix.
+  Map<String, dynamic> toBody() => switch (type) {
+    StudySyncType.review => {
+      'card_id': cardId,
+      'interval': interval,
+      'last_review': lastReview,
+    },
+    StudySyncType.hide => {'card_id': cardId, 'hidden': hidden ?? true},
+    StudySyncType.postpone => {
+      'steps': steps,
+      'latest_review': lastReview,
+      'postponed_at': createdAt,
+    },
+  };
 
   StudySyncOperation copyWith({
     int? attempts,
@@ -65,6 +84,7 @@ class StudySyncOperation {
     interval: interval,
     lastReview: lastReview,
     hidden: hidden,
+    steps: steps,
     attempts: attempts ?? this.attempts,
     httpAttempts: httpAttempts ?? this.httpAttempts,
     nextRetryAt: nextRetryAt ?? this.nextRetryAt,
@@ -79,13 +99,16 @@ class StudySyncOperation {
         sequence: (json['sequence'] as num?)?.toInt() ?? 0,
         deckId: '${json['deck_id'] ?? ''}',
         cardId: '${json['card_id'] ?? ''}',
-        type: json['type'] == 'hide'
-            ? StudySyncType.hide
-            : StudySyncType.review,
+        type: switch (json['type']) {
+          'hide' => StudySyncType.hide,
+          'postpone' => StudySyncType.postpone,
+          _ => StudySyncType.review,
+        },
         createdAt: (json['created_at'] as num?)?.toInt() ?? 0,
         interval: (json['interval'] as num?)?.toInt(),
         lastReview: (json['last_review'] as num?)?.toInt(),
         hidden: json['hidden'] as bool?,
+        steps: (json['steps'] as num?)?.toInt(),
         attempts: (json['attempts'] as num?)?.toInt() ?? 0,
         httpAttempts: (json['http_attempts'] as num?)?.toInt() ?? 0,
         nextRetryAt: (json['next_retry_at'] as num?)?.toInt() ?? 0,
@@ -106,6 +129,7 @@ class StudySyncOperation {
     'interval': interval,
     'last_review': lastReview,
     'hidden': hidden,
+    'steps': steps,
     'attempts': attempts,
     'http_attempts': httpAttempts,
     'next_retry_at': nextRetryAt,
