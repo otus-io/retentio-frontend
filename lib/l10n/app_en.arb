@@ -252,13 +252,13 @@
   "@themeLight": {
     "description": "Light theme"
   },
-  "themeDark": "Dark",
+  "themeDark": "Forest Dark",
   "@themeDark": {
-    "description": "Dark theme"
+    "description": "Name of the dark green theme"
   },
   "themeSepia": "Forest",
   "@themeSepia": {
-    "description": "Name of the deep green theme"
+    "description": "Name of the light green theme"
   },
   "totalCards": "Total",
   "@totalCards": {

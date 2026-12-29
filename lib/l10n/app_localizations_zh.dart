@@ -190,7 +190,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get themeLight => '浅色';
 
   @override
-  String get themeDark => '深色';
+  String get themeDark => '森林（深色）';
 
   @override
   String get themeSepia => '森林';

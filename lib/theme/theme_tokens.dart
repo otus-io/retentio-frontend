@@ -10,15 +10,16 @@ class AppThemeTokens {
   static const Color lightSurfaceHigh = Color(0xFFFFFFFF);
   static const Color lightOutline = Color(0xFF7F879B);
 
-  static const Color darkPrimary = Color(0xFF60A5FA);
-  static const Color darkSecondary = Color(0xFF4ADE94);
-  static const Color darkTertiary = Color(0xFF5DB8F0);
-  static const Color darkSurface = Color(0xFF0F1217);
-  static const Color darkSurfaceHigh = Color(0xFF232932);
-  static const Color darkOutline = Color(0xFF737E92);
+  // Forest Dark theme tokens: raised green cards with sage and gold accents
+  static const Color darkPrimary = Color(0xFF8FD0AB);
+  static const Color darkSecondary = Color(0xFFE3D08A);
+  static const Color darkTertiary = Color(0xFFF2B5A7);
+  static const Color darkSurface = Color(0xFF0F1C16);
+  static const Color darkSurfaceHigh = Color(0xFF213A2E);
+  static const Color darkOutline = Color(0xFF86A392);
 
   static const Color lightOnSurface = Color(0xFF111827);
-  static const Color darkOnSurface = Color(0xFFF1F5FF);
+  static const Color darkOnSurface = Color(0xFFEFF7F1);
 
   // Sepia (Forest) theme tokens: white cards on pale sage with forest green accents
   static const Color sepiaPrimary = Color(0xFF1A5441);
@@ -86,8 +87,8 @@ class AppThemeTokens {
 
   /// Dark login gradient; light themes build theirs from the active scheme.
   static const List<Color> loginDarkBackground = [
-    Color(0xFF0D1117),
-    Color(0xFF111827),
-    Color(0xFF0F172A),
+    Color(0xFF0B1510),
+    Color(0xFF15251D),
+    Color(0xFF0F1C16),
   ];
 }

@@ -269,6 +269,23 @@ void main() {
     }
   });
 
+  test('Forest Dark is green, not blue', () {
+    final theme = themes['dark']!;
+    final scheme = theme.colorScheme;
+    expect(theme.brightness, Brightness.dark);
+    for (final color in [
+      scheme.primary,
+      scheme.surface,
+      scheme.surfaceContainerHighest,
+      scheme.primaryContainer,
+      scheme.secondaryContainer,
+      scheme.outline,
+    ]) {
+      expect(color.g, greaterThan(color.b));
+      expect(color.g, greaterThan(color.r));
+    }
+  });
+
   test('dark cards stand out from the page background', () {
     final scheme = themes['dark']!.colorScheme;
     expect(

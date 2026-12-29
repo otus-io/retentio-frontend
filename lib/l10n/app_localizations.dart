@@ -454,13 +454,13 @@ abstract class AppLocalizations {
   /// **'Light'**
   String get themeLight;
 
-  /// Dark theme
+  /// Name of the dark green theme
   ///
   /// In en, this message translates to:
-  /// **'Dark'**
+  /// **'Forest Dark'**
   String get themeDark;
 
-  /// Name of the deep green theme
+  /// Name of the light green theme
   ///
   /// In en, this message translates to:
   /// **'Forest'**

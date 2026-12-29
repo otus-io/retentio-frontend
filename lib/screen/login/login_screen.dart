@@ -63,7 +63,7 @@ class LoginScreen extends HookConsumerWidget {
               children: [
                 _LoginPanel(
                   isDark: isDark,
-                  isForest: themeMode == AppThemeMode.sepia,
+                  isForest: themeMode != AppThemeMode.light,
                   isLoading: isLoading.value,
                   loc: loc,
                   theme: theme,
