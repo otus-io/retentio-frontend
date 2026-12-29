@@ -124,6 +124,54 @@ void main() {
     );
   });
 
+  group('heart animation', () {
+    double scale(WidgetTester tester) => tester
+        .widget<ScaleTransition>(
+          find
+              .ancestor(
+                of: find.byType(AppIconButton),
+                matching: find.byType(ScaleTransition),
+              )
+              .first,
+        )
+        .scale
+        .value;
+
+    testWidgets('pops once when a deck becomes a favorite', (tester) async {
+      await tester.pumpWidget(card(verified: false));
+      await tester.pumpWidget(card(verified: false, favorite: true));
+      await tester.pump(const Duration(milliseconds: 140));
+      expect(scale(tester), greaterThan(1.2));
+
+      await tester.pumpAndSettle();
+      expect(scale(tester), closeTo(1, 0.001));
+
+      await tester.pumpWidget(card(verified: false));
+      await tester.pump(const Duration(milliseconds: 140));
+      expect(scale(tester), closeTo(1, 0.001));
+    });
+
+    testWidgets('does not play for a deck that is already a favorite', (
+      tester,
+    ) async {
+      await tester.pumpWidget(card(verified: false, favorite: true));
+      await tester.pump(const Duration(milliseconds: 140));
+      expect(scale(tester), 1);
+    });
+
+    testWidgets('respects reduced motion', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await tester.pumpWidget(card(verified: false));
+      await tester.pumpWidget(card(verified: false, favorite: true));
+      await tester.pump(const Duration(milliseconds: 140));
+      expect(scale(tester), 1);
+    });
+  });
+
   testWidgets('colors the heart only for a favorite deck', (tester) async {
     Color? heart() =>
         tester.widget<AppIconButton>(find.byType(AppIconButton)).color;

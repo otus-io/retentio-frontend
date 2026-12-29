@@ -18,7 +18,7 @@ class QaVerifiedBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
     final label = loc.qaVerifiedBadge;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final brightness = Theme.of(context).brightness;
     return Tooltip(
       richMessage: TextSpan(
         children: [
@@ -39,15 +39,13 @@ class QaVerifiedBadge extends StatelessWidget {
           width: size,
           height: size,
           decoration: BoxDecoration(
-            color: isDark
-                ? AppThemeTokens.verifiedDark
-                : AppThemeTokens.verifiedLight,
+            color: AppThemeTokens.verified(brightness),
             shape: BoxShape.circle,
           ),
           child: Icon(
             LucideIcons.check600,
             size: size * 0.7,
-            color: isDark
+            color: brightness == Brightness.dark
                 ? AppThemeTokens.onVerifiedDark
                 : AppThemeTokens.onVerifiedLight,
           ),

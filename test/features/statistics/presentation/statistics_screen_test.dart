@@ -10,6 +10,7 @@ import 'package:retentio/features/statistics/presentation/statistics_screen.dart
 import 'package:retentio/l10n/app_localizations.dart';
 import 'package:retentio/models/deck.dart';
 import 'package:retentio/models/review_stats.dart';
+import 'package:retentio/theme/theme_tokens.dart';
 
 import '../../../helpers/fake_statistics_api_interceptor.dart';
 import '../../../helpers/test_wrapper.dart';
@@ -279,6 +280,12 @@ void main() {
     expect(find.text('Statistics'), findsOneWidget);
     expect(find.text('All decks'), findsOneWidget);
     expect(find.text('Days active'), findsOneWidget);
+
+    final chart = tester.widget<BarChart>(find.byType(BarChart));
+    expect(
+      chart.data.barGroups.first.barRods.single.color,
+      AppThemeTokens.verifiedLight,
+    );
   });
 
   testWidgets('shows one deck with card counts and no deck filter', (

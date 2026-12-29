@@ -140,17 +140,11 @@ class SharedCatalogDeckCard extends StatelessWidget {
                       ],
                     ),
                   ),
-                  AppIconButton(
-                    variant: AppIconButtonVariant.subtle,
-                    icon: LucideIcons.heart,
-                    color: isFavorite
-                        ? scheme.error
-                        : scheme.onSurface.withValues(alpha: 0.5),
-                    tooltip: isFavorite
-                        ? loc.discoveryUnfavorite
-                        : loc.discoveryFavorite,
-                    onPressed: onFavoriteToggle,
-                    size: 18,
+                  _FavoriteButton(
+                    // Keeps the animation with its deck when the list changes.
+                    key: ValueKey(deck.id),
+                    isFavorite: isFavorite,
+                    onToggle: onFavoriteToggle,
                   ),
                 ],
               ),
@@ -325,6 +319,82 @@ class _StringTagChip extends StatelessWidget {
           color: scheme.onSecondaryContainer,
         ),
         overflow: TextOverflow.ellipsis,
+      ),
+    );
+  }
+}
+
+/// Heart that gives a small pop when the deck becomes a favorite.
+class _FavoriteButton extends StatefulWidget {
+  const _FavoriteButton({
+    super.key,
+    required this.isFavorite,
+    required this.onToggle,
+  });
+
+  final bool isFavorite;
+  final VoidCallback onToggle;
+
+  @override
+  State<_FavoriteButton> createState() => _FavoriteButtonState();
+}
+
+class _FavoriteButtonState extends State<_FavoriteButton>
+    with SingleTickerProviderStateMixin {
+  late final _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 350),
+  );
+  late final _scale = TweenSequence<double>([
+    TweenSequenceItem(
+      tween: Tween(
+        begin: 1.0,
+        end: 1.4,
+      ).chain(CurveTween(curve: Curves.easeOut)),
+      weight: 40,
+    ),
+    TweenSequenceItem(
+      tween: Tween(
+        begin: 1.4,
+        end: 1.0,
+      ).chain(CurveTween(curve: Curves.easeOutBack)),
+      weight: 60,
+    ),
+  ]).animate(_controller);
+
+  @override
+  void didUpdateWidget(_FavoriteButton oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.isFavorite &&
+        !oldWidget.isFavorite &&
+        !MediaQuery.disableAnimationsOf(context)) {
+      _controller.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final loc = AppLocalizations.of(context)!;
+    final scheme = Theme.of(context).colorScheme;
+    return ScaleTransition(
+      scale: _scale,
+      child: AppIconButton(
+        variant: AppIconButtonVariant.subtle,
+        icon: LucideIcons.heart,
+        color: widget.isFavorite
+            ? scheme.error
+            : scheme.onSurface.withValues(alpha: 0.5),
+        tooltip: widget.isFavorite
+            ? loc.discoveryUnfavorite
+            : loc.discoveryFavorite,
+        onPressed: widget.onToggle,
+        size: 18,
       ),
     );
   }
