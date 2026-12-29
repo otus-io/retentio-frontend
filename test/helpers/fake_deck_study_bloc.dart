@@ -1,3 +1,4 @@
+import 'package:retentio/features/deck_study/data/daily_log.dart';
 import 'package:retentio/features/deck_study/data/postpone_prompt_log.dart';
 import 'package:retentio/features/deck_study/domain/entities/postpone_preview.dart';
 import 'package:retentio/features/deck_study/domain/entities/study_more.dart';
@@ -153,6 +154,7 @@ class FakeDeckStudyBlocHarness {
     bool startImmediately = true,
     DateTime Function()? now,
     PostponePromptLog postponePromptLog = const PostponePromptLog(),
+    DailyLog celebrationLog = const DailyLog('study_celebrated'),
   }) {
     final repository = FakeDeckStudyRepository(
       loadResults: loadResults,
@@ -171,6 +173,7 @@ class FakeDeckStudyBlocHarness {
       postponeReviewsUseCase: PostponeReviewsUseCase(repository),
       now: now,
       postponePromptLog: postponePromptLog,
+      celebrationLog: celebrationLog,
     );
 
     if (startImmediately) {

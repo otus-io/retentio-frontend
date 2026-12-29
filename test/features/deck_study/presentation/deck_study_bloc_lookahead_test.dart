@@ -215,7 +215,7 @@ void main() {
     });
 
     test(
-      'review again clears session progress and loads the next card',
+      'going back to due cards clears session progress and loads the next card',
       () async {
         final harness = FakeDeckStudyBlocHarness(
           deckId: 'deck-1',
@@ -231,7 +231,7 @@ void main() {
         addTearDown(harness.dispose);
         await pumpEventQueue();
 
-        harness.bloc.add(const DeckStudyReviewAgainRequested());
+        harness.bloc.add(const DeckStudyDueRequested());
         await pumpEventQueue();
 
         expect(harness.bloc.state.cardDetail?.card.id, 'card-c');

@@ -1,8 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:retentio/features/deck_study/data/daily_log.dart';
 import 'package:retentio/features/deck_study/data/postpone_prompt_log.dart';
 import 'package:retentio/features/deck_study/domain/entities/postpone_preview.dart';
+import 'package:retentio/features/deck_study/domain/entities/study_more.dart';
 import 'package:retentio/features/deck_study/domain/repositories/deck_study_repository.dart';
 import 'package:retentio/features/deck_study/domain/usecases/delete_study_card_usecase.dart';
 import 'package:retentio/features/deck_study/domain/usecases/get_next_due_card_usecase.dart';
@@ -13,6 +15,7 @@ import 'package:retentio/features/deck_study/domain/value_objects/review_interva
 import 'package:retentio/features/deck_study/presentation/bloc/deck_study_event.dart';
 import 'package:retentio/features/deck_study/presentation/bloc/deck_study_state.dart';
 import 'package:retentio/models/card.dart';
+import 'package:retentio/models/tag.dart';
 import 'package:retentio/utils/audio_cache_utils.dart';
 import 'package:retentio/utils/log.dart';
 import 'package:retentio/utils/natural_sort.dart';
@@ -26,6 +29,7 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
     required LoadDeckTagsUseCase loadDeckTagsUseCase,
     required PostponeReviewsUseCase postponeReviewsUseCase,
     PostponePromptLog postponePromptLog = const PostponePromptLog(),
+    DailyLog celebrationLog = const DailyLog('study_celebrated'),
     DateTime Function()? now,
   }) : _getNextDueCardUseCase = getNextDueCardUseCase,
        _submitCardReviewUseCase = submitCardReviewUseCase,
@@ -33,6 +37,7 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
        _loadDeckTagsUseCase = loadDeckTagsUseCase,
        _postponeReviewsUseCase = postponeReviewsUseCase,
        _postponePromptLog = postponePromptLog,
+       _celebrationLog = celebrationLog,
        _now = now ?? DateTime.now,
        super(DeckStudyState(deckId: deckId)) {
     _eventSubscription = _eventController.stream
@@ -46,7 +51,17 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
   final LoadDeckTagsUseCase _loadDeckTagsUseCase;
   final PostponeReviewsUseCase _postponeReviewsUseCase;
   final PostponePromptLog _postponePromptLog;
+  final DailyLog _celebrationLog;
   final DateTime Function() _now;
+
+  /// Being away this long ends studying more.
+  static const studyMoreAwayLimit = Duration(hours: 12);
+
+  /// When the app was last left with this screen open.
+  DateTime? _leftAt;
+
+  /// A due card was reviewed since the user last went to the due cards.
+  bool _hasReviewedDue = false;
 
   /// The first card waits at most this long for the postpone preview.
   static const postponePreviewTimeout = Duration(seconds: 10);
@@ -89,6 +104,21 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
     _eventController.add(event);
   }
 
+  /// The app became inactive. Not an event: the app may be suspended before the
+  /// queue gets to it.
+  void markLeft() => _leftAt = _now();
+
+  /// The app is active again. The time away is taken now: the event may wait
+  /// behind a slow request while the user leaves again.
+  void markReturned() {
+    final leftAt = _leftAt;
+    add(
+      DeckStudyReturned(
+        away: leftAt == null ? Duration.zero : _now().difference(leftAt),
+      ),
+    );
+  }
+
   Future<void> _onEvent(DeckStudyEvent event) async {
     if (event is DeckStudyStarted) {
       unawaited(_loadDeckTagsInBackground());
@@ -96,7 +126,7 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
       return;
     }
     if (event is DeckStudyReturned) {
-      await _handleReturned();
+      await _handleReturned(event.away);
       return;
     }
     if (event is DeckStudyPostponeRequested) {
@@ -108,7 +138,13 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
       return;
     }
     if (event is DeckStudyTagFilterChanged) {
-      await _handleTagFilterChanged(event.tagId);
+      _emit(
+        state.copyWith(
+          activeTagId: event.tagId,
+          clearActiveTagId: event.tagId == null,
+        ),
+      );
+      await _startStudy(StudyMode.due, offerPostpone: false);
       return;
     }
     if (event is DeckStudyIntervalSelected) {
@@ -120,8 +156,18 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
       _emit(state.copyWith(selectedInterval: interval));
       return;
     }
-    if (event is DeckStudyReviewAgainRequested) {
-      await _handleReviewAgain();
+    if (event is DeckStudyDueRequested) {
+      await _startStudy(StudyMode.due);
+      return;
+    }
+    if (event is DeckStudyMoreRequested) {
+      // A second tap must not start over.
+      if (state.done == null) return;
+      await _startStudy(event.mode, batchSize: event.batchSize);
+      return;
+    }
+    if (event is DeckStudyTagsRequested) {
+      unawaited(_refreshDeckTags());
       return;
     }
     if (event is DeckStudyReloadRequested) {
@@ -148,38 +194,36 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
   bool _isCurrent(String? cardId) =>
       cardId == null || cardId == state.cardDetail?.card.id;
 
-  Future<void> _handleTagFilterChanged(String? tagId) async {
-    _emit(
-      state.copyWith(
-        activeTagId: tagId,
-        clearActiveTagId: tagId == null,
-        cardsStudied: 0,
-        resetCardDetail: true,
-        clearPrefetchedCard: true,
-        clearRefreshedCardsCount: true,
-        clearRefreshedDueCardsCount: true,
-        clearSessionDueTarget: true,
-      ),
-    );
-    await _loadCard(resetProgress: false);
+  /// Shows the cards of [mode] from the start: every change of mode or tag
+  /// drops the cards on hand and starts new counts.
+  Future<void> _startStudy(
+    StudyMode mode, {
+    int batchSize = 0,
+    bool offerPostpone = true,
+  }) async {
+    final offer = offerPostpone || state.postponePreview != null;
+    _hasReviewedDue = false;
+    _emit(_restarted(state, mode: mode, batchSize: batchSize));
+    await _loadCard(resetProgress: true, offerPostpone: offer);
   }
 
-  Future<void> _handleReviewAgain() async {
-    _emit(
-      state.copyWith(
-        loadingPhase: DeckStudyLoadingPhase.initial,
-        isHide: false,
-        cardsStudied: 0,
-        isLoading: true,
-        resetCardDetail: true,
-        clearPrefetchedCard: true,
-        clearRefreshedCardsCount: true,
-        clearRefreshedDueCardsCount: true,
-        clearSessionDueTarget: true,
-      ),
-    );
-    await _loadCard(resetProgress: false);
-  }
+  static DeckStudyState _restarted(
+    DeckStudyState base, {
+    StudyMode mode = StudyMode.due,
+    int batchSize = 0,
+  }) => base.copyWith(
+    mode: mode,
+    batchSize: batchSize,
+    batchReviewed: 0,
+    clearDone: true,
+    isLoading: true,
+    resetCardDetail: true,
+    clearPostponePreview: true,
+    clearPrefetchedCard: true,
+    clearRefreshedCardsCount: true,
+    clearRefreshedDueCardsCount: true,
+    clearSessionDueTarget: true,
+  );
 
   Future<void> _handleReload() async {
     // Caught-up/empty sessions reset counters so newly added cards show.
@@ -250,7 +294,18 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
       return;
     }
 
-    if (!hideCurrentCard) _latestReview = _nowSec();
+    if (!hideCurrentCard) {
+      _latestReview = _nowSec();
+      if (state.mode == StudyMode.due) _hasReviewedDue = true;
+      if (state.mode == StudyMode.unseen) {
+        final reviewed = state.batchReviewed + 1;
+        if (reviewed >= state.batchSize) {
+          await _startStudy(StudyMode.due);
+          return;
+        }
+        _emit(state.copyWith(batchReviewed: reviewed));
+      }
+    }
     if (await _promotePrefetchedCard(cardId)) {
       return;
     }
@@ -323,7 +378,16 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
   /// After a break the card on screen may be outdated, and answering it would
   /// end the break before the prompt appears, so it is requested again first.
   /// When that fails, the old card is replaced by the retry screen.
-  Future<void> _handleReturned() async {
+  Future<void> _handleReturned(Duration away) async {
+    if (state.mode != StudyMode.due) {
+      if (away >= studyMoreAwayLimit) await _startStudy(StudyMode.due);
+      return;
+    }
+    if (state.done != null && state.postponePreview == null) {
+      // In the background: the choices on the screen stay usable.
+      unawaited(_refreshDone());
+      return;
+    }
     if (!isPostponeBreak(_latestReview, _nowSec())) return;
     if (_breakCheckedOn == PostponePromptLog.localDay(_now())) {
       if (_offerPending) {
@@ -335,6 +399,7 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
     _emit(state.copyWith(isLoading: true));
     final result = await _fetchCard();
     _offerOnLoad = true;
+    _hasReviewedDue = false;
     // Days have passed, so this is a new session.
     _emit(
       state.copyWith(
@@ -345,6 +410,32 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
       ),
     );
     await _showResult(result, offerPostpone: true);
+  }
+
+  /// Updates the done screen after the app was away, when its countdown may have
+  /// stopped. On a failure, or when the user has moved on, nothing changes.
+  Future<void> _refreshDone() async {
+    final fetch = _fetchCard();
+    final loads = _loads;
+    final result = await fetch;
+    if (!result.isKnown || loads != _loads) return;
+    final preview = await _postponePreview(suggested: result.postponeSuggested);
+    final done = state.done;
+    if (done == null || loads != _loads) return;
+    _latestReview = result.latestReview ?? _latestReview;
+    final more = result.more;
+    _emit(
+      state.copyWith(
+        postponePreview: preview,
+        clearDone: !result.hasCard && more == null,
+        done: StudyDone(
+          more: more ?? done.more,
+          load: loads,
+          isCelebrated: done.isCelebrated,
+          isCardDue: result.hasCard,
+        ),
+      ),
+    );
   }
 
   Future<void> _handlePostpone(int steps) async {
@@ -376,7 +467,10 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
 
   Future<void> _handlePostponeDeclined() async {
     if (state.postponePreview == null) return;
-    if (_postponeUnconfirmed) {
+    // The done screen behind the prompt may be out of date.
+    if (_postponeUnconfirmed ||
+        state.mode != StudyMode.due ||
+        state.done != null) {
       await _reloadAfterPostpone();
       return;
     }
@@ -396,17 +490,8 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
   /// not [isAnswered], the prompt is offered again if it still applies.
   Future<void> _reloadAfterPostpone({bool isAnswered = true}) async {
     _postponeUnconfirmed = false;
-    _emit(
-      state.copyWith(
-        isLoading: true,
-        resetCardDetail: true,
-        clearPostponePreview: true,
-        clearPrefetchedCard: true,
-        clearRefreshedCardsCount: true,
-        clearRefreshedDueCardsCount: true,
-        clearSessionDueTarget: true,
-      ),
-    );
+    _hasReviewedDue = false;
+    _emit(_restarted(state));
     if (isAnswered) {
       await _recordAnswer();
     } else {
@@ -452,8 +537,13 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
         localCopyOutdated: false,
       ),
     );
+    final result = await _fetchCard();
+    if (state.mode != StudyMode.due && result.isKnown && !result.hasCard) {
+      await _startStudy(StudyMode.due);
+      return;
+    }
     await _showResult(
-      await _fetchCard(),
+      result,
       // An edit made while the prompt is open can change what it offers.
       offerPostpone:
           offerPostpone || _offerOnLoad || state.postponePreview != null,
@@ -466,6 +556,7 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
       return await _getNextDueCardUseCase(
         deckId: state.deckId,
         tagId: state.activeTagId,
+        mode: state.mode,
       );
     } catch (e, s) {
       // A downloaded deck's local store can throw; don't leave the spinner up.
@@ -480,9 +571,7 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
   }) async {
     _latestReview = result.latestReview ?? _latestReview;
     var wasApplied = false;
-    if (!result.loadFailed &&
-        !result.needsDownload &&
-        !result.localCopyOutdated) {
+    if (result.isKnown) {
       _offerOnLoad = false;
       if (_refusedLatestReview case final refused?) {
         _refusedLatestReview = null;
@@ -519,8 +608,18 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
       return;
     }
 
+    final more = result.more;
+    final done = more == null
+        ? null
+        : StudyDone(
+            more: more,
+            load: _loads,
+            isCelebrated: await _shouldCelebrate(),
+          );
     _emit(
       _withRefreshedCounts(state, result).copyWith(
+        done: done,
+        clearDone: done == null,
         resetCardDetail: true,
         needsDownload: result.needsDownload,
         loadFailed: result.loadFailed,
@@ -537,6 +636,21 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
     );
   }
 
+  /// True once per local day for each deck and tag, when the last due card was
+  /// just reviewed.
+  Future<bool> _shouldCelebrate() async {
+    if (!_hasReviewedDue || state.postponePreview != null) return false;
+    final id = [state.deckId, ?state.activeTagId].join('/');
+    try {
+      if (await _celebrationLog.contains(id, _now())) return false;
+      await _celebrationLog.add(id, _now());
+      return true;
+    } catch (e) {
+      logger.w('celebration not recorded: $e');
+      return false;
+    }
+  }
+
   /// Refreshes counts and the lookahead after a prefetched card was promoted,
   /// so the visible card never waits on this request.
   Future<void> _refillLookahead({
@@ -546,7 +660,11 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
     final loads = _loads;
     final DeckStudyLoadResult result;
     try {
-      result = await _getNextDueCardUseCase(deckId: state.deckId, tagId: tagId);
+      result = await _getNextDueCardUseCase(
+        deckId: state.deckId,
+        tagId: tagId,
+        mode: state.mode,
+      );
     } catch (_) {
       return;
     }
@@ -618,6 +736,7 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
     );
     return base.copyWith(
       cardDetail: detail,
+      clearDone: true,
       isLoading: false,
       isHide: false,
       loadingPhase: DeckStudyLoadingPhase.loaded,
@@ -629,8 +748,16 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
   }
 
   Future<void> _loadDeckTagsInBackground() async {
+    await _showDeckTags(() => _loadDeckTagsUseCase.saved(state.deckId));
+    await _refreshDeckTags();
+  }
+
+  Future<void> _refreshDeckTags() =>
+      _showDeckTags(() => _loadDeckTagsUseCase(deckId: state.deckId));
+
+  Future<void> _showDeckTags(Future<List<Tag>> Function() load) async {
     try {
-      final tags = await _loadDeckTagsUseCase(deckId: state.deckId);
+      final tags = await load();
       if (tags.isNotEmpty) {
         // The API and offline copies list tags by id.
         final sorted = sortedNaturally(tags, (tag) => tag.name);
