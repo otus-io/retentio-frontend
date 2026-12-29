@@ -206,7 +206,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dueCards => 'Due';
 
   @override
-  String get todaysDue => 'Today\'s due';
+  String get todaysDue => 'Due cards';
 
   @override
   String get noCardsInDeck => 'No cards in this deck';

@@ -376,7 +376,7 @@ void main() {
       await tap(tester, 'Learn 10 new cards');
       expect(find.byType(DeckStudyCardStage), findsOneWidget);
       expect(find.text('0 of 10'), findsOneWidget);
-      expect(find.text("Today's due"), findsNothing);
+      expect(find.text('Due cards'), findsNothing);
 
       harness.bloc.add(const DeckStudyNextCardRequested());
       await tester.pumpAndSettle();
@@ -405,7 +405,7 @@ void main() {
       await open(tester, [_done(_more(nextDueIn: 5)), _card('a')]);
       await tester.pump(const Duration(seconds: 5));
       await tap(tester, 'Continue');
-      expect(find.text("Today's due"), findsOneWidget);
+      expect(find.text('Due cards'), findsOneWidget);
     });
 
     testWidgets('the rest of the deck clears the tag', (tester) async {

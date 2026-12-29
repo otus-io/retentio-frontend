@@ -647,7 +647,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text("Today's due"), findsOneWidget);
+      expect(find.text('Due cards'), findsOneWidget);
       expect(find.text('0/5 (0%)'), findsOneWidget);
       final indicator = tester.widget<LinearProgressIndicator>(
         find.byType(LinearProgressIndicator),

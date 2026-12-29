@@ -201,7 +201,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get dueCards => '要復習';
 
   @override
-  String get todaysDue => '今日の要復習';
+  String get todaysDue => '要復習';
 
   @override
   String get noCardsInDeck => 'このデッキにカードがありません';

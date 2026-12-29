@@ -475,7 +475,7 @@ abstract class AppLocalizations {
   /// Study-session due-clearing progress label under the progress bar
   ///
   /// In en, this message translates to:
-  /// **'Today\'s due'**
+  /// **'Due cards'**
   String get todaysDue;
 
   /// Message shown when deck has no cards

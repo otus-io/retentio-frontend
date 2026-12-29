@@ -199,7 +199,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get dueCards => '待复习';
 
   @override
-  String get todaysDue => '今日待复习';
+  String get todaysDue => '待复习';
 
   @override
   String get noCardsInDeck => '卡组中没有卡片';
