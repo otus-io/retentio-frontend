@@ -3012,6 +3012,13 @@
       "name": { "type": "String" }
     }
   },
+  "studyDoneCardDue": "A card is due in {name}",
+  "@studyDoneCardDue": {
+    "description": "Replaces studyDoneTitle once a card is due again; name of the tag or deck",
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
   "studyDoneGoal": "Nice work!",
   "@studyDoneGoal": {
     "description": "Shown once a day after the last due card"

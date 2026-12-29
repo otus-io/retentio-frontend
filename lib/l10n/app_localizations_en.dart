@@ -2818,6 +2818,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String studyDoneCardDue(String name) {
+    return 'A card is due in $name';
+  }
+
+  @override
   String get studyDoneGoal => 'Nice work!';
 
   @override

@@ -2578,6 +2578,11 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String studyDoneCardDue(String name) {
+    return '「$name」に期限の来たカードがあります';
+  }
+
+  @override
   String get studyDoneGoal => 'お疲れさまでした！';
 
   @override

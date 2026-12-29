@@ -366,14 +366,9 @@ class _FactEditState extends ConsumerState<FactEdit>
         _snack(ApiErrorMessages.resolve(res?.msg ?? loc.addFactFailed, loc));
         return;
       }
-      final tagsSaved = _syncTags();
-      if (loaded.local == true) {
-        // Its fact_add carries the fact's saved tags: save them before sending it. A failed save still sends it.
-        await tagsSaved.catchError((Object _) {});
-      } else {
-        // Sync tags (fire-and-forget, non-blocking on UI).
-        unawaited(tagsSaved);
-      }
+      // A local fact's fact_add and the study screen's tag list read the saved tags, so save them first.
+      // A failed save does not hold up either.
+      await _syncTags().catchError((Object _) {});
       if (widget.deck.isImported) {
         await _submitImportedContributions(entries);
       }

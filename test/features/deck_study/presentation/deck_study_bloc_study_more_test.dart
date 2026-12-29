@@ -459,6 +459,20 @@ void main() {
       await send(const DeckStudyReloadRequested());
       expect(state().deckTags, [fresh]);
     });
+
+    test('an older answer does not replace a newer one', () async {
+      harness = FakeDeckStudyBlocHarness(deckId: 'd1', startImmediately: false);
+      addTearDown(harness.dispose);
+      final older = Completer<List<Tag>>();
+      harness.repository.loadTags = () => older.future;
+      await send(const DeckStudyStarted());
+
+      harness.repository.loadTags = () async => [fresh];
+      await send(const DeckStudyReloadRequested());
+      older.complete([saved]);
+      await pumpEventQueue();
+      expect(state().deckTags, [fresh]);
+    });
   });
 
   test('events and states compare by value', () {

@@ -767,6 +767,7 @@
   "postponeFailed": "カードを後日に回せませんでした。もう一度お試しください。",
   "offlineCardsOutdated": "ネットに接続して、このデッキの復習予定を更新してください",
   "studyDoneTitle": "「{name}」に期限の来たカードはありません",
+  "studyDoneCardDue": "「{name}」に期限の来たカードがあります",
   "studyDoneGoal": "お疲れさまでした！",
   "studyDoneAllSeen": "「{name}」のカードをすべて学習しました",
   "studyDoneNextCard": "次のカードの期限まで {duration}",

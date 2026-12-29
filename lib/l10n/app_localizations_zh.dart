@@ -2562,6 +2562,11 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String studyDoneCardDue(String name) {
+    return '$name有待复习的卡片';
+  }
+
+  @override
   String get studyDoneGoal => '干得漂亮！';
 
   @override

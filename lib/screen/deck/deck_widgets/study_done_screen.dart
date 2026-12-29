@@ -120,7 +120,9 @@ class _StudyDoneScreenState extends State<StudyDoneScreen> {
                     ),
                   ),
                   Text(
-                    loc.studyDoneTitle(widget.name),
+                    canContinue
+                        ? loc.studyDoneCardDue(widget.name)
+                        : loc.studyDoneTitle(widget.name),
                     textAlign: TextAlign.center,
                     style: textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.bold,

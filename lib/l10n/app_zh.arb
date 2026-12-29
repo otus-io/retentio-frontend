@@ -1681,6 +1681,7 @@
   "postponeFailed": "无法推迟卡片，请重试。",
   "offlineCardsOutdated": "请联网更新此卡组的复习计划",
   "studyDoneTitle": "{name}暂无待复习卡片",
+  "studyDoneCardDue": "{name}有待复习的卡片",
   "studyDoneGoal": "干得漂亮！",
   "studyDoneAllSeen": "{name}的卡片你已全部学过",
   "studyDoneNextCard": "下一张待复习卡片：{duration} 后",

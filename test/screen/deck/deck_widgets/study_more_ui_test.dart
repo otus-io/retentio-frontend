@@ -254,6 +254,8 @@ void main() {
       for (final gone in ['Next due card', 'Keep', 'Learn']) {
         expect(find.textContaining(gone), findsNothing);
       }
+      expect(find.textContaining('No due cards'), findsNothing);
+      expect(find.text('A card is due in Chapter 3'), findsOneWidget);
       await tap(tester, 'Continue');
       expect(taps, ['continue']);
     });
@@ -261,6 +263,7 @@ void main() {
     testWidgets('a card that became due offers Continue', (tester) async {
       await pump(tester, _more(), isCardDue: true);
       expect(find.text('Continue'), findsOneWidget);
+      expect(find.text('A card is due in Chapter 3'), findsOneWidget);
       expect(find.text('Keep reviewing'), findsNothing);
     });
 

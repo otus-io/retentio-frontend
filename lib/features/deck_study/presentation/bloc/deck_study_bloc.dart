@@ -101,6 +101,9 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
   /// Card loads so far: a lookahead requested before the last one is outdated.
   int _loads = 0;
 
+  /// Tag loads so far; only the latest one may show its answer.
+  int _tagLoads = 0;
+
   final StreamController<DeckStudyEvent> _eventController =
       StreamController<DeckStudyEvent>();
   late final StreamSubscription<void> _eventSubscription;
@@ -798,9 +801,10 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
       _showDeckTags(() => _loadDeckTagsUseCase(deckId: state.deckId));
 
   Future<void> _showDeckTags(Future<List<Tag>> Function() load) async {
+    final tagLoad = ++_tagLoads;
     try {
       final tags = await load();
-      if (tags.isNotEmpty) {
+      if (tags.isNotEmpty && tagLoad == _tagLoads) {
         // The API and offline copies list tags by id.
         final sorted = sortedNaturally(tags, (tag) => tag.name);
         _emit(state.copyWith(deckTags: sorted));

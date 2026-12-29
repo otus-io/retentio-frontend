@@ -4707,6 +4707,12 @@ abstract class AppLocalizations {
   /// **'No due cards left in {name}'**
   String studyDoneTitle(String name);
 
+  /// Replaces studyDoneTitle once a card is due again; name of the tag or deck
+  ///
+  /// In en, this message translates to:
+  /// **'A card is due in {name}'**
+  String studyDoneCardDue(String name);
+
   /// Shown once a day after the last due card
   ///
   /// In en, this message translates to:
