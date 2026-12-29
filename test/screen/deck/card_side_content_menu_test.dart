@@ -9,7 +9,6 @@ import 'package:retentio/features/deck_study/presentation/bloc/deck_study_bloc.d
 import 'package:retentio/features/tags/tag_manager_cubit.dart';
 import 'package:retentio/models/deck.dart';
 import 'package:retentio/models/card.dart';
-import 'package:retentio/models/tag.dart';
 import 'package:retentio/screen/deck/card_widgets/card_audio.dart';
 import 'package:retentio/screen/deck/card_widgets/card_side_content.dart';
 import 'package:retentio/screen/deck/deck_widgets/deck_view_interval_slider_controls.dart';
@@ -288,24 +287,6 @@ void main() {
       await tester.pumpAndSettle();
       await saved;
       expect(harness.repository.loadCalls, greaterThan(loadsBefore));
-    });
-
-    testWidgets('saved tag changes refresh the study tags', (tester) async {
-      final harness = await pumpMenu(tester, sampleDeck(), openMenu: false);
-      await tester.tap(find.byTooltip('Edit Card'));
-      await tester.pumpAndSettle();
-      const added = Tag(id: 't-new', name: 'New', description: '');
-      harness.repository
-        ..loadTags = (() async => [added])
-        ..resyncResult = true;
-      final loadsBefore = harness.repository.loadCalls;
-
-      tester.widget<FactEdit>(find.byType(FactEdit)).onTagsSaved!();
-      await tester.pumpAndSettle();
-      expect(harness.bloc.state.deckTags, [added]);
-      expect(harness.repository.resynced, hasLength(1));
-      // The card on screen stays: the user may be rating it.
-      expect(harness.repository.loadCalls, loadsBefore);
     });
 
     testWidgets('an edit is saved after the card behind it is gone', (

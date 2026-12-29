@@ -1,6 +1,5 @@
 import 'dart:async' show unawaited;
 
-import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -49,7 +48,6 @@ class FactEdit extends StatefulHookConsumerWidget {
     required this.deck,
     required this.factId,
     required this.onSaved,
-    this.onTagsSaved,
     this.contributionMessage,
     this.contributionEntryIndex,
     this.submitGuard,
@@ -58,9 +56,6 @@ class FactEdit extends StatefulHookConsumerWidget {
   final Deck deck;
   final String factId;
   final Future<void> Function() onSaved;
-
-  /// Called once tag changes, if any, are answered, possibly after the sheet closed.
-  final VoidCallback? onTagsSaved;
 
   /// Overrides the connectivity guard in tests; defaults to a real one.
   final FactSubmitGuardCubit? submitGuard;
@@ -75,9 +70,6 @@ class FactEdit extends StatefulHookConsumerWidget {
 
 class _FactEditState extends ConsumerState<FactEdit>
     with MediaHandlingCoordinator<FactEdit> {
-  /// Tag changes still being saved, by fact id: the sheet may be reopened before they are answered.
-  static final _tagSaves = <String, Future<void>>{};
-
   bool _loading = true;
   bool _submitting = false;
   String? _error;
@@ -136,8 +128,8 @@ class _FactEditState extends ConsumerState<FactEdit>
         .getDeckDetail(widget.deck.id)
         .catchError((_) => widget.deck);
 
-    final tagsFuture = (_tagSaves[widget.factId] ?? Future<void>.value())
-        .then((_) => TagService.of.getFactTags(widget.deck.id, widget.factId))
+    final tagsFuture = TagService.of
+        .getFactTags(widget.deck.id, widget.factId)
         .catchError((_) => <Tag>[]);
 
     Fact? fact;
@@ -375,23 +367,15 @@ class _FactEditState extends ConsumerState<FactEdit>
         return;
       }
       // A failed save holds up nothing below.
-      final factId = widget.factId;
-      final tagsChanged = !setEquals(_selectedTagIds, _originalTagIds);
-      late final Future<void> tagsSaved;
-      tagsSaved = _syncTags().catchError((Object _) {}).whenComplete(() {
-        if (identical(_tagSaves[factId], tagsSaved)) _tagSaves.remove(factId);
-      });
-      _tagSaves[factId] = tagsSaved;
+      final tagsSaved = _syncTags().catchError((Object _) {});
       // Its fact_add carries the fact's saved tags: save them before sending it.
       if (loaded.local == true) await tagsSaved;
       if (widget.deck.isImported) {
         await _submitImportedContributions(entries);
       }
+      // The study screen then reloads its tags.
+      await tagsSaved;
       await widget.onSaved();
-      final onTagsSaved = widget.onTagsSaved;
-      if (onTagsSaved != null && tagsChanged) {
-        unawaited(tagsSaved.then((_) => onTagsSaved()));
-      }
       if (mounted) context.pop();
     } finally {
       if (mounted) setState(() => _submitting = false);

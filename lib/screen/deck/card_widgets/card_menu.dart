@@ -200,7 +200,6 @@ void _showFactEdit(BuildContext context, Deck deck, String factId) {
         deck: deck,
         factId: factId,
         onSaved: () async => bloc.add(const DeckStudyReloadRequested()),
-        onTagsSaved: () => bloc.add(const DeckStudyCardTagsSaved()),
       ),
     ),
   );

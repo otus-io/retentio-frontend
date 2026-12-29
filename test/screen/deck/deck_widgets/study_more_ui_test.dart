@@ -9,6 +9,7 @@ import 'package:retentio/screen/deck/deck_widgets/deck_study_card_stage.dart';
 import 'package:retentio/screen/deck/deck_widgets/deck_view_interval_slider_controls.dart';
 import 'package:retentio/screen/deck/deck_widgets/study_confetti.dart';
 import 'package:retentio/screen/deck/deck_widgets/study_done_screen.dart';
+import 'package:retentio/theme/theme_tokens.dart';
 import 'package:retentio/widgets/app_button.dart';
 
 import '../../../helpers/card_test_samples.dart';
@@ -384,6 +385,10 @@ void main() {
       harness.bloc.add(const DeckStudyNextCardRequested());
       await tester.pumpAndSettle();
       expect(find.text('1 of 10'), findsOneWidget);
+      final bar = tester.widget<LinearProgressIndicator>(
+        find.byType(LinearProgressIndicator),
+      );
+      expect(bar.valueColor!.value, AppThemeTokens.verifiedLight);
 
       await tap(tester, 'Stop');
       expect(find.byType(StudyDoneScreen), findsOneWidget);

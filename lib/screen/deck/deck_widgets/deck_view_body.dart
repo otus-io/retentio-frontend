@@ -256,7 +256,7 @@ class DeckViewBody extends StatelessWidget {
                               alpha: 0.28,
                             ),
                             valueColor: AlwaysStoppedAnimation<Color>(
-                              scheme.primary,
+                              AppThemeTokens.verified(theme.brightness),
                             ),
                           ),
                         ),

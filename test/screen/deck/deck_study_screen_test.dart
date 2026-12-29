@@ -11,6 +11,7 @@ import 'package:retentio/screen/deck/deck_widgets/deck_menu.dart';
 import 'package:retentio/screen/deck/deck_widgets/deck_study_tag_filter_bar.dart';
 import 'package:retentio/screen/deck/deck_widgets/deck_view_interval_slider_controls.dart';
 import 'package:retentio/screen/deck/providers/deck_scope.dart';
+import 'package:retentio/theme/theme_tokens.dart';
 import 'package:retentio/widgets/app_button.dart';
 
 import '../../helpers/card_test_samples.dart';
@@ -655,6 +656,7 @@ void main() {
       );
       // At session start, live due == target → 0% cleared.
       expect(indicator.value, 0.0);
+      expect(indicator.valueColor!.value, AppThemeTokens.verifiedLight);
     });
 
     testWidgets(
