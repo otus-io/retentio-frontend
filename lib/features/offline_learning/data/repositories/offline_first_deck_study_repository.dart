@@ -170,6 +170,7 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
       );
     }
     final now = _nowSec();
+    final sinceNow = Stopwatch()..start();
     final row = await _currentRow(store, deck);
     final cards = await store.getCards(deckId);
     final latestReview = latestReviewOf(cards);
@@ -220,6 +221,7 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
                 if (facts.containsKey(c.factId)) c,
             ], nowSec: now)
           : null,
+      sinceResponse: sinceNow,
     );
   }
 

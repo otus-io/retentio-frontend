@@ -98,7 +98,7 @@ class DeckStudyLoadResult {
   /// Set when [StudyMode.due] has no card but there is something to study.
   final StudyMore? more;
 
-  /// Runs since the server sent [more]; later requests take time.
+  /// Runs since [more] was right; reading or requesting the rest takes time.
   final Stopwatch? sinceResponse;
 
   bool get hasCard => cardDetail != null;

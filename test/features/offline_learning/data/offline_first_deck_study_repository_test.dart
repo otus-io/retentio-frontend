@@ -609,6 +609,23 @@ void main() {
   });
 
   group('study modes', () {
+    test('measures the time since the counts were taken', () async {
+      await seedReadyDeck();
+      final gated = _GatedCardsStore(store);
+      final loading = repo(
+        s: Future.value(gated),
+      ).loadNextDueCard(deckId: 'd1', mode: StudyMode.due);
+      await gated.reading.future;
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      gated.gate.complete();
+
+      // Timers may fire a little early.
+      expect(
+        (await loading).sinceResponse!.elapsedMilliseconds,
+        greaterThan(20),
+      );
+    });
+
     test('a queued unseen card is shown without being saved', () async {
       await seedReadyDeck();
       await store.putCards([_card('c1', 'f1', last: 1500, due: 1501)]);
