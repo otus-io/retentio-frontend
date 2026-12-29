@@ -105,6 +105,9 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
   int _tagLoads = 0;
   int _tagLoadShown = 0;
 
+  /// Tags that were listed and are not anymore.
+  final Set<String> _removedTagIds = {};
+
   final StreamController<DeckStudyEvent> _eventController =
       StreamController<DeckStudyEvent>();
   late final StreamSubscription<void> _eventSubscription;
@@ -152,13 +155,18 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
       return;
     }
     if (event is DeckStudyActiveTagRemoved) {
-      // The user may have picked another tag meanwhile.
-      if (state.activeTagId != event.tagId) return;
+      // Meanwhile another tag may be picked, or this one be back.
+      if (state.activeTagId != event.tagId ||
+          !_removedTagIds.contains(event.tagId)) {
+        return;
+      }
       _emit(state.copyWith(clearActiveTagId: true));
       await _startStudy(StudyMode.due, offerPostpone: false);
       return;
     }
     if (event is DeckStudyTagFilterChanged) {
+      // The tag may be removed while the pick waits behind a slow request.
+      if (_removedTagIds.contains(event.tagId)) return;
       _emit(
         state.copyWith(
           activeTagId: event.tagId,
@@ -805,7 +813,10 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
   }
 
   Future<void> _loadDeckTagsInBackground() async {
-    await _showDeckTags(() => _loadDeckTagsUseCase.saved(state.deckId));
+    // A retry has newer tags than the saved ones, if any are saved at all.
+    if (state.deckTags.isEmpty) {
+      await _showDeckTags(() => _loadDeckTagsUseCase.saved(state.deckId));
+    }
     await _refreshDeckTags();
   }
 
@@ -820,9 +831,12 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
         _tagLoadShown = tagLoad;
         // The API and offline copies list tags by id.
         final sorted = sortedNaturally(tags, (tag) => tag.name);
+        _removedTagIds
+          ..addAll(state.deckTags.map((tag) => tag.id))
+          ..removeAll(tags.map((tag) => tag.id));
         _emit(state.copyWith(deckTags: sorted));
         final active = state.activeTagId;
-        if (active != null && tags.every((tag) => tag.id != active)) {
+        if (active != null && _removedTagIds.contains(active)) {
           add(DeckStudyActiveTagRemoved(active));
         }
       }

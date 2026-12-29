@@ -422,6 +422,7 @@ void main() {
   group('tags', () {
     const saved = Tag(id: 't1', name: 'Saved', description: '');
     const fresh = Tag(id: 't1', name: 'Fresh', description: '');
+    const other = Tag(id: 't2', name: 'Other', description: '');
 
     test('saved ones show first and stay when the refresh fails', () async {
       harness = FakeDeckStudyBlocHarness(deckId: 'd1', startImmediately: false);
@@ -517,10 +518,62 @@ void main() {
       expect(harness.repository.loadTagIds.last, isNull);
     });
 
+    for (final savedTags in [
+      <Tag>[],
+      [other],
+    ]) {
+      test('starting again keeps the filter (saved: $savedTags)', () async {
+        harness = FakeDeckStudyBlocHarness(
+          deckId: 'd1',
+          startImmediately: false,
+        );
+        addTearDown(harness.dispose);
+        harness.repository.loadTags = () async => [saved];
+        await send(const DeckStudyStarted());
+        await send(const DeckStudyTagFilterChanged('t1'));
+
+        harness.repository
+          ..savedTags = savedTags
+          ..loadTags = () async => throw StateError('offline');
+        await send(const DeckStudyStarted());
+        expect(state().deckTags, isNotEmpty);
+        expect(state().activeTagId, 't1');
+      });
+    }
+
+    test('one removed while its pick waits is not studied', () async {
+      harness = FakeDeckStudyBlocHarness(deckId: 'd1', startImmediately: false);
+      addTearDown(harness.dispose);
+      harness.repository.loadTags = () async => [saved];
+      await send(const DeckStudyStarted());
+
+      final slowCard = Completer<DeckStudyLoadResult>();
+      harness.repository
+        ..loadTags = (() async => [])
+        ..loadGate = slowCard.future;
+      await send(const DeckStudyReloadRequested());
+      await send(const DeckStudyTagFilterChanged('t1'));
+      slowCard.complete(_done);
+      await pumpEventQueue();
+      expect(state().deckTags, isEmpty);
+      expect(state().activeTagId, isNull);
+      expect(harness.repository.loadTagIds, everyElement(isNull));
+    });
+
+    test('one that is back in time stays the filter', () async {
+      harness = FakeDeckStudyBlocHarness(deckId: 'd1', startImmediately: false);
+      addTearDown(harness.dispose);
+      harness.repository.loadTags = () async => [saved];
+      await send(const DeckStudyStarted());
+      await send(const DeckStudyTagFilterChanged('t1'));
+
+      await send(const DeckStudyActiveTagRemoved('t1'));
+      expect(state().activeTagId, 't1');
+    });
+
     test('a removed one does not undo a newer pick', () async {
       harness = FakeDeckStudyBlocHarness(deckId: 'd1', startImmediately: false);
       addTearDown(harness.dispose);
-      const other = Tag(id: 't2', name: 'Other', description: '');
       harness.repository.loadTags = () async => [saved, other];
       await send(const DeckStudyStarted());
       await send(const DeckStudyTagFilterChanged('t2'));
