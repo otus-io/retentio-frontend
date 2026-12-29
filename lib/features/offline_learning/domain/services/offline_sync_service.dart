@@ -59,12 +59,9 @@ class OfflineSyncService {
   final String Function()? _authToken;
 
   /// Called once the server applied or refused a postpone, or it was discarded,
-  /// so the local cards can take over its schedule. Not waited for.
+  /// so the local cards can take over its schedule. Called again by each flush
+  /// while [OfflineDeck.cardsRefreshDue] is set. Not waited for.
   final Future<void> Function(String deckId)? _onPostponeSettled;
-
-  /// Decks still to report to [_onPostponeSettled], kept for the next flush
-  /// when this one ends early.
-  final Set<String> _settledDecks = {};
   final int threshold;
 
   final ValueNotifier<OfflineSyncPhase> phase = ValueNotifier(
@@ -176,12 +173,7 @@ class OfflineSyncService {
       ];
       if (released.isNotEmpty) await _store.putCards(released);
     }
-    // Only now: a refresh is refused while the postpone is still queued.
-    _settledDecks.addAll([
-      for (final op in discarded)
-        if (op.type == StudySyncType.postpone) op.deckId,
-    ]);
-    _reportSettled();
+    await _reportSettled();
     phase.value = await _phaseAfter(
       const OfflineSyncResult(OfflineSyncStatus.skipped),
       await _isOnline(),
@@ -294,12 +286,9 @@ class OfflineSyncService {
         retry = true;
         break;
       }
-      if (isPostpone) {
-        final held = heldCards.contains(card);
-        (held ? heldDecks : _settledDecks).add(op.deckId);
-      }
+      if (isPostpone && heldCards.contains(card)) heldDecks.add(op.deckId);
     }
-    _reportSettled();
+    if (!isStopped()) await _reportSettled();
     _staleCountDecks.addAll(syncedDecks);
     for (final deckId in _staleCountDecks.toList()) {
       if (isStopped()) break;
@@ -321,11 +310,16 @@ class OfflineSyncService {
     return OfflineSyncResult(status, sent: sent, failed: failed);
   }
 
-  void _reportSettled() {
-    for (final deckId in _settledDecks) {
-      unawaited(_onPostponeSettled?.call(deckId));
+  /// A refresh is refused while another postpone of the deck is queued.
+  Future<void> _reportSettled() async {
+    final postponed = {
+      for (final op in await _store.getOperations())
+        if (op.type == StudySyncType.postpone) op.deckId,
+    };
+    for (final deck in await _store.getDecks()) {
+      if (!deck.cardsRefreshDue || postponed.contains(deck.id)) continue;
+      unawaited(_onPostponeSettled?.call(deck.id));
     }
-    _settledDecks.clear();
   }
 
   Future<_OpOutcome> _process(
@@ -355,7 +349,15 @@ class OfflineSyncService {
             operationId: op.operationId,
           );
     if (result.isSuccess) {
-      if (!isPostpone) await _confirmCard(op, result.data ?? const {});
+      if (isPostpone) {
+        // Saved first, so that a failed refresh or a restart does not lose it.
+        await _store.updateDeck(
+          op.deckId,
+          (d) => d?.copyWith(cardsRefreshDue: true),
+        );
+      } else {
+        await _confirmCard(op, result.data ?? const {});
+      }
       await _store.removeOperation(op.operationId);
       return _OpOutcome.sent;
     }
@@ -417,8 +419,10 @@ class OfflineSyncService {
     return offline ? _OpOutcome.offline : _OpOutcome.retry;
   }
 
-  Future<void> _markOutdated(String deckId) =>
-      _store.updateDeck(deckId, (d) => d?.copyWith(cardsOutdated: true));
+  Future<void> _markOutdated(String deckId) => _store.updateDeck(
+    deckId,
+    (d) => d?.copyWith(cardsOutdated: true, cardsRefreshDue: true),
+  );
 
   /// The server ignores `Idempotency-Key`, so resending a review it already
   /// applied would count it twice. Confirms the op from the server card when
@@ -449,38 +453,28 @@ class OfflineSyncService {
     return true;
   }
 
-  Future<void> _confirmCard(
-    StudySyncOperation op,
-    Map<String, dynamic> data,
-  ) async {
-    final card = await _store.getCard(op.deckId, op.cardId);
-    if (card == null) return;
-    // Newer local changes to this card are still queued (possibly added
-    // during this flush); keep them.
-    final queued = (await _store.getOperations()).where(
-      (o) => o.operationId != op.operationId && o.deckId == op.deckId,
-    );
-    if (queued.any((o) => o.cardId == op.cardId)) return;
-    // The card was moved since; the server learns of that next.
-    if (queued.any((o) => o.type == StudySyncType.postpone)) {
-      await _store.putCards([card.copyWith(dirty: false)]);
-      return;
-    }
-    final OfflineCard confirmed;
-    if (op.type == StudySyncType.review) {
-      confirmed = card.copyWith(
-        lastReview: (data['last_review'] as num?)?.toInt(),
-        dueDate: (data['due_date'] as num?)?.toInt(),
-        dirty: false,
-      );
-    } else {
-      confirmed = card.copyWith(
-        hidden: data['hidden_status'] as bool? ?? op.hidden,
-        dirty: false,
-      );
-    }
-    await _store.putCards([confirmed]);
-  }
+  /// In one step, so that a postpone or review made meanwhile is not undone.
+  Future<void> _confirmCard(StudySyncOperation op, Map<String, dynamic> data) =>
+      _store.updateCard(op.deckId, op.cardId, (card, queued) {
+        final others = queued.where((o) => o.operationId != op.operationId);
+        // Newer local changes to this card are still queued (possibly added
+        // during this flush); keep them.
+        if (others.any((o) => o.cardId == op.cardId)) return null;
+        // The card was moved since; the server learns of that next.
+        if (others.any((o) => o.type == StudySyncType.postpone)) {
+          return card.copyWith(dirty: false);
+        }
+        return op.type == StudySyncType.review
+            ? card.copyWith(
+                lastReview: (data['last_review'] as num?)?.toInt(),
+                dueDate: (data['due_date'] as num?)?.toInt(),
+                dirty: false,
+              )
+            : card.copyWith(
+                hidden: data['hidden_status'] as bool? ?? op.hidden,
+                dirty: false,
+              );
+      });
 
   /// Returns false when the counters could not be read (retried next flush).
   /// Throws [StudySyncUnauthorizedException] on HTTP 401.

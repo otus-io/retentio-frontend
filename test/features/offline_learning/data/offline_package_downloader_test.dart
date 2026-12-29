@@ -586,14 +586,19 @@ void main() {
         fetchCards: (_) => answers.removeAt(0),
       );
       expect(await downloader.download('d1'), isTrue);
-      store.decks['d1'] = store.decks['d1']!.copyWith(cardsOutdated: true);
+      store.decks['d1'] = store.decks['d1']!.copyWith(
+        cardsOutdated: true,
+        cardsRefreshDue: true,
+      );
 
       await downloader.refreshPostponedCards('d1');
       expect(store.decks['d1']!.cardsOutdated, isTrue);
+      expect(store.decks['d1']!.cardsRefreshDue, isTrue);
 
       await downloader.refreshPostponedCards('d1');
       expect(store.cards['c1']!.dueDate, 2);
       expect(store.decks['d1']!.cardsOutdated, isFalse);
+      expect(store.decks['d1']!.cardsRefreshDue, isFalse);
     });
 
     test('a removal waits for writeCards, which then no longer runs', () async {
@@ -695,6 +700,7 @@ void main() {
             name: '',
             fields: [],
             cardsOutdated: true,
+            cardsRefreshDue: true,
           ),
         );
         return [_card('c1')];
@@ -706,6 +712,7 @@ void main() {
     final deck = store.decks['d1']!;
     expect(deck.isReady, isTrue);
     expect(deck.cardsOutdated, isTrue);
+    expect(deck.cardsRefreshDue, isTrue);
     expect(deck.name, _deck.name);
     expect(deck.totalReviews, _deck.stats.totalReviews);
   });

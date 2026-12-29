@@ -349,7 +349,10 @@ class OfflinePackageDownloader {
   /// differently. Cards reviewed since are kept.
   Future<void> refreshPostponedCards(String deckId) async {
     if (!await downloadCards(deckId, overwrite: false)) return;
-    await _store.updateDeck(deckId, (d) => d?.copyWith(cardsOutdated: false));
+    await _store.updateDeck(
+      deckId,
+      (d) => d?.copyWith(cardsOutdated: false, cardsRefreshDue: false),
+    );
   }
 
   /// Runs [send], which postpones [deckId] on the server. Cards a download
@@ -716,6 +719,7 @@ class OfflinePackageDownloader {
       remoteUpdatedAt: complete ? _updatedAtOf(remote) : '',
       // This run may have listed the cards before the postpone.
       cardsOutdated: local?.cardsOutdated ?? false,
+      cardsRefreshDue: local?.cardsRefreshDue ?? false,
     );
   }
 

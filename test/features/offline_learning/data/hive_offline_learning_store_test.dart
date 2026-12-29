@@ -305,6 +305,54 @@ void main() {
     expect(await store.getCard('d3', 'c1'), isNull);
   });
 
+  test('card update does not undo a postpone made at the same time', () async {
+    const card = OfflineCard(
+      deckId: 'd1',
+      id: 'c1',
+      factId: 'f1',
+      template: [],
+      lastReview: 1,
+      dueDate: 2,
+      dirty: true,
+    );
+    const postpone = StudySyncOperation(
+      operationId: 'p',
+      sequence: 1,
+      deckId: 'd1',
+      type: StudySyncType.postpone,
+      createdAt: 1,
+    );
+    await store.putCards([card]);
+    final moving = store.applyLocalChange([
+      card.copyWith(dueDate: 9),
+    ], postpone);
+    late List<String> queued;
+    await store.updateCard('d1', 'c1', (c, ops) {
+      queued = [for (final op in ops) op.operationId];
+      return c.copyWith(dirty: false);
+    });
+    await moving;
+
+    expect(queued, ['p']);
+    final updated = await store.getCard('d1', 'c1');
+    expect(updated!.dueDate, 9);
+    expect(updated.dirty, isFalse);
+
+    // A move started just after the update is not undone either.
+    final confirming = store.updateCard(
+      'd1',
+      'c1',
+      (c, _) => c.copyWith(dirty: false),
+    );
+    await store.applyLocalChange([card.copyWith(dueDate: 20)], postpone);
+    await confirming;
+    expect((await store.getCard('d1', 'c1'))!.dueDate, 20);
+
+    await store.updateCard('d1', 'c1', (_, _) => null);
+    await store.updateCard('d1', 'gone', (c, _) => c);
+    expect(await store.getCards('d1'), hasLength(1));
+  });
+
   test('staged facts stay apart from the study facts of the deck', () async {
     OfflineFact fact(String deckId, String text) => OfflineFact(
       deckId: deckId,

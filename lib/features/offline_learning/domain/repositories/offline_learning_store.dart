@@ -23,6 +23,16 @@ abstract class OfflineLearningStore {
 
   /// Upserts by card id.
   Future<void> putCards(List<OfflineCard> cards);
+
+  /// Replaces a stored card with what [change] makes of it and the deck's
+  /// queued operations, in one step like [updateDeck]. Writes nothing when the
+  /// card is gone or [change] returns null.
+  Future<void> updateCard(
+    String deckId,
+    String cardId,
+    OfflineCard? Function(OfflineCard card, List<StudySyncOperation> queued)
+    change,
+  );
   Future<void> deleteCard(String deckId, String cardId);
   Future<void> deleteCards(String deckId, Iterable<String> cardIds);
 

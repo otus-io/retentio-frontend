@@ -41,6 +41,22 @@ class _FakeStore implements OfflineLearningStore {
   }
 
   @override
+  Future<void> updateCard(
+    String deckId,
+    String cardId,
+    OfflineCard? Function(OfflineCard card, List<StudySyncOperation> queued)
+    change,
+  ) async {
+    final card = cards[cardId];
+    if (card?.deckId != deckId) return;
+    final changed = change(card!, [
+      for (final op in ops.values)
+        if (op.deckId == deckId) op,
+    ]);
+    if (changed != null) cards[cardId] = changed;
+  }
+
+  @override
   Future<Map<String, String>> getMediaPaths() => throw UnimplementedError();
 
   @override
@@ -118,7 +134,7 @@ class _FakeStore implements OfflineLearningStore {
   Future<void> deleteDownloadCheckpoint(String deckId) =>
       throw UnimplementedError();
   @override
-  Future<List<OfflineDeck>> getDecks() => throw UnimplementedError();
+  Future<List<OfflineDeck>> getDecks() async => decks.values.toList();
 }
 
 class _FakeRemote implements StudySyncRemoteDataSource {
@@ -259,6 +275,14 @@ void main() {
   late _FakeRemote remote;
   late bool online;
   late List<String> settled;
+  late bool refreshWorks;
+
+  /// Like the downloader, which clears the marks once it has the cards.
+  Future<void> refresh(String deckId) async {
+    settled.add(deckId);
+    if (!refreshWorks) return;
+    await store.updateDeck(deckId, (d) => d?.copyWith(cardsRefreshDue: false));
+  }
 
   OfflineSyncService service({int threshold = 100}) => OfflineSyncService(
     store: store,
@@ -266,7 +290,7 @@ void main() {
     isOnline: () async => online,
     nowSec: () => _now,
     threshold: threshold,
-    onPostponeSettled: (deckId) async => settled.add(deckId),
+    onPostponeSettled: refresh,
   );
 
   void queue(List<StudySyncOperation> ops) {
@@ -280,6 +304,7 @@ void main() {
     remote = _FakeRemote();
     online = true;
     settled = [];
+    refreshWorks = true;
   });
 
   group('skip rules', () {
@@ -1088,6 +1113,21 @@ void main() {
       });
     }
 
+    test('a failed refresh is asked for again until it works', () async {
+      queue([_postpone]);
+      refreshWorks = false;
+      await service().flush(force: true);
+      expect(store.decks['d1']!.cardsRefreshDue, isTrue);
+      expect(store.decks['d1']!.cardsOutdated, isFalse);
+
+      // Also by a new service after a restart, with an empty queue.
+      refreshWorks = true;
+      await service().flush(force: true);
+      await service().flush(force: true);
+      expect(settled, ['d1', 'd1']);
+      expect(store.decks['d1']!.cardsRefreshDue, isFalse);
+    });
+
     test('discarding it asks for the server schedule', () async {
       queue([_postpone.copyWith(status: StudySyncStatus.failed)]);
 
@@ -1119,7 +1159,8 @@ void main() {
         }
         await sync.discardFailed();
         await flush;
-        expect(queuedAtReport, [false], reason: 'delay $delay');
+        expect(queuedAtReport, isNotEmpty, reason: 'delay $delay');
+        expect(queuedAtReport, everyElement(isFalse), reason: 'delay $delay');
       }
     });
 

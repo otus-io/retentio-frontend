@@ -116,7 +116,10 @@ class HiveOfflineLearningStore implements OfflineLearningStore {
         ..sort((a, b) => a.id.compareTo(b.id));
 
   @override
-  Future<OfflineCard?> getCard(String deckId, String cardId) async {
+  Future<OfflineCard?> getCard(String deckId, String cardId) async =>
+      _card(deckId, cardId);
+
+  OfflineCard? _card(String deckId, String cardId) {
     final value = _study.get('${_cardPrefix(deckId)}$cardId');
     return value == null ? null : OfflineCard.fromJson(_json(value));
   }
@@ -124,6 +127,23 @@ class HiveOfflineLearningStore implements OfflineLearningStore {
   @override
   Future<void> putCards(List<OfflineCard> cards) =>
       _study.putAll({for (final c in cards) _cardKey(c): c.toJson()});
+
+  /// Nothing is awaited before the put, see [updateDeck].
+  @override
+  Future<void> updateCard(
+    String deckId,
+    String cardId,
+    OfflineCard? Function(OfflineCard card, List<StudySyncOperation> queued)
+    change,
+  ) async {
+    final card = _card(deckId, cardId);
+    if (card == null) return;
+    final changed = change(card, [
+      for (final op in _operations())
+        if (op.deckId == deckId) op,
+    ]);
+    if (changed != null) await putCards([changed]);
+  }
 
   @override
   Future<void> deleteCard(String deckId, String cardId) =>
@@ -236,7 +256,9 @@ class HiveOfflineLearningStore implements OfflineLearningStore {
   }
 
   @override
-  Future<List<StudySyncOperation>> getOperations() async =>
+  Future<List<StudySyncOperation>> getOperations() async => _operations();
+
+  List<StudySyncOperation> _operations() =>
       _rows(_study, _syncPrefix).map(StudySyncOperation.fromJson).toList()
         ..sort((a, b) => a.sequence.compareTo(b.sequence));
 
