@@ -413,10 +413,15 @@ class OfflinePackageDownloader {
     }
   }
 
-  bool _mayStillPostpone(String deckId) {
+  /// Whether the server may still apply an online postpone of [deckId], so
+  /// that cards listed now may have the old schedule.
+  static bool mayStillPostpone(
+    String deckId, {
+    int Function() nowSec = _defaultNowSec,
+  }) {
     if (!_openPostpones.containsKey(deckId)) return false;
     final until = _openPostpones[deckId];
-    return until == null || _nowSec() < until;
+    return until == null || nowSec() < until;
   }
 
   /// Runs [write], which changes the cards of [deckId], so that [whileHalted]
@@ -622,7 +627,7 @@ class OfflinePackageDownloader {
     Future<void> Function()? commitFacts,
   }) async {
     final marked = (await _store.getDeck(deckId))?.cardsOutdated == true;
-    final settled = !_mayStillPostpone(deckId);
+    final settled = !mayStillPostpone(deckId, nowSec: _nowSec);
     final postpones = _postpones[deckId];
     final seeded = await _seedCards(deckId, commitFacts: commitFacts);
     return () => marked && seeded && settled && postpones == _postpones[deckId];
@@ -965,6 +970,8 @@ class OfflinePackageDownloader {
   /// download that listed them earlier may have done; queued changes are always
   /// kept, and so is every local card while a postpone is queued: the server
   /// still lists the schedule from before it. Returns false in that case.
+  /// With [overwrite] the cards are listed again when a queued change was
+  /// uploaded meanwhile, which the first list may not have.
   Future<bool> _seedCards(
     String deckId, {
     bool overwrite = false,
@@ -972,12 +979,15 @@ class OfflinePackageDownloader {
     Future<void> Function()? commitFacts,
   }) async {
     final postponed = await _hasQueuedPostpone(deckId);
-    final before = {
-      for (final c in await _store.getCards(deckId)) c.id: _row(c),
-    };
+    final cards = await _store.getCards(deckId);
+    final before = {for (final c in cards) c.id: _row(c)};
     final remote = await (fetchCards ?? _fetchCards)(deckId);
     _checkHalted(deckId);
-    return _cardTurns.run(deckId, () async {
+    final seeded = await _cardTurns.run<bool?>(deckId, () async {
+      if (overwrite) {
+        final dirty = _dirtyIds(await _store.getCards(deckId));
+        if (!dirty.containsAll(_dirtyIds(cards))) return null;
+      }
       await commitFacts?.call();
       return _commitCards(
         deckId,
@@ -987,7 +997,19 @@ class OfflinePackageDownloader {
         overwrite: overwrite,
       );
     });
+    return seeded ??
+        await _seedCards(
+          deckId,
+          overwrite: overwrite,
+          fetchCards: fetchCards,
+          commitFacts: commitFacts,
+        );
   }
+
+  static Set<String> _dirtyIds(List<OfflineCard> cards) => {
+    for (final c in cards)
+      if (c.dirty) c.id,
+  };
 
   static String _row(OfflineCard c) => jsonEncode(c.toJson());
 

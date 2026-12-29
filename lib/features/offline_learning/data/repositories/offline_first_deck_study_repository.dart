@@ -37,6 +37,7 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
       Future<PostponeOutcome> Function() send,
     )?
     trackPostpone,
+    bool Function(String deckId)? mayStillPostpone,
     Future<bool> Function()? isOnline,
     int Function()? nowSec,
     String Function()? newOperationId,
@@ -49,6 +50,7 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
        _writeCards = writeCards ?? ((_, write) => write()),
        _removalsOf = removalsOf ?? ((_) => 0),
        _trackPostpone = trackPostpone ?? ((_, send) => send()),
+       _mayStillPostpone = mayStillPostpone ?? ((_) => false),
        _isOnline = isOnline ?? hasNetworkConnection,
        _nowSec = nowSec ?? _unixNow,
        _newOperationId = newOperationId ?? (() => 'op-${newMediaClientId()}');
@@ -73,6 +75,9 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
     Future<PostponeOutcome> Function() send,
   )
   _trackPostpone;
+
+  /// Whether the server may still apply an online postpone of the deck.
+  final bool Function(String deckId) _mayStillPostpone;
 
   /// Postpones and local loads of each deck. Shared by all study screens: a
   /// deck left and opened again must not download the old cards, clear the
@@ -158,6 +163,7 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
       );
     }
     final now = _nowSec();
+    final rate = await _currentRate(store, deck);
     final cards = await store.getCards(deckId);
     final latestReview = latestReviewOf(cards);
     final facts = {for (final f in await store.getFacts(deckId)) f.id: f};
@@ -195,17 +201,19 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
       postponeSuggested:
           isPostponeBreak(latestReview, now) &&
           cards.where((c) => !c.hidden && c.dueDate <= now).length >=
-              postponeDueRates * deck.rate,
+              postponeDueRates * rate,
     );
   }
 
   /// Downloads the cards again when a postpone left them outdated. False while
-  /// that fails, so the pile from before the postpone is never dealt.
+  /// that fails or the server may still apply the postpone, so the pile from
+  /// before it is never dealt.
   Future<bool> _hasCurrentCards(
     OfflineLearningStore store,
     String deckId,
   ) async {
     if ((await store.getDeck(deckId))?.cardsOutdated != true) return true;
+    if (_mayStillPostpone(deckId)) return false;
     if (!await _isOnline() || !await _downloadCards(deckId)) return false;
     await store.updateDeck(deckId, (d) => d?.copyWith(cardsOutdated: false));
     _localDecks.remove(deckId);
@@ -214,6 +222,12 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
 
   Future<bool> _downloadCards(String deckId) async =>
       await _refreshLocalCards?.call(deckId) ?? false;
+
+  /// Read from the store, as it may have changed since [deck] was cached.
+  Future<int> _currentRate(
+    OfflineLearningStore store,
+    OfflineDeck deck,
+  ) async => (await store.getDeck(deck.id) ?? deck).rate;
 
   /// Built from the local cards for a downloaded deck, also online: they
   /// already hold the reviews still queued. Without the store nobody knows
@@ -227,12 +241,13 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
       return await _isOnline() ? _remote.loadPostponePreview(deckId) : null;
     }
     final now = _nowSec();
+    final rate = await _currentRate(store, deck);
     final preview = buildPostponePreview(
       await store.getCards(deckId),
-      rate: deck.rate,
+      rate: rate,
       nowSec: now,
     );
-    return preview != null && preview.isSuggested(rate: deck.rate, nowSec: now)
+    return preview != null && preview.isSuggested(rate: rate, nowSec: now)
         ? preview
         : null;
   }
@@ -273,12 +288,20 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
       final sequence = await store.nextSequence();
       var isConflict = false;
       await store.applyDeckChange(deckId, (deck, cards) {
+        final now = _nowSec();
+        // The server refuses more steps than its own preview has, which are
+        // fewer once the rate was raised.
         isConflict =
             deck == null ||
             deck.cardsOutdated ||
-            latestReviewOf(cards) != latestReview;
+            latestReviewOf(cards) != latestReview ||
+            steps >
+                buildPostponePreview(
+                  cards,
+                  rate: deck.rate,
+                  nowSec: now,
+                )!.maxSteps;
         if (isConflict) return null;
-        final now = _nowSec();
         return (
           postponeCards(cards, steps: steps, nowSec: now),
           StudySyncOperation(

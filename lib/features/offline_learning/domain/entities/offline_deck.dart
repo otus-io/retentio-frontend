@@ -51,6 +51,7 @@ class OfflineDeck {
   bool get isReady => downloadedAt > 0;
 
   OfflineDeck copyWith({
+    int? rate,
     int? totalReviews,
     int? totalReviewsToday,
     int? downloadedAt,
@@ -62,7 +63,7 @@ class OfflineDeck {
     id: id,
     name: name,
     fields: fields,
-    rate: rate,
+    rate: rate ?? this.rate,
     sourceDeckId: sourceDeckId,
     sourceVersion: sourceVersion,
     totalReviews: totalReviews ?? this.totalReviews,

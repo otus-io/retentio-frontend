@@ -109,6 +109,15 @@ void main() {
     },
   );
 
+  test('online: takes over a rate changed on the server', () async {
+    final remote = Deck.fromJson({..._remote('d1').toJson(), 'rate': 20});
+
+    await catalog().decks(() async => [remote]);
+
+    final row = (await store.getDeck('d1'))!;
+    expect((row.rate, row.name), (20, 'Local'));
+  });
+
   test('online: outdated local cards give way to the server counts', () async {
     await store.putDeck(
       (await store.getDeck('d1'))!.copyWith(cardsOutdated: true),

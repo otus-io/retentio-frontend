@@ -45,6 +45,12 @@ class OfflineDeckCatalog {
       return _localDecks(store, local.values);
     }
     await _dropDeletedDecks(local.keys, {for (final d in remoteDecks) d.id});
+    // The postpone preview needs the rate the server uses.
+    for (final remote in remoteDecks) {
+      if (local[remote.id] case final d? when d.rate != remote.rate) {
+        await store.updateDeck(d.id, (d) => d?.copyWith(rate: remote.rate));
+      }
+    }
     // Read now: a postpone may have marked a deck during the request.
     final outdated = {
       for (final d in await store.getDecks())

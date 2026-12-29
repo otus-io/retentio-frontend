@@ -167,6 +167,7 @@ void main() {
     Future<bool> Function(String deckId)? refreshLocalCards,
     Future<void> Function(String, Future<void> Function())? writeCards,
     Object Function(String deckId)? removalsOf,
+    bool Function(String deckId)? mayStillPostpone,
     int now = _now,
   }) => OfflineFirstDeckStudyRepository(
     store: s ?? Future.value(store),
@@ -177,6 +178,7 @@ void main() {
     refreshLocalCards: refreshLocalCards,
     writeCards: writeCards,
     removalsOf: removalsOf,
+    mayStillPostpone: mayStillPostpone,
     isOnline: () async => online,
     nowSec: () => now,
     newOperationId: () => 'op-1',
@@ -851,6 +853,46 @@ void main() {
       works = true;
       expect((await r.loadNextDueCard(deckId: 'd1')).cardDetail, isNotNull);
       expect(await isOutdated(), isFalse);
+    });
+
+    test('stays outdated while the server may still postpone', () async {
+      await seed();
+      await markOutdated();
+      var isOpen = true;
+      final r = repo(
+        now: now,
+        refreshLocalCards: (_) async => true,
+        mayStillPostpone: (_) => isOpen,
+      );
+      final result = await r.loadNextDueCard(deckId: 'd1');
+      expect(result.localCopyOutdated, isTrue);
+      expect(await isOutdated(), isTrue);
+
+      isOpen = false;
+      expect((await r.loadNextDueCard(deckId: 'd1')).cardDetail, isNotNull);
+      expect(await isOutdated(), isFalse);
+    });
+
+    test('follows a rate that changed while the deck is open', () async {
+      // Skipping past the break leaves two reviews due.
+      await seed([
+        ...duePile,
+        _card('c4', 'f1', last: 40 * day, due: 60 * day),
+      ]);
+      final r = repo(now: now);
+      final before = (await r.loadPostponePreview('d1'))!;
+      expect(before.maxSteps, greaterThan(before.breakSteps));
+      final first = await r.loadNextDueCard(deckId: 'd1');
+      expect(first.postponeSuggested, isTrue);
+
+      await store.updateDeck('d1', (d) => d!.copyWith(rate: 3));
+
+      expect(await skip(r, steps: before.maxSteps), PostponeOutcome.conflict);
+      expect(await store.getOperations(), isEmpty);
+      expect(await r.loadPostponePreview('d1'), isNull);
+      final after = await r.loadNextDueCard(deckId: 'd1');
+      expect(after.postponeSuggested, isFalse);
+      expect(await skip(r, steps: before.breakSteps), PostponeOutcome.applied);
     });
 
     test('a loaded card is current until its copy changes', () async {
