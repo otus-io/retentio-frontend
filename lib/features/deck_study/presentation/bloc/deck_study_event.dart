@@ -59,6 +59,11 @@ class DeckStudyTagsRequested extends DeckStudyEvent {
   const DeckStudyTagsRequested();
 }
 
+/// An edited card's tag changes are saved, maybe while the next card is studied.
+class DeckStudyCardTagsSaved extends DeckStudyEvent {
+  const DeckStudyCardTagsSaved();
+}
+
 class DeckStudyReloadRequested extends DeckStudyEvent {
   const DeckStudyReloadRequested();
 }

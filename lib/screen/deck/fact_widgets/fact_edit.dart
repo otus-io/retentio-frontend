@@ -1,5 +1,6 @@
 import 'dart:async' show unawaited;
 
+import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -58,7 +59,7 @@ class FactEdit extends StatefulHookConsumerWidget {
   final String factId;
   final Future<void> Function() onSaved;
 
-  /// Called once the tag changes are answered, possibly after the sheet closed.
+  /// Called once tag changes, if any, are answered, possibly after the sheet closed.
   final VoidCallback? onTagsSaved;
 
   /// Overrides the connectivity guard in tests; defaults to a real one.
@@ -375,6 +376,7 @@ class _FactEditState extends ConsumerState<FactEdit>
       }
       // A failed save holds up nothing below.
       final factId = widget.factId;
+      final tagsChanged = !setEquals(_selectedTagIds, _originalTagIds);
       late final Future<void> tagsSaved;
       tagsSaved = _syncTags().catchError((Object _) {}).whenComplete(() {
         if (identical(_tagSaves[factId], tagsSaved)) _tagSaves.remove(factId);
@@ -387,7 +389,7 @@ class _FactEditState extends ConsumerState<FactEdit>
       }
       await widget.onSaved();
       final onTagsSaved = widget.onTagsSaved;
-      if (onTagsSaved != null) {
+      if (onTagsSaved != null && tagsChanged) {
         unawaited(tagsSaved.then((_) => onTagsSaved()));
       }
       if (mounted) context.pop();

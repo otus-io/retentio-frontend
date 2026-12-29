@@ -184,6 +184,12 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
       unawaited(_refreshDeckTags());
       return;
     }
+    if (event is DeckStudyCardTagsSaved) {
+      // The card on screen stays: the user may be rating it.
+      unawaited(_refreshDeckTags());
+      unawaited(_resyncInBackground(redraw: false));
+      return;
+    }
     if (event is DeckStudyReloadRequested) {
       await _handleReload();
       return;
@@ -259,9 +265,12 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
 
   /// A local copy picks up the edit only after a re-download, which can take
   /// long; the card shows at once and is redrawn when the copy is fresh.
-  Future<void> _resyncInBackground() async {
+  Future<void> _resyncInBackground({bool redraw = true}) async {
     try {
-      if (await _getNextDueCardUseCase.resyncLocalCopy(state.deckId)) {
+      final resynced = await _getNextDueCardUseCase.resyncLocalCopy(
+        state.deckId,
+      );
+      if (resynced && redraw) {
         add(const DeckStudyLocalCopyResynced());
       }
     } catch (_) {

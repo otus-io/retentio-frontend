@@ -57,6 +57,7 @@ void main() {
               body: FactEdit(
                 deck: sampleDeck(),
                 factId: 'fact-test-1',
+                onTagsSaved: () => fail('no tag changed'),
                 onSaved: () async {
                   saved = true;
                 },

@@ -199,9 +199,8 @@ void _showFactEdit(BuildContext context, Deck deck, String factId) {
       child: FactEdit(
         deck: deck,
         factId: factId,
-        onSaved: () async {},
-        // One reload, once the card's tags are saved, too: it also reads them.
-        onTagsSaved: () => bloc.add(const DeckStudyReloadRequested()),
+        onSaved: () async => bloc.add(const DeckStudyReloadRequested()),
+        onTagsSaved: () => bloc.add(const DeckStudyCardTagsSaved()),
       ),
     ),
   );

@@ -284,12 +284,9 @@ void main() {
       await tester.pumpAndSettle();
       await expectFactEditOpen(tester);
       final loadsBefore = harness.repository.loadCalls;
-      final edit = tester.widget<FactEdit>(find.byType(FactEdit));
-      await edit.onSaved();
+      final saved = tester.widget<FactEdit>(find.byType(FactEdit)).onSaved();
       await tester.pumpAndSettle();
-      expect(harness.repository.loadCalls, loadsBefore);
-      edit.onTagsSaved!();
-      await tester.pumpAndSettle();
+      await saved;
       expect(harness.repository.loadCalls, greaterThan(loadsBefore));
     });
 
@@ -298,11 +295,17 @@ void main() {
       await tester.tap(find.byTooltip('Edit Card'));
       await tester.pumpAndSettle();
       const added = Tag(id: 't-new', name: 'New', description: '');
-      harness.repository.loadTags = () async => [added];
+      harness.repository
+        ..loadTags = (() async => [added])
+        ..resyncResult = true;
+      final loadsBefore = harness.repository.loadCalls;
 
       tester.widget<FactEdit>(find.byType(FactEdit)).onTagsSaved!();
       await tester.pumpAndSettle();
       expect(harness.bloc.state.deckTags, [added]);
+      expect(harness.repository.resynced, hasLength(1));
+      // The card on screen stays: the user may be rating it.
+      expect(harness.repository.loadCalls, loadsBefore);
     });
 
     testWidgets('an edit is saved after the card behind it is gone', (
@@ -344,12 +347,9 @@ void main() {
 
       showsCard.value = false;
       await tester.pumpAndSettle();
-      final edit = tester.widget<FactEdit>(find.byType(FactEdit));
-      await edit.onSaved();
+      final saved = tester.widget<FactEdit>(find.byType(FactEdit)).onSaved();
       await tester.pumpAndSettle();
-      expect(harness.repository.loadCalls, loadsBefore);
-      edit.onTagsSaved!();
-      await tester.pumpAndSettle();
+      await saved;
 
       expect(harness.repository.loadCalls, greaterThan(loadsBefore));
     });
