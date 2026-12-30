@@ -465,7 +465,8 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
           await _showResult(result, offerPostpone: false);
           return;
         }
-        if (state.cardDetail == null) {
+        // Another device may have reviewed or removed the card on screen.
+        if (state.cardDetail?.card.id != result.cardDetail?.card.id) {
           await _showResult(result, offerPostpone: true);
           return;
         }

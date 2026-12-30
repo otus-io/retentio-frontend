@@ -661,8 +661,8 @@ void main() {
     test('offers again the same day without touching the card', () async {
       await open([
         loaded('a'),
-        loaded('b'),
-        loaded('c'),
+        loaded('a'),
+        loaded('a'),
       ], preview: () async => null);
       final before = state();
 
@@ -680,7 +680,7 @@ void main() {
     test('offers a backlog again without a break', () async {
       await open([
         loaded('a', since: recent),
-        loaded('b', since: recent),
+        loaded('a', since: recent),
       ], preview: () async => null);
       expect(state().postponePreview, isNull);
 
@@ -695,7 +695,7 @@ void main() {
     test('does not offer again after the break ended elsewhere', () async {
       await open([
         loaded('a'),
-        loaded('b', since: recent, suggested: false),
+        loaded('a', since: recent, suggested: false),
       ], preview: () async => null);
 
       harness.repository.postponePreview = () async => _preview;
@@ -733,8 +733,34 @@ void main() {
       expect(state().cardDetail, isNull);
     });
 
+    test('shows the card left due after another device reviewed', () async {
+      await open([
+        loaded('a'),
+        loaded('b', due: 29),
+      ], preview: () async => null);
+
+      await send(const DeckStudyReturned());
+      expect(state().cardDetail!.card.id, 'b');
+      expect(state().refreshedDueCardsCount, 29);
+    });
+
+    test('takes away a card that is no longer due on return', () async {
+      await open([
+        loaded('a'),
+        const DeckStudyLoadResult(
+          cardDetail: null,
+          refreshedDueCardsCount: 0,
+          postponeSuggested: false,
+        ),
+      ], preview: () async => null);
+
+      await send(const DeckStudyReturned());
+      expect(state().cardDetail, isNull);
+      expect(state().refreshedDueCardsCount, 0);
+    });
+
     test('holds answers while a pending preview loads', () async {
-      await open([loaded('a'), loaded('b')], preview: () async => null);
+      await open([loaded('a'), loaded('a')], preview: () async => null);
       final gate = Completer<PostponePreview?>();
       harness.repository.postponePreview = () => gate.future;
       harness.bloc
