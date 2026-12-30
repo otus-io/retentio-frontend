@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:retentio/features/deck_study/domain/entities/study_more.dart';
+import 'package:retentio/models/card.dart';
 
 sealed class DeckStudyEvent extends Equatable {
   const DeckStudyEvent();
@@ -79,12 +80,15 @@ class DeckStudyLocalCopyResynced extends DeckStudyEvent {
 }
 
 class DeckStudyDeleteCardRequested extends DeckStudyEvent {
-  const DeckStudyDeleteCardRequested(this.cardId);
+  const DeckStudyDeleteCardRequested(this.cardId, {this.card});
 
   final String cardId;
 
+  /// The card as it was shown when asked for, which a reload may replace.
+  final Card? card;
+
   @override
-  List<Object?> get props => [cardId];
+  List<Object?> get props => [cardId, card];
 }
 
 /// The app is active again with the deck still open.

@@ -224,7 +224,7 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
       return;
     }
     if (event is DeckStudyDeleteCardRequested) {
-      await _handleDeleteCard(event.cardId);
+      await _handleDeleteCard(event.cardId, event.card);
     }
   }
 
@@ -417,7 +417,7 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
     );
   }
 
-  Future<void> _handleDeleteCard(String cardId) async {
+  Future<void> _handleDeleteCard(String cardId, Card? requested) async {
     final success = await _deleteStudyCardUseCase(
       deckId: state.deckId,
       cardId: cardId,
@@ -432,8 +432,9 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
       return;
     }
 
-    final card = state.cardDetail?.card;
-    if (card != null && card.id == cardId) _countAgain(card, isRemoved: true);
+    final shownCard = state.cardDetail?.card;
+    final card = requested ?? (shownCard?.id == cardId ? shownCard : null);
+    if (card != null) _countAgain(card, isRemoved: true);
     await _loadCard(resetProgress: false);
   }
 

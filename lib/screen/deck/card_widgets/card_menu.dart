@@ -145,7 +145,7 @@ class CardMenu extends StatelessWidget {
                   ),
                 );
                 if (confirmed != true) return;
-                bloc.add(DeckStudyDeleteCardRequested(card.id));
+                bloc.add(DeckStudyDeleteCardRequested(card.id, card: card));
               },
               icon: LucideIcons.trash2,
               iconColor: scheme.error,

@@ -220,6 +220,16 @@ void main() {
         expect(progress(), (0, 7));
       });
 
+      test('a card deleted after a reload replaced it leaves', () async {
+        await open([_done, _card('a'), _card('b'), _card('c')]);
+        await study(StudyMode.again);
+        final asked = state().cardDetail!.card;
+        await send(const DeckStudyLocalCopyResynced());
+        expect(shown(), 'b');
+        await send(DeckStudyDeleteCardRequested(asked.id, card: asked));
+        expect(progress(), (0, 8));
+      });
+
       test('an unseen card joins the total when reviewed', () async {
         await open([_done, unseen('a'), unseen('b'), _card('c')]);
         await study(StudyMode.again);

@@ -4339,6 +4339,33 @@ void main() {
       expect(store.decks, isEmpty);
     });
 
+    test('a removal during the connectivity check starts no wait', () async {
+      final checking = Completer<void>();
+      final online = Completer<bool>();
+      final downloader = build(
+        pages: [
+          [
+            _fact('f1', entries: const [FactEntry(audio: 'a1')]),
+          ],
+        ],
+        isOnline: () {
+          checking.complete();
+          return online.future;
+        },
+        downloadMediaBatch: (_, _) async =>
+            throw StateError('connection reset'),
+      );
+
+      final running = downloader.download('d1');
+      await checking.future;
+      final halted = downloader.whileHalted('d1', () async => true);
+      online.complete(true);
+
+      expect(await halted, isTrue);
+      expect(await running, isFalse);
+      expect(waits, isEmpty);
+    });
+
     test('a batch of the OS failing in the background waits', () async {
       final foreground = ValueNotifier(true);
       var calls = 0;

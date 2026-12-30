@@ -1283,7 +1283,8 @@ class OfflinePackageDownloader {
         interrupted = true;
       } else if (failures > mediaBatchRetries) {
         failed = true;
-      } else {
+      } else if (!_isHalted(deckId)) {
+        // A halt during the check above could not cancel this wait.
         final delay = Duration(seconds: 1 << max(0, failures - 1));
         await _cancellable(
           deckId,
