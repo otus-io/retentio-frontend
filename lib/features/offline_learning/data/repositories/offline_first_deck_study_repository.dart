@@ -268,8 +268,10 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
     String deckId,
   ) async {
     if ((await store.getDeck(deckId))?.cardsOutdated != true) return true;
+    // A list requested while the server may still postpone can be the old one.
+    final settled = !_mayStillPostpone(deckId);
     if (!await _isOnline() || !await _downloadCards(deckId)) return false;
-    if (!_mayStillPostpone(deckId)) {
+    if (settled && !_mayStillPostpone(deckId)) {
       await store.updateDeck(deckId, (d) => d?.copyWith(cardsOutdated: false));
     }
     _localDecks.remove(deckId);

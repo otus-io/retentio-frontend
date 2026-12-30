@@ -1249,6 +1249,45 @@ void main() {
       },
     );
 
+    test(
+      'a settle window that ends during the download keeps the mark',
+      () async {
+        await seed();
+        await markOutdated();
+        var still = true;
+        var downloads = 0;
+        final postponed = [
+          duePile[0].copyWith(dueDate: now + day),
+          duePile[1].copyWith(dueDate: now + day),
+          duePile[2].copyWith(dueDate: now + day),
+        ];
+        final r = repo(
+          now: now,
+          refreshLocalCards: (_) async {
+            downloads++;
+            if (downloads == 1) {
+              still = false;
+              return true;
+            }
+            await store.putCards(postponed);
+            return true;
+          },
+          mayStillPostpone: (_) => still,
+        );
+
+        final result = await r.loadNextDueCard(deckId: 'd1');
+        expect(downloads, 2);
+        expect(result.localCopyOutdated, isTrue);
+        expect(result.cardDetail, isNull);
+        expect((await store.getDeck('d1'))!.cardsOutdated, isFalse);
+
+        final next = await r.loadNextDueCard(deckId: 'd1', mode: StudyMode.due);
+        expect(next.cardDetail, isNull);
+        expect(next.postponeSuggested, isFalse);
+        expect((await store.getCard('d1', 'c3'))!.dueDate, now + day);
+      },
+    );
+
     test('a loaded card is current until its copy changes', () async {
       final r = repo(now: now);
       final other = sampleCardDetail().card;
