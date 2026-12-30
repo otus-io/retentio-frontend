@@ -125,6 +125,31 @@ void main() {
     expect(applied, [3]);
   });
 
+  testWidgets('a drag moves the handle well before the middle', (tester) async {
+    await tester.pumpWidget(
+      prompt(
+        daysAway: null,
+        preview: PostponePreview(
+          latestReview: 1000,
+          breakSteps: 0,
+          options: [
+            for (var due = 156; due >= 52; due -= 13)
+              PostponeOption(dueReviews: due, dueNew: 0),
+          ],
+        ),
+      ),
+    );
+    expect(handle(tester), '52 cards');
+
+    final track = tester.getRect(find.byType(Slider)).deflate(24);
+    final finger = await tester.startGesture(track.centerLeft);
+    await finger.moveTo(track.centerLeft + Offset(track.width / 4, 0));
+    await tester.pump();
+    expect(handle(tester), '78 cards');
+    await finger.up();
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('arrow keys move one step and the value is announced', (
     tester,
   ) async {

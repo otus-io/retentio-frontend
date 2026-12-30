@@ -142,7 +142,7 @@ void main() {
     adapter.body = {
       'data': {
         'latest_review': 1765360800,
-        'step_hours': 12,
+        'step_hours': 1,
         'break_steps': 1,
         'max_steps': 1,
         'options': [

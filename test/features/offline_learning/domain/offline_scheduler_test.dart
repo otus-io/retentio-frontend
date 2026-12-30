@@ -166,8 +166,8 @@ void main() {
         seen('C', 12 * day, 7 * day),
       ]);
       expect(result.latestReview, now - 10 * day);
-      expect(result.breakSteps, 20);
-      expect(result.maxSteps, 22);
+      expect(result.breakSteps, 10 * 24);
+      expect(result.maxSteps, 11 * 24);
       expect(
         result.options.first,
         const PostponeOption(dueReviews: 3, dueNew: 0, oldestDueDays: 11),
@@ -180,8 +180,8 @@ void main() {
         seen('old1', 30 * day, 10 * day),
         seen('old2', 30 * day, 12 * day),
       ];
-      expect(preview(cards, rate: 2).maxSteps, 36);
-      expect(preview(cards, rate: 10).maxSteps, 10);
+      expect(preview(cards, rate: 2).maxSteps, 18 * 24);
+      expect(preview(cards, rate: 10).maxSteps, 5 * 24);
     });
 
     test('only seen cards make a break', () {
@@ -189,21 +189,21 @@ void main() {
       expect(neverReviewed.latestReview, isNull);
       expect(neverReviewed.breakSteps, 0);
       expect(neverReviewed.seenSteps, 0);
-      expect(neverReviewed.maxSteps, 8);
+      expect(neverReviewed.maxSteps, 4 * 24);
       expect(
         neverReviewed.options.last,
         const PostponeOption(dueReviews: 0, dueNew: 1),
       );
       expect(latestReviewOf([unseen('a', now)]), isNull);
-      expect(preview([seen('a', day ~/ 2 - 1, 60)]).breakSteps, 0);
-      expect(preview([seen('a', day ~/ 2, 60)]).breakSteps, 1);
+      expect(preview([seen('a', 3599, 60)]).breakSteps, 0);
+      expect(preview([seen('a', 3600, 60)]).breakSteps, 1);
       expect(preview([seen('a', -5 * day, 60)]).breakSteps, 0);
       final hidden = preview([
         seen('a', 9 * day, 60),
         seen('b', 4 * day, 60, hidden: true),
         unseen('c', now),
       ]);
-      expect(hidden.breakSteps, 8);
+      expect(hidden.breakSteps, 4 * 24);
     });
 
     test('counts due cards only, without hidden ones', () {
@@ -241,6 +241,28 @@ void main() {
         expect(option.oldestDueDays, late.lastOrNull, reason: '$steps');
       }
     });
+  });
+
+  test('cards that fell due within a few hours give many stops', () {
+    const hour = Duration.secondsPerHour;
+    const now = 1800000000;
+    final preview = buildPostponePreview(
+      [
+        for (var i = 0; i < 156; i++)
+          _card(
+            '$i',
+            last: now - (i < 104 ? i % 8 + 3 : 21) * hour,
+            due: now - (i < 104 ? i % 8 + 2 : 20) * hour,
+          ),
+      ],
+      rate: 30,
+      nowSec: now,
+    );
+
+    expect(
+      [for (final steps in preview.stops) preview.options[steps].due],
+      [52, 65, 78, 91, 104, 117, 130, 143, 156],
+    );
   });
 
   test('an unseen backlog goes down to the rate and leaves seen cards', () {
@@ -287,11 +309,11 @@ void main() {
       _card('newHidden', last: 8999999, due: 9000000, hidden: true),
     ];
     for (final (steps, seenSteps, offsets) in [
-      (1, 1, [43200, 43200, 43200, 0, 43200, 43200, 43200]),
-      (2, 2, [86400, 50000, 86400, 0, 86400, 86400, 86400]),
-      (5, 5, [216000, 50000, 216000, 0, 86400, 86400, 86400]),
-      (2, 1, [43200, 43200, 43200, 0, 86400, 86400, 86400]),
-      (2, 0, [0, 0, 0, 0, 86400, 86400, 86400]),
+      (12, 12, [43200, 43200, 43200, 0, 43200, 43200, 43200]),
+      (24, 24, [86400, 50000, 86400, 0, 86400, 86400, 86400]),
+      (60, 60, [216000, 50000, 216000, 0, 97200, 97200, 97200]),
+      (24, 12, [43200, 43200, 43200, 0, 86400, 86400, 86400]),
+      (24, 0, [0, 0, 0, 0, 86400, 86400, 86400]),
     ]) {
       test('skipping $steps steps, $seenSteps for seen cards', () {
         final moved = postponeCards(

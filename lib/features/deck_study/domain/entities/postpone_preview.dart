@@ -12,7 +12,10 @@ const postponeDueRates = 3;
 const postponeBacklogRates = 5;
 
 /// One step of a postpone, which moves the latest review as far.
-const postponeStepSec = 12 * Duration.secondsPerHour;
+const postponeStepSec = postponeStepHours * Duration.secondsPerHour;
+
+/// Length of a step, the same as on the server.
+const postponeStepHours = 1;
 
 /// True when [latestReview] is at least [postponeAwayDays] before [nowSec].
 bool isPostponeBreak(int? latestReview, int nowSec) =>
@@ -105,11 +108,13 @@ class PostponePreview extends Equatable {
     return stepsByDue.values.toList()..sort((a, b) => b.compareTo(a));
   }
 
-  /// Null when the payload is malformed or leaves nothing to skip.
+  /// Null when the payload is malformed, leaves nothing to skip, or counts in
+  /// other steps than [postponeStepHours].
   static PostponePreview? tryFromApiData(dynamic data) {
     if (data
         case {
           'latest_review': final num? latestReview,
+          'step_hours': postponeStepHours,
           'break_steps': final num breakSteps,
           'options': final List<dynamic> options,
         }

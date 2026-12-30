@@ -485,7 +485,7 @@ void main() {
       // While the deck is being removed, its cards are not written.
       Future<PostponeOutcome> skip() => repo.postpone(
         deckId: 'd1',
-        steps: 2,
+        steps: 24,
         latestReview: latest,
         queueStart: null,
       );

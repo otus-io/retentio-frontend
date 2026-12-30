@@ -917,7 +917,7 @@ After a break, or with a large backlog, move the schedule later, as if some of t
   "data": {
     "latest_review": 1765360800,
     "queue_start": 1765368000,
-    "step_hours": 12,
+    "step_hours": 1,
     "break_steps": 2,
     "max_steps": 4,
     "options": [
@@ -925,7 +925,7 @@ After a break, or with a large backlog, move the schedule later, as if some of t
       { "due_reviews": 642, "due_new": 31, "oldest_due_days": 12 },
       { "due_reviews": 610, "due_new": 21, "oldest_due_days": 11 },
       { "due_reviews": 575, "due_new": 11, "oldest_due_days": 11 },
-      { "due_reviews": 540, "due_new": 1, "oldest_due_days": 10 }
+      { "due_reviews": 540, "due_new": 1, "oldest_due_days": 11 }
     ]
   },
   "meta": { "msg": "ok" }
