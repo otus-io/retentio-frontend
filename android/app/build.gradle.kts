@@ -50,6 +50,10 @@ android {
         }
     }
 
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
+
     buildTypes {
         release {
             signingConfig = if (keystorePropertiesFile.exists()) {
@@ -69,4 +73,17 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.mockito:mockito-core:5.20.0")
+    testImplementation("org.robolectric:robolectric:4.16")
+}
+
+// Unit tests package the merged assets, which Flutter copies its own into; Gradle needs the order.
+listOf("Debug", "Profile", "Release").forEach { variant ->
+    tasks.matching { it.name == "package${variant}UnitTestForUnitTest" }.configureEach {
+        dependsOn("copyFlutterAssets$variant")
+    }
 }
