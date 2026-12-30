@@ -7,12 +7,15 @@ import 'package:retentio/features/deck_study/domain/entities/postpone_preview.da
 import 'package:retentio/features/deck_study/domain/entities/study_more.dart';
 import 'package:retentio/features/deck_study/domain/repositories/deck_study_repository.dart';
 import 'package:retentio/features/offline_learning/data/datasources/hive_offline_learning_store.dart';
+import 'package:retentio/features/offline_learning/data/offline_package_downloader.dart';
+import 'package:retentio/features/offline_learning/data/remote_offline_package_data_source.dart';
 import 'package:retentio/features/offline_learning/data/repositories/offline_first_deck_study_repository.dart';
 import 'package:retentio/features/offline_learning/domain/entities/offline_card.dart';
 import 'package:retentio/features/offline_learning/domain/entities/offline_deck.dart';
 import 'package:retentio/features/offline_learning/domain/entities/offline_fact.dart';
 import 'package:retentio/features/offline_learning/domain/entities/study_sync_operation.dart';
 import 'package:retentio/features/offline_learning/domain/repositories/offline_learning_store.dart';
+import 'package:retentio/models/deck.dart';
 import 'package:retentio/models/fact.dart';
 import 'package:retentio/models/card.dart';
 import 'package:retentio/models/tag.dart';
@@ -179,6 +182,11 @@ void main() {
     Future<void> Function(String, Future<void> Function())? writeCards,
     Object Function(String deckId)? removalsOf,
     bool Function(String deckId)? mayStillPostpone,
+    Future<PostponeOutcome> Function(
+      String deckId,
+      Future<PostponeOutcome> Function() send,
+    )?
+    trackPostpone,
     int now = _now,
   }) => OfflineFirstDeckStudyRepository(
     store: s ?? Future.value(store),
@@ -189,6 +197,7 @@ void main() {
     refreshLocalCards: refreshLocalCards,
     writeCards: writeCards,
     removalsOf: removalsOf,
+    trackPostpone: trackPostpone,
     mayStillPostpone: mayStillPostpone,
     isOnline: () async => online,
     nowSec: () => now,
@@ -1179,6 +1188,67 @@ void main() {
       expect(await skip(r, steps: before.breakSteps), PostponeOutcome.applied);
     });
 
+    test(
+      'a load started before the copy went outdated deals no card',
+      () async {
+        await seed();
+        final gated = _GatedCardsStore(store);
+        final r = repo(s: Future.value(gated), now: now);
+
+        final loading = r.loadNextDueCard(deckId: 'd1');
+        await gated.reading.future;
+        await markOutdated();
+        gated.gate.complete();
+
+        final result = await loading;
+        expect(result.cardDetail, isNull);
+        expect(result.localCopyOutdated, isTrue);
+      },
+    );
+
+    test(
+      'a load started before a refresh finished deals no stale card',
+      () async {
+        await seed();
+        final gated = _GatedCardsStore(store);
+        final r = repo(s: Future.value(gated), now: now);
+
+        final loading = r.loadNextDueCard(deckId: 'd1');
+        await gated.reading.future;
+        await markOutdated();
+        await store.putCards([
+          duePile[0].copyWith(dueDate: now + 1),
+          duePile[1].copyWith(dueDate: now + 1),
+          duePile[2].copyWith(dueDate: now + 1),
+        ]);
+        await store.updateDeck('d1', (d) => d?.copyWith(cardsOutdated: false));
+        gated.gate.complete();
+
+        final result = await loading;
+        expect(result.cardDetail, isNull);
+        expect(result.localCopyOutdated, isTrue);
+      },
+    );
+
+    test(
+      'a settle window that ends during the load still deals a card',
+      () async {
+        await seed();
+        await markOutdated();
+        var calls = 0;
+        final r = repo(
+          now: now,
+          refreshLocalCards: (_) async => true,
+          mayStillPostpone: (_) => ++calls == 1,
+        );
+
+        final result = await r.loadNextDueCard(deckId: 'd1');
+        expect(result.cardDetail, isNotNull);
+        expect(result.localCopyOutdated, isFalse);
+        expect((await store.getDeck('d1'))!.cardsOutdated, isFalse);
+      },
+    );
+
     test('a loaded card is current until its copy changes', () async {
       final r = repo(now: now);
       final other = sampleCardDetail().card;
@@ -1249,6 +1319,57 @@ void main() {
         expect(await store.getDeck('d1'), isNull);
       });
 
+      test(
+        'a download finishing before the postpone is sent keeps the mark',
+        () async {
+          final marked = Completer<void>();
+          final release = Completer<void>();
+          final downloader = OfflinePackageDownloader(
+            store: store,
+            mediaRootDir: dir.path,
+            fetchDeck: (_) async => const Deck(
+              id: 'd1',
+              name: 'N5',
+              rate: 1,
+              fields: ['Word', 'Meaning'],
+              minInterval: 0,
+              defInterval: 0,
+              maxInterval: 0,
+            ),
+            fetchFactsPage: (_, _, _) async =>
+                const OfflineFactsPage(facts: [], hasMore: false),
+            fetchFactIds: (_) async => const [],
+            fetchCards: (_) async => duePile,
+            downloadMedia: (_, path) async {
+              await File(path).create(recursive: true);
+              return path;
+            },
+            downloadMediaBatch: (_, _) async =>
+                throw const MediaBatchUnsupported(),
+            fetchMediaVersions: (_, _) async => const {},
+            isOnline: () async => true,
+          );
+          final r = repo(
+            now: now,
+            trackPostpone: OfflinePackageDownloader.whilePostponing,
+            writeCards: (id, write) async {
+              await downloader.writeCards(id, write);
+              if (!marked.isCompleted) marked.complete();
+              await release.future;
+            },
+          );
+
+          final skipping = skip(r);
+          await marked.future;
+          expect(await downloader.download('d1'), isTrue);
+          expect((await store.getDeck('d1'))!.cardsOutdated, isTrue);
+
+          release.complete();
+          expect(await skipping, PostponeOutcome.applied);
+          expect((await store.getDeck('d1'))!.cardsOutdated, isTrue);
+        },
+      );
+
       test('marks a first download still running before sending', () async {
         bool? markedWhileSending;
         remote.onPostpone = () async => markedWhileSending = await isOutdated();
@@ -1261,6 +1382,51 @@ void main() {
         expect(await isOutdated(), isTrue);
         await r.loadNextDueCard(deckId: 'd1');
         expect(remote.loads, 1);
+      });
+
+      test('a halt before the mark does not keep the settle window', () async {
+        final downloader = OfflinePackageDownloader(
+          store: store,
+          mediaRootDir: dir.path,
+          fetchDeck: (_) async => const Deck(
+            id: 'd1',
+            name: 'N5',
+            rate: 1,
+            fields: ['Word', 'Meaning'],
+            minInterval: 0,
+            defInterval: 0,
+            maxInterval: 0,
+          ),
+          fetchFactsPage: (_, _, _) async =>
+              const OfflineFactsPage(facts: [], hasMore: false),
+          fetchFactIds: (_) async => const [],
+          fetchCards: (_) async => duePile,
+          downloadMedia: (_, path) async {
+            await File(path).create(recursive: true);
+            return path;
+          },
+          downloadMediaBatch: (_, _) async =>
+              throw const MediaBatchUnsupported(),
+          fetchMediaVersions: (_, _) async => const {},
+          isOnline: () async => true,
+        );
+        final r = repo(
+          now: now,
+          trackPostpone: OfflinePackageDownloader.whilePostponing,
+          writeCards: downloader.writeCards,
+          mayStillPostpone: OfflinePackageDownloader.mayStillPostpone,
+        );
+
+        late PostponeOutcome outcome;
+        await downloader.whileHalted('d1', () async {
+          outcome = await skip(r);
+        });
+        expect(outcome, PostponeOutcome.failed);
+        expect(remote.postpones, 0);
+        expect(
+          OfflinePackageDownloader.mayStillPostpone('d1', nowSec: () => now),
+          isFalse,
+        );
       });
 
       test('is not marked or sent after a removal while waiting', () async {

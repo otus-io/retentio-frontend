@@ -176,8 +176,8 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
     }
     final now = _nowSec();
     final sinceNow = Stopwatch()..start();
-    final row = await _currentRow(store, deck);
     final cards = await store.getCards(deckId);
+    final snapshot = {for (final c in cards) c.id: c};
     final latestReview = latestReviewOf(cards);
     final facts = {for (final f in await store.getFacts(deckId)) f.id: f};
     final scoped = [
@@ -193,6 +193,7 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
       // out of the queue even if the user leaves without reviewing it.
       if (mode == null && !identical(clamped, card)) {
         await store.putCards([clamped]);
+        snapshot[clamped.id] = clamped;
       }
       card = clamped;
     }
@@ -204,6 +205,32 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
       selection.nextCard,
       selection.nextUrgency,
     );
+    // A postpone refused while this load ran marks the copy outdated after
+    // the check above. Cards listed while the server may still postpone stay.
+    // The settle window can also end during the load, or a refresh can
+    // replace the cards and clear the mark.
+    var current = await _currentRow(store, deck);
+    if (current.cardsOutdated && !_mayStillPostpone(deckId)) {
+      if (!await _hasCurrentCards(store, deckId)) {
+        return const DeckStudyLoadResult(
+          cardDetail: null,
+          localCopyOutdated: true,
+        );
+      }
+      current = await _currentRow(store, deck);
+    }
+    if (await _missesSnapshot(
+      store,
+      deckId,
+      snapshot,
+      card,
+      selection.nextCard,
+    )) {
+      return const DeckStudyLoadResult(
+        cardDetail: null,
+        localCopyOutdated: true,
+      );
+    }
     return DeckStudyLoadResult(
       cardDetail: detail,
       nextCardDetail: next,
@@ -216,11 +243,11 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
       latestReview: latestReview,
       // The preview checks the rest. An outdated copy cannot be postponed.
       postponeSuggested:
-          !row.cardsOutdated &&
+          !current.cardsOutdated &&
           isPostponePile(
             cards.where((c) => !c.hidden && c.dueDate <= now).length,
             latestReview: latestReview,
-            rate: row.rate,
+            rate: current.rate,
             nowSec: now,
           ),
       more: mode == StudyMode.due && card == null
@@ -241,9 +268,8 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
     String deckId,
   ) async {
     if ((await store.getDeck(deckId))?.cardsOutdated != true) return true;
-    final isSettled = !_mayStillPostpone(deckId);
     if (!await _isOnline() || !await _downloadCards(deckId)) return false;
-    if (isSettled) {
+    if (!_mayStillPostpone(deckId)) {
       await store.updateDeck(deckId, (d) => d?.copyWith(cardsOutdated: false));
     }
     _localDecks.remove(deckId);
@@ -377,25 +403,56 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
     int? queueStart,
   ) async {
     if (!await _isOnline()) return PostponeOutcome.failed;
-    var marked = false;
-    await write(() async {
-      await store.updateDeck(
-        deckId,
-        (d) => (d ?? OfflineDeck(id: deckId, name: '', fields: const []))
-            .copyWith(cardsOutdated: true),
-      );
-      marked = true;
-    });
-    if (!marked) return PostponeOutcome.failed;
-    return _trackPostpone(
-      deckId,
-      () => _remote.postpone(
+    // Track before the mark: a download that started after the mark must see
+    // this postpone, or it can clear the mark with the old cards.
+    PostponeOutcome? skipped;
+    final outcome = await _trackPostpone(deckId, () async {
+      var marked = false;
+      await write(() async {
+        await store.updateDeck(
+          deckId,
+          (d) => (d ?? OfflineDeck(id: deckId, name: '', fields: const []))
+              .copyWith(cardsOutdated: true),
+        );
+        marked = true;
+      });
+      if (!marked) {
+        // Nothing was sent, so the settle window must not stay open.
+        skipped = PostponeOutcome.failed;
+        return PostponeOutcome.applied;
+      }
+      return _remote.postpone(
         deckId: deckId,
         steps: steps,
         latestReview: latestReview,
         queueStart: queueStart,
-      ),
-    );
+      );
+    });
+    return skipped ?? outcome;
+  }
+
+  /// Whether [card] or [next] changed in the store after they were read.
+  Future<bool> _missesSnapshot(
+    OfflineLearningStore store,
+    String deckId,
+    Map<String, OfflineCard> snapshot,
+    OfflineCard? card,
+    OfflineCard? next,
+  ) async {
+    if (card == null && next == null) return false;
+    final latest = {for (final c in await store.getCards(deckId)) c.id: c};
+    bool stale(OfflineCard? captured) {
+      if (captured == null) return false;
+      final before = snapshot[captured.id];
+      final current = latest[captured.id];
+      return before == null ||
+          current == null ||
+          current.lastReview != before.lastReview ||
+          current.dueDate != before.dueDate ||
+          current.hidden != before.hidden;
+    }
+
+    return stale(card) || stale(next);
   }
 
   Future<CardDetail?> _detail(

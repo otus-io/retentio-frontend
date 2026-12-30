@@ -100,11 +100,11 @@ DeckStudyRepository offlineFirstStudyRepository(
       ) ??
       false,
   refreshLocalCards: (deckId) async =>
-      await _runSessionTask(
-        session,
-        (s) => s.downloader.downloadCards(deckId),
-        'offline refresh after postpone',
-      ) ??
+      await _runSessionTask(session, (s) async {
+        // A queued postpone keeps the listed cards; upload it first.
+        await s.sync.flush(force: true, retryNow: true);
+        return s.downloader.downloadCards(deckId);
+      }, 'offline refresh after postpone') ??
       false,
   writeCards: (deckId, write) => _runSessionTask(
     session,

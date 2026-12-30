@@ -13,6 +13,8 @@ import 'package:retentio/features/offline_learning/domain/repositories/offline_l
 /// Cards and sync operations share the `offline_study` box (instead of
 /// separate `offline_cards` / `offline_sync_queue` boxes) because Hive has no
 /// cross-box transaction: [applyLocalChange] writes all rows in one `putAll`.
+/// The operation is written first, so a torn tail cannot keep moved cards
+/// without the queued operation. Some card moves can still be missing.
 class HiveOfflineLearningStore implements OfflineLearningStore {
   HiveOfflineLearningStore({
     required this.accountId,
@@ -246,8 +248,8 @@ class HiveOfflineLearningStore implements OfflineLearningStore {
     List<OfflineCard> cards,
     StudySyncOperation op,
   ) => _study.putAll({
-    for (final c in cards) _cardKey(c): c.toJson(),
     _syncKey(op.operationId): op.toJson(),
+    for (final c in cards) _cardKey(c): c.toJson(),
   });
 
   /// Nothing is awaited before the put, see [updateDeck].

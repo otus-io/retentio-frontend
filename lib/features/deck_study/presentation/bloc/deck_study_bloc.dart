@@ -456,8 +456,30 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
     if (!isPostponeBreak(_latestReview ?? _loadedAt, _nowSec()) ||
         _breakCheckedOn == PostponePromptLog.localDay(_now())) {
       if (_offerPending) {
-        final preview = await _postponePreview(suggested: true);
-        _emit(state.copyWith(postponePreview: preview));
+        _emit(state.copyWith(isLoading: true));
+        // Another device may have reviewed, so ask whether a prompt still
+        // applies instead of forcing the earlier suggestion.
+        final result = await _fetchCard();
+        // A failed reload is not a refusal: keep the offer for the next return.
+        if (!result.isKnown) {
+          await _showResult(result, offerPostpone: false);
+          return;
+        }
+        if (state.cardDetail == null) {
+          await _showResult(result, offerPostpone: true);
+          return;
+        }
+        _latestReview = result.latestReview ?? _latestReview;
+        final preview = await _postponePreview(
+          suggested: result.postponeSuggested,
+        );
+        _emit(
+          state.copyWith(
+            isLoading: false,
+            postponePreview: preview,
+            clearPostponePreview: preview == null,
+          ),
+        );
       }
       return;
     }

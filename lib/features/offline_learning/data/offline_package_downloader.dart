@@ -1053,18 +1053,23 @@ class OfflinePackageDownloader {
     Future<void> Function()? commitFacts,
   }) async {
     final postponed = await _hasQueuedPostpone(deckId);
-    final before = {
-      for (final c in await _store.getCards(deckId)) c.id: _row(c),
+    final localBefore = await _store.getCards(deckId);
+    final before = {for (final c in localBefore) c.id: _row(c)};
+    final scheduleBefore = {
+      for (final c in localBefore) c.id: (c.lastReview, c.dueDate),
     };
     final remote = await (fetchCards ?? _fetchCards)(deckId);
     _checkHalted(deckId);
     final seeded = await _cardTurns.run<bool?>(deckId, () async {
-      if (overwrite && await _missesChange(deckId, remote, before)) return null;
+      if (overwrite && await _missesChange(deckId, remote, before)) {
+        return null;
+      }
       await commitFacts?.call();
       return _commitCards(
         deckId,
         remote,
         before,
+        scheduleBefore,
         postponed: postponed || await _hasQueuedPostpone(deckId),
         overwrite: overwrite,
       );
@@ -1089,9 +1094,12 @@ class OfflinePackageDownloader {
     return remote.any((listed) {
       final card = local[listed.id];
       if (card == null) return before.containsKey(listed.id);
-      return !card.dirty &&
-          before[card.id] != _row(card) &&
-          (card.lastReview > listed.lastReview || card.hidden != listed.hidden);
+      if (card.dirty || before[card.id] == _row(card)) return false;
+      // A review confirmed while the list was in flight can have a last
+      // review behind the listed clock, so any schedule change counts.
+      return card.lastReview != listed.lastReview ||
+          card.dueDate != listed.dueDate ||
+          card.hidden != listed.hidden;
     });
   }
 
@@ -1102,7 +1110,8 @@ class OfflinePackageDownloader {
   Future<bool> _commitCards(
     String deckId,
     List<OfflineCard> remote,
-    Map<String, String> before, {
+    Map<String, String> before,
+    Map<String, (int, int)> scheduleBefore, {
     required bool postponed,
     required bool overwrite,
   }) async {
@@ -1110,17 +1119,39 @@ class OfflinePackageDownloader {
     // A card written while the list was in flight (e.g. an upload confirmed
     // it) or deleted meanwhile is newer than the listed copy.
     final localIds = {for (final c in local) c.id};
+    final queued = [
+      for (final op in await _store.getOperations())
+        if (op.deckId == deckId) op,
+    ];
+    final hideOnly =
+        {
+          for (final op in queued)
+            if (op.type == StudySyncType.hide) op.cardId,
+        }..removeAll({
+          for (final op in queued)
+            if (op.type != StudySyncType.hide) op.cardId,
+        });
+    final localById = {for (final c in local) c.id: c};
     final keepIds = {
       if (postponed) ...localIds,
       if (!overwrite) ...before.keys.where((id) => !localIds.contains(id)),
       for (final c in local)
         if (c.dirty || (!overwrite && before[c.id] != _row(c))) c.id,
-      for (final op in await _store.getOperations())
-        if (op.deckId == deckId) op.cardId,
+      for (final op in queued) op.cardId,
     };
     final updates = [
       for (final c in remote)
-        if (!keepIds.contains(c.id)) c,
+        if (!keepIds.contains(c.id))
+          c
+        else if (!postponed &&
+            hideOnly.contains(c.id) &&
+            localById[c.id] != null &&
+            scheduleBefore[c.id] ==
+                (localById[c.id]!.lastReview, localById[c.id]!.dueDate))
+          c.copyWith(
+            hidden: localById[c.id]!.hidden,
+            dirty: localById[c.id]!.dirty,
+          ),
     ];
     if (updates.isNotEmpty) await _store.putCards(updates);
     // Cards deleted on the server; dirty ones are dropped by their sync's 404.

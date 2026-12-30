@@ -206,6 +206,32 @@ void main() {
     expect(await bob.getOperations(), hasLength(1));
   });
 
+  test('a torn postpone write keeps the queued operation', () async {
+    await store.putCards([for (var i = 0; i < 12; i++) _card('c$i')]);
+    await store.applyLocalChange(
+      [
+        for (var i = 0; i < 12; i++)
+          _card('c$i').copyWith(dueDate: 9, dirty: true),
+      ],
+      const StudySyncOperation(
+        operationId: 'p1',
+        sequence: 1,
+        deckId: 'd1',
+        type: StudySyncType.postpone,
+        createdAt: 1,
+        steps: 1,
+      ),
+    );
+    await Hive.close();
+    final file = File('${dir.path}/${HiveOfflineLearningStore.studyBox}.hive');
+    final bytes = await file.readAsBytes();
+    await file.writeAsBytes(bytes.sublist(0, bytes.length - 1));
+    Hive.init(dir.path);
+    store = await HiveOfflineLearningStore.open(accountId: 'alice');
+
+    expect((await store.getOperations()).single.operationId, 'p1');
+  });
+
   test('applyLocalChange writes card and operation', () async {
     await store.putCards([_card('c1')]);
     await store.applyLocalChange([

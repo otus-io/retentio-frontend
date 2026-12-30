@@ -426,6 +426,7 @@ void main() {
         Future.value([_card('c1', dueDate: 1)]),
         oldCards.future,
         newCards.future,
+        Future.value([_card('c1', dueDate: 3)]),
       ];
       final downloader = build(
         fetchDeck: (_) async => _remoteDeck(updatedAt: DateTime.utc(2026)),
@@ -546,6 +547,117 @@ void main() {
         expect(store.cards['c2']!.dueDate, 2);
       });
     }
+
+    test(
+      'lists again when a confirmed review is behind the listed clock',
+      () async {
+        final listed = Completer<List<OfflineCard>>();
+        final answers = [
+          Future.value([_card('c1', lastReview: 1, dueDate: 2)]),
+          listed.future,
+          Future.value([_card('c1', lastReview: 50, dueDate: 110)]),
+        ];
+        final downloader = build(
+          factIds: const [],
+          fetchCards: (_) => answers.removeAt(0),
+        );
+        expect(await downloader.download('d1'), isTrue);
+        await store.putCards([
+          _card('c1', lastReview: 40, dueDate: 100).copyWith(dirty: true),
+        ]);
+
+        final cards = downloader.downloadCards('d1');
+        await pumpEventQueue();
+        await store.putCards([_card('c1', lastReview: 50, dueDate: 110)]);
+        listed.complete([_card('c1', lastReview: 55, dueDate: 90)]);
+
+        expect(await cards, isTrue);
+        expect(answers, isEmpty);
+        expect(store.cards['c1']!.lastReview, 50);
+        expect(store.cards['c1']!.dueDate, 110);
+      },
+    );
+
+    test(
+      'lists again when a review started during listing is behind the clock',
+      () async {
+        final listed = Completer<List<OfflineCard>>();
+        final answers = [
+          Future.value([_card('c1', lastReview: 55, dueDate: 90)]),
+          listed.future,
+          Future.value([_card('c1', lastReview: 50, dueDate: 110)]),
+        ];
+        final downloader = build(
+          factIds: const [],
+          fetchCards: (_) => answers.removeAt(0),
+        );
+        expect(await downloader.download('d1'), isTrue);
+
+        final cards = downloader.downloadCards('d1');
+        await pumpEventQueue();
+        await store.putCards([_card('c1', lastReview: 50, dueDate: 110)]);
+        listed.complete([_card('c1', lastReview: 55, dueDate: 90)]);
+
+        expect(await cards, isTrue);
+        expect(store.cards['c1']!.lastReview, 50);
+        expect(store.cards['c1']!.dueDate, 110);
+      },
+    );
+
+    test('lists again when a confirmed review kept the listed time', () async {
+      final listed = Completer<List<OfflineCard>>();
+      final answers = [
+        Future.value([_card('c1', lastReview: 1, dueDate: 2)]),
+        listed.future,
+        Future.value([_card('c1', lastReview: 50, dueDate: 110)]),
+      ];
+      final downloader = build(
+        factIds: const [],
+        fetchCards: (_) => answers.removeAt(0),
+      );
+      expect(await downloader.download('d1'), isTrue);
+      await store.putCards([
+        _card('c1', lastReview: 40, dueDate: 100).copyWith(dirty: true),
+      ]);
+
+      final cards = downloader.downloadCards('d1');
+      await pumpEventQueue();
+      await store.putCards([_card('c1', lastReview: 50, dueDate: 110)]);
+      listed.complete([_card('c1', lastReview: 50, dueDate: 90)]);
+
+      expect(await cards, isTrue);
+      expect(store.cards['c1']!.dueDate, 110);
+    });
+
+    test(
+      'lists again when a confirmed hide kept the listed schedule',
+      () async {
+        final listed = Completer<List<OfflineCard>>();
+        final answers = [
+          Future.value([_card('c1', lastReview: 1, dueDate: 2)]),
+          listed.future,
+          Future.value([
+            _card('c1', lastReview: 1, dueDate: 2).copyWith(hidden: true),
+          ]),
+        ];
+        final downloader = build(
+          factIds: const [],
+          fetchCards: (_) => answers.removeAt(0),
+        );
+        expect(await downloader.download('d1'), isTrue);
+        await store.putCards([_card('c1').copyWith(hidden: true, dirty: true)]);
+
+        final cards = downloader.downloadCards('d1');
+        await pumpEventQueue();
+        await store.putCards([
+          _card('c1', lastReview: 1, dueDate: 2).copyWith(hidden: true),
+        ]);
+        listed.complete([_card('c1', lastReview: 1, dueDate: 2)]);
+
+        expect(await cards, isTrue);
+        expect(store.cards['c1']!.hidden, isTrue);
+      },
+    );
 
     test('without overwrite keeps a review made meanwhile', () async {
       final listed = Completer<List<OfflineCard>>();
@@ -2796,6 +2908,139 @@ void main() {
     expect([deck.totalReviews, deck.totalReviewsToday], [70, 7]);
     expect(deck.lastSyncedAt, 30);
   });
+
+  test(
+    'a queued hide takes the server schedule of a refused postpone',
+    () async {
+      store.decks['d1'] = const OfflineDeck(
+        id: 'd1',
+        name: 'Deck',
+        fields: [],
+        downloadedAt: 1,
+      );
+      store.cards['c1'] = _card(
+        'c1',
+        lastReview: 50,
+        dueDate: 80,
+      ).copyWith(hidden: true, dirty: true);
+      store.ops.add(
+        const StudySyncOperation(
+          operationId: 'h',
+          sequence: 1,
+          deckId: 'd1',
+          cardId: 'c1',
+          type: StudySyncType.hide,
+          createdAt: 1,
+          hidden: true,
+        ),
+      );
+
+      expect(
+        await build(
+          remoteCards: [_card('c1', lastReview: 10, dueDate: 20)],
+        ).downloadCards('d1'),
+        isTrue,
+      );
+      expect(store.cards['c1']!.lastReview, 10);
+      expect(store.cards['c1']!.dueDate, 20);
+      expect(store.cards['c1']!.hidden, isTrue);
+      expect(store.cards['c1']!.dirty, isTrue);
+
+      store.ops.add(
+        const StudySyncOperation(
+          operationId: 'r',
+          sequence: 2,
+          deckId: 'd1',
+          cardId: 'c1',
+          type: StudySyncType.review,
+          createdAt: 2,
+          interval: 60,
+          lastReview: 50,
+        ),
+      );
+      store.cards['c1'] = store.cards['c1']!.copyWith(
+        lastReview: 50,
+        dueDate: 80,
+      );
+      expect(
+        await build(
+          remoteCards: [_card('c1', lastReview: 10, dueDate: 20)],
+        ).downloadCards('d1'),
+        isTrue,
+      );
+      expect(store.cards['c1']!.lastReview, 50);
+      expect(store.cards['c1']!.dueDate, 80);
+    },
+  );
+
+  test('a queued hide keeps a review confirmed during listing', () async {
+    store.decks['d1'] = const OfflineDeck(
+      id: 'd1',
+      name: 'Deck',
+      fields: [],
+      downloadedAt: 1,
+    );
+    store.cards['c1'] = _card('c1', lastReview: 10, dueDate: 20);
+    final listed = Completer<List<OfflineCard>>();
+    final cards = build(fetchCards: (_) => listed.future).downloadCards('d1');
+    await pumpEventQueue();
+    store.cards['c1'] = _card(
+      'c1',
+      lastReview: 50,
+      dueDate: 110,
+    ).copyWith(hidden: true, dirty: true);
+    store.ops.add(
+      const StudySyncOperation(
+        operationId: 'h',
+        sequence: 1,
+        deckId: 'd1',
+        cardId: 'c1',
+        type: StudySyncType.hide,
+        createdAt: 1,
+        hidden: true,
+      ),
+    );
+    listed.complete([_card('c1', lastReview: 10, dueDate: 20)]);
+
+    expect(await cards, isTrue);
+    expect(store.cards['c1']!.lastReview, 50);
+    expect(store.cards['c1']!.dueDate, 110);
+    expect(store.cards['c1']!.hidden, isTrue);
+  });
+
+  test(
+    'a queued hide does not restore a card deleted during listing',
+    () async {
+      store.decks['d1'] = const OfflineDeck(
+        id: 'd1',
+        name: 'Deck',
+        fields: [],
+        downloadedAt: 1,
+      );
+      store.cards['c1'] = _card('c1').copyWith(hidden: true, dirty: true);
+      store.ops.add(
+        const StudySyncOperation(
+          operationId: 'h',
+          sequence: 1,
+          deckId: 'd1',
+          cardId: 'c1',
+          type: StudySyncType.hide,
+          createdAt: 1,
+          hidden: true,
+        ),
+      );
+      final listed = Completer<List<OfflineCard>>();
+      final cards = build(
+        fetchCards: (_) => listed.future,
+      ).downloadCards('d1', overwrite: false);
+      await pumpEventQueue();
+      store.cards.remove('c1');
+      listed.complete([_card('c1')]);
+
+      expect(await cards, isTrue);
+      expect(store.cards['c1'], isNull);
+    },
+  );
 
   test('re-download keeps dirty cards and cards with queued ops', () async {
     store.cards['dirty'] = _card('dirty', lastReview: 77).copyWith(dirty: true);
