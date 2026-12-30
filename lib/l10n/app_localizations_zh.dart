@@ -2589,6 +2589,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get studyAgain => '再复习一遍';
 
   @override
+  String studyAgainAllReviewed(int count) {
+    return '$count 张卡片已全部复习一遍';
+  }
+
+  @override
+  String studyAgainProgress(int count, int total) {
+    return '已看 $count/$total 张';
+  }
+
+  @override
   String get studyLearnTitle => '学习新卡片';
 
   @override

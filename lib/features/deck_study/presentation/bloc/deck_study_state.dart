@@ -101,7 +101,8 @@ class DeckStudyState extends Equatable {
 
   final StudyMode mode;
 
-  /// Cards to learn, and learned so far, with [StudyMode.unseen].
+  /// Cards to learn, and learned so far, with [StudyMode.unseen]. All seen
+  /// cards, and those reviewed so far, with [StudyMode.again].
   final int batchSize;
   final int batchReviewed;
 

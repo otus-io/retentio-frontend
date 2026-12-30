@@ -20,6 +20,8 @@ class StudyMoreHeader extends StatelessWidget {
     final theme = Theme.of(context);
     final DeckStudyState(:mode, :batchSize, :batchReviewed) = state;
     final isLearning = mode == StudyMode.unseen;
+    final isAgain = mode == StudyMode.again;
+    final hasSeenAll = batchSize > 0 && batchReviewed >= batchSize;
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 8, 12, 0),
       child: Column(
@@ -43,6 +45,9 @@ class StudyMoreHeader extends StatelessWidget {
               Expanded(
                 child: Text(switch (mode) {
                   StudyMode.unseen => loc.studyLearnTitle,
+                  StudyMode.again when hasSeenAll => loc.studyAgainAllReviewed(
+                    batchSize,
+                  ),
                   StudyMode.again => loc.studyAgain,
                   _ => loc.studyKeepReviewing,
                 }, style: DeckTextStyles.progressLabel(theme)),
@@ -51,6 +56,14 @@ class StudyMoreHeader extends StatelessWidget {
                 Text(
                   loc.studyBatchProgress(batchReviewed, batchSize),
                   style: DeckTextStyles.progressValue(theme),
+                ),
+              if (isAgain && !hasSeenAll)
+                Flexible(
+                  child: Text(
+                    loc.studyAgainProgress(batchReviewed, batchSize),
+                    textAlign: TextAlign.end,
+                    style: DeckTextStyles.progressValue(theme),
+                  ),
                 ),
               AppButton(
                 label: loc.studyStop,

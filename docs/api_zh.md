@@ -2957,6 +2957,8 @@ Accept: application/json
 | `postpone_suggested` | 应提示用户 [推迟复习](#推迟复习) 时为 `true`：到期卡片至少 `3 * rate` 张且距上次复习至少 3 天，或到期卡片至少 `5 * rate` 张（从未复习过的卡组也适用）；同时跳过时间能减少到期数量。否则省略。 |
 | `days_away` | 距上次复习的完整天数，可能为 0；从未复习过的卡组为 0。仅与 `postpone_suggested` 一同返回。 |
 
+**`review_count`**（位于 `card`、`next_card` 及卡片列表中的每张卡片）为该卡片的复习次数，包括提前复习。重复提交该卡片的最近一次复习（`last_review` 相同）不会再次计数；但若该时间在未来，则会按每次请求的时间保存，因而可能重复计数。隐藏和推迟不计入。该字段加入之前的复习不包含在内。
+
 #### 学习模式
 
 `due_date - last_review == 1` 的卡片为**未学**卡片，其余为**已学**卡片。`due_date <= now` 时卡片**到期**。
@@ -3012,6 +3014,7 @@ Accept: application/json
       "due_date": 1763269800,
       "hidden": false,
       "created_at": 1763269600,
+      "review_count": 3,
       "front": [{ "text": "Apple" }],
       "back": [{ "text": "苹果" }]
     },
@@ -3024,6 +3027,7 @@ Accept: application/json
       "due_date": 1763269900,
       "hidden": false,
       "created_at": 1763269500,
+      "review_count": 3,
       "front": [{ "text": "Book" }],
       "back": [{ "text": "书" }],
       "urgency": 0.5
@@ -3048,6 +3052,7 @@ Accept: application/json
       "due_date": 1763269702,
       "hidden": false,
       "created_at": 1763269700,
+      "review_count": 3,
       "front": [{ "field": "Word", "text": "Apple" }],
       "back": [{ "field": "Translation", "text": "苹果" }]
     },
@@ -3072,6 +3077,7 @@ Accept: application/json
       "due_date": 1763269800,
       "hidden": false,
       "created_at": 1763269600,
+      "review_count": 3,
       "front": [
         {
           "field": "Word",
@@ -3103,6 +3109,7 @@ Accept: application/json
       "due_date": 1763269800,
       "hidden": false,
       "created_at": 1763269600,
+      "review_count": 3,
       "front": [
         {
           "field": "Example",
@@ -3138,6 +3145,7 @@ Accept: application/json
       "due_date": 1763269800,
       "hidden": false,
       "created_at": 1763269600,
+      "review_count": 3,
       "front": [{ "field": "Question", "text": "Only front text" }],
       "back": []
     },
@@ -3163,6 +3171,7 @@ Accept: application/json
       "due_date": 1763269800,
       "hidden": false,
       "created_at": 1763269600,
+      "review_count": 3,
       "front": [
         { "field": "Front", "text": "Word" },
         {
@@ -3384,7 +3393,8 @@ Accept: application/json
         "last_review": 1710000000,
         "due_date": 1710500000,
         "hidden": true,
-        "created_at": 1709000000
+        "created_at": 1709000000,
+        "review_count": 12
       }
     ]
   },
@@ -4114,7 +4124,7 @@ QA 走查使用 `GET /api/decks/{id}/facts/ids?unverified_columns=0,2`：按升�
 | | **400** | `something went wrong, interval is 0 or negative, try delete fact id: {factId}`（仅在不带 `mode` 时） |
 | | **404** | `Fact not found` |
 | | **404** | `tag not found`（设置了 `tag_id` 查询参数时） |
-| | **500** | `Card template invalid for fact`、`Error serializing card data`、`Error updating card in Redis`、`Error retrieving cards`、`Error retrieving facts`、`Error retrieving tag` |
+| | **500** | `Card template invalid for fact`、`Error updating card in Redis`、`Error retrieving cards`、`Error retrieving facts`、`Error retrieving tag` |
 | `PATCH /api/decks/{id}/card` | **400** | `card_id is required` |
 | | **400** | `card_id must be a non-empty string` |
 | | **400** | `Must include either "interval" or "hidden" field` |
@@ -4129,7 +4139,7 @@ QA 走查使用 `GET /api/decks/{id}/facts/ids?unverified_columns=0,2`：按升�
 | | **400** | `hidden must be a boolean` |
 | | **400** | `Unsupported operation, supported operations: interval, visibility` |
 | | **404** | `Card not found` |
-| | **500** | `Error checking card membership`、`Error parsing card data`、`Error serializing card data`、`Error updating card` |
+| | **500** | `Error checking card membership`、`Error parsing card data`、`Error updating card` |
 | `DELETE /api/decks/{id}/cards/{cardId}` | **404** | `Card not found` |
 | | **500** | `Error checking card`、`Error deleting card` |
 | `GET /api/decks/{id}/cards` | **404** | `tag not found`（设置了 `tag_id` 查询参数时） |

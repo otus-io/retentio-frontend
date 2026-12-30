@@ -69,6 +69,9 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
   /// A due card was reviewed since the user last went to the due cards.
   bool _hasReviewedDue = false;
 
+  /// Cards reviewed since [StudyMode.again] was chosen.
+  final Set<String> _reviewedAgain = {};
+
   /// The first card waits at most this long for the postpone preview.
   static const postponePreviewTimeout = Duration(seconds: 10);
 
@@ -191,8 +194,13 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
     }
     if (event is DeckStudyMoreRequested) {
       // A second tap must not start over.
-      if (state.done == null) return;
-      await _startStudy(event.mode, batchSize: event.batchSize);
+      final done = state.done;
+      if (done == null) return;
+      final isAgain = event.mode == StudyMode.again;
+      await _startStudy(
+        event.mode,
+        batchSize: isAgain ? done.more.seen : event.batchSize,
+      );
       return;
     }
     if (event is DeckStudyTagsRequested) {
@@ -232,6 +240,7 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
   }) async {
     final offer = offerPostpone || state.postponePreview != null;
     _hasReviewedDue = false;
+    _reviewedAgain.clear();
     _emit(_restarted(state, mode: mode, batchSize: batchSize));
     await _loadCard(resetProgress: true, offerPostpone: offer);
   }
@@ -285,8 +294,9 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
   }
 
   Future<void> _handleNextCard(bool hideCurrentCard) async {
-    final cardId = state.cardDetail?.card.id;
-    if (cardId == null || cardId.isEmpty) {
+    final card = state.cardDetail?.card;
+    final cardId = card?.id;
+    if (card == null || cardId == null || cardId.isEmpty) {
       await _loadCard(resetProgress: false);
       return;
     }
@@ -325,6 +335,7 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
       return;
     }
 
+    _countAgain(card, isRemoved: hideCurrentCard);
     if (!hideCurrentCard) {
       // The break is over, and the backlog may be small enough by now.
       _offerPending = false;
@@ -383,6 +394,29 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
     return true;
   }
 
+  /// Counts each card once. A card never reviewed was not in the total, so
+  /// reviewing it adds it.
+  void _countAgain(Card card, {required bool isRemoved}) {
+    if (state.mode != StudyMode.again) return;
+    final wasUnseen = card.dueDate - card.lastReview == 1;
+    if (isRemoved) {
+      _reviewedAgain.remove(card.id);
+    } else {
+      _reviewedAgain.add(card.id);
+    }
+    final change = switch ((wasUnseen, isRemoved)) {
+      (true, false) => 1,
+      (false, true) => -1,
+      _ => 0,
+    };
+    _emit(
+      state.copyWith(
+        batchSize: state.batchSize + change,
+        batchReviewed: _reviewedAgain.length,
+      ),
+    );
+  }
+
   Future<void> _handleDeleteCard(String cardId) async {
     final success = await _deleteStudyCardUseCase(
       deckId: state.deckId,
@@ -398,6 +432,8 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
       return;
     }
 
+    final card = state.cardDetail?.card;
+    if (card != null && card.id == cardId) _countAgain(card, isRemoved: true);
     await _loadCard(resetProgress: false);
   }
 
