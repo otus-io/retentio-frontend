@@ -434,6 +434,7 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
   }
 
   /// Whether [card] or [next] changed in the store after they were read.
+  /// An empty selection still misses a refresh that made a card due.
   Future<bool> _missesSnapshot(
     OfflineLearningStore store,
     String deckId,
@@ -441,7 +442,6 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
     OfflineCard? card,
     OfflineCard? next,
   ) async {
-    if (card == null && next == null) return false;
     final latest = {for (final c in await store.getCards(deckId)) c.id: c};
     bool stale(OfflineCard? captured) {
       if (captured == null) return false;
@@ -454,6 +454,10 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
           current.hidden != before.hidden;
     }
 
+    if (card == null && next == null) {
+      if (latest.length != snapshot.length) return true;
+      return latest.values.any(stale);
+    }
     return stale(card) || stale(next);
   }
 

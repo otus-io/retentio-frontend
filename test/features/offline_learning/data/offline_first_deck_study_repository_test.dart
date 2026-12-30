@@ -1231,6 +1231,48 @@ void main() {
     );
 
     test(
+      'a load that found no card misses a refresh that makes one due',
+      () async {
+        await seed();
+        await store.putCards([
+          for (final c in duePile) c.copyWith(dueDate: now + day),
+        ]);
+        final gated = _GatedCardsStore(store);
+        final r = repo(s: Future.value(gated), now: now);
+
+        final loading = r.loadNextDueCard(deckId: 'd1', mode: StudyMode.due);
+        await gated.reading.future;
+        await store.putCards(duePile);
+        gated.gate.complete();
+
+        final result = await loading;
+        expect(result.cardDetail, isNull);
+        expect(result.localCopyOutdated, isTrue);
+      },
+    );
+
+    test('a load that found no card misses a card added meanwhile', () async {
+      await seed();
+      await store.putCards([
+        for (final c in duePile) c.copyWith(dueDate: now + day),
+      ]);
+      final gated = _GatedCardsStore(store);
+      final r = repo(s: Future.value(gated), now: now);
+
+      final loading = r.loadNextDueCard(deckId: 'd1', mode: StudyMode.due);
+      await gated.reading.future;
+      await store.putCards([
+        ...duePile.map((c) => c.copyWith(dueDate: now + day)),
+        _card('c4', 'f1', last: now, due: now),
+      ]);
+      gated.gate.complete();
+
+      final result = await loading;
+      expect(result.cardDetail, isNull);
+      expect(result.localCopyOutdated, isTrue);
+    });
+
+    test(
       'a settle window that ends during the load still deals a card',
       () async {
         await seed();
