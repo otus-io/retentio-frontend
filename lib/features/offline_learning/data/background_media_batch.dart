@@ -190,10 +190,19 @@ CancellableMediaBatchFn backgroundMediaBatchDownloader({
       }
       try {
         if (isCancelled) throw StateError('media batch cancelled');
+        var saved = 0;
+        var refused = 0;
         await readMediaBatch(
           file.openRead(),
           update.responseHeaders?['content-type'] ?? '',
-          onPart,
+          (key, bytes) async {
+            await onPart(key, bytes);
+            bytes == null ? refused++ : saved++;
+          },
+        );
+        logger.i(
+          'Media batch ${task.taskId} unpacked: $saved saved, '
+          '$refused refused, ${mediaKeys.length} requested',
         );
       } finally {
         // Hands the turn to the next batch, if any waits.
