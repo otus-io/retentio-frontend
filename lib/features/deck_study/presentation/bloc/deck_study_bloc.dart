@@ -440,6 +440,18 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
 
   int _nowSec() => _now().millisecondsSinceEpoch ~/ 1000;
 
+  /// Same card still on screen, with the schedule the last load showed.
+  bool _sameShownCard(CardDetail? shown, CardDetail? fetched) {
+    if (shown == null || fetched == null) return false;
+    final a = shown.card;
+    final b = fetched.card;
+    return a.id == b.id &&
+        a.factId == b.factId &&
+        a.dueDate == b.dueDate &&
+        a.lastReview == b.lastReview &&
+        a.hidden == b.hidden;
+  }
+
   /// After a break the card on screen may be outdated, and answering it would
   /// end the break before the prompt appears, so it is requested again first.
   /// When that fails, the old card is replaced by the retry screen.
@@ -465,8 +477,8 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
           await _showResult(result, offerPostpone: false);
           return;
         }
-        // Another device may have reviewed or removed the card on screen.
-        if (state.cardDetail?.card.id != result.cardDetail?.card.id) {
+        // Another device may have reviewed, removed or rescheduled the card.
+        if (!_sameShownCard(state.cardDetail, result.cardDetail)) {
           await _showResult(result, offerPostpone: true);
           return;
         }
@@ -475,7 +487,7 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
           suggested: result.postponeSuggested,
         );
         _emit(
-          state.copyWith(
+          _withRefreshedCounts(state, result).copyWith(
             isLoading: false,
             postponePreview: preview,
             clearPostponePreview: preview == null,

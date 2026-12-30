@@ -744,6 +744,41 @@ void main() {
       expect(state().refreshedDueCardsCount, 29);
     });
 
+    test('applies a refreshed schedule of the same card on return', () async {
+      final refreshed = sampleCardDetail(id: 'a');
+      await open([
+        loaded('a'),
+        DeckStudyLoadResult(
+          cardDetail: refreshed.copyWith(
+            card: refreshed.card.copyWith(dueDate: 100, lastReview: 50),
+          ),
+          refreshedDueCardsCount: 29,
+          latestReview: secondsAgo(const Duration(days: 10)),
+          postponeSuggested: true,
+        ),
+      ], preview: () async => null);
+
+      await send(const DeckStudyReturned());
+      expect(state().cardDetail!.card.dueDate, 100);
+      expect(state().cardDetail!.card.lastReview, 50);
+      expect(state().refreshedDueCardsCount, 29);
+    });
+
+    test('applies a hidden refresh of the same card on return', () async {
+      await open([
+        loaded('a'),
+        DeckStudyLoadResult(
+          cardDetail: sampleCardDetail(id: 'a', hidden: true),
+          refreshedDueCardsCount: 29,
+          latestReview: secondsAgo(const Duration(days: 10)),
+          postponeSuggested: true,
+        ),
+      ], preview: () async => null);
+
+      await send(const DeckStudyReturned());
+      expect(state().cardDetail!.card.hidden, isTrue);
+    });
+
     test('takes away a card that is no longer due on return', () async {
       await open([
         loaded('a'),
