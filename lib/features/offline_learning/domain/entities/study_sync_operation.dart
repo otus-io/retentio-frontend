@@ -1,5 +1,3 @@
-import 'package:retentio/features/deck_study/domain/entities/postpone_preview.dart';
-
 enum StudySyncType { review, hide, postpone }
 
 enum StudySyncStatus { pending, failed }
@@ -117,7 +115,7 @@ class StudySyncOperation {
         interval: (json['interval'] as num?)?.toInt(),
         lastReview: (json['last_review'] as num?)?.toInt(),
         hidden: json['hidden'] as bool?,
-        steps: _stepsFromJson(json),
+        steps: (json['steps'] as num?)?.toInt(),
         queueStart: (json['queue_start'] as num?)?.toInt(),
         attempts: (json['attempts'] as num?)?.toInt() ?? 0,
         httpAttempts: (json['http_attempts'] as num?)?.toInt() ?? 0,
@@ -128,14 +126,6 @@ class StudySyncOperation {
         lastError: json['last_error'] as String?,
         maybeApplied: json['maybe_applied'] == true,
       );
-
-  /// Entries queued without `step_hours` counted steps of 12 hours.
-  static int? _stepsFromJson(Map<String, dynamic> json) {
-    final steps = (json['steps'] as num?)?.toInt();
-    if (steps == null) return null;
-    final stepHours = (json['step_hours'] as num?)?.toInt() ?? 12;
-    return steps * stepHours ~/ postponeStepHours;
-  }
 
   Map<String, dynamic> toJson() => {
     'operation_id': operationId,
@@ -148,7 +138,6 @@ class StudySyncOperation {
     'last_review': lastReview,
     'hidden': hidden,
     'steps': steps,
-    'step_hours': postponeStepHours,
     'queue_start': queueStart,
     'attempts': attempts,
     'http_attempts': httpAttempts,
