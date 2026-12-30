@@ -5,9 +5,11 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:background_downloader/background_downloader.dart';
+import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:retentio/core/network/dio_client.dart';
+import 'package:retentio/features/offline_learning/data/offline_package_downloader.dart';
 import 'package:retentio/features/offline_learning/data/remote_offline_package_data_source.dart';
 import 'package:retentio/services/apis/api_service.dart';
 import 'package:retentio/services/index.dart';
@@ -21,6 +23,9 @@ typedef CancelDownloadTaskFn = Future<bool> Function(String taskId);
 /// Cancels every task of a group; returns how many there were.
 typedef ResetDownloadGroupFn = Future<int> Function(String group);
 
+/// Sets how many tasks of a group the OS downloader runs at once.
+typedef LimitDownloadGroupsFn = Future<void> Function(int perGroup);
+
 /// The group of the media batch tasks, which no other download uses.
 const mediaBatchGroup = 'media_batch';
 
@@ -28,9 +33,11 @@ const mediaBatchGroup = 'media_batch';
 /// app left behind: a task the OS kept after the app was killed would
 /// otherwise still run, with the token of then, even after a logout. Run it
 /// once per app process, before any batch: the reset also drops the tasks of
-/// this process without settling them.
+/// this process without settling them. Then, on Android, limits the batches of
+/// this process to [OfflinePackageDownloader.mediaBatchConcurrency] at once.
 Future<void> clearLeftoverMediaBatches({
   ResetDownloadGroupFn? reset,
+  LimitDownloadGroupsFn? limit,
   Future<String> Function()? tempDir,
 }) async {
   final resetGroup = reset ?? (group) => FileDownloader().reset(group: group);
@@ -44,9 +51,31 @@ Future<void> clearLeftoverMediaBatches({
     // Batches still run; their own files are deleted once read.
     logger.w('Leftover media batches not cleared: $e');
   }
+  try {
+    await (limit ?? _limitGroups)(
+      OfflinePackageDownloader.mediaBatchConcurrency,
+    );
+  } catch (e) {
+    // Batches still run, only more of them at once.
+    logger.w('Media batches not limited: $e');
+  }
+}
+
+/// Android only, where the download service keeps the app and this queue
+/// running. The queue stands still while iOS suspends the app, so there the
+/// system gets every batch at once and schedules them itself.
+Future<void> _limitGroups(int perGroup) async {
+  if (defaultTargetPlatform != TargetPlatform.android) return;
+  await FileDownloader().configure(
+    globalConfig: (Config.holdingQueue, (null, null, perGroup)),
+  );
 }
 
 const _batchDir = 'media_batches';
+
+/// How often the OS downloader repeats a failed batch, waiting longer each
+/// time, before the batch counts as failed.
+const mediaBatchTaskRetries = 3;
 
 Future<String> _tempDir() async => (await getTemporaryDirectory()).path;
 
@@ -123,6 +152,7 @@ CancellableMediaBatchFn backgroundMediaBatchDownloader({
       baseDirectory: BaseDirectory.root,
       directory: dir,
       group: mediaBatchGroup,
+      retries: mediaBatchTaskRetries,
     );
     if (isCancelled) throw StateError('media batch cancelled');
     taskId = task.taskId;

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:retentio/core/network/connectivity_service.dart';
@@ -12,6 +13,7 @@ import 'package:retentio/features/offline_learning/domain/entities/offline_fact.
 import 'package:retentio/features/offline_learning/domain/entities/study_sync_operation.dart';
 import 'package:retentio/features/offline_learning/domain/repositories/offline_learning_store.dart';
 import 'package:retentio/features/offline_learning/domain/services/deck_turns.dart';
+import 'package:retentio/features/offline_learning/domain/services/slots.dart';
 import 'package:retentio/models/deck.dart';
 import 'package:retentio/models/tag.dart';
 import 'package:retentio/services/index.dart';
@@ -83,6 +85,8 @@ class OfflinePackageDownloader {
     Future<bool> Function()? isOnline,
     ValueListenable<bool>? foreground,
     Stream<void> Function()? connectivityChanged,
+    Future<void> Function(Duration delay)? wait,
+    void Function(bool downloading)? onDownloading,
   }) : _store = store,
        _mediaRootDir = mediaRootDir,
        _fetchDeck = fetchDeck ?? DeckService.of.getDeckDetail,
@@ -100,12 +104,23 @@ class OfflinePackageDownloader {
        _nowSec = nowSec ?? _defaultNowSec,
        _isOnline = isOnline ?? hasNetworkConnection,
        _foreground = foreground,
-       _connectivityChanged = connectivityChanged {
+       _connectivityChanged = connectivityChanged,
+       _wait = wait ?? Future<void>.delayed,
+       _onDownloading = onDownloading {
     _foreground?.addListener(_onForeground);
   }
 
   static const int factsPageSize = 200;
+
+  /// Decks that fetch their facts at once. Facts are small and need the app
+  /// open, so every deck gets them early and its media can go to the OS.
+  static const int factsDeckConcurrency = 16;
+
+  /// Version lookups at once, per deck and of all decks together.
   static const int versionLookupConcurrency = 4;
+  static const int versionLookupTotal = 16;
+
+  /// Single media files at once, of all decks together.
   static const int mediaDownloadConcurrency = 64;
   static const int mediaBatchSize = 200;
 
@@ -113,9 +128,17 @@ class OfflinePackageDownloader {
   /// task, which Android WorkManager refuses (crashing the app) past 10 KB,
   /// URL and headers included.
   static const int backgroundBatchBodyBytes = 6000;
-  static const int mediaBatchConcurrency = 4;
-  static const int mediaBatchRetries = 2;
-  static const int resumeConcurrency = 2;
+
+  /// Media batches at once, of all decks together. For background batches
+  /// the queue of the OS downloader applies it, on Android only.
+  static const int mediaBatchConcurrency = 6;
+
+  /// Failures in a row, without a file saved in between, after which a deck
+  /// goes on file by file. Batches cut off together count as one failure.
+  static const int mediaBatchRetries = 8;
+
+  /// The wait before batches go on after a failure doubles up to this.
+  static const Duration mediaBatchMaxBackoff = Duration(seconds: 30);
 
   // Share of the progress each stage fills; media takes the rest.
   static const double _deckShare = 0.05;
@@ -143,6 +166,10 @@ class OfflinePackageDownloader {
   final Future<bool> Function() _isOnline;
   final ValueListenable<bool>? _foreground;
   final Stream<void> Function()? _connectivityChanged;
+  final Future<void> Function(Duration delay) _wait;
+
+  /// Told true when a first download starts and false when none is left.
+  final void Function(bool downloading)? _onDownloading;
   StreamSubscription<void>? _offlineWait;
   var _disposed = false;
   final Map<String, Future<bool>> _inFlight = {};
@@ -158,6 +185,11 @@ class OfflinePackageDownloader {
   /// Commits of downloaded cards and [writeCards] runs, so that neither
   /// overwrites what the other wrote after it read the cards.
   final DeckTurns _cardTurns = DeckTurns();
+
+  final Slots _factSlots = Slots(factsDeckConcurrency);
+  final Slots _lookupSlots = Slots(versionLookupTotal);
+  final Slots _batchSlots = Slots(mediaBatchConcurrency);
+  final Slots _fileSlots = Slots(mediaDownloadConcurrency);
 
   /// Halt starts and ends so far, of one deck (or of all under null). They
   /// tell a card request or postpone made before a removal from one after it.
@@ -176,10 +208,16 @@ class OfflinePackageDownloader {
   final Map<String, ValueNotifier<double?>> _progress = {};
   final Map<String, ValueNotifier<bool>> _failed = {};
   final Set<String> _resumed = {};
+
+  /// Decks whose run was in the background at some point, so that a failure
+  /// may come from there also when it shows only after the return.
   final Set<String> _leftForeground = {};
   final Set<String> _resumeWhenForeground = {};
 
-  /// Per deck, one completer per media batch in flight; completed to cancel it.
+  bool get _inBackground => _foreground?.value == false;
+
+  /// Per deck, one completer per media batch in flight or wait before the next
+  /// one; completed to cancel it.
   final Map<String, Set<Completer<void>>> _batchCancels = {};
   var _haltsAll = 0;
 
@@ -272,10 +310,10 @@ class OfflinePackageDownloader {
   }
 
   /// Downloads the decks of [deckIds] that are not study-ready yet, picking up
-  /// downloads cut short by closing the app, [resumeConcurrency] at a time.
-  /// Only when online, and each deck at most once per app run, so a deck that
-  /// keeps failing is not retried on every list refresh (its retry button
-  /// still works). A deck being downloaded already is joined, not repeated.
+  /// downloads cut short by closing the app. Only when online, and each deck
+  /// at most once per app run, so a deck that keeps failing is not retried on
+  /// every list refresh (its retry button still works). A deck being downloaded
+  /// already is joined, not repeated.
   Future<void> resumeMissing(Iterable<String> deckIds) async {
     try {
       if (!await _isOnline()) return;
@@ -287,14 +325,7 @@ class OfflinePackageDownloader {
         for (final id in deckIds)
           if (!ready.contains(id) && _resumed.add(id)) id,
       ];
-      var next = 0;
-      Future<void> worker() async {
-        while (next < pending.length) {
-          await download(pending[next++]);
-        }
-      }
-
-      await Future.wait([for (var w = 0; w < resumeConcurrency; w++) worker()]);
+      await Future.wait(pending.map(download));
     } catch (e) {
       logger.w('Offline download resume failed: $e');
     }
@@ -444,9 +475,13 @@ class OfflinePackageDownloader {
   Future<bool> _trackInFlight(String deckId, Future<bool> started) {
     late final Future<bool> tracked;
     tracked = started.whenComplete(() {
-      if (identical(_inFlight[deckId], tracked)) _inFlight.remove(deckId);
+      if (identical(_inFlight[deckId], tracked)) {
+        _inFlight.remove(deckId);
+        if (_inFlight.isEmpty) _onDownloading?.call(false);
+      }
       unawaited(_kickPaused());
     });
+    if (_inFlight.isEmpty) _onDownloading?.call(true);
     return _inFlight[deckId] = tracked;
   }
 
@@ -499,6 +534,17 @@ class OfflinePackageDownloader {
     }
   }
 
+  /// A failing connectivity check does not count: it must not pause a download
+  /// that could go on.
+  Future<bool> _isKnownOffline() async {
+    try {
+      return !await _isOnline();
+    } catch (e) {
+      logger.w('Offline download connectivity check failed: $e');
+      return false;
+    }
+  }
+
   /// Kicks the paused downloads again on the next connectivity change, which
   /// waits once more if the device is still offline.
   void _waitForNetwork() {
@@ -516,7 +562,7 @@ class OfflinePackageDownloader {
     // This run replaces a paused one, which must not start again after it.
     _resumeWhenForeground.remove(deckId);
     void noteLeft() {
-      if (_foreground?.value == false) _leftForeground.add(deckId);
+      if (_inBackground) _leftForeground.add(deckId);
     }
 
     noteLeft();
@@ -549,11 +595,16 @@ class OfflinePackageDownloader {
     return false;
   }
 
-  Future<bool> _writePackage(String deckId, {required bool resume}) async {
+  /// Fetches the deck and its facts. `complete` is null when nothing but the
+  /// cards may have changed, else whether every listed fact was saved.
+  Future<({_Checkpoint checkpoint, bool? complete})> _fetchFacts(
+    String deckId, {
+    required bool resume,
+  }) async {
     _checkHalted(deckId);
     final checkpoint = await _startCheckpoint(deckId, resume: resume);
     if (resume && _factsUnchanged(checkpoint)) {
-      return _refreshCards(deckId, checkpoint);
+      return (checkpoint: checkpoint, complete: null);
     }
     // Facts finished before a pause are kept only while the deck lists the
     // very same facts.
@@ -566,6 +617,15 @@ class OfflinePackageDownloader {
     if (!checkpoint.factsDone) {
       factsComplete = await _syncFacts(deckId, checkpoint);
     }
+    return (checkpoint: checkpoint, complete: factsComplete);
+  }
+
+  Future<bool> _writePackage(String deckId, {required bool resume}) async {
+    // The slot is free again before the media, which can take long.
+    final (:checkpoint, complete: factsComplete) = await _factSlots.run(
+      () => _fetchFacts(deckId, resume: resume),
+    );
+    if (factsComplete == null) return _refreshCards(deckId, checkpoint);
     _report(deckId, _deckShare + _factsShare);
     final facts = checkpoint.facts;
     final tags = checkpoint.tags.values.toList()
@@ -927,19 +987,31 @@ class OfflinePackageDownloader {
       }
     }
     var next = 0;
+    var interrupted = false;
+    // Leaving the app starts no new lookup; those running settle first.
+    bool more() {
+      if (next == pending.length) return false;
+      if (_inBackground) interrupted = true;
+      return !interrupted;
+    }
+
     Future<void> worker() async {
-      // Leaving the app starts no new lookup; those running settle first.
-      while (next < pending.length && !_leftForeground.contains(deckId)) {
-        final i = pending[next++];
-        final fact = result[i];
-        result[i] = fact.withMediaVersions(await _lookupVersions(deckId, fact));
+      while (more()) {
+        await _lookupSlots.run(() async {
+          if (!more()) return; // Changed while waiting for the slot.
+          final i = pending[next++];
+          final fact = result[i];
+          result[i] = fact.withMediaVersions(
+            await _lookupVersions(deckId, fact),
+          );
+        });
       }
     }
 
     await Future.wait([
       for (var w = 0; w < versionLookupConcurrency; w++) worker(),
     ]);
-    if (next < pending.length) throw const _DownloadInterrupted();
+    if (interrupted) throw const _DownloadInterrupted();
     return result;
   }
 
@@ -1122,35 +1194,42 @@ class OfflinePackageDownloader {
     var complete = true;
     var interrupted = false;
     var next = 0;
+    // Leaving the foreground pauses the download: files in flight finish,
+    // no new one starts, and it resumes when the app is back.
+    bool more() {
+      if (next == keys.length) return false;
+      if (_inBackground) interrupted = true;
+      return !interrupted;
+    }
+
     Future<void> worker() async {
-      // Leaving the foreground pauses the download: files in flight finish,
-      // no new one starts, and it resumes when the app is back.
-      while (next < keys.length &&
-          !interrupted &&
-          !_leftForeground.contains(deckId)) {
-        final key = keys[next++];
-        try {
-          await _downloadOne(deckId, key);
-        } on _DownloadHalted {
-          rethrow;
-        } catch (e, s) {
-          if (_leftForeground.contains(deckId)) {
-            interrupted = true;
-            logger.w('Offline media $key paused with the app: $e');
-            continue; // Not saved, so not counted in the progress.
-          } else {
-            complete = false;
-            logger.e('Offline media $key failed: $e', stackTrace: s);
+      while (more()) {
+        await _fileSlots.run(() async {
+          if (!more()) return; // Changed while waiting for the slot.
+          final key = keys[next++];
+          try {
+            await _downloadOne(deckId, key);
+          } on _DownloadHalted {
+            rethrow;
+          } catch (e, s) {
+            if (_leftForeground.contains(deckId)) {
+              interrupted = true;
+              logger.w('Offline media $key paused with the app: $e');
+              return; // Not saved, so not counted in the progress.
+            } else {
+              complete = false;
+              logger.e('Offline media $key failed: $e', stackTrace: s);
+            }
           }
-        }
-        tick(key);
+          tick(key);
+        });
       }
     }
 
     await Future.wait([
       for (var w = 0; w < mediaDownloadConcurrency; w++) worker(),
     ]);
-    if (interrupted || _leftForeground.contains(deckId)) {
+    if (interrupted || _inBackground) {
       throw const _DownloadInterrupted();
     }
     return complete;
@@ -1159,9 +1238,11 @@ class OfflinePackageDownloader {
   /// Fetches the uncached [keys] [mediaBatchSize] per request, fewer when a
   /// background body would pass [backgroundBatchBodyBytes]. Returns the
   /// keys it settled: saved, or refused by the server, which clears
-  /// `complete`. A failed batch's missing keys go into a new batch, up to
-  /// [mediaBatchRetries] times per download; after that, or on a server
-  /// without the batch endpoint, the rest is left to the per-file loop.
+  /// `complete`. A failed batch's missing keys go into a new batch, until more
+  /// than [mediaBatchRetries] failures in a row; after that, or on a server
+  /// without the batch endpoint, the rest is left to the per-file loop. A
+  /// failure in the background or while the device is offline pauses the
+  /// download instead.
   Future<({Set<String> settled, bool complete})> _downloadMediaBatches(
     String deckId,
     Set<String> keys,
@@ -1171,7 +1252,10 @@ class OfflinePackageDownloader {
     final settled = <String>{};
     var complete = true;
     var failed = false;
-    var retries = 0;
+    var interrupted = false;
+    var failures = 0;
+    var outages = 0;
+    Future<void>? backoff;
     var next = 0;
     Future<void> onPart(String key, Stream<List<int>>? bytes) async {
       if (bytes == null) {
@@ -1181,48 +1265,105 @@ class OfflinePackageDownloader {
         await _saveMediaStream(deckId, key, bytes);
       }
       settled.add(key);
+      failures = 0;
       tick();
     }
 
-    bool more() =>
-        next < batches.length &&
-        !failed &&
-        (_batchesInBackground || !_leftForeground.contains(deckId));
+    bool more() {
+      if (next == batches.length || failed) return false;
+      if (_inBackground && !_batchesInBackground) interrupted = true;
+      return !interrupted;
+    }
+
+    Future<void> backOff() async {
+      // In the background the network is likely cut off, so retries fail too.
+      if (_inBackground || await _isKnownOffline()) {
+        interrupted = true;
+      } else if (failures > mediaBatchRetries) {
+        failed = true;
+      } else {
+        final delay = Duration(seconds: 1 << max(0, failures - 1));
+        await _cancellable(
+          deckId,
+          (cancel) => Future.any([
+            _wait(delay < mediaBatchMaxBackoff ? delay : mediaBatchMaxBackoff),
+            cancel,
+          ]),
+        );
+      }
+    }
+
+    Future<void> runNext() async {
+      // No await until the batch is registered, so a halt either stops it
+      // here or completes its cancel.
+      _checkHalted(deckId);
+      final batch = batches[next++];
+      final outagesBefore = outages;
+      try {
+        await _cancellable(
+          deckId,
+          (cancel) => _downloadMediaBatch(batch, onPart, cancel),
+        );
+      } on _DownloadHalted {
+        rethrow;
+      } catch (e) {
+        // A batch cancelled by the halt fails; the halt is the reason.
+        _checkHalted(deckId);
+        logger.w('Offline media batch failed: $e');
+        if (e is MediaBatchUnsupported) {
+          failed = true;
+          return;
+        }
+        final missing = [...batch.where((k) => !settled.contains(k))];
+        if (missing.isEmpty) return;
+        batches.add(missing);
+        // Another batch cut off by the same outage has counted it already.
+        if (outages != outagesBefore) return;
+        outages++;
+        failures++;
+        backoff = backOff();
+      }
+    }
+
     Future<void> worker() async {
       while (more()) {
-        // No await until the batch is registered, so a halt either stops it
-        // here or completes its cancel.
-        _checkHalted(deckId);
-        final batch = batches[next++];
-        final cancel = Completer<void>();
-        final cancels = _batchCancels.putIfAbsent(deckId, () => {})
-          ..add(cancel);
-        try {
-          await _downloadMediaBatch(batch, onPart, cancel.future);
-        } on _DownloadHalted {
-          rethrow;
-        } catch (e) {
-          // A batch cancelled by the halt fails; the halt is the reason.
-          _checkHalted(deckId);
-          final missing = [...batch.where((k) => !settled.contains(k))];
-          failed = e is MediaBatchUnsupported || ++retries > mediaBatchRetries;
-          logger.w('Offline media batch failed (fallback=$failed): $e');
-          if (!failed && missing.isNotEmpty) batches.add(missing);
-        } finally {
-          cancels.remove(cancel);
-          if (cancels.isEmpty) _batchCancels.remove(deckId);
+        // Waits without a slot, so other decks go on.
+        await backoff;
+        if (_batchesInBackground) {
+          if (more()) await runNext();
+        } else {
+          // The deck may have no batch left once the slot is free.
+          await _batchSlots.run(() async {
+            if (more()) await runNext();
+          });
         }
       }
     }
 
-    // The OS queues background batches itself and runs them while the app is
-    // suspended, so all of them are handed over at once.
+    // The OS downloader queues background batches itself and runs them while
+    // the app is suspended, so all of them are handed over at once.
     final workers = _batchesInBackground
         ? batches.length
         : mediaBatchConcurrency;
     // A worker that re-queues a batch is still running, so it picks it up.
     await Future.wait([for (var w = 0; w < workers; w++) worker()]);
+    if (interrupted) throw const _DownloadInterrupted();
     return (settled: settled, complete: complete);
+  }
+
+  /// Runs [action], whose cancel completes when the deck is halted.
+  Future<void> _cancellable(
+    String deckId,
+    Future<void> Function(Future<void> cancel) action,
+  ) async {
+    final cancel = Completer<void>();
+    final cancels = _batchCancels.putIfAbsent(deckId, () => {})..add(cancel);
+    try {
+      await action(cancel.future);
+    } finally {
+      cancels.remove(cancel);
+      if (cancels.isEmpty) _batchCancels.remove(deckId);
+    }
   }
 
   List<List<String>> _splitMediaBatches(Iterable<String> keys) {

@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
@@ -143,6 +145,42 @@ void main() {
     expect(first!.accountId, 'alice');
     expect(first.store, isA<HiveOfflineLearningStore>());
     expect(identical(first, second), isTrue);
+  });
+
+  test('the download service runs while a deck downloads', () async {
+    const service = MethodChannel('srs.app.retentio/download_service');
+    final binding = TestWidgetsFlutterBinding.instance;
+    final messenger = binding.defaultBinaryMessenger;
+    final calls = <String>[];
+    Future<void> report(bool running) => messenger.handlePlatformMessage(
+      service.name,
+      service.codec.encodeMethodCall(MethodCall('running', running)),
+      (_) {},
+    );
+    messenger.setMockMethodCallHandler(service, (call) async {
+      calls.add(call.method);
+      return null;
+    });
+    addTearDown(() async {
+      await report(false);
+      messenger.setMockMethodCallHandler(service, null);
+      binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    });
+    SharedPreferences.setMockInitialValues({'username': 'alice'});
+    networkDioClient.dio.interceptors.add(_FailingInterceptor());
+    final session = (await OfflineLearningSessions().current())!;
+    addTearDown(session.dispose);
+
+    final running = session.downloader.download('d1');
+    await report(true);
+    binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    expect(calls, ['start']);
+    expect(session.foreground!.value, isTrue);
+
+    await running;
+    expect(calls, ['start', 'stop']);
+    await report(false);
+    expect(session.foreground!.value, isFalse);
   });
 
   test('fetches and saves the username when none is stored', () async {

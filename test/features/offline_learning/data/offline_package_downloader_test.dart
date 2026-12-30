@@ -211,6 +211,28 @@ OfflineCard _card(String id, {int lastReview = 0, int dueDate = 0}) =>
       dueDate: dueDate,
     );
 
+/// Holds back the actions passing it until it is opened, and counts them.
+class _Gate {
+  var _open = Completer<void>();
+  var active = 0;
+  var peak = 0;
+  var passed = 0;
+
+  void reset() {
+    _open = Completer<void>();
+    active = peak = passed = 0;
+  }
+
+  void open() => _open.complete();
+
+  Future<void> pass() async {
+    passed++;
+    peak = ++active > peak ? active : peak;
+    await _open.future;
+    active--;
+  }
+}
+
 void main() {
   late _FakeStore store;
   late Directory tmp;
@@ -218,12 +240,16 @@ void main() {
   late List<String> downloadedUrls;
   late List<String> versionLookups;
 
+  /// Seconds waited before each retry of the media batches.
+  late List<int> waits;
+
   setUp(() async {
     store = _FakeStore();
     tmp = await Directory.systemTemp.createTemp('offline_dl_test');
     factOffsets = [];
     downloadedUrls = [];
     versionLookups = [];
+    waits = [];
   });
 
   tearDown(() => tmp.delete(recursive: true));
@@ -252,6 +278,10 @@ void main() {
     int now = 1000,
     int Function()? clock,
     ValueListenable<bool>? foreground,
+    Future<bool> Function()? isOnline,
+    Stream<void> Function()? connectivityChanged,
+    Future<void> Function(Duration)? wait,
+    void Function(bool downloading)? onDownloading,
   }) => OfflinePackageDownloader(
     store: store,
     mediaRootDir: tmp.path,
@@ -291,8 +321,11 @@ void main() {
           return const {};
         },
     nowSec: clock ?? () => now,
-    isOnline: () async => online,
+    isOnline: isOnline ?? () async => online,
     foreground: foreground,
+    connectivityChanged: connectivityChanged,
+    wait: wait ?? (delay) async => waits.add(delay.inSeconds),
+    onDownloading: onDownloading,
   );
 
   test('fetches all fact pages and marks the deck ready', () async {
@@ -2140,7 +2173,7 @@ void main() {
       },
     );
 
-    test('downloads at most two decks at a time', () async {
+    test('fetches the facts of at most sixteen decks at a time', () async {
       final gate = Completer<void>();
       var active = 0;
       var peak = 0;
@@ -2153,15 +2186,16 @@ void main() {
         },
       );
 
-      final running = downloader.resumeMissing(['a', 'b', 'c', 'd', 'e']);
-      await Future<void>.delayed(Duration.zero);
-      await Future<void>.delayed(Duration.zero);
+      final running = downloader.resumeMissing([
+        for (var i = 0; i < 20; i++) 'd$i',
+      ]);
+      await pumpEventQueue();
       gate.complete();
       await running;
 
-      expect(OfflinePackageDownloader.resumeConcurrency, 2);
-      expect(peak, 2);
-      expect(store.decks, hasLength(5));
+      expect(OfflinePackageDownloader.factsDeckConcurrency, 16);
+      expect(peak, 16);
+      expect(store.decks, hasLength(20));
     });
 
     test('joins a download that is already running', () async {
@@ -2190,6 +2224,221 @@ void main() {
 
       expect(fetched, isEmpty);
     });
+  });
+
+  group('limits shared by all decks', () {
+    const mp3 = [0x49, 0x44, 0x33, 0, 0];
+
+    final gate = _Gate();
+    setUp(gate.reset);
+
+    /// Every deck has [files] facts with one audio each.
+    OfflinePackageDownloader decksOf(
+      int files, {
+      DownloadMediaFn? downloadMedia,
+      DownloadMediaBatchFn? downloadMediaBatch,
+      CancellableMediaBatchFn? backgroundMediaBatch,
+      FetchMediaVersionsFn? fetchMediaVersions,
+      ValueListenable<bool>? foreground,
+    }) => build(
+      fetchFactsPage: (deckId, _, _) async => OfflineFactsPage(
+        facts: [
+          for (var i = 0; i < files; i++)
+            OfflineFact(
+              deckId: deckId,
+              id: '$deckId-f$i',
+              entries: [FactEntry(audio: '$deckId-a$i')],
+            ),
+        ],
+        hasMore: false,
+      ),
+      downloadMedia: downloadMedia,
+      downloadMediaBatch: downloadMediaBatch,
+      backgroundMediaBatch: backgroundMediaBatch,
+      fetchMediaVersions: fetchMediaVersions,
+      foreground: foreground,
+    );
+
+    Future<void> saveAll(
+      List<String> keys,
+      Future<void> Function(String key, Stream<List<int>>? bytes) onPart,
+    ) async {
+      for (final key in keys) {
+        await onPart(key, Stream.value(mp3));
+      }
+    }
+
+    test('media in progress does not hold up the facts of others', () async {
+      const decks = OfflinePackageDownloader.factsDeckConcurrency + 4;
+      final downloader = decksOf(
+        1,
+        backgroundMediaBatch: (keys, onPart, _) async {
+          await gate.pass();
+          await saveAll(keys, onPart);
+        },
+      );
+
+      final running = downloader.resumeMissing([
+        for (var i = 0; i < decks; i++) 'd$i',
+      ]);
+      await pumpEventQueue(times: 200);
+
+      // Every deck handed its batch to the OS while none has finished.
+      expect(gate.active, decks);
+      expect(store.decks, isEmpty);
+
+      gate.open();
+      await running;
+      expect(store.decks, hasLength(decks));
+    });
+
+    test('media batches', () async {
+      const limit = OfflinePackageDownloader.mediaBatchConcurrency;
+      final downloader = decksOf(
+        OfflinePackageDownloader.mediaBatchSize * 2,
+        downloadMediaBatch: (keys, onPart) async {
+          await gate.pass();
+          await saveAll(keys, onPart);
+        },
+      );
+
+      final running = downloader.resumeMissing(['a', 'b', 'c', 'd', 'e']);
+      await pumpEventQueue(times: 200);
+      expect(gate.active, limit);
+
+      gate.open();
+      await running;
+      expect(gate.peak, limit);
+      expect(gate.passed, 10);
+      expect(downloadedUrls, isEmpty);
+      expect(store.decks, hasLength(5));
+    });
+
+    test('single media files', () async {
+      const limit = OfflinePackageDownloader.mediaDownloadConcurrency;
+      final downloader = decksOf(
+        limit,
+        downloadMedia: (url, path) async {
+          await gate.pass();
+          return writeMedia(url, path);
+        },
+      );
+
+      final running = downloader.resumeMissing(['a', 'b']);
+      await pumpEventQueue(times: 200);
+      expect(gate.active, limit);
+
+      gate.open();
+      await running;
+      expect(gate.peak, limit);
+      expect(downloadedUrls, hasLength(limit * 2));
+    });
+
+    test('version lookups', () async {
+      const limit = OfflinePackageDownloader.versionLookupTotal;
+      final downloader = decksOf(
+        8,
+        fetchMediaVersions: (_, _) async {
+          await gate.pass();
+          return const {};
+        },
+      );
+
+      final running = downloader.resumeMissing([
+        for (var i = 0; i < 6; i++) 'd$i',
+      ]);
+      await pumpEventQueue(times: 200);
+      expect(gate.active, limit);
+
+      gate.open();
+      await running;
+      expect(gate.peak, limit);
+      expect(gate.passed, 48);
+    });
+
+    test('decks resumed together after a pause', () async {
+      const limit = OfflinePackageDownloader.mediaBatchConcurrency;
+      final foreground = ValueNotifier(true);
+      var cutOff = true;
+      final downloader = decksOf(
+        1,
+        foreground: foreground,
+        downloadMediaBatch: (keys, onPart) async {
+          await gate.pass();
+          if (cutOff) throw StateError('connection lost');
+          await saveAll(keys, onPart);
+        },
+      );
+      final ids = [for (var i = 0; i < 13; i++) 'd$i'];
+
+      final running = downloader.resumeMissing(ids);
+      await pumpEventQueue(times: 200);
+      expect(gate.active, limit);
+      foreground.value = false;
+      gate.open();
+      await running;
+      // The decks still waiting for a slot sent no request.
+      expect(gate.passed, limit);
+      expect(store.decks, isEmpty);
+
+      gate.reset();
+      cutOff = false;
+      foreground.value = true;
+      await pumpEventQueue(times: 200);
+      expect(gate.active, limit);
+
+      gate.open();
+      while (store.decks.length < ids.length) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      expect(gate.peak, limit);
+      expect(store.decks.keys, unorderedEquals(ids));
+    });
+
+    test(
+      'files waiting for a slot do not start once the app is left',
+      () async {
+        const files = OfflinePackageDownloader.mediaDownloadConcurrency;
+        final foreground = ValueNotifier(true);
+        final downloader = decksOf(
+          files,
+          foreground: foreground,
+          downloadMedia: (url, path) async {
+            await gate.pass();
+            return writeMedia(url, path);
+          },
+        );
+        final running = downloader.resumeMissing(['a', 'b']);
+        await pumpEventQueue(times: 200);
+        foreground.value = false;
+        gate.open();
+        await running;
+        expect(gate.passed, files);
+      },
+    );
+
+    test(
+      'lookups waiting for a slot do not start once the app is left',
+      () async {
+        final foreground = ValueNotifier(true);
+        final downloader = decksOf(
+          8,
+          foreground: foreground,
+          fetchMediaVersions: (_, _) async {
+            await gate.pass();
+            return const {};
+          },
+        );
+        final running = downloader.resumeMissing([
+          for (var i = 0; i < 6; i++) 'v$i',
+        ]);
+        await pumpEventQueue(times: 200);
+        foreground.value = false;
+        gate.open();
+        await running;
+        expect(gate.passed, OfflinePackageDownloader.versionLookupTotal);
+      },
+    );
   });
 
   group('refreshIfStale', () {
@@ -3881,9 +4130,299 @@ void main() {
 
       expect(await downloader.download('d1'), isTrue);
 
-      expect(calls, OfflinePackageDownloader.mediaBatchRetries + 1);
+      expect(OfflinePackageDownloader.mediaBatchRetries, 8);
+      expect(calls, 9);
+      expect(waits, [1, 2, 4, 8, 16, 30, 30, 30]);
       expect(downloadedUrls, ['/api/media/a0', '/api/media/a1']);
       expect(store.decks['d1']!.remoteUpdatedAt, updatedAt.toIso8601String());
+    });
+
+    test('a saved file starts the count of failures over', () async {
+      const files = 12;
+      final downloader = batched(files, (keys, onPart) async {
+        await onPart(keys.first, Stream.value(mp3));
+        throw StateError('connection reset');
+      });
+
+      expect(await downloader.download('d1'), isTrue);
+
+      // The last batch broke after its last file.
+      expect(waits, List.filled(files - 1, 1));
+      expect(downloadedUrls, isEmpty);
+      expect(store.media, hasLength(files));
+    });
+
+    test('batches cut off together count as one failure', () async {
+      const together = OfflinePackageDownloader.mediaBatchConcurrency;
+      const n = OfflinePackageDownloader.mediaBatchSize * together;
+      var calls = 0;
+      var cut = Completer<void>();
+      final downloader = batched(n, (keys, onPart) async {
+        final round = calls++ ~/ together;
+        if (round < 3) {
+          if (calls % together == 0) {
+            cut.complete();
+            cut = Completer<void>();
+          } else {
+            await cut.future;
+          }
+          throw StateError('connection reset');
+        }
+        for (final key in keys) {
+          await onPart(key, Stream.value(mp3));
+        }
+      });
+
+      expect(await downloader.download('d1'), isTrue);
+
+      expect(calls, together * 4);
+      expect(waits, [1, 2, 4]);
+      expect(downloadedUrls, isEmpty);
+    });
+
+    test('a failure while offline waits for the network', () async {
+      var online = false;
+      var calls = 0;
+      final network = StreamController<void>.broadcast();
+      addTearDown(network.close);
+      final downloader = build(
+        pages: [
+          [
+            _fact('f1', entries: const [FactEntry(audio: 'a1')]),
+          ],
+        ],
+        factIds: ['f1'],
+        isOnline: () async => online,
+        connectivityChanged: () => network.stream,
+        downloadMediaBatch: (keys, onPart) async {
+          if (calls++ == 0) throw StateError('network lost');
+          await onPart(keys.single, Stream.value(mp3));
+        },
+      );
+
+      expect(await downloader.download('d1'), isFalse);
+      await pumpEventQueue();
+      expect(calls, 1);
+      expect(waits, isEmpty);
+      expect(downloadedUrls, isEmpty);
+      expect(downloader.failedOf('d1').value, isFalse);
+      expect(downloader.progressOf('d1').value, isNotNull);
+
+      online = true;
+      network.add(null);
+      while (store.decks.isEmpty) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      expect(calls, 2);
+      expect(downloadedUrls, isEmpty);
+      expect(store.decks['d1']!.isReady, isTrue);
+    });
+
+    test('a failing connectivity check does not pause the retries', () async {
+      var calls = 0;
+      final downloader = build(
+        pages: [
+          [
+            _fact('f1', entries: const [FactEntry(audio: 'a1')]),
+          ],
+        ],
+        isOnline: () async => throw StateError('no connectivity'),
+        downloadMediaBatch: (keys, onPart) async {
+          if (calls++ == 0) throw StateError('connection reset');
+          await onPart(keys.single, Stream.value(mp3));
+        },
+      );
+
+      expect(await downloader.download('d1'), isTrue);
+      expect(waits, [1]);
+      expect(downloadedUrls, isEmpty);
+    });
+
+    test('removing the deck ends the wait before a retry', () async {
+      final waiting = Completer<void>();
+      var calls = 0;
+      final downloader = build(
+        pages: [
+          [
+            _fact('f1', entries: const [FactEntry(audio: 'a1')]),
+          ],
+        ],
+        wait: (_) {
+          waiting.complete();
+          return Completer<void>().future;
+        },
+        downloadMediaBatch: (_, _) async {
+          calls++;
+          throw StateError('connection reset');
+        },
+      );
+
+      final running = downloader.download('d1');
+      await waiting.future;
+
+      expect(await downloader.whileHalted('d1', () async => true), isTrue);
+      expect(await running, isFalse);
+      expect(calls, 1);
+      expect(store.decks, isEmpty);
+    });
+
+    test('a batch of the OS failing in the background waits', () async {
+      final foreground = ValueNotifier(true);
+      var calls = 0;
+      final downloader = build(
+        foreground: foreground,
+        pages: [
+          [
+            _fact('f1', entries: const [FactEntry(audio: 'a1')]),
+          ],
+        ],
+        backgroundMediaBatch: (keys, onPart, _) async {
+          foreground.value = false;
+          calls++;
+          throw StateError('no network');
+        },
+      );
+
+      expect(await downloader.download('d1'), isFalse);
+      expect(calls, 1);
+      expect(waits, isEmpty);
+      expect(downloadedUrls, isEmpty);
+      expect(downloader.failedOf('d1').value, isFalse);
+    });
+
+    test('tells when downloads start and when none is left', () async {
+      final gates = {'a': Completer<Deck>(), 'b': Completer<Deck>()};
+      final downloading = <bool>[];
+      final downloader = build(
+        fetchDeck: (id) => gates[id]!.future,
+        fetchFactsPage: (_, _, _) async =>
+            const OfflineFactsPage(facts: [], hasMore: false),
+        onDownloading: downloading.add,
+      );
+
+      final a = downloader.download('a');
+      final b = downloader.download('b');
+      expect(downloading, [true]);
+
+      gates['a']!.complete(_deck);
+      await a;
+      expect(downloading, [true]);
+
+      gates['b']!.completeError(StateError('server down'));
+      await b;
+      expect(downloading, [true, false]);
+    });
+
+    group('a short switch to another app', () {
+      final foreground = ValueNotifier(true);
+      void switchAway() {
+        foreground.value = false;
+        foreground.value = true;
+      }
+
+      setUp(() => foreground.value = true);
+
+      List<List<OfflineFact>> pagesOf(int n) => [
+        [
+          for (var i = 0; i < n; i++)
+            _fact('f$i', entries: [FactEntry(audio: 'a$i')]),
+        ],
+      ];
+
+      test('does not pause the batches', () async {
+        const n =
+            OfflinePackageDownloader.mediaBatchSize *
+                OfflinePackageDownloader.mediaBatchConcurrency +
+            1;
+        var calls = 0;
+        final downloader = build(
+          foreground: foreground,
+          pages: pagesOf(n),
+          downloadMediaBatch: (keys, onPart) async {
+            if (calls++ == 0) switchAway();
+            for (final key in keys) {
+              await onPart(key, Stream.value(mp3));
+            }
+          },
+        );
+
+        expect(await downloader.download('d1'), isTrue);
+        expect(calls, OfflinePackageDownloader.mediaBatchConcurrency + 1);
+        expect(downloadedUrls, isEmpty);
+      });
+
+      test('does not pause single files', () async {
+        const n = OfflinePackageDownloader.mediaDownloadConcurrency + 1;
+        final downloader = build(
+          foreground: foreground,
+          pages: pagesOf(n),
+          downloadMedia: (url, path) {
+            if (downloadedUrls.isEmpty) switchAway();
+            return writeMedia(url, path);
+          },
+        );
+
+        expect(await downloader.download('d1'), isTrue);
+        expect(downloadedUrls, hasLength(n));
+      });
+
+      test('does not pause version lookups', () async {
+        const n = OfflinePackageDownloader.versionLookupConcurrency + 1;
+        final downloader = build(
+          foreground: foreground,
+          pages: pagesOf(n),
+          fetchMediaVersions: (_, factId) async {
+            if (versionLookups.isEmpty) switchAway();
+            versionLookups.add(factId);
+            return const {};
+          },
+        );
+
+        expect(await downloader.download('d1'), isTrue);
+        expect(versionLookups, hasLength(n));
+      });
+
+      test('resumes the batches when one ended meanwhile', () async {
+        const n =
+            OfflinePackageDownloader.mediaBatchSize *
+                OfflinePackageDownloader.mediaBatchConcurrency +
+            1;
+        final gate = Completer<void>();
+        var calls = 0;
+        final downloader = build(
+          foreground: foreground,
+          fetchFactsPage: (_, _, _) async =>
+              OfflineFactsPage(facts: pagesOf(n).single, hasMore: false),
+          factIds: [for (var i = 0; i < n; i++) 'f$i'],
+          downloadMediaBatch: (keys, onPart) async {
+            final first = calls++ == 0;
+            if (first) {
+              foreground.value = false;
+            } else {
+              await gate.future;
+            }
+            for (final key in keys) {
+              await onPart(key, Stream.value(mp3));
+            }
+          },
+        );
+
+        final running = downloader.download('d1');
+        while (store.media.length < 200) {
+          await Future<void>.delayed(const Duration(milliseconds: 5));
+        }
+        await pumpEventQueue();
+        foreground.value = true;
+        gate.complete();
+
+        expect(await running, isFalse);
+        while (store.decks.isEmpty) {
+          await Future<void>.delayed(const Duration(milliseconds: 5));
+        }
+        expect(store.decks['d1']!.isReady, isTrue);
+        expect(calls, OfflinePackageDownloader.mediaBatchConcurrency + 1);
+        expect(downloadedUrls, isEmpty);
+      });
     });
 
     test('a server without the batch endpoint is not retried', () async {
@@ -3960,6 +4499,7 @@ void main() {
       final downloader = OfflinePackageDownloader(
         store: store,
         mediaRootDir: tmp.path,
+        wait: (_) async {},
       );
 
       expect(await downloader.download('d1'), isTrue);
@@ -3979,6 +4519,7 @@ void main() {
       final ok = await OfflinePackageDownloader(
         store: store,
         mediaRootDir: tmp.path,
+        wait: (_) async {},
       ).download('d1');
 
       expect(ok, isTrue);
@@ -3992,6 +4533,7 @@ void main() {
       final ok = await OfflinePackageDownloader(
         store: store,
         mediaRootDir: tmp.path,
+        wait: (_) async {},
       ).download('d1');
 
       expect(ok, isTrue);
