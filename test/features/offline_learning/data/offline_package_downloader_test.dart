@@ -4238,6 +4238,79 @@ void main() {
       expect(downloadedUrls, isEmpty);
     });
 
+    test('a queued batch waits out a backoff that began meanwhile', () async {
+      const size = OfflinePackageDownloader.mediaBatchSize;
+      const slots = OfflinePackageDownloader.mediaBatchConcurrency;
+      List<OfflineFact> facts(String prefix, int n) => [
+        for (var i = 0; i < n; i++)
+          _fact('$prefix$i', entries: [FactEntry(audio: '$prefix$i')]),
+      ];
+      final release = Completer<void>();
+      final fail = Completer<void>();
+      final retry = Completer<void>();
+      var calls = 0;
+      final downloader = build(
+        fetchFactsPage: (deckId, _, _) async => OfflineFactsPage(
+          facts: deckId == 'd1'
+              ? facts('a', size * (slots - 1))
+              : facts('b', size + 1),
+          hasMore: false,
+        ),
+        wait: (_) => retry.future,
+        downloadMediaBatch: (keys, onPart) async {
+          if (keys.first.startsWith('b') && ++calls == 1) {
+            await fail.future;
+            throw StateError('server error');
+          }
+          if (keys.first.startsWith('a')) await release.future;
+          for (final key in keys) {
+            await onPart(key, Stream.value(mp3));
+          }
+        },
+      );
+
+      final first = downloader.download('d1');
+      await pumpEventQueue();
+      final second = downloader.download('d2');
+      await pumpEventQueue();
+      expect(calls, 1);
+
+      fail.complete();
+      await pumpEventQueue();
+      expect(calls, 1);
+
+      retry.complete();
+      release.complete();
+      expect(await first, isTrue);
+      expect(await second, isTrue);
+      expect(calls, 3);
+    });
+
+    test('removing a deck does not wait for other decks first', () async {
+      const slots = OfflinePackageDownloader.factsDeckConcurrency;
+      final release = Completer<void>();
+      final fetched = <String>[];
+      final downloader = build(
+        fetchFactsPage: (deckId, _, _) async {
+          fetched.add(deckId);
+          await release.future;
+          return const OfflineFactsPage(facts: [], hasMore: false);
+        },
+      );
+      final others = [
+        for (var i = 0; i < slots; i++) downloader.download('d$i'),
+      ];
+      final queued = downloader.download('queued');
+      await pumpEventQueue();
+
+      expect(await downloader.whileHalted('queued', () async => true), isTrue);
+      expect(await queued, isFalse);
+
+      release.complete();
+      await Future.wait(others);
+      expect(fetched, isNot(contains('queued')));
+    });
+
     test('removing the deck ends the wait before a retry', () async {
       final waiting = Completer<void>();
       var calls = 0;

@@ -622,7 +622,9 @@ class OfflinePackageDownloader {
 
   Future<bool> _writePackage(String deckId, {required bool resume}) async {
     // The slot is free again before the media, which can take long.
-    final (:checkpoint, complete: factsComplete) = await _factSlots.run(
+    final (:checkpoint, complete: factsComplete) = await _inSlot(
+      _factSlots,
+      deckId,
       () => _fetchFacts(deckId, resume: resume),
     );
     if (factsComplete == null) return _refreshCards(deckId, checkpoint);
@@ -997,7 +999,7 @@ class OfflinePackageDownloader {
 
     Future<void> worker() async {
       while (more()) {
-        await _lookupSlots.run(() async {
+        await _inSlot(_lookupSlots, deckId, () async {
           if (!more()) return; // Changed while waiting for the slot.
           final i = pending[next++];
           final fact = result[i];
@@ -1204,7 +1206,7 @@ class OfflinePackageDownloader {
 
     Future<void> worker() async {
       while (more()) {
-        await _fileSlots.run(() async {
+        await _inSlot(_fileSlots, deckId, () async {
           if (!more()) return; // Changed while waiting for the slot.
           final key = keys[next++];
           try {
@@ -1328,13 +1330,15 @@ class OfflinePackageDownloader {
     Future<void> worker() async {
       while (more()) {
         // Waits without a slot, so other decks go on.
-        await backoff;
+        final waited = backoff;
+        await waited;
         if (_batchesInBackground) {
           if (more()) await runNext();
         } else {
           // The deck may have no batch left once the slot is free.
-          await _batchSlots.run(() async {
-            if (more()) await runNext();
+          await _inSlot(_batchSlots, deckId, () async {
+            // A failure while waiting for the slot set a new backoff.
+            if (identical(waited, backoff) && more()) await runNext();
           });
         }
       }
@@ -1349,6 +1353,25 @@ class OfflinePackageDownloader {
     await Future.wait([for (var w = 0; w < workers; w++) worker()]);
     if (interrupted) throw const _DownloadInterrupted();
     return (settled: settled, complete: complete);
+  }
+
+  /// Runs [action] in one of [slots]. A halt ends the wait for it, which may
+  /// be long behind other decks.
+  Future<T> _inSlot<T>(
+    Slots slots,
+    String deckId,
+    Future<T> Function() action,
+  ) async {
+    _checkHalted(deckId);
+    late final T result;
+    try {
+      await _cancellable(deckId, (cancel) async {
+        result = await slots.run(action, cancel: cancel);
+      });
+    } on SlotCancelled {
+      throw _DownloadHalted();
+    }
+    return result;
   }
 
   /// Runs [action], whose cancel completes when the deck is halted.

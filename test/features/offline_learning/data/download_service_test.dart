@@ -61,6 +61,21 @@ void main() {
     expect(service.running.value, isFalse);
   });
 
+  test('asks again only for a wanted service that is not running', () async {
+    final service = DownloadService();
+    await service.restart();
+    expect(calls, isEmpty);
+
+    await service.start();
+    await service.restart();
+    expect(calls, ['start', 'start']);
+
+    await report('running', true);
+    await service.restart();
+    expect(calls, ['start', 'start']);
+    await report('running', false);
+  });
+
   test('does nothing on other platforms', () async {
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
     addTearDown(() => debugDefaultTargetPlatformOverride = null);

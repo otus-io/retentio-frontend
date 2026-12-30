@@ -226,6 +226,13 @@ void main() {
       'postponed_at': 90,
     });
 
+    // Queued before steps of an hour: each step was 12 hours.
+    final legacy = StudySyncOperation.fromJson(
+      postpone.toJson()..remove('step_hours'),
+    );
+    expect(legacy.steps, 48);
+    expect(StudySyncOperation.fromJson(legacy.toJson()).steps, 48);
+
     final defaults = StudySyncOperation.fromJson({});
     expect(defaults.type, StudySyncType.review);
     expect(defaults.status, StudySyncStatus.pending);

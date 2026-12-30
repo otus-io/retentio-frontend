@@ -176,6 +176,15 @@ void main() {
     binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
     expect(calls, ['start']);
     expect(session.foreground!.value, isTrue);
+    // The service ends by itself and is asked for again on return.
+    await report(false);
+    binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    // Sessions other tests left open ask for the shared service too.
+    expect(calls.length, greaterThan(1));
+    expect(calls, everyElement('start'));
+    await report(true);
+    binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    calls.removeRange(1, calls.length);
 
     await running;
     expect(calls, ['start', 'stop']);

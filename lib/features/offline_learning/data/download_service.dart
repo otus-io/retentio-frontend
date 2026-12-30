@@ -26,6 +26,12 @@ class DownloadService {
     if (--_users == 0) await _invoke('stop');
   }
 
+  /// Asks again for a service that is wanted but not running, as after a
+  /// refused start or the daily time limit.
+  Future<void> restart() async {
+    if (_users > 0 && !_running.value) await _invoke('start');
+  }
+
   Future<void> _invoke(String method) async {
     if (defaultTargetPlatform != TargetPlatform.android) return;
     _channel.setMethodCallHandler((call) async {

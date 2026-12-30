@@ -273,6 +273,9 @@ class OfflineLearningSessions {
     final mediaRoot = p.join(await _documentsDir(), 'offline_media', accountId);
     final service = DownloadService.instance;
     final foreground = AppForeground(keptAlive: service.running);
+    foreground.addListener(() {
+      if (foreground.value) unawaited(service.restart());
+    });
     final downloader = OfflinePackageDownloader(
       store: store,
       mediaRootDir: mediaRoot,

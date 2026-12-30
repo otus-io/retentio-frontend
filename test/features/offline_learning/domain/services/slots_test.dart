@@ -29,6 +29,29 @@ void main() {
     expect(started, [0, 1, 2, 3]);
   });
 
+  test('a cancelled wait never runs and takes no slot', () async {
+    final slots = Slots(1);
+    final gate = Completer<void>();
+    final cancel = Completer<void>();
+    var ran = false;
+    final holding = slots.run(() => gate.future, cancel: cancel.future);
+    final cancelled = expectLater(
+      slots.run(() async => ran = true, cancel: cancel.future),
+      throwsA(isA<SlotCancelled>()),
+    );
+    final waiting = slots.run(() async => 'waited');
+
+    // The action holding the slot goes on.
+    cancel.complete();
+    await cancelled;
+    gate.complete();
+    await holding;
+
+    expect(ran, isFalse);
+    expect(await waiting, 'waited');
+    expect(await slots.run(() async => 'later'), 'later');
+  });
+
   test('a failed action frees its slot, also for later ones', () async {
     final slots = Slots(1);
     final failed = slots.run<void>(() async => throw StateError('boom'));
