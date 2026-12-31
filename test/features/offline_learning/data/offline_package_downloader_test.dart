@@ -3195,6 +3195,84 @@ void main() {
     expect(store.cards['c1']!.dirty, isTrue);
   });
 
+  test('a hide during commit keeps a card the server dropped', () async {
+    store.decks['d1'] = const OfflineDeck(
+      id: 'd1',
+      name: 'Deck',
+      fields: [],
+      downloadedAt: 1,
+    );
+    store.cards['c1'] = _card('c1', lastReview: 10, dueDate: 20);
+    var reads = 0;
+    store.afterGetCards = () async {
+      if (++reads != 3) return;
+      store.cards['c1'] = store.cards['c1']!.copyWith(
+        hidden: true,
+        dirty: true,
+      );
+      store.ops.add(
+        const StudySyncOperation(
+          operationId: 'h',
+          sequence: 1,
+          deckId: 'd1',
+          cardId: 'c1',
+          type: StudySyncType.hide,
+          createdAt: 1,
+          hidden: true,
+        ),
+      );
+    };
+
+    expect(await build(remoteCards: []).downloadCards('d1'), isTrue);
+    expect(store.cards['c1']?.hidden, isTrue);
+    expect(store.cards['c1']?.dirty, isTrue);
+  });
+
+  test('commit does not delete a card already removed meanwhile', () async {
+    store.decks['d1'] = const OfflineDeck(
+      id: 'd1',
+      name: 'Deck',
+      fields: [],
+      downloadedAt: 1,
+    );
+    store.cards['c1'] = _card('c1');
+    var reads = 0;
+    store.afterGetCards = () async {
+      if (++reads == 4) store.cards.remove('c1');
+    };
+
+    expect(await build(remoteCards: []).downloadCards('d1'), isTrue);
+    expect(store.cards.containsKey('c1'), isFalse);
+  });
+
+  test('a queued op during commit keeps a card the server dropped', () async {
+    store.decks['d1'] = const OfflineDeck(
+      id: 'd1',
+      name: 'Deck',
+      fields: [],
+      downloadedAt: 1,
+    );
+    store.cards['c1'] = _card('c1');
+    var reads = 0;
+    store.afterGetCards = () async {
+      if (++reads != 3) return;
+      store.ops.add(
+        const StudySyncOperation(
+          operationId: 'h',
+          sequence: 1,
+          deckId: 'd1',
+          cardId: 'c1',
+          type: StudySyncType.hide,
+          createdAt: 1,
+          hidden: true,
+        ),
+      );
+    };
+
+    expect(await build(remoteCards: []).downloadCards('d1'), isTrue);
+    expect(store.cards.containsKey('c1'), isTrue);
+  });
+
   test('re-download keeps dirty cards and cards with queued ops', () async {
     store.cards['dirty'] = _card('dirty', lastReview: 77).copyWith(dirty: true);
     store.cards['queued'] = _card('queued', lastReview: 66);

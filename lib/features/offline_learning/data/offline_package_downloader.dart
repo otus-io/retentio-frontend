@@ -1195,10 +1195,21 @@ class OfflinePackageDownloader {
       if (added.isNotEmpty) await _store.putCards(added);
     }
     // Cards deleted on the server; dirty ones are dropped by their sync's 404.
+    // A hide or review can land after [local] was read.
     final remoteIds = {for (final c in remote) c.id};
+    final current = {for (final c in await _store.getCards(deckId)) c.id: c};
+    final queuedNow = {
+      for (final op in await _store.getOperations())
+        if (op.deckId == deckId) op.cardId,
+    };
     final gone = [
       for (final c in local)
-        if (!remoteIds.contains(c.id) && !keepIds.contains(c.id)) c.id,
+        if (!remoteIds.contains(c.id) &&
+            !keepIds.contains(c.id) &&
+            current[c.id] != null &&
+            !current[c.id]!.dirty &&
+            !queuedNow.contains(c.id))
+          c.id,
     ];
     if (gone.isNotEmpty) await _store.deleteCards(deckId, gone);
     return !postponed;
