@@ -8,6 +8,7 @@ import 'package:retentio/screen/deck/bloc/deck_study_context_cubit.dart';
 import 'package:retentio/screen/deck/deck_widgets/deck_view_interval_slider_controls.dart';
 import 'package:retentio/screen/deck/providers/deck_scope.dart';
 import 'package:retentio/theme/theme_tokens.dart';
+import 'card_audio_autoplay.dart';
 import 'card_content_container.dart';
 import 'card_menu.dart';
 
@@ -77,11 +78,44 @@ class CardSideContent extends StatelessWidget {
               ? DefaultTabController(
                   key: ValueKey(cardId),
                   length: sideCards.length,
-                  child: content,
+                  child: _SelectedTabAutoplay(cards: sideCards, child: content),
                 )
-              : content,
+              : CardAudioAutoplayTarget(
+                  url: _firstAudioUrl(sideCards),
+                  child: content,
+                ),
         );
       },
+    );
+  }
+}
+
+String? _firstAudioUrl(Iterable<CardSlot> slots) {
+  for (final slot in slots) {
+    for (final item in slot.items) {
+      if (item.type == 'audio') return item.value;
+    }
+  }
+  return null;
+}
+
+/// Autoplays the audio of the front field tab being looked at.
+class _SelectedTabAutoplay extends StatelessWidget {
+  const _SelectedTabAutoplay({required this.cards, required this.child});
+
+  final List<CardSlot> cards;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final tabs = DefaultTabController.of(context);
+    return AnimatedBuilder(
+      animation: tabs,
+      child: child,
+      builder: (context, child) => CardAudioAutoplayTarget(
+        url: _firstAudioUrl([cards[tabs.index]]),
+        child: child!,
+      ),
     );
   }
 }

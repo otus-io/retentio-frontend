@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:retentio/features/deck_study/deck_study.dart';
 import 'package:retentio/models/card.dart' show CardDetail;
+import 'package:retentio/screen/deck/bloc/deck_audio_autoplay_cubit.dart';
 import 'package:retentio/screen/deck/card_widgets/card_audio.dart';
+import 'package:retentio/screen/deck/card_widgets/card_audio_autoplay.dart';
 import 'package:retentio/screen/deck/card_widgets/card_flip.dart';
 import 'package:retentio/screen/deck/card_widgets/card_flip_controller.dart';
 import 'package:retentio/screen/deck/card_widgets/card_side_content.dart';
@@ -113,14 +115,30 @@ class _DeckStudyCardStageState extends State<DeckStudyCardStage>
     _exit.forward(from: 0);
   }
 
-  Widget _flipCard(CardDetail detail, GlobalKey key, CardFlipController flip) {
+  /// [live] is false for a card on its way out, which never autoplays.
+  Widget _flipCard(
+    CardDetail detail,
+    GlobalKey key,
+    CardFlipController flip, {
+    bool live = true,
+  }) {
+    final autoplay =
+        live && (context.watch<DeckAudioAutoplayCubit?>()?.state ?? false);
+    Widget face({required bool isFront}) => ListenableBuilder(
+      listenable: flip,
+      child: CardSideContent(isFront: isFront, detail: detail),
+      builder: (context, child) => CardAudioAutoplayGate(
+        allow: autoplay && flip.isFront == isFront,
+        child: child!,
+      ),
+    );
     return CardFlip(
       key: key,
       height: widget.cardHeight,
       width: double.infinity,
       flipCardController: flip,
-      frontWidget: CardSideContent(isFront: true, detail: detail),
-      backWidget: CardSideContent(isFront: false, detail: detail),
+      frontWidget: face(isFront: true),
+      backWidget: face(isFront: false),
     );
   }
 
@@ -218,6 +236,7 @@ class _DeckStudyCardStageState extends State<DeckStudyCardStage>
                                 hiding.detail,
                                 hiding.key,
                                 hiding.flip,
+                                live: false,
                               ),
                             ),
                           ),
@@ -296,7 +315,11 @@ class _CardEnterState extends State<_CardEnter> {
         // A double tap on Hide must not reach a card nobody has seen yet.
         child: IgnorePointer(
           ignoring: t == 0,
-          child: Transform.scale(scale: 0.94 + 0.06 * t, child: child),
+          child: Transform.scale(
+            scale: 0.94 + 0.06 * t,
+            // Silent until the card shows.
+            child: CardAudioAutoplayGate(allow: t > 0, child: child!),
+          ),
         ),
       ),
       child: widget.child,

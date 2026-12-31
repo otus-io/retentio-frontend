@@ -545,6 +545,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get font => 'Font';
 
   @override
+  String get audioAutoplay => 'Autoplay audio';
+
+  @override
   String get deckFontSheetTitle => 'Font & ruby';
 
   @override

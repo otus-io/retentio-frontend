@@ -53,11 +53,15 @@ class AudioPlayerNotifier extends Notifier<AudioPlayerState> {
         (liveDurationMs > 0 && livePositionMs >= endThresholdMs);
   }
 
+  @visibleForTesting
+  static AudioPlayer Function() playerFactory = AudioPlayer.new;
+
   AudioPlayer? _player;
   StreamSubscription<PlayerState>? _playerStateSubscription;
   StreamSubscription<Duration>? _positionSubscription;
   StreamSubscription<Duration?>? _durationSubscription;
   int? _micHandoffRegId;
+  int _playRequest = 0;
 
   @override
   AudioPlayerState build() {
@@ -86,7 +90,7 @@ class AudioPlayerNotifier extends Notifier<AudioPlayerState> {
   }
 
   void _initPlayers() {
-    _player = AudioPlayer();
+    _player = playerFactory();
     _playerStateSubscription = _player?.playerStateStream.listen((playerState) {
       if (ref.mounted) {
         state = state.copyWith(
@@ -132,6 +136,21 @@ class AudioPlayerNotifier extends Notifier<AudioPlayerState> {
     }
     if (!ref.mounted) return;
     await player.play();
+  }
+
+  Future<void> playFromStart() async {
+    final player = _player;
+    if (player == null || state.loadFailed || !state.isReady) return;
+    final request = ++_playRequest;
+    await player.seek(Duration.zero);
+    // A pause while seeking cancels this play.
+    if (!ref.mounted || request != _playRequest) return;
+    await player.play();
+  }
+
+  Future<void> pause() async {
+    _playRequest++;
+    await _player?.pause();
   }
 
   Future<void> seekToMs(int ms) async {

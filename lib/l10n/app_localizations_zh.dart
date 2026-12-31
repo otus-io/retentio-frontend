@@ -519,6 +519,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get font => '字体';
 
   @override
+  String get audioAutoplay => '自动播放音频';
+
+  @override
   String get deckFontSheetTitle => '字体与注音';
 
   @override

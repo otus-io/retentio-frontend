@@ -683,6 +683,10 @@
   "@font": {
     "description": "Deck study overflow menu item to adjust card text and ruby sizes"
   },
+  "audioAutoplay": "Autoplay audio",
+  "@audioAutoplay": {
+    "description": "Deck menu toggle: play card audio automatically while studying"
+  },
   "deckFontSheetTitle": "Font & ruby",
   "@deckFontSheetTitle": {
     "description": "Title of bottom sheet for deck card typography"

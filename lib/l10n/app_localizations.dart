@@ -1084,6 +1084,12 @@ abstract class AppLocalizations {
   /// **'Font'**
   String get font;
 
+  /// Deck menu toggle: play card audio automatically while studying
+  ///
+  /// In en, this message translates to:
+  /// **'Autoplay audio'**
+  String get audioAutoplay;
+
   /// Title of bottom sheet for deck card typography
   ///
   /// In en, this message translates to:

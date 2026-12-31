@@ -6,6 +6,7 @@ import 'package:retentio/features/offline_learning/offline_learning_session.dart
 import 'package:retentio/features/offline_learning/presentation/offline_study_lifecycle.dart';
 import 'package:retentio/features/offline_learning/presentation/offline_sync_indicator.dart';
 import 'package:retentio/models/deck.dart';
+import 'package:retentio/screen/deck/bloc/deck_audio_autoplay_cubit.dart';
 import 'package:retentio/screen/deck/bloc/deck_study_context_cubit.dart';
 import 'package:retentio/screen/deck/bloc/deck_study_flip_card_controller_cubit.dart';
 import 'package:retentio/screen/deck/deck_widgets/deck_menu.dart';
@@ -46,6 +47,9 @@ class _DeckViewScreenState extends State<DeckViewScreen> {
       providers: [
         BlocProvider<DeckStudyContextCubit>(
           create: (_) => DeckStudyContextCubit(deck),
+        ),
+        BlocProvider<DeckAudioAutoplayCubit>(
+          create: (_) => DeckAudioAutoplayCubit(deck.id),
         ),
         BlocProvider<DeckStudyFlipCardControllerCubit>(
           create: (_) => DeckStudyFlipCardControllerCubit(),

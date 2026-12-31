@@ -521,6 +521,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get font => 'フォント';
 
   @override
+  String get audioAutoplay => '音声を自動再生';
+
+  @override
   String get deckFontSheetTitle => 'フォントとルビ';
 
   @override

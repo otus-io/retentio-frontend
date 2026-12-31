@@ -164,6 +164,7 @@
   "addFactPasteFromClipboard": "クリップボードから貼り付け",
   "cardAudioUnavailable": "音声を再生できません",
   "font": "フォント",
+  "audioAutoplay": "音声を自動再生",
   "deckFontSheetTitle": "フォントとルビ",
   "deckFontMainSizeLabel": "本文のサイズ",
   "deckFontRubySizeLabel": "ルビのサイズ",

@@ -9,6 +9,7 @@ import 'package:retentio/features/statistics/presentation/statistics_screen.dart
 import 'package:retentio/features/tags/tag_manager_cubit.dart';
 import 'package:retentio/l10n/app_localizations.dart';
 import 'package:retentio/models/deck.dart';
+import 'package:retentio/screen/deck/bloc/deck_audio_autoplay_cubit.dart';
 import 'package:retentio/screen/deck/bloc/deck_study_context_cubit.dart';
 import 'package:retentio/screen/decks/bloc/deck_create_cubit.dart';
 import 'package:retentio/screen/decks/bloc/deck_list_cubit.dart';
@@ -79,7 +80,20 @@ class DeckMenu extends StatelessWidget {
             ) ??
             TextStyle(fontWeight: _kMenuActionWeight, color: color);
 
+        final autoplay = context.read<DeckAudioAutoplayCubit?>();
+
         return [
+          if (autoplay != null)
+            PullDownMenuItem.selectable(
+              title: loc.audioAutoplay,
+              selected: autoplay.state,
+              onTap: autoplay.toggle,
+              icon: LucideIcons.volume2,
+              itemTheme: PullDownMenuItemTheme(
+                textStyle: menuItemStyle(scheme.onSurface),
+                onPressedBackgroundColor: scheme.surfaceContainerHighest,
+              ),
+            ),
           PullDownMenuItem(
             title: loc.font,
             onTap: () async {

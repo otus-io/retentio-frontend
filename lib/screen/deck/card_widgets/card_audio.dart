@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:retentio/extensions/context_extension.dart';
+import 'package:retentio/screen/deck/card_widgets/card_audio_autoplay.dart';
 import 'package:retentio/screen/deck/providers/audio_player.dart';
 import 'package:retentio/widgets/app_icon_button.dart';
 
@@ -85,7 +88,7 @@ class _CardAudioState extends State<CardAudio>
     final color = isReady ? accent : accent.withValues(alpha: _kLoadingOpacity);
     final onPlayPause = isReady ? notifier.playPause : null;
 
-    return widget.compact
+    final control = widget.compact
         ? _compactControl(
             color: color,
             isPlaying: isPlaying,
@@ -98,6 +101,13 @@ class _CardAudioState extends State<CardAudio>
             isReady: isReady,
             onPressed: onPlayPause,
           );
+    return _Autoplay(
+      play:
+          CardAudioAutoplayGate.of(context) &&
+          CardAudioAutoplayTarget.of(context) == widget.audioUrl,
+      ready: isReady,
+      child: control,
+    );
   }
 
   Widget _staticControl() {
@@ -246,4 +256,52 @@ class _CardAudioState extends State<CardAudio>
 
   @override
   bool get wantKeepAlive => true;
+}
+
+/// Plays the clip once each time [play] turns on, and pauses it when it turns off.
+class _Autoplay extends ConsumerStatefulWidget {
+  const _Autoplay({
+    required this.play,
+    required this.ready,
+    required this.child,
+  });
+
+  final bool play;
+  final bool ready;
+  final Widget child;
+
+  @override
+  ConsumerState<_Autoplay> createState() => _AutoplayState();
+}
+
+class _AutoplayState extends ConsumerState<_Autoplay> {
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _sync();
+  }
+
+  @override
+  void didUpdateWidget(_Autoplay oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _sync();
+  }
+
+  void _sync() {
+    if (!widget.play) {
+      if (!_started) return;
+      _started = false;
+      unawaited(ref.read(audioPlayerProvider.notifier).pause());
+    } else if (widget.ready && !_started) {
+      _started = true;
+      // Not over a sheet or screen, e.g. while a fact is being recorded.
+      if (ModalRoute.of(context)?.isCurrent == false) return;
+      unawaited(ref.read(audioPlayerProvider.notifier).playFromStart());
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
