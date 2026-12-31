@@ -7,6 +7,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:just_audio/just_audio.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:retentio/features/deck_study/deck_study.dart';
 import 'package:retentio/models/card.dart';
 import 'package:retentio/screen/deck/bloc/deck_audio_autoplay_cubit.dart';
@@ -36,6 +37,9 @@ class _FakePlayer implements AudioPlayer {
   String clip = '';
   ProcessingState _state = ProcessingState.ready;
   static Completer<void>? nextSeekGate;
+
+  /// Holds back the load of the named clip.
+  static ({String clip, Completer<void> gate})? loadGate;
   Completer<void>? seekGate;
 
   @override
@@ -58,6 +62,7 @@ class _FakePlayer implements AudioPlayer {
     dynamic tag,
   }) async {
     clip = path.split('/').last.replaceAll('.m4a', '');
+    if (loadGate?.clip == clip) await loadGate!.gate.future;
     return const Duration(seconds: 1);
   }
 
@@ -181,6 +186,16 @@ void main() {
       await cubit.close();
     },
   );
+
+  test('a tick made as the screen closes is still saved', () async {
+    await DeckAudioPrefs.saveColumns('a', {'One'});
+    final cubit = DeckAudioAutoplayCubit('a');
+    final ticked = cubit.setColumn('Two', true);
+    await cubit.close();
+    await ticked;
+
+    expect(await DeckAudioPrefs.loadColumns('a'), {'One', 'Two'});
+  });
 
   test('a tick made while loading keeps the saved columns', () async {
     await DeckAudioPrefs.saveColumns('a', {'One'});
@@ -510,6 +525,24 @@ void main() {
         brokenThree: true,
       );
       await flip(tester);
+      await settle(tester);
+
+      expect(played(), ['play a-back']);
+    });
+
+    testWidgets('a tap keeps a clip still loading from cutting in', (
+      tester,
+    ) async {
+      final gate = Completer<void>();
+      _FakePlayer.loadGate = (clip: 'a-three', gate: gate);
+      addTearDown(() => _FakePlayer.loadGate = null);
+      await pump(tester, columns: const {'Three'}, backColumns: true);
+      await flip(tester);
+      await settle(tester);
+      // The second clip of the back side is ready; the first is still loading.
+      await tester.tap(find.byIcon(LucideIcons.volume2).hitTestable().at(1));
+      await settle(tester);
+      gate.complete();
       await settle(tester);
 
       expect(played(), ['play a-back']);

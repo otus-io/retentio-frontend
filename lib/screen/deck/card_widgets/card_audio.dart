@@ -91,7 +91,13 @@ class _CardAudioState extends State<CardAudio>
     // Keep play control geometry stable while the player prepares so the
     // tab bar / row does not reflow when isReady flips.
     final color = isReady ? accent : accent.withValues(alpha: _kLoadingOpacity);
-    final onPlayPause = isReady ? notifier.playPause : null;
+    final turn = CardAudioAutoplayQueue.of(context);
+    final onPlayPause = isReady
+        ? () {
+            turn.stop();
+            notifier.playPause();
+          }
+        : null;
 
     final control = widget.compact
         ? _compactControl(
@@ -118,6 +124,7 @@ class _CardAudioState extends State<CardAudio>
     final item = widget.autoplayItem;
     final turn = CardAudioAutoplayQueue.of(context);
     return _Autoplay(
+      stopped: turn.stopped,
       play:
           CardAudioAutoplayGate.of(context) &&
           item != null &&
@@ -285,6 +292,7 @@ class _Autoplay extends ConsumerStatefulWidget {
     required this.ready,
     required this.failed,
     required this.onDone,
+    required this.stopped,
     required this.child,
   });
 
@@ -292,6 +300,9 @@ class _Autoplay extends ConsumerStatefulWidget {
   final bool ready;
   final bool failed;
   final VoidCallback onDone;
+
+  /// True once a tap has ended the sequence.
+  final ValueGetter<bool> stopped;
   final Widget child;
 
   @override
@@ -341,6 +352,7 @@ class _AutoplayState extends ConsumerState<_Autoplay> {
   bool _inView() {
     if (!mounted ||
         !widget.play ||
+        widget.stopped() ||
         ModalRoute.of(context)?.isCurrent == false) {
       return false;
     }

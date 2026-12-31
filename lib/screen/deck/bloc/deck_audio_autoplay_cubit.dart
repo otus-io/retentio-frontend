@@ -10,17 +10,20 @@ class DeckAudioAutoplayCubit extends Cubit<Set<String>> {
   final String deckId;
   late final Future<void> _loaded;
 
+  /// Kept apart from [state], which stops following once the screen closes.
+  Set<String> _columns = const {};
+
   Future<void> _load() async {
-    final columns = await DeckAudioPrefs.loadColumns(deckId);
-    if (!isClosed) emit(columns);
+    _columns = await DeckAudioPrefs.loadColumns(deckId);
+    if (!isClosed) emit(_columns);
   }
 
   Future<void> setColumn(String column, bool autoplay) async {
     // A tick made while loading must not drop the saved columns.
     await _loaded;
-    final columns = {...state};
-    autoplay ? columns.add(column) : columns.remove(column);
-    emit(columns);
-    await DeckAudioPrefs.saveColumns(deckId, columns);
+    _columns = {..._columns};
+    autoplay ? _columns.add(column) : _columns.remove(column);
+    if (!isClosed) emit(_columns);
+    await DeckAudioPrefs.saveColumns(deckId, _columns);
   }
 }

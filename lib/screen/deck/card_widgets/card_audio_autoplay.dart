@@ -45,10 +45,23 @@ class CardAudioAutoplayQueue extends StatefulWidget {
   final List<Object> items;
   final Widget child;
 
-  /// The item to play now, and what to call once it has played.
-  static ({Object? item, ValueChanged<Object> done}) of(BuildContext context) {
+  /// The item to play now, what to call once it has played, and how a tap ends
+  /// the sequence.
+  static ({
+    Object? item,
+    ValueChanged<Object> done,
+    VoidCallback stop,
+    ValueGetter<bool> stopped,
+  })
+  of(BuildContext context) {
     final scope = context.dependOnInheritedWidgetOfExactType<_QueueScope>();
-    return (item: scope?.item, done: scope?.done ?? (_) {});
+    final queue = scope?.queue;
+    return (
+      item: scope?.item,
+      done: (item) => queue?._done(item),
+      stop: () => queue?._stopped = true,
+      stopped: () => queue?._stopped ?? false,
+    );
   }
 
   @override
@@ -58,18 +71,26 @@ class CardAudioAutoplayQueue extends StatefulWidget {
 class _CardAudioAutoplayQueueState extends State<CardAudioAutoplayQueue> {
   int _next = 0;
 
+  /// Set by a tap. Keeps the target, so the tapped clip is not paused.
+  bool _stopped = false;
+
+  void _restart() {
+    _next = 0;
+    _stopped = false;
+  }
+
   Object? get _item => _next < widget.items.length ? widget.items[_next] : null;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (!CardAudioAutoplayGate.of(context)) _next = 0;
+    if (!CardAudioAutoplayGate.of(context)) _restart();
   }
 
   @override
   void didUpdateWidget(CardAudioAutoplayQueue oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (!listEquals(widget.items, oldWidget.items)) _next = 0;
+    if (!listEquals(widget.items, oldWidget.items)) _restart();
   }
 
   void _done(Object item) {
@@ -78,18 +99,18 @@ class _CardAudioAutoplayQueueState extends State<CardAudioAutoplayQueue> {
 
   @override
   Widget build(BuildContext context) =>
-      _QueueScope(item: _item, done: _done, child: widget.child);
+      _QueueScope(item: _item, queue: this, child: widget.child);
 }
 
 class _QueueScope extends InheritedWidget {
   const _QueueScope({
     required this.item,
-    required this.done,
+    required this.queue,
     required super.child,
   });
 
   final Object? item;
-  final ValueChanged<Object> done;
+  final _CardAudioAutoplayQueueState queue;
 
   @override
   bool updateShouldNotify(_QueueScope oldWidget) =>
