@@ -89,6 +89,22 @@ class _FakeStore implements OfflineLearningStore {
   }
 
   @override
+  Future<void> updateCard(
+    String deckId,
+    String cardId,
+    OfflineCard? Function(OfflineCard card, List<StudySyncOperation> queued)
+    change,
+  ) async {
+    final card = cards[cardId];
+    if (card == null || card.deckId != deckId) return;
+    final changed = change(card, [
+      for (final op in ops)
+        if (op.deckId == deckId) op,
+    ]);
+    if (changed != null) await putCards([changed]);
+  }
+
+  @override
   Future<List<OfflineFact>> getFacts(String deckId) async =>
       facts.values.where((f) => f.deckId == deckId).toList();
   @override
@@ -3151,7 +3167,7 @@ void main() {
     store.cards['c1'] = _card('c1', lastReview: 10, dueDate: 20);
     var reads = 0;
     store.afterGetCards = () async {
-      if (++reads != 3) return;
+      if (++reads != 4) return;
       store.cards['c1'] = store.cards['c1']!.copyWith(
         hidden: true,
         dirty: true,

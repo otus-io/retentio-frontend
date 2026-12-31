@@ -584,6 +584,24 @@ void main() {
     expect(await bob.getMediaPaths(), {'m9': '/b/m9'});
   });
 
+  test('clear during a change write leaves nothing to replay', () async {
+    await store.putCards([_card('c1')]);
+    await Future.wait([
+      store
+          .applyLocalChange([
+            _card('c1').copyWith(dueDate: 7, dirty: true),
+          ], _op('o1', 1))
+          .then<void>((_) {}, onError: (_) {}),
+      store.clear(),
+    ]);
+    await Hive.close();
+    Hive.init(dir.path);
+    store = await HiveOfflineLearningStore.open(accountId: 'alice');
+
+    expect(await store.getCards('d1'), isEmpty);
+    expect(await store.getOperations(), isEmpty);
+  });
+
   test('open accepts a cipher', () async {
     await Hive.close();
     final cipher = HiveAesCipher(List<int>.generate(32, (i) => i));

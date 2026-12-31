@@ -1181,7 +1181,18 @@ class OfflinePackageDownloader {
             ? latest.containsKey(c.id)
             : latest[c.id] != _row(seen);
       });
-      if (updates.isNotEmpty) await _store.putCards(updates);
+      final added = [
+        for (final c in updates)
+          if (!localById.containsKey(c.id)) c,
+      ];
+      for (final c in updates) {
+        final seen = localById[c.id];
+        if (seen == null) continue;
+        await _store.updateCard(deckId, c.id, (current, _) {
+          return _row(current) == _row(seen) ? c : null;
+        });
+      }
+      if (added.isNotEmpty) await _store.putCards(added);
     }
     // Cards deleted on the server; dirty ones are dropped by their sync's 404.
     final remoteIds = {for (final c in remote) c.id};
