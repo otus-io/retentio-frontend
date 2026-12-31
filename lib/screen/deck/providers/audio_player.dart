@@ -136,21 +136,27 @@ class AudioPlayerNotifier extends Notifier<AudioPlayerState> {
     await player.play();
   }
 
-  /// [stillWanted] is asked once the clip is rewound.
-  Future<void> playFromStart({bool Function()? stillWanted}) async {
+  /// [stillWanted] is asked once the clip is rewound. True if it played to the
+  /// end.
+  Future<bool> playFromStart({bool Function()? stillWanted}) async {
     final player = _player;
-    if (player == null || state.loadFailed || !state.isReady) return;
+    if (player == null || state.loadFailed || !state.isReady) return false;
     final request = ++_playRequest;
     await _pauseOthers();
     // A pause in the meantime cancels this play.
-    if (!ref.mounted || request != _playRequest) return;
+    if (!ref.mounted || request != _playRequest) return false;
+    // A finished clip still counts as playing, so play() would return at once.
+    await player.pause();
     await player.seek(Duration.zero);
     if (!ref.mounted ||
         request != _playRequest ||
         stillWanted?.call() == false) {
-      return;
+      return false;
     }
     await player.play();
+    return ref.mounted &&
+        request == _playRequest &&
+        player.processingState == ProcessingState.completed;
   }
 
   Future<void> _pauseOthers() => ref

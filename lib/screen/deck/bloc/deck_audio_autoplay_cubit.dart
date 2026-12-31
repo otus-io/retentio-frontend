@@ -1,24 +1,26 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:retentio/screen/deck/providers/deck_audio_prefs.dart';
 
-/// Whether the study card of one deck plays its audio by itself.
-class DeckAudioAutoplayCubit extends Cubit<bool> {
-  DeckAudioAutoplayCubit(this.deckId) : super(false) {
-    _load();
+/// Names of the columns whose audio plays by itself on one deck's study card.
+class DeckAudioAutoplayCubit extends Cubit<Set<String>> {
+  DeckAudioAutoplayCubit(this.deckId) : super(const {}) {
+    _loaded = _load();
   }
 
   final String deckId;
-  bool _toggled = false;
+  late final Future<void> _loaded;
 
   Future<void> _load() async {
-    final enabled = await DeckAudioPrefs.loadAutoplay(deckId);
-    // A tap made while loading wins over the saved value.
-    if (!isClosed && !_toggled) emit(enabled);
+    final columns = await DeckAudioPrefs.loadColumns(deckId);
+    if (!isClosed) emit(columns);
   }
 
-  Future<void> toggle() async {
-    _toggled = true;
-    emit(!state);
-    await DeckAudioPrefs.saveAutoplay(deckId, state);
+  Future<void> setColumn(String column, bool autoplay) async {
+    // A tick made while loading must not drop the saved columns.
+    await _loaded;
+    final columns = {...state};
+    autoplay ? columns.add(column) : columns.remove(column);
+    emit(columns);
+    await DeckAudioPrefs.saveColumns(deckId, columns);
   }
 }

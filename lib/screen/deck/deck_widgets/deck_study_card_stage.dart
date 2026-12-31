@@ -123,7 +123,8 @@ class _DeckStudyCardStageState extends State<DeckStudyCardStage>
     bool live = true,
   }) {
     final autoplay =
-        live && (context.watch<DeckAudioAutoplayCubit?>()?.state ?? false);
+        live &&
+        (context.watch<DeckAudioAutoplayCubit?>()?.state.isNotEmpty ?? false);
     Widget face({required bool isFront}) => ListenableBuilder(
       listenable: flip,
       child: CardSideContent(isFront: isFront, detail: detail),

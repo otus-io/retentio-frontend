@@ -1084,7 +1084,7 @@ abstract class AppLocalizations {
   /// **'Font'**
   String get font;
 
-  /// Deck menu toggle: play card audio automatically while studying
+  /// Deck menu item and sheet title: choose columns whose audio plays automatically while studying
   ///
   /// In en, this message translates to:
   /// **'Autoplay audio'**

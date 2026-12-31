@@ -26,6 +26,7 @@ import 'package:retentio/screen/decks/widgets/publish_deck_sheet.dart';
 import 'package:retentio/widgets/app_toast.dart';
 import 'package:retentio/widgets/common_bottom_sheet.dart';
 
+import 'deck_audio_sheet.dart';
 import 'deck_font_sheet.dart';
 import 'import_updates_sheet.dart';
 import 'deck_inbox_sheet.dart';
@@ -84,10 +85,23 @@ class DeckMenu extends StatelessWidget {
 
         return [
           if (autoplay != null)
-            PullDownMenuItem.selectable(
+            PullDownMenuItem(
               title: loc.audioAutoplay,
-              selected: autoplay.state,
-              onTap: autoplay.toggle,
+              onTap: () async {
+                await _showSheetAfterMenuDismissed(
+                  context,
+                  showSheet: () {
+                    showCommonBottomSheet<void>(
+                      context: context,
+                      title: loc.audioAutoplay,
+                      child: BlocProvider.value(
+                        value: autoplay,
+                        child: DeckAudioSheet(columns: deck.fields),
+                      ),
+                    );
+                  },
+                );
+              },
               icon: LucideIcons.volume2,
               itemTheme: PullDownMenuItemTheme(
                 textStyle: menuItemStyle(scheme.onSurface),

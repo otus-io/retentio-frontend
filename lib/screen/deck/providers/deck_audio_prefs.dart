@@ -1,18 +1,19 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Per-deck audio autoplay setting (`SharedPreferences`), off by default.
+/// Per-deck columns whose audio autoplays (`SharedPreferences`), none by default.
 class DeckAudioPrefs {
   DeckAudioPrefs._();
 
-  static String _key(String deckId) => 'audio_autoplay_$deckId';
+  static String _key(String deckId) => 'audio_autoplay_columns_$deckId';
 
-  static Future<bool> loadAutoplay(String deckId) async =>
-      (await SharedPreferences.getInstance()).getBool(_key(deckId)) ?? false;
+  static Future<Set<String>> loadColumns(String deckId) async => {
+    ...?(await SharedPreferences.getInstance()).getStringList(_key(deckId)),
+  };
 
-  static Future<void> saveAutoplay(String deckId, bool enabled) async {
-    await (await SharedPreferences.getInstance()).setBool(
+  static Future<void> saveColumns(String deckId, Set<String> columns) async {
+    await (await SharedPreferences.getInstance()).setStringList(
       _key(deckId),
-      enabled,
+      columns.toList(),
     );
   }
 }

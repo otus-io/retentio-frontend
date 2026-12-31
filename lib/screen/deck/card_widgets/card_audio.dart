@@ -40,7 +40,7 @@ class CardAudio extends StatefulWidget {
   /// When true, [audioUrlProvider] is already overridden above (e.g. by [FactContent]).
   final bool useExternalScope;
 
-  /// Autoplays when it is the [CardAudioAutoplayTarget].
+  /// Autoplays when its turn comes in the [CardAudioAutoplayQueue].
   final Object? autoplayItem;
 
   @override
@@ -79,7 +79,8 @@ class _CardAudioState extends State<CardAudio>
     final accent = widget.color ?? Colors.blue;
 
     if (audioState.loadFailed) {
-      return _loadFailure(context);
+      // Passes its turn on.
+      return _autoplay(context, failed: true, child: _loadFailure(context));
     }
 
     final isReady = audioState.isReady;
@@ -105,14 +106,26 @@ class _CardAudioState extends State<CardAudio>
             isReady: isReady,
             onPressed: onPlayPause,
           );
+    return _autoplay(context, ready: isReady, child: control);
+  }
+
+  Widget _autoplay(
+    BuildContext context, {
+    bool ready = false,
+    bool failed = false,
+    required Widget child,
+  }) {
     final item = widget.autoplayItem;
+    final turn = CardAudioAutoplayQueue.of(context);
     return _Autoplay(
       play:
           CardAudioAutoplayGate.of(context) &&
           item != null &&
-          identical(CardAudioAutoplayTarget.of(context), item),
-      ready: isReady,
-      child: control,
+          identical(turn.item, item),
+      ready: ready,
+      failed: failed,
+      onDone: () => turn.done(item!),
+      child: child,
     );
   }
 
@@ -265,15 +278,20 @@ class _CardAudioState extends State<CardAudio>
 }
 
 /// Plays the clip once each time [play] turns on, and pauses it when it turns off.
+/// [onDone] follows a clip that played to its end or cannot play.
 class _Autoplay extends ConsumerStatefulWidget {
   const _Autoplay({
     required this.play,
     required this.ready,
+    required this.failed,
+    required this.onDone,
     required this.child,
   });
 
   final bool play;
   final bool ready;
+  final bool failed;
+  final VoidCallback onDone;
   final Widget child;
 
   @override
@@ -300,15 +318,22 @@ class _AutoplayState extends ConsumerState<_Autoplay> {
       if (!_started) return;
       _started = false;
       unawaited(ref.read(audioPlayerProvider.notifier).pause());
-    } else if (widget.ready && !_started) {
+    } else if (!_started && (widget.ready || widget.failed)) {
       _started = true;
-      if (!_inView()) return;
-      unawaited(
-        ref
-            .read(audioPlayerProvider.notifier)
-            .playFromStart(stillWanted: _inView),
-      );
+      unawaited(_play());
     }
+  }
+
+  Future<void> _play() async {
+    // Not during a build: finishing moves the queue on.
+    await null;
+    if (!_inView()) return;
+    final finished =
+        widget.failed ||
+        await ref
+            .read(audioPlayerProvider.notifier)
+            .playFromStart(stillWanted: _inView);
+    if (finished && mounted && widget.play) widget.onDone();
   }
 
   /// False behind a sheet or screen (e.g. while a fact is being recorded), and

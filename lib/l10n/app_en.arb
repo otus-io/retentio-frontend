@@ -685,7 +685,7 @@
   },
   "audioAutoplay": "Autoplay audio",
   "@audioAutoplay": {
-    "description": "Deck menu toggle: play card audio automatically while studying"
+    "description": "Deck menu item and sheet title: choose columns whose audio plays automatically while studying"
   },
   "deckFontSheetTitle": "Font & ruby",
   "@deckFontSheetTitle": {

@@ -28,7 +28,11 @@ import '../../helpers/test_wrapper.dart';
 final _log = <String>[];
 
 class _FakePlayer implements AudioPlayer {
+  /// Whether a clip played runs to its end.
+  static bool finishes = false;
+
   String clip = '';
+  ProcessingState _state = ProcessingState.ready;
   static Completer<void>? nextSeekGate;
   Completer<void>? seekGate;
 
@@ -37,7 +41,7 @@ class _FakePlayer implements AudioPlayer {
   @override
   Duration get position => Duration.zero;
   @override
-  ProcessingState get processingState => ProcessingState.ready;
+  ProcessingState get processingState => _state;
   @override
   Stream<PlayerState> get playerStateStream => const Stream.empty();
   @override
@@ -57,12 +61,17 @@ class _FakePlayer implements AudioPlayer {
 
   @override
   Future<void> seek(Duration? position, {int? index}) async {
+    _state = ProcessingState.ready;
     _log.add('seek $clip');
     await (seekGate ?? nextSeekGate)?.future;
   }
 
   @override
-  Future<void> play() async => _log.add('play $clip');
+  Future<void> play() async {
+    _log.add('play $clip');
+    if (finishes) _state = ProcessingState.completed;
+  }
+
   @override
   Future<void> pause() async => _log.add('pause $clip');
   @override
@@ -80,54 +89,67 @@ String _clip(String name) {
   return file.path;
 }
 
-CardDetail _card(String id, {bool sameFrontClip = false}) =>
-    CardDetail.fromJson({
-      'urgency': 0.5,
-      'card': {
-        'id': id,
-        'fact_id': 'fact-$id',
-        'due_date': 9999999999,
-        'last_review': 1,
-        'front': [
-          {
-            'field': 'One',
-            'items': [
-              {'type': 'audio', 'value': _clip('$id-front')},
-            ],
-          },
-          {
-            'field': 'Two',
-            'items': [
-              {
-                'type': 'audio',
-                'value': _clip(sameFrontClip ? '$id-front' : '$id-second-tab'),
-              },
-            ],
-          },
+CardDetail _card(
+  String id, {
+  bool sameFrontClip = false,
+  bool backColumns = false,
+  bool brokenThree = false,
+}) => CardDetail.fromJson({
+  'urgency': 0.5,
+  'card': {
+    'id': id,
+    'fact_id': 'fact-$id',
+    'due_date': 9999999999,
+    'last_review': 1,
+    'front': [
+      {
+        'field': 'One',
+        'items': [
+          {'type': 'audio', 'value': _clip('$id-front')},
         ],
-        'back': [
+      },
+      {
+        'field': 'Two',
+        'items': [
           {
-            'field': 'Three',
-            'items': [
-              {'type': 'text', 'value': 'no audio here'},
-            ],
-          },
-          {
-            'field': 'Four',
-            'items': [
-              {'type': 'audio', 'value': _clip('$id-back')},
-              {'type': 'audio', 'value': _clip('$id-back-extra')},
-            ],
+            'type': 'audio',
+            'value': _clip(sameFrontClip ? '$id-front' : '$id-second-tab'),
           },
         ],
       },
-    });
+    ],
+    'back': [
+      {
+        'field': 'Three',
+        'items': [
+          if (backColumns)
+            {
+              'type': 'audio',
+              'value': brokenThree
+                  ? (File('${_clips.path}/$id-broken.m4a')..createSync()).path
+                  : _clip('$id-three'),
+            }
+          else
+            {'type': 'text', 'value': 'no audio here'},
+        ],
+      },
+      {
+        'field': 'Four',
+        'items': [
+          {'type': 'audio', 'value': _clip('$id-back')},
+          {'type': 'audio', 'value': _clip('$id-back-extra')},
+        ],
+      },
+    ],
+  },
+});
 
 void main() {
   setUpAll(setupTestEnvironment);
   tearDownAll(tearDownTestEnvironment);
   setUp(() {
     _log.clear();
+    _FakePlayer.finishes = false;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockStreamHandler(
           const EventChannel('dev.fluttercommunity.plus/connectivity_status'),
@@ -141,29 +163,29 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  test('autoplay is off by default and saved per deck', () async {
-    expect(await DeckAudioPrefs.loadAutoplay('a'), isFalse);
+  test(
+    'no column autoplays by default, and ticks are saved per deck',
+    () async {
+      expect(await DeckAudioPrefs.loadColumns('a'), isEmpty);
 
+      final cubit = DeckAudioAutoplayCubit('a');
+      await cubit.setColumn('One', true);
+      await cubit.setColumn('Two', true);
+      await cubit.setColumn('One', false);
+
+      expect(cubit.state, {'Two'});
+      expect(await DeckAudioPrefs.loadColumns('a'), {'Two'});
+      expect(await DeckAudioPrefs.loadColumns('b'), isEmpty);
+      await cubit.close();
+    },
+  );
+
+  test('a tick made while loading keeps the saved columns', () async {
+    await DeckAudioPrefs.saveColumns('a', {'One'});
     final cubit = DeckAudioAutoplayCubit('a');
-    await cubit.toggle();
+    await cubit.setColumn('Two', true);
 
-    expect(cubit.state, isTrue);
-    expect(await DeckAudioPrefs.loadAutoplay('a'), isTrue);
-    expect(await DeckAudioPrefs.loadAutoplay('b'), isFalse);
-    final reopened = DeckAudioAutoplayCubit('a');
-    await expectLater(reopened.stream, emits(true));
-    await cubit.close();
-    await reopened.close();
-  });
-
-  test('a toggle made while loading wins over the saved value', () async {
-    await DeckAudioPrefs.saveAutoplay('a', true);
-    final cubit = DeckAudioAutoplayCubit('a');
-    final toggled = cubit.toggle();
-    await toggled;
-    await pumpEventQueue();
-
-    expect(cubit.state, isTrue);
+    expect(cubit.state, {'One', 'Two'});
     await cubit.close();
   });
 
@@ -187,9 +209,12 @@ void main() {
 
     test('playFromStart rewinds and plays', () async {
       final notifier = await start();
-      await notifier.playFromStart();
+      expect(await notifier.playFromStart(), isFalse);
+      _log.clear();
+      _FakePlayer.finishes = true;
+      expect(await notifier.playFromStart(), isTrue);
 
-      expect(_log, ['seek clip', 'play clip']);
+      expect(_log, ['pause clip', 'seek clip', 'play clip']);
     });
 
     test('a pause while rewinding cancels the play', () async {
@@ -201,7 +226,7 @@ void main() {
       player.seekGate!.complete();
       await playing;
 
-      expect(_log, ['seek clip', 'pause clip']);
+      expect(_log, ['pause clip', 'seek clip', 'pause clip']);
     });
 
     test('a mic handoff while rewinding cancels the play', () async {
@@ -215,14 +240,14 @@ void main() {
       player.seekGate!.complete();
       await playing;
 
-      expect(_log, ['seek clip', 'pause clip']);
+      expect(_log, ['pause clip', 'seek clip', 'pause clip']);
     });
 
     test('a play no longer wanted after rewinding is dropped', () async {
       final notifier = await start();
       await notifier.playFromStart(stillWanted: () => false);
 
-      expect(_log, ['seek clip']);
+      expect(_log, ['pause clip', 'seek clip']);
     });
 
     test('a manual start stops the other players', () async {
@@ -281,18 +306,25 @@ void main() {
 
     Future<void> pump(
       WidgetTester tester, {
-      required bool enabled,
+      Set<String> columns = const {'One', 'Two', 'Four'},
       bool sameFrontClip = false,
+      bool backColumns = false,
+      bool brokenThree = false,
       List<String> cards = const ['a', 'b'],
     }) async {
       final deck = sampleDeck();
-      await DeckAudioPrefs.saveAutoplay(deck.id, enabled);
+      await DeckAudioPrefs.saveColumns(deck.id, columns);
       final harness = FakeDeckStudyBlocHarness(
         deckId: deck.id,
         loadResults: [
           for (final id in cards)
             DeckStudyLoadResult(
-              cardDetail: _card(id, sameFrontClip: sameFrontClip),
+              cardDetail: _card(
+                id,
+                sameFrontClip: sameFrontClip,
+                backColumns: backColumns,
+                brokenThree: brokenThree,
+              ),
             ),
         ],
       );
@@ -312,7 +344,7 @@ void main() {
     }
 
     testWidgets('stays silent when off', (tester) async {
-      await pump(tester, enabled: false);
+      await pump(tester, columns: const {});
       await flip(tester);
 
       expect(_log, isEmpty);
@@ -321,7 +353,7 @@ void main() {
     testWidgets('plays the side being shown, on new cards and flips', (
       tester,
     ) async {
-      await pump(tester, enabled: true);
+      await pump(tester);
       expect(played(), ['play a-front']);
 
       _log.clear();
@@ -336,7 +368,7 @@ void main() {
     });
 
     testWidgets('follows the selected front tab', (tester) async {
-      await pump(tester, enabled: true);
+      await pump(tester);
       _log.clear();
       await tester.tap(find.text('Two'));
       await settle(tester);
@@ -348,7 +380,7 @@ void main() {
     testWidgets('plays again for a second tab with the same clip', (
       tester,
     ) async {
-      await pump(tester, enabled: true, sameFrontClip: true);
+      await pump(tester, sameFrontClip: true);
       expect(played(), ['play a-front']);
       _log.clear();
       await tester.tap(find.text('Two'));
@@ -360,14 +392,14 @@ void main() {
     testWidgets('does not start behind a screen opened while rewinding', (
       tester,
     ) async {
-      await pump(tester, enabled: false);
+      await pump(tester, columns: const {});
       final gate = Completer<void>();
       _FakePlayer.nextSeekGate = gate;
       addTearDown(() => _FakePlayer.nextSeekGate = null);
       await tester
           .element(find.byType(DeckMenu))
           .read<DeckAudioAutoplayCubit>()
-          .toggle();
+          .setColumn('One', true);
       await tester.pump();
       unawaited(
         Navigator.of(
@@ -385,10 +417,10 @@ void main() {
     testWidgets('has the saved setting before the menu first opens', (
       tester,
     ) async {
-      await pump(tester, enabled: true, cards: const []);
+      await pump(tester, cards: const []);
 
       final menu = tester.element(find.byType(DeckMenu));
-      expect(menu.read<DeckAudioAutoplayCubit>().state, isTrue);
+      expect(menu.read<DeckAudioAutoplayCubit>().state, isNotEmpty);
     });
 
     testWidgets('plays the next card, and not one being hidden', (
@@ -398,7 +430,7 @@ void main() {
         'skip_hide_card_confirm',
         true,
       );
-      await pump(tester, enabled: true);
+      await pump(tester);
       _log.clear();
       await tester.tap(find.byType(HideCardButton).hitTestable().first);
       await settle(tester);
@@ -409,7 +441,7 @@ void main() {
     testWidgets('stays silent while another screen covers the card', (
       tester,
     ) async {
-      await pump(tester, enabled: false);
+      await pump(tester, columns: const {});
       final context = tester.element(find.byType(DeckMenu));
       unawaited(
         Navigator.of(
@@ -417,7 +449,7 @@ void main() {
         ).push(MaterialPageRoute<void>(builder: (_) => const Scaffold())),
       );
       await tester.pumpAndSettle();
-      await context.read<DeckAudioAutoplayCubit>().toggle();
+      await context.read<DeckAudioAutoplayCubit>().setColumn('One', true);
       await settle(tester);
 
       expect(heard().where((e) => e.startsWith('play')), isEmpty);
@@ -426,7 +458,7 @@ void main() {
     testWidgets('stays silent while the app is in the background', (
       tester,
     ) async {
-      await pump(tester, enabled: false);
+      await pump(tester, columns: const {});
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
       addTearDown(
         () => tester.binding.handleAppLifecycleStateChanged(
@@ -436,21 +468,61 @@ void main() {
       await tester
           .element(find.byType(DeckMenu))
           .read<DeckAudioAutoplayCubit>()
-          .toggle();
+          .setColumn('One', true);
       await settle(tester);
 
       expect(heard().where((e) => e.startsWith('play')), isEmpty);
     });
 
-    testWidgets('can be switched on from the deck menu', (tester) async {
-      await pump(tester, enabled: false);
+    testWidgets('plays only ticked columns', (tester) async {
+      await pump(tester, columns: const {'Four'});
+      expect(played(), isEmpty);
+      await flip(tester);
+
+      expect(played(), ['play a-back']);
+    });
+
+    testWidgets('plays the ticked columns of a side one after another', (
+      tester,
+    ) async {
+      _FakePlayer.finishes = true;
+      await pump(tester, columns: const {'Three', 'Four'}, backColumns: true);
+      await flip(tester);
+      await settle(tester);
+
+      expect(played(), ['play a-three', 'play a-back']);
+
+      _log.clear();
+      await flip(tester);
+      await flip(tester);
+      await settle(tester);
+      expect(played(), ['play a-three', 'play a-back']);
+    });
+
+    testWidgets('passes over a clip that cannot play', (tester) async {
+      _FakePlayer.finishes = true;
+      await pump(
+        tester,
+        columns: const {'Three', 'Four'},
+        backColumns: true,
+        brokenThree: true,
+      );
+      await flip(tester);
+      await settle(tester);
+
+      expect(played(), ['play a-back']);
+    });
+
+    testWidgets('ticks columns from the deck menu', (tester) async {
+      await pump(tester, columns: const {});
       await tester.tap(find.byType(DeckMenu));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Autoplay audio'));
       await settle(tester);
+      await tester.tap(find.widgetWithText(CheckboxListTile, 'Back'));
+      await settle(tester);
 
-      expect(played(), ['play a-front']);
-      expect(await DeckAudioPrefs.loadAutoplay(sampleDeck().id), isTrue);
+      expect(await DeckAudioPrefs.loadColumns(sampleDeck().id), {'Back'});
     });
   });
 }
