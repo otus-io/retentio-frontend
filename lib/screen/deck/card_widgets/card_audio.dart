@@ -125,6 +125,7 @@ class _CardAudioState extends State<CardAudio>
     final turn = CardAudioAutoplayQueue.of(context);
     return _Autoplay(
       stopped: turn.stopped,
+      waitWhileCovered: turn.waitWhileCovered,
       play:
           CardAudioAutoplayGate.of(context) &&
           item != null &&
@@ -293,6 +294,7 @@ class _Autoplay extends ConsumerStatefulWidget {
     required this.failed,
     required this.onDone,
     required this.stopped,
+    required this.waitWhileCovered,
     required this.child,
   });
 
@@ -303,6 +305,7 @@ class _Autoplay extends ConsumerStatefulWidget {
 
   /// True once a tap has ended the sequence.
   final ValueGetter<bool> stopped;
+  final bool waitWhileCovered;
   final Widget child;
 
   @override
@@ -329,7 +332,11 @@ class _AutoplayState extends ConsumerState<_Autoplay> {
       if (!_started) return;
       _started = false;
       unawaited(ref.read(audioPlayerProvider.notifier).pause());
-    } else if (!_started && (widget.ready || widget.failed)) {
+    } else if (!_started &&
+        (widget.ready || widget.failed) &&
+        // Depending on the route brings us back here once it is uncovered.
+        !(widget.waitWhileCovered &&
+            ModalRoute.isCurrentOf(context) == false)) {
       _started = true;
       unawaited(_play());
     }

@@ -40,10 +40,15 @@ class CardAudioAutoplayQueue extends StatefulWidget {
     super.key,
     required this.items,
     required this.child,
+    this.waitWhileCovered = false,
   });
 
   final List<Object> items;
   final Widget child;
+
+  /// Whether a clip whose turn comes under a sheet or dialog plays once it
+  /// closes, rather than staying silent.
+  final bool waitWhileCovered;
 
   /// The item to play now, what to call once it has played, and how a tap ends
   /// the sequence.
@@ -52,6 +57,7 @@ class CardAudioAutoplayQueue extends StatefulWidget {
     ValueChanged<Object> done,
     VoidCallback stop,
     ValueGetter<bool> stopped,
+    bool waitWhileCovered,
   })
   of(BuildContext context) {
     final scope = context.dependOnInheritedWidgetOfExactType<_QueueScope>();
@@ -61,6 +67,7 @@ class CardAudioAutoplayQueue extends StatefulWidget {
       done: (item) => queue?._done(item),
       stop: () => queue?._stopped = true,
       stopped: () => queue?._stopped ?? false,
+      waitWhileCovered: queue?.widget.waitWhileCovered ?? false,
     );
   }
 

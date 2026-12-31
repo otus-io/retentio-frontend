@@ -255,6 +255,13 @@ void main() {
         await tester.tap(find.byType(Checkbox).first);
         await tester.pumpAndSettle();
         expect(played, ['first', 'second']);
+
+        // Nor does opening a dialog and cancelling it.
+        await tester.tap(find.byTooltip('Hide card'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Cancel'));
+        await settle();
+        expect(played, ['first', 'second']);
       },
     );
   }

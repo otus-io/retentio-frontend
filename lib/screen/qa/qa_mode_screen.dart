@@ -585,9 +585,9 @@ class _QaColumnListState extends State<_QaColumnList> {
   Widget build(BuildContext context) {
     final ticked = context.watch<DeckAudioAutoplayCubit>().state;
     return CardAudioAutoplayGate(
-      // A clip that loads under a sheet or dialog waits until it closes.
-      allow: ModalRoute.isCurrentOf(context) ?? true,
+      allow: true,
       child: CardAudioAutoplayQueue(
+        waitWhileCovered: true,
         items: [
           for (final MapEntry(key: i, value: items) in _items.entries)
             if (i < widget.fields.length && ticked.contains(widget.fields[i]))
