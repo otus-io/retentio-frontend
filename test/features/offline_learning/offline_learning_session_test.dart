@@ -540,8 +540,123 @@ void main() {
         (await gone.loadNextDueCard(deckId: 'd1')).localCopyOutdated,
         isTrue,
       );
+
+      await store.updateDeck('d1', (d) => d!.copyWith(cardsOutdated: false));
+      online = false;
+      expect(
+        await repo.postpone(
+          deckId: 'd1',
+          steps: 2,
+          latestReview: (await store.getCard('d1', 'c1'))!.lastReview,
+          queueStart: null,
+        ),
+        PostponeOutcome.applied,
+      );
+      await mark();
+      online = true;
+      server.requests.clear();
+      server.card['due_date'] = 580;
+      final retried = await repo.loadNextDueCard(deckId: 'd1');
+      expect(server.requests, contains('POST /api/decks/d1/postpone'));
+      expect(retried.localCopyOutdated, isFalse);
+      expect((await store.getCard('d1', 'c1'))!.dueDate, 580);
     },
   );
+
+  test('an outdated retry sends a postpone still in backoff', () async {
+    final server = _StudyServer();
+    var failPostpone = true;
+    networkDioClient.dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) {
+          if (failPostpone && options.path.contains('/postpone')) {
+            handler.reject(DioException(requestOptions: options));
+            return;
+          }
+          handler.next(options);
+        },
+      ),
+    );
+    networkDioClient.dio.interceptors.add(server);
+    var online = false;
+    final sessions = OfflineLearningSessions(
+      readUsername: () async => 'alice',
+      documentsDir: () async => dir.path,
+      isOnline: () async => online,
+      connectivityChanged: () => const Stream.empty(),
+      backgroundBatches: false,
+    );
+    final session = (await sessions.current())!;
+    final store = session.store;
+    addTearDown(session.dispose);
+    final repo = offlineFirstStudyRepository(
+      Future.value(session),
+      remote: DeckStudyLegacyServiceRepository(),
+      isOnline: () async => online,
+    );
+    final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    final latest = now - 10 * Duration.secondsPerDay;
+    await store.putDeck(
+      const OfflineDeck(id: 'd1', name: 'N5', fields: ['W'], downloadedAt: 1),
+    );
+    await store.putCards([
+      OfflineCard(
+        deckId: 'd1',
+        id: 'c1',
+        factId: 'f1',
+        template: const [
+          [0],
+          [0],
+        ],
+        lastReview: latest,
+        dueDate: latest + 60,
+      ),
+    ]);
+    expect(
+      await repo.postpone(
+        deckId: 'd1',
+        steps: 2,
+        latestReview: latest,
+        queueStart: null,
+      ),
+      PostponeOutcome.applied,
+    );
+    online = true;
+    await session.sync.flush(force: true);
+    expect(await store.getOperations(), isNotEmpty);
+    await store.updateDeck('d1', (d) => d!.copyWith(cardsOutdated: true));
+    failPostpone = false;
+    await store.applyLocalChange(
+      const [],
+      StudySyncOperation(
+        operationId: 'other',
+        sequence: await store.nextSequence(),
+        deckId: 'd2',
+        cardId: 'x',
+        type: StudySyncType.review,
+        createdAt: now,
+        interval: 60,
+        lastReview: now,
+      ),
+    );
+    server.card = {
+      'id': 'c1',
+      'fact_id': 'f1',
+      'template': const [
+        [0],
+        [0],
+      ],
+      'last_review': 500,
+      'due_date': 580,
+    };
+    server.requests.clear();
+
+    final retried = await repo.loadNextDueCard(deckId: 'd1');
+    expect(server.requests, contains('POST /api/decks/d1/postpone'));
+    expect((await store.getOperations()).single.operationId, 'other');
+    expect(retried.localCopyOutdated, isFalse);
+    expect((await store.getCard('d1', 'c1'))!.dueDate, 580);
+  });
 
   test('a re-sync whose session is gone is not reported as fresh', () async {
     final session = (await OfflineLearningSessions(

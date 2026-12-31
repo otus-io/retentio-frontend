@@ -33,6 +33,17 @@ abstract class OfflineLearningStore {
     OfflineCard? Function(OfflineCard card, List<StudySyncOperation> queued)
     change,
   );
+
+  /// Saves and deletes the cards that [change] picks from the deck's cards and
+  /// queued operations, in one step like [updateDeck].
+  Future<void> changeCards(
+    String deckId,
+    ({List<OfflineCard> put, List<String> delete}) Function(
+      List<OfflineCard> cards,
+      List<StudySyncOperation> queued,
+    )
+    change,
+  );
   Future<void> deleteCard(String deckId, String cardId);
   Future<void> deleteCards(String deckId, Iterable<String> cardIds);
 

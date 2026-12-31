@@ -659,21 +659,29 @@ void main() {
     });
 
     test('offers again the same day without touching the card', () async {
-      await open([loaded('a'), loaded('b')], preview: () async => null);
+      await open([
+        loaded('a'),
+        loaded('a'),
+        loaded('a'),
+      ], preview: () async => null);
       final before = state();
 
       await send(const DeckStudyReturned());
-      expect(state(), before);
+      expect(state().cardDetail!.card.id, before.cardDetail!.card.id);
+      expect(state().postponePreview, isNull);
 
       harness.repository.postponePreview = () async => _preview;
       await send(const DeckStudyReturned());
       expect(state().postponePreview, _preview);
       expect(state().cardDetail!.card.id, 'a');
-      expect(harness.repository.loadCalls, 1);
+      expect(harness.repository.loadCalls, 3);
     });
 
     test('offers a backlog again without a break', () async {
-      await open([loaded('a', since: recent)], preview: () async => null);
+      await open([
+        loaded('a', since: recent),
+        loaded('a', since: recent),
+      ], preview: () async => null);
       expect(state().postponePreview, isNull);
 
       harness.repository.postponePreview = () async => _preview;
@@ -681,7 +689,207 @@ void main() {
 
       expect(state().postponePreview, _preview);
       expect(state().cardDetail!.card.id, 'a');
-      expect(harness.repository.loadCalls, 1);
+      expect(harness.repository.loadCalls, 2);
+    });
+
+    test('does not offer again after the break ended elsewhere', () async {
+      await open([
+        loaded('a'),
+        loaded('a', since: recent, suggested: false),
+      ], preview: () async => null);
+
+      harness.repository.postponePreview = () async => _preview;
+      await send(const DeckStudyReturned());
+
+      expect(state().postponePreview, isNull);
+      expect(state().cardDetail!.card.id, 'a');
+    });
+
+    for (final (name, failure) in const [
+      ('fails', DeckStudyLoadResult(cardDetail: null, loadFailed: true)),
+      (
+        'is offline',
+        DeckStudyLoadResult(cardDetail: null, needsDownload: true),
+      ),
+    ]) {
+      test('keeps card and offer when the same-day reload $name', () async {
+        await open([
+          loaded('a'),
+          failure,
+          loaded('b'),
+        ], preview: () async => null);
+        final before = state();
+
+        await send(const DeckStudyReturned());
+        expect(state(), before);
+
+        harness.repository.postponePreview = () async => _preview;
+        await send(const DeckStudyReturned());
+        expect(state().postponePreview, _preview);
+        expect(state().cardDetail!.card.id, 'b');
+      });
+    }
+
+    test('shows why a reload failed when no card is left', () async {
+      await open([
+        loaded('a'),
+        const DeckStudyLoadResult(cardDetail: null, localCopyOutdated: true),
+        const DeckStudyLoadResult(cardDetail: null, loadFailed: true),
+      ], preview: () async => null);
+
+      await send(const DeckStudyReturned());
+      await send(const DeckStudyReturned());
+      expect(state().loadFailed, isTrue);
+      expect(state().localCopyOutdated, isFalse);
+      expect(state().isLoading, isFalse);
+    });
+
+    test('shows edited content and keeps the chosen interval', () async {
+      final edited = sampleCardDetail(id: 'a');
+      await open([
+        loaded('a'),
+        DeckStudyLoadResult(
+          cardDetail: edited.copyWith(
+            card: edited.card.copyWith(
+              front: edited.card.back,
+              back: edited.card.front,
+              template: const [
+                [1],
+                [0],
+              ],
+            ),
+          ),
+          latestReview: secondsAgo(const Duration(days: 10)),
+          postponeSuggested: true,
+        ),
+      ], preview: () async => null);
+      final before = state();
+      final chosen = before.minInterval + 1;
+      await send(DeckStudyIntervalSelected(chosen, cardId: 'a'));
+
+      await send(const DeckStudyReturned());
+      final card = state().cardDetail!.card;
+      expect(card.front, same(edited.card.back));
+      expect(card.back, same(edited.card.front));
+      expect(card.template, const [
+        [1],
+        [0],
+      ]);
+      expect(state().selectedInterval, chosen);
+      expect(state().cardsStudied, before.cardsStudied);
+    });
+
+    test('takes over the next card when the shown one is unchanged', () async {
+      DeckStudyLoadResult withNext(String? next) => DeckStudyLoadResult(
+        cardDetail: sampleCardDetail(id: 'a'),
+        nextCardDetail: next == null ? null : sampleCardDetail(id: next),
+        refreshedDueCardsCount: 30,
+        latestReview: secondsAgo(const Duration(days: 10)),
+        postponeSuggested: true,
+      );
+      await open([
+        withNext('old'),
+        withNext('new'),
+        withNext(null),
+      ], preview: () async => null);
+      expect(state().prefetchedCard!.card.id, 'old');
+
+      await send(const DeckStudyReturned());
+      expect(state().cardDetail!.card.id, 'a');
+      expect(state().prefetchedCard!.card.id, 'new');
+
+      await send(const DeckStudyReturned());
+      expect(state().prefetchedCard, isNull);
+    });
+
+    test('shows an outdated copy when the same-day reload finds one', () async {
+      await open([
+        loaded('a'),
+        const DeckStudyLoadResult(cardDetail: null, localCopyOutdated: true),
+      ], preview: () async => null);
+
+      await send(const DeckStudyReturned());
+      expect(state().localCopyOutdated, isTrue);
+      expect(state().cardDetail, isNull);
+    });
+
+    test('shows the card left due after another device reviewed', () async {
+      await open([
+        loaded('a'),
+        loaded('b', due: 29),
+      ], preview: () async => null);
+
+      await send(const DeckStudyReturned());
+      expect(state().cardDetail!.card.id, 'b');
+      expect(state().refreshedDueCardsCount, 29);
+    });
+
+    test('applies a refreshed schedule of the same card on return', () async {
+      final refreshed = sampleCardDetail(id: 'a');
+      await open([
+        loaded('a'),
+        DeckStudyLoadResult(
+          cardDetail: refreshed.copyWith(
+            card: refreshed.card.copyWith(dueDate: 100, lastReview: 50),
+          ),
+          refreshedDueCardsCount: 29,
+          latestReview: secondsAgo(const Duration(days: 10)),
+          postponeSuggested: true,
+        ),
+      ], preview: () async => null);
+
+      await send(const DeckStudyReturned());
+      expect(state().cardDetail!.card.dueDate, 100);
+      expect(state().cardDetail!.card.lastReview, 50);
+      expect(state().refreshedDueCardsCount, 29);
+    });
+
+    test('applies a hidden refresh of the same card on return', () async {
+      await open([
+        loaded('a'),
+        DeckStudyLoadResult(
+          cardDetail: sampleCardDetail(id: 'a', hidden: true),
+          refreshedDueCardsCount: 29,
+          latestReview: secondsAgo(const Duration(days: 10)),
+          postponeSuggested: true,
+        ),
+      ], preview: () async => null);
+
+      await send(const DeckStudyReturned());
+      expect(state().cardDetail!.card.hidden, isTrue);
+    });
+
+    test('takes away a card that is no longer due on return', () async {
+      await open([
+        loaded('a'),
+        const DeckStudyLoadResult(
+          cardDetail: null,
+          refreshedDueCardsCount: 0,
+          postponeSuggested: false,
+        ),
+      ], preview: () async => null);
+
+      await send(const DeckStudyReturned());
+      expect(state().cardDetail, isNull);
+      expect(state().refreshedDueCardsCount, 0);
+    });
+
+    test('holds answers while a pending preview loads', () async {
+      await open([loaded('a'), loaded('a')], preview: () async => null);
+      final gate = Completer<PostponePreview?>();
+      harness.repository.postponePreview = () => gate.future;
+      harness.bloc
+        ..add(const DeckStudyReturned())
+        ..add(const DeckStudyNextCardRequested());
+      await pumpEventQueue();
+
+      expect(state().isLoading, isFalse);
+      expect(state().cardDetail!.card.id, 'a');
+      expect(harness.repository.submitRequests, isEmpty);
+      gate.complete(_preview);
+      await pumpEventQueue();
+      expect(state().postponePreview, _preview);
+      expect(state().isLoading, isFalse);
     });
 
     test('an applied skip is recognized once a preview loads', () async {
@@ -703,6 +911,32 @@ void main() {
         expect(state().postponePreview, isNull);
       }
       expect(await const PostponePromptLog().isAnswered('d1', now), isTrue);
+    });
+
+    test('a refused skip is forgotten once none is suggested', () async {
+      await open([
+        loaded('a'),
+        loaded('b', since: recent),
+        loaded('b', since: recent, suggested: false),
+        loaded('b'),
+      ]);
+      harness.repository
+        ..postponeOutcome = (() async => PostponeOutcome.conflict)
+        ..postponePreview = () async => throw StateError('x');
+      await send(const DeckStudyPostponeRequested(1));
+      await send(const DeckStudyReturned());
+      expect(state().postponePreview, isNull);
+
+      final later = PostponePreview(
+        latestReview: _preview.latestReview,
+        queueStart: _preview.queueStart! + postponeStepSec,
+        breakSteps: 1,
+        options: _preview.options,
+      );
+      harness.repository.postponePreview = () async => later;
+      now = now.add(const Duration(days: 5));
+      await send(const DeckStudyReturned());
+      expect(state().postponePreview, later);
     });
 
     for (final since in [const Duration(days: 10), recent]) {

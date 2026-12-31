@@ -212,3 +212,6 @@ enum PostponeOutcome {
   /// Any other error; the server may still have applied the request.
   failed,
 }
+
+/// Nothing was sent, so the server cannot apply the postpone later.
+class PostponeNotSent implements Exception {}

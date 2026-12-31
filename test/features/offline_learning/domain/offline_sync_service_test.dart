@@ -57,6 +57,16 @@ class _FakeStore implements OfflineLearningStore {
   }
 
   @override
+  Future<void> changeCards(
+    String deckId,
+    ({List<OfflineCard> put, List<String> delete}) Function(
+      List<OfflineCard> cards,
+      List<StudySyncOperation> queued,
+    )
+    change,
+  ) => throw UnimplementedError();
+
+  @override
   Future<Map<String, String>> getMediaPaths() => throw UnimplementedError();
 
   @override
@@ -1041,6 +1051,131 @@ void main() {
         expect(store.ops['a']!.lastError, 'server down');
       });
     }
+  });
+
+  group('flushPostpone', () {
+    test('sends nothing without a queued postpone of the deck', () async {
+      queue([
+        _review('a', 1),
+        _postpone.copyWith(status: StudySyncStatus.failed),
+      ]);
+
+      final result = await service().flushPostpone('d1');
+
+      expect(result.status, OfflineSyncStatus.skipped);
+      expect(remote.patched, isEmpty);
+    });
+
+    test('sends the postpone and what it waits for, also in backoff', () async {
+      queue([
+        _review('other', 1, cardId: 'x', deckId: 'd2'),
+        _review('before', 2, nextRetryAt: _now + 60),
+        _postpone.copyWith(nextRetryAt: _now + 60),
+        _review('after', 6),
+      ]);
+
+      await service().flushPostpone('d1');
+
+      expect(remote.patched, ['before', 'postpone']);
+      expect(store.ops.keys, ['other', 'after']);
+      expect(remote.countRequests, isEmpty);
+    });
+
+    test('leaves the counters of its deck to the next flush', () async {
+      queue([_postpone]);
+      final sync = service();
+
+      await sync.flushPostpone('d1');
+      expect(remote.countRequests, isEmpty);
+
+      await sync.flush(force: true);
+      expect(remote.countRequests, ['d1']);
+    });
+
+    test('tries during the backoff do not use up the attempts', () async {
+      queue([_postpone]);
+      remote.statusByOp['postpone'] = 500;
+      final sync = service();
+
+      for (var i = 0; i < maxAttempts + 2; i++) {
+        await sync.flushPostpone('d1');
+      }
+
+      expect(remote.patched, hasLength(maxAttempts + 2));
+      final op = store.ops['postpone']!;
+      expect(op.status, StudySyncStatus.pending);
+      expect(op.httpAttempts, 1);
+      expect(op.nextRetryAt, _now + OfflineSyncService.backoffSeconds.first);
+    });
+
+    test('an early review without an answer may have been applied', () async {
+      queue([_review('a', 1, nextRetryAt: _now + 60), _postpone]);
+      remote.statusByOp['a'] = null;
+
+      final result = await service().flushPostpone('d1');
+
+      expect(result.status, OfflineSyncStatus.partial);
+      expect(remote.patched, ['a']);
+      expect(store.ops['a']!.maybeApplied, isTrue);
+      expect(store.ops['a']!.attempts, 0);
+    });
+
+    test('runs after a running flush, and a full flush after it', () async {
+      queue([_review('a', 1, cardId: 'x', deckId: 'd2'), _postpone]);
+      remote.statusByOp['postpone'] = 500;
+      remote.gate = Completer<void>();
+      final sync = service();
+
+      final full = sync.flush(force: true);
+      final single = sync.flushPostpone('d1');
+      await pumpEventQueue();
+      expect(remote.patched, ['a']);
+      remote.gate!.complete();
+      await full;
+      await single;
+      expect(remote.patched, ['a', 'postpone', 'postpone']);
+
+      remote.gate = Completer<void>();
+      final again = sync.flushPostpone('d1');
+      await pumpEventQueue();
+      queue([_review('b', 7, cardId: 'x', deckId: 'd2')]);
+      final last = sync.flush(force: true);
+      remote.gate!.complete();
+      await again;
+      expect(remote.patched, isNot(contains('b')));
+      await last;
+      expect(remote.patched.last, 'b');
+    });
+
+    test('the automatic upload is not lost to a running postpone', () async {
+      queue([_postpone]);
+      remote.gate = Completer<void>();
+      final sync = service(threshold: 1);
+
+      final single = sync.flushPostpone('d1');
+      await pumpEventQueue();
+      queue([_review('b', 7, cardId: 'x', deckId: 'd2')]);
+      final automatic = sync.flush();
+      remote.gate!.complete();
+      await single;
+      await automatic;
+      expect(remote.patched, ['postpone', 'b']);
+    });
+
+    test('sends nothing when the postpone was sent meanwhile', () async {
+      queue([_postpone]);
+      remote.gate = Completer<void>();
+      final sync = service();
+
+      final full = sync.flush(force: true);
+      final single = sync.flushPostpone('d1');
+      await pumpEventQueue();
+      remote.gate!.complete();
+      await full;
+
+      expect((await single).status, OfflineSyncStatus.synced);
+      expect(remote.patched, ['postpone']);
+    });
   });
 
   group('postpone', () {

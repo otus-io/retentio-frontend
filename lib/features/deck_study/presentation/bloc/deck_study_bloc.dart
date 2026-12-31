@@ -440,6 +440,18 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
 
   int _nowSec() => _now().millisecondsSinceEpoch ~/ 1000;
 
+  /// Same card still on screen, with the schedule the last load showed.
+  bool _sameShownCard(CardDetail? shown, CardDetail? fetched) {
+    if (shown == null || fetched == null) return false;
+    final a = shown.card;
+    final b = fetched.card;
+    return a.id == b.id &&
+        a.factId == b.factId &&
+        a.dueDate == b.dueDate &&
+        a.lastReview == b.lastReview &&
+        a.hidden == b.hidden;
+  }
+
   /// After a break the card on screen may be outdated, and answering it would
   /// end the break before the prompt appears, so it is requested again first.
   /// When that fails, the old card is replaced by the retry screen.
@@ -456,8 +468,39 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
     if (!isPostponeBreak(_latestReview ?? _loadedAt, _nowSec()) ||
         _breakCheckedOn == PostponePromptLog.localDay(_now())) {
       if (_offerPending) {
-        final preview = await _postponePreview(suggested: true);
-        _emit(state.copyWith(postponePreview: preview));
+        // Without a spinner, which would hide the card and turn it back to the
+        // front. Answers wait behind this event.
+        // Another device may have reviewed, so ask whether a prompt still
+        // applies instead of forcing the earlier suggestion.
+        final result = await _fetchCard();
+        // A failed reload is not a refusal: keep the offer for the next return,
+        // and the card, unless its local copy is outdated.
+        if (!result.isKnown) {
+          if (state.cardDetail != null && !result.localCopyOutdated) return;
+          await _showResult(result, offerPostpone: false);
+          return;
+        }
+        // Another device may have reviewed, removed or rescheduled the card.
+        if (!_sameShownCard(state.cardDetail, result.cardDetail)) {
+          await _showResult(result, offerPostpone: true);
+          return;
+        }
+        _latestReview = result.latestReview ?? _latestReview;
+        if (!result.postponeSuggested) _refused = null;
+        final preview = await _postponePreview(
+          suggested: result.postponeSuggested,
+        );
+        _emit(
+          _withLookahead(
+            _withRefreshedCounts(state, result),
+            result.nextCardDetail,
+          ).copyWith(
+            // The content may have been edited. The chosen interval stays.
+            cardDetail: result.cardDetail,
+            postponePreview: preview,
+            clearPostponePreview: preview == null,
+          ),
+        );
       }
       return;
     }

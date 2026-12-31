@@ -33,6 +33,33 @@ StudySyncOperation _op(String id, int sequence) => StudySyncOperation(
   lastReview: 1,
 );
 
+/// Fails to drop the row of a finished change, but keeps every other write.
+class _FullBox extends Fake implements Box<dynamic> {
+  _FullBox(this._box);
+
+  final Box<dynamic> _box;
+
+  @override
+  Iterable<dynamic> get keys => _box.keys;
+  @override
+  dynamic get(dynamic key, {dynamic defaultValue}) => _box.get(key);
+  @override
+  bool containsKey(dynamic key) => _box.containsKey(key);
+  @override
+  Future<void> put(dynamic key, dynamic value) async {
+    if (value == null) throw const FileSystemException('disk full');
+    await _box.put(key, value);
+  }
+
+  @override
+  Future<void> putAll(Map<dynamic, dynamic> entries) => _box.putAll(entries);
+  @override
+  Future<void> deleteAll(Iterable<dynamic> keys) => _box.deleteAll(keys);
+  @override
+  Future<void> delete(dynamic key) async =>
+      throw const FileSystemException('disk full');
+}
+
 void main() {
   late Directory dir;
   late HiveOfflineLearningStore store;
@@ -204,6 +231,128 @@ void main() {
     expect(await store.nextSequence(), 1);
     expect(await bob.getDeck('d1'), isNotNull);
     expect(await bob.getOperations(), hasLength(1));
+  });
+
+  test('a torn write keeps all of a change or nothing', () async {
+    const moved = 12;
+    final file = File('${dir.path}/${HiveOfflineLearningStore.studyBox}.hive');
+    await store.putCards([for (var i = 0; i < moved; i++) _card('c$i')]);
+    final start = await file.length();
+    await store.applyLocalChange(
+      [
+        for (var i = 0; i < moved; i++)
+          _card('c$i').copyWith(dueDate: 9, hidden: true, dirty: true),
+      ],
+      const StudySyncOperation(
+        operationId: 'p1',
+        sequence: 1,
+        deckId: 'd1',
+        type: StudySyncType.postpone,
+        createdAt: 1,
+        steps: 1,
+      ),
+    );
+    await Hive.close();
+    final bytes = await file.readAsBytes();
+
+    final kept = <int>{};
+    for (var end = start; end <= bytes.length; end += 101) {
+      await file.writeAsBytes(bytes.sublist(0, end));
+      Hive.init(dir.path);
+      store = await HiveOfflineLearningStore.open(accountId: 'alice');
+
+      final ops = await store.getOperations();
+      kept.add(ops.length);
+      final cards = await store.getCards('d1');
+      expect(cards, hasLength(moved));
+      for (final c in cards) {
+        final isMoved = ops.isNotEmpty;
+        expect(
+          (c.dueDate, c.hidden, c.dirty),
+          (isMoved ? 9 : 0, isMoved, isMoved),
+          reason: 'cut at $end of ${bytes.length}',
+        );
+      }
+      await Hive.close();
+    }
+    expect(kept, {0, 1});
+    Hive.init(dir.path);
+    store = await HiveOfflineLearningStore.open(accountId: 'alice');
+  });
+
+  test('reopening does not undo a write made after a change', () async {
+    await store.putCards([_card('c1')]);
+    final changing = store.applyLocalChange([
+      _card('c1').copyWith(dueDate: 7),
+    ], _op('o1', 1));
+    final later = store.putCards([_card('c1').copyWith(dueDate: 8)]);
+    await Future.wait([changing, later]);
+    await store.removeOperation('o1');
+    await Hive.close();
+    Hive.init(dir.path);
+    store = await HiveOfflineLearningStore.open(accountId: 'alice');
+
+    expect((await store.getCard('d1', 'c1'))!.dueDate, 8);
+    expect(await store.getOperations(), isEmpty);
+  });
+
+  group('a change row that cannot be dropped', () {
+    setUp(() async {
+      Box<dynamic> open(String name) => Hive.box<dynamic>(name);
+      store = HiveOfflineLearningStore(
+        accountId: 'alice',
+        decks: open(HiveOfflineLearningStore.decksBox),
+        facts: open(HiveOfflineLearningStore.factsBox),
+        media: open(HiveOfflineLearningStore.mediaBox),
+        study: _FullBox(open(HiveOfflineLearningStore.studyBox)),
+        meta: open(HiveOfflineLearningStore.metaBox),
+      );
+      await store.applyLocalChange([
+        _card('c1').copyWith(dueDate: 7, dirty: true),
+      ], _op('o1', 1));
+    });
+
+    Future<void> reopen() async {
+      await Hive.close();
+      Hive.init(dir.path);
+      store = await HiveOfflineLearningStore.open(accountId: 'alice');
+    }
+
+    test('keeps the change', () async {
+      await reopen();
+      expect((await store.getCard('d1', 'c1'))!.dueDate, 7);
+      expect(await store.getOperations(), hasLength(1));
+    });
+
+    test('does not undo a write started before the drop failed', () async {
+      await Future.wait([
+        store.applyLocalChange([_card('c1', due: 9)], _op('o2', 2)),
+        store.putCards([_card('c1', due: 10)]),
+      ]);
+      await reopen();
+      expect((await store.getCard('d1', 'c1'))!.dueDate, 10);
+    });
+
+    final writes = <String, Future<void> Function()>{
+      'confirmed card': () => store.putCards([_card('c1', due: 8)]),
+      'uploaded operation': () => store.removeOperation('o1'),
+      'retried operation': () =>
+          store.updateOperation(_op('o1', 1).copyWith(attempts: 3)),
+      'deleted card': () => store.deleteCard('d1', 'c1'),
+      'removed deck': () => store.removeDeck('d1'),
+    };
+    for (final MapEntry(key: name, value: write) in writes.entries) {
+      test('does not undo a $name', () async {
+        await write();
+        Future<List<Object?>> rows() async => [
+          for (final c in await store.getCards('d1')) c.toJson(),
+          for (final op in await store.getOperations()) op.toJson(),
+        ];
+        final before = await rows();
+        await reopen();
+        expect(await rows(), before);
+      });
+    }
   });
 
   test('applyLocalChange writes card and operation', () async {
@@ -386,6 +535,38 @@ void main() {
     expect(await store.getCards('d1'), hasLength(1));
   });
 
+  test('cards are changed in one step with the hides made meanwhile', () async {
+    await store.putCards([
+      for (final id in ['c1', 'c2', 'c3']) _card(id, due: 1),
+      _card('c1', deckId: 'd2'),
+    ]);
+    final hiding = store.applyLocalChange([
+      _card('c1', due: 1).copyWith(hidden: true, dirty: true),
+    ], _op('h', 1));
+    late List<OfflineCard> seen;
+    late List<String> queued;
+    final changing = store.changeCards('d1', (cards, ops) {
+      seen = cards;
+      queued = [for (final op in ops) op.operationId];
+      return (put: [_card('c2', due: 9), _card('c4', due: 9)], delete: ['c3']);
+    });
+    // Both writes show at once: nothing can run in between.
+    final after = await store.getCards('d1');
+    await Future.wait([hiding, changing]);
+
+    expect([for (final c in seen) c.id], ['c1', 'c2', 'c3']);
+    expect(seen.first.hidden, isTrue);
+    expect(queued, ['h']);
+    expect(
+      [for (final c in after) (c.id, c.dueDate)],
+      [('c1', 1), ('c2', 9), ('c4', 9)],
+    );
+    expect(await store.getCards('d2'), hasLength(1));
+
+    await store.changeCards('d1', (_, _) => (put: const [], delete: const []));
+    expect(await store.getCards('d1'), hasLength(3));
+  });
+
   test('staged facts stay apart from the study facts of the deck', () async {
     OfflineFact fact(String deckId, String text) => OfflineFact(
       deckId: deckId,
@@ -433,6 +614,24 @@ void main() {
       'm2?v=3': '/a/m2_v=3.mp3',
     });
     expect(await bob.getMediaPaths(), {'m9': '/b/m9'});
+  });
+
+  test('clear during a change write leaves nothing to replay', () async {
+    await store.putCards([_card('c1')]);
+    await Future.wait([
+      store
+          .applyLocalChange([
+            _card('c1').copyWith(dueDate: 7, dirty: true),
+          ], _op('o1', 1))
+          .then<void>((_) {}, onError: (_) {}),
+      store.clear(),
+    ]);
+    await Hive.close();
+    Hive.init(dir.path);
+    store = await HiveOfflineLearningStore.open(accountId: 'alice');
+
+    expect(await store.getCards('d1'), isEmpty);
+    expect(await store.getOperations(), isEmpty);
   });
 
   test('open accepts a cipher', () async {

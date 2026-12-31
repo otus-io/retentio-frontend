@@ -424,19 +424,27 @@ class OfflinePackageDownloader {
   }
 
   /// Runs [send], which postpones [deckId] on the server. Cards a download
-  /// requested before the server answered may have the old schedule.
+  /// requested before the server answered may have the old schedule. When
+  /// [send] throws [PostponeNotSent], an earlier postpone stays open.
   static Future<PostponeOutcome> whilePostponing(
     String deckId,
     Future<PostponeOutcome> Function() send, {
     int Function() nowSec = _defaultNowSec,
   }) async {
     _postpones.update(deckId, (n) => n + 1, ifAbsent: () => 1);
+    final openBefore = _openPostpones[deckId];
     _openPostpones[deckId] = null;
     var outcome = PostponeOutcome.failed;
+    var isSent = true;
     try {
       return outcome = await send();
+    } on PostponeNotSent {
+      isSent = false;
+      rethrow;
     } finally {
-      if (outcome == PostponeOutcome.failed) {
+      if (!isSent && openBefore != null) {
+        _openPostpones[deckId] = openBefore;
+      } else if (isSent && outcome == PostponeOutcome.failed) {
         _openPostpones[deckId] = nowSec() + postponeSettleSec;
       } else {
         _openPostpones.remove(deckId);
@@ -1053,18 +1061,30 @@ class OfflinePackageDownloader {
     Future<void> Function()? commitFacts,
   }) async {
     final postponed = await _hasQueuedPostpone(deckId);
-    final before = {
-      for (final c in await _store.getCards(deckId)) c.id: _row(c),
+    final localBefore = await _store.getCards(deckId);
+    final before = {for (final c in localBefore) c.id: _row(c)};
+    // An upload confirmed during the listing leaves the row of a card with a
+    // hide queued as it is, so the list may miss the review.
+    final reviewed = {
+      for (final op in await _store.getOperations())
+        if (op.deckId == deckId && op.type != StudySyncType.hide) op.cardId,
+    };
+    final unreviewed = {
+      for (final c in localBefore)
+        if (!reviewed.contains(c.id)) c.id: c,
     };
     final remote = await (fetchCards ?? _fetchCards)(deckId);
     _checkHalted(deckId);
     final seeded = await _cardTurns.run<bool?>(deckId, () async {
-      if (overwrite && await _missesChange(deckId, remote, before)) return null;
+      if (overwrite && await _missesChange(deckId, remote, before)) {
+        return null;
+      }
       await commitFacts?.call();
       return _commitCards(
         deckId,
         remote,
         before,
+        unreviewed,
         postponed: postponed || await _hasQueuedPostpone(deckId),
         overwrite: overwrite,
       );
@@ -1089,48 +1109,91 @@ class OfflinePackageDownloader {
     return remote.any((listed) {
       final card = local[listed.id];
       if (card == null) return before.containsKey(listed.id);
-      return !card.dirty &&
-          before[card.id] != _row(card) &&
-          (card.lastReview > listed.lastReview || card.hidden != listed.hidden);
+      if (card.dirty || before[card.id] == _row(card)) return false;
+      // A review confirmed while the list was in flight can have a last
+      // review behind the listed clock, so any schedule change counts.
+      return card.lastReview != listed.lastReview ||
+          card.dueDate != listed.dueDate ||
+          card.hidden != listed.hidden;
     });
   }
 
   static String _row(OfflineCard c) => jsonEncode(c.toJson());
 
   /// Writes the listed [remote] cards, see [_seedCards]. [before] holds the
-  /// local rows from before they were requested.
+  /// local rows from before they were requested, and [unreviewed] the cards
+  /// that had no review queued then.
   Future<bool> _commitCards(
     String deckId,
     List<OfflineCard> remote,
-    Map<String, String> before, {
+    Map<String, String> before,
+    Map<String, OfflineCard> unreviewed, {
     required bool postponed,
     required bool overwrite,
   }) async {
-    final local = await _store.getCards(deckId);
-    // A card written while the list was in flight (e.g. an upload confirmed
-    // it) or deleted meanwhile is newer than the listed copy.
-    final localIds = {for (final c in local) c.id};
-    final keepIds = {
-      if (postponed) ...localIds,
-      if (!overwrite) ...before.keys.where((id) => !localIds.contains(id)),
-      for (final c in local)
-        if (c.dirty || (!overwrite && before[c.id] != _row(c))) c.id,
-      for (final op in await _store.getOperations())
-        if (op.deckId == deckId) op.cardId,
-    };
-    final updates = [
-      for (final c in remote)
-        if (!keepIds.contains(c.id)) c,
-    ];
-    if (updates.isNotEmpty) await _store.putCards(updates);
-    // Cards deleted on the server; dirty ones are dropped by their sync's 404.
     final remoteIds = {for (final c in remote) c.id};
-    final gone = [
-      for (final c in local)
-        if (!remoteIds.contains(c.id) && !keepIds.contains(c.id)) c.id,
-    ];
-    if (gone.isNotEmpty) await _store.deleteCards(deckId, gone);
+    // One step, so that no hide, review or upload lands in between.
+    await _store.changeCards(deckId, (local, queued) {
+      final localById = {for (final c in local) c.id: c};
+      final hideOnly =
+          {
+            for (final op in queued)
+              if (op.type == StudySyncType.hide) op.cardId,
+          }..removeAll({
+            for (final op in queued)
+              if (op.type != StudySyncType.hide) op.cardId,
+          });
+      // A card written while the list was in flight (e.g. an upload confirmed
+      // it) or deleted meanwhile is newer than the listed copy.
+      final keepIds = {
+        if (postponed) ...localById.keys,
+        if (!overwrite)
+          ...before.keys.where((id) => !localById.containsKey(id)),
+        for (final c in local)
+          if (c.dirty || (!overwrite && before[c.id] != _row(c))) c.id,
+        for (final op in queued) op.cardId,
+      };
+      return (
+        put: [
+          for (final c in remote)
+            if (!keepIds.contains(c.id))
+              c
+            else if (!postponed && hideOnly.contains(c.id))
+              ?_withHide(c, localById[c.id], unreviewed[c.id]),
+        ],
+        // Cards deleted on the server; dirty ones are dropped by their sync's
+        // 404.
+        delete: [
+          for (final id in localById.keys)
+            if (!remoteIds.contains(id) && !keepIds.contains(id)) id,
+        ],
+      );
+    });
     return !postponed;
+  }
+
+  /// The [listed] card with the queued hide of [local], or null to keep [local]
+  /// as it is: its schedule changed since [before], which the list may miss.
+  static OfflineCard? _withHide(
+    OfflineCard listed,
+    OfflineCard? local,
+    OfflineCard? before,
+  ) {
+    if (local == null ||
+        before == null ||
+        local.lastReview != before.lastReview ||
+        local.dueDate != before.dueDate) {
+      return null;
+    }
+    final onlyHidden =
+        _row(local) ==
+        _row(before.copyWith(hidden: local.hidden, dirty: local.dirty));
+    return onlyHidden
+        ? listed.copyWith(hidden: local.hidden, dirty: local.dirty)
+        : local.copyWith(
+            lastReview: listed.lastReview,
+            dueDate: listed.dueDate,
+          );
   }
 
   Future<bool> _hasQueuedPostpone(String deckId) async =>
