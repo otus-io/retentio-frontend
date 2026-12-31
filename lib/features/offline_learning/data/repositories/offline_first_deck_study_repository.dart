@@ -213,13 +213,7 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
     // replace the cards and clear the mark.
     final current = await _currentRow(store, deck);
     if (current.cardsOutdated && !_mayStillPostpone(deckId) ||
-        await _missesSnapshot(
-          store,
-          deckId,
-          snapshot,
-          card,
-          selection.nextCard,
-        )) {
+        await _missesSnapshot(store, deckId, snapshot)) {
       if (retries > 0) {
         return _loadLocalCard(store, deck, tagId, mode, retries: retries - 1);
       }
@@ -428,32 +422,25 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
     }
   }
 
-  /// Whether [card] or [next] changed in the store after they were read.
-  /// An empty selection still misses a refresh that made a card due.
+  /// Whether the cards changed in the store after they were read.
+  /// A chosen card still misses a refresh that added or moved another card.
   Future<bool> _missesSnapshot(
     OfflineLearningStore store,
     String deckId,
     Map<String, OfflineCard> snapshot,
-    OfflineCard? card,
-    OfflineCard? next,
   ) async {
     final latest = {for (final c in await store.getCards(deckId)) c.id: c};
-    bool stale(OfflineCard? captured) {
-      if (captured == null) return false;
-      final before = snapshot[captured.id];
-      final current = latest[captured.id];
-      return before == null ||
-          current == null ||
+    if (latest.length != snapshot.length) return true;
+    for (final current in latest.values) {
+      final before = snapshot[current.id];
+      if (before == null ||
           current.lastReview != before.lastReview ||
           current.dueDate != before.dueDate ||
-          current.hidden != before.hidden;
+          current.hidden != before.hidden) {
+        return true;
+      }
     }
-
-    if (card == null && next == null) {
-      if (latest.length != snapshot.length) return true;
-      return latest.values.any(stale);
-    }
-    return stale(card) || stale(next);
+    return false;
   }
 
   Future<CardDetail?> _detail(

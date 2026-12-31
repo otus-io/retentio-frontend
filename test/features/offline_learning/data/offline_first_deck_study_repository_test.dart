@@ -1266,6 +1266,27 @@ void main() {
       expect(result.refreshedDueCardsCount, duePile.length);
     });
 
+    test(
+      'a load that already chose a card misses a card added meanwhile',
+      () async {
+        await seed();
+        final gated = _GatedCardsStore(store);
+        final r = repo(s: Future.value(gated), now: now);
+
+        final loading = r.loadNextDueCard(deckId: 'd1', mode: StudyMode.due);
+        await gated.reading.future;
+        await store.putCards([
+          ...duePile,
+          _card('c4', 'f1', last: now - day, due: now),
+        ]);
+        gated.gate.complete();
+
+        final result = await loading;
+        expect(result.localCopyOutdated, isFalse);
+        expect(result.refreshedDueCardsCount, 4);
+      },
+    );
+
     test('a load that found no card deals a card added meanwhile', () async {
       await seed();
       await store.putCards([
