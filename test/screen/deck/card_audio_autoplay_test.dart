@@ -29,8 +29,15 @@ final _log = <String>[];
 
 class _FakePlayer implements AudioPlayer {
   String clip = '';
+  static Completer<void>? nextSeekGate;
   Completer<void>? seekGate;
 
+  @override
+  Duration? get duration => const Duration(seconds: 1);
+  @override
+  Duration get position => Duration.zero;
+  @override
+  ProcessingState get processingState => ProcessingState.ready;
   @override
   Stream<PlayerState> get playerStateStream => const Stream.empty();
   @override
@@ -51,7 +58,7 @@ class _FakePlayer implements AudioPlayer {
   @override
   Future<void> seek(Duration? position, {int? index}) async {
     _log.add('seek $clip');
-    await seekGate?.future;
+    await (seekGate ?? nextSeekGate)?.future;
   }
 
   @override
@@ -73,44 +80,48 @@ String _clip(String name) {
   return file.path;
 }
 
-CardDetail _card(String id) => CardDetail.fromJson({
-  'urgency': 0.5,
-  'card': {
-    'id': id,
-    'fact_id': 'fact-$id',
-    'due_date': 9999999999,
-    'last_review': 1,
-    'front': [
-      {
-        'field': 'One',
-        'items': [
-          {'type': 'audio', 'value': _clip('$id-front')},
+CardDetail _card(String id, {bool sameFrontClip = false}) =>
+    CardDetail.fromJson({
+      'urgency': 0.5,
+      'card': {
+        'id': id,
+        'fact_id': 'fact-$id',
+        'due_date': 9999999999,
+        'last_review': 1,
+        'front': [
+          {
+            'field': 'One',
+            'items': [
+              {'type': 'audio', 'value': _clip('$id-front')},
+            ],
+          },
+          {
+            'field': 'Two',
+            'items': [
+              {
+                'type': 'audio',
+                'value': _clip(sameFrontClip ? '$id-front' : '$id-second-tab'),
+              },
+            ],
+          },
+        ],
+        'back': [
+          {
+            'field': 'Three',
+            'items': [
+              {'type': 'text', 'value': 'no audio here'},
+            ],
+          },
+          {
+            'field': 'Four',
+            'items': [
+              {'type': 'audio', 'value': _clip('$id-back')},
+              {'type': 'audio', 'value': _clip('$id-back-extra')},
+            ],
+          },
         ],
       },
-      {
-        'field': 'Two',
-        'items': [
-          {'type': 'audio', 'value': _clip('$id-second-tab')},
-        ],
-      },
-    ],
-    'back': [
-      {
-        'field': 'Three',
-        'items': [
-          {'type': 'text', 'value': 'no audio here'},
-        ],
-      },
-      {
-        'field': 'Four',
-        'items': [
-          {'type': 'audio', 'value': _clip('$id-back')},
-          {'type': 'audio', 'value': _clip('$id-back-extra')},
-        ],
-      },
-    ],
-  },
-});
+    });
 
 void main() {
   setUpAll(setupTestEnvironment);
@@ -207,6 +218,25 @@ void main() {
       expect(_log, ['seek clip', 'pause clip']);
     });
 
+    test('a play no longer wanted after rewinding is dropped', () async {
+      final notifier = await start();
+      await notifier.playFromStart(stillWanted: () => false);
+
+      expect(_log, ['seek clip']);
+    });
+
+    test('a manual start stops the other players', () async {
+      final notifier = await start();
+      final other = <String>[];
+      container
+          .read(cardAudioMicHandoffProvider.notifier)
+          .register(() async => other.add('paused'));
+      await notifier.playPause();
+
+      expect(other, ['paused']);
+      expect(_log.last, 'play clip');
+    });
+
     test(
       'playFromStart stops the other players, so one clip is heard',
       () async {
@@ -249,14 +279,21 @@ void main() {
 
     List<String> played() => _log.where((e) => e.startsWith('play')).toList();
 
-    Future<void> pump(WidgetTester tester, {required bool enabled}) async {
+    Future<void> pump(
+      WidgetTester tester, {
+      required bool enabled,
+      bool sameFrontClip = false,
+      List<String> cards = const ['a', 'b'],
+    }) async {
       final deck = sampleDeck();
       await DeckAudioPrefs.saveAutoplay(deck.id, enabled);
       final harness = FakeDeckStudyBlocHarness(
         deckId: deck.id,
         loadResults: [
-          DeckStudyLoadResult(cardDetail: _card('a')),
-          DeckStudyLoadResult(cardDetail: _card('b')),
+          for (final id in cards)
+            DeckStudyLoadResult(
+              cardDetail: _card(id, sameFrontClip: sameFrontClip),
+            ),
         ],
       );
       addTearDown(harness.dispose);
@@ -306,6 +343,52 @@ void main() {
 
       expect(heard(), contains('play a-second-tab'));
       expect(heard(), isNot(contains('play a-front')));
+    });
+
+    testWidgets('plays again for a second tab with the same clip', (
+      tester,
+    ) async {
+      await pump(tester, enabled: true, sameFrontClip: true);
+      expect(played(), ['play a-front']);
+      _log.clear();
+      await tester.tap(find.text('Two'));
+      await settle(tester);
+
+      expect(played(), ['play a-front']);
+    });
+
+    testWidgets('does not start behind a screen opened while rewinding', (
+      tester,
+    ) async {
+      await pump(tester, enabled: false);
+      final gate = Completer<void>();
+      _FakePlayer.nextSeekGate = gate;
+      addTearDown(() => _FakePlayer.nextSeekGate = null);
+      await tester
+          .element(find.byType(DeckMenu))
+          .read<DeckAudioAutoplayCubit>()
+          .toggle();
+      await tester.pump();
+      unawaited(
+        Navigator.of(
+          tester.element(find.byType(DeckMenu)),
+        ).push(MaterialPageRoute<void>(builder: (_) => const Scaffold())),
+      );
+      await tester.pumpAndSettle();
+      gate.complete();
+      await settle(tester);
+
+      expect(_log, contains('seek a-front'));
+      expect(played(), isEmpty);
+    });
+
+    testWidgets('has the saved setting before the menu first opens', (
+      tester,
+    ) async {
+      await pump(tester, enabled: true, cards: const []);
+
+      final menu = tester.element(find.byType(DeckMenu));
+      expect(menu.read<DeckAudioAutoplayCubit>().state, isTrue);
     });
 
     testWidgets('plays the next card, and not one being hidden', (

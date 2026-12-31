@@ -25,6 +25,7 @@ class CardAudio extends StatefulWidget {
     this.compact = false,
     this.alignment = Alignment.center,
     this.useExternalScope = false,
+    this.autoplayItem,
   });
 
   final Color? color;
@@ -38,6 +39,9 @@ class CardAudio extends StatefulWidget {
 
   /// When true, [audioUrlProvider] is already overridden above (e.g. by [FactContent]).
   final bool useExternalScope;
+
+  /// Autoplays when it is the [CardAudioAutoplayTarget].
+  final Object? autoplayItem;
 
   @override
   State<CardAudio> createState() => _CardAudioState();
@@ -101,10 +105,12 @@ class _CardAudioState extends State<CardAudio>
             isReady: isReady,
             onPressed: onPlayPause,
           );
+    final item = widget.autoplayItem;
     return _Autoplay(
       play:
           CardAudioAutoplayGate.of(context) &&
-          CardAudioAutoplayTarget.of(context) == widget.audioUrl,
+          item != null &&
+          identical(CardAudioAutoplayTarget.of(context), item),
       ready: isReady,
       child: control,
     );
@@ -296,13 +302,25 @@ class _AutoplayState extends ConsumerState<_Autoplay> {
       unawaited(ref.read(audioPlayerProvider.notifier).pause());
     } else if (widget.ready && !_started) {
       _started = true;
-      // Not over a sheet or screen, e.g. while a fact is being recorded.
-      if (ModalRoute.of(context)?.isCurrent == false) return;
-      // Nor after the user has switched to another app.
-      final lifecycle = WidgetsBinding.instance.lifecycleState;
-      if (lifecycle != null && lifecycle != AppLifecycleState.resumed) return;
-      unawaited(ref.read(audioPlayerProvider.notifier).playFromStart());
+      if (!_inView()) return;
+      unawaited(
+        ref
+            .read(audioPlayerProvider.notifier)
+            .playFromStart(stillWanted: _inView),
+      );
     }
+  }
+
+  /// False behind a sheet or screen (e.g. while a fact is being recorded), and
+  /// after the user has switched to another app.
+  bool _inView() {
+    if (!mounted ||
+        !widget.play ||
+        ModalRoute.of(context)?.isCurrent == false) {
+      return false;
+    }
+    final lifecycle = WidgetsBinding.instance.lifecycleState;
+    return lifecycle == null || lifecycle == AppLifecycleState.resumed;
   }
 
   @override

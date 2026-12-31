@@ -50,6 +50,8 @@ class _DeckViewScreenState extends State<DeckViewScreen> {
         ),
         BlocProvider<DeckAudioAutoplayCubit>(
           create: (_) => DeckAudioAutoplayCubit(deck.id),
+          // Loaded before the deck menu can show it.
+          lazy: false,
         ),
         BlocProvider<DeckStudyFlipCardControllerCubit>(
           create: (_) => DeckStudyFlipCardControllerCubit(),

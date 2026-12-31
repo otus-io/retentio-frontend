@@ -112,9 +112,12 @@ class AudioPlayerNotifier extends Notifier<AudioPlayerState> {
     final player = _player;
     if (player == null) return;
     if (state.isPlaying) {
-      await player.pause();
+      await pause();
       return;
     }
+    final request = ++_playRequest;
+    await _pauseOthers();
+    if (!ref.mounted || request != _playRequest) return;
     final liveDurationMs =
         player.duration?.inMilliseconds ?? state.maxDurationMs;
     final livePositionMs = player.position.inMilliseconds;
@@ -129,23 +132,30 @@ class AudioPlayerNotifier extends Notifier<AudioPlayerState> {
         state = state.copyWith(positionMs: 0);
       }
     }
-    if (!ref.mounted) return;
-    await player.play();
-  }
-
-  Future<void> playFromStart() async {
-    final player = _player;
-    if (player == null || state.loadFailed || !state.isReady) return;
-    final request = ++_playRequest;
-    await ref
-        .read(cardAudioMicHandoffProvider.notifier)
-        .pauseOthers(_micHandoffRegId);
-    if (!ref.mounted) return;
-    await player.seek(Duration.zero);
-    // A pause while seeking cancels this play.
     if (!ref.mounted || request != _playRequest) return;
     await player.play();
   }
+
+  /// [stillWanted] is asked once the clip is rewound.
+  Future<void> playFromStart({bool Function()? stillWanted}) async {
+    final player = _player;
+    if (player == null || state.loadFailed || !state.isReady) return;
+    final request = ++_playRequest;
+    await _pauseOthers();
+    // A pause in the meantime cancels this play.
+    if (!ref.mounted || request != _playRequest) return;
+    await player.seek(Duration.zero);
+    if (!ref.mounted ||
+        request != _playRequest ||
+        stillWanted?.call() == false) {
+      return;
+    }
+    await player.play();
+  }
+
+  Future<void> _pauseOthers() => ref
+      .read(cardAudioMicHandoffProvider.notifier)
+      .pauseOthers(_micHandoffRegId);
 
   Future<void> pause() async {
     _playRequest++;

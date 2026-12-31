@@ -81,7 +81,7 @@ class CardSideContent extends StatelessWidget {
                   child: _SelectedTabAutoplay(cards: sideCards, child: content),
                 )
               : CardAudioAutoplayTarget(
-                  url: _firstAudioUrl(sideCards),
+                  item: _firstAudio(sideCards),
                   child: content,
                 ),
         );
@@ -90,10 +90,10 @@ class CardSideContent extends StatelessWidget {
   }
 }
 
-String? _firstAudioUrl(Iterable<CardSlot> slots) {
+Item? _firstAudio(Iterable<CardSlot> slots) {
   for (final slot in slots) {
     for (final item in slot.items) {
-      if (item.type == 'audio') return item.value;
+      if (item.type == 'audio') return item;
     }
   }
   return null;
@@ -113,7 +113,7 @@ class _SelectedTabAutoplay extends StatelessWidget {
       animation: tabs,
       child: child,
       builder: (context, child) => CardAudioAutoplayTarget(
-        url: _firstAudioUrl([cards[tabs.index]]),
+        item: _firstAudio([cards[tabs.index]]),
         child: child!,
       ),
     );

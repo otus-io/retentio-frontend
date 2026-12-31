@@ -31,21 +31,22 @@ class _GateScope extends InheritedWidget {
   bool updateShouldNotify(_GateScope oldWidget) => allow != oldWidget.allow;
 }
 
-/// The one clip below it that autoplays.
+/// The one audio item below it that autoplays. Matched by identity, since two
+/// items can share a URL.
 class CardAudioAutoplayTarget extends InheritedWidget {
   const CardAudioAutoplayTarget({
     super.key,
-    required this.url,
+    required this.item,
     required super.child,
   });
 
-  final String? url;
+  final Object? item;
 
-  static String? of(BuildContext context) => context
+  static Object? of(BuildContext context) => context
       .dependOnInheritedWidgetOfExactType<CardAudioAutoplayTarget>()
-      ?.url;
+      ?.item;
 
   @override
   bool updateShouldNotify(CardAudioAutoplayTarget oldWidget) =>
-      url != oldWidget.url;
+      !identical(item, oldWidget.item);
 }
