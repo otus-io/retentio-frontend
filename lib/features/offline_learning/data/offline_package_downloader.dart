@@ -424,19 +424,27 @@ class OfflinePackageDownloader {
   }
 
   /// Runs [send], which postpones [deckId] on the server. Cards a download
-  /// requested before the server answered may have the old schedule.
+  /// requested before the server answered may have the old schedule. When
+  /// [send] throws [PostponeNotSent], an earlier postpone stays open.
   static Future<PostponeOutcome> whilePostponing(
     String deckId,
     Future<PostponeOutcome> Function() send, {
     int Function() nowSec = _defaultNowSec,
   }) async {
     _postpones.update(deckId, (n) => n + 1, ifAbsent: () => 1);
+    final openBefore = _openPostpones[deckId];
     _openPostpones[deckId] = null;
     var outcome = PostponeOutcome.failed;
+    var isSent = true;
     try {
       return outcome = await send();
+    } on PostponeNotSent {
+      isSent = false;
+      rethrow;
     } finally {
-      if (outcome == PostponeOutcome.failed) {
+      if (!isSent && openBefore != null) {
+        _openPostpones[deckId] = openBefore;
+      } else if (isSent && outcome == PostponeOutcome.failed) {
         _openPostpones[deckId] = nowSec() + postponeSettleSec;
       } else {
         _openPostpones.remove(deckId);
@@ -1055,8 +1063,15 @@ class OfflinePackageDownloader {
     final postponed = await _hasQueuedPostpone(deckId);
     final localBefore = await _store.getCards(deckId);
     final before = {for (final c in localBefore) c.id: _row(c)};
+    // An upload confirmed during the listing leaves the row of a card with a
+    // hide queued as it is, so the list may miss the review.
+    final reviewed = {
+      for (final op in await _store.getOperations())
+        if (op.deckId == deckId && op.type != StudySyncType.hide) op.cardId,
+    };
     final scheduleBefore = {
-      for (final c in localBefore) c.id: (c.lastReview, c.dueDate),
+      for (final c in localBefore)
+        if (!reviewed.contains(c.id)) c.id: (c.lastReview, c.dueDate),
     };
     final remote = await (fetchCards ?? _fetchCards)(deckId);
     _checkHalted(deckId);

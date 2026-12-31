@@ -3008,6 +3008,54 @@ void main() {
     expect(store.cards['c1']!.hidden, isTrue);
   });
 
+  test('a queued hide keeps a review uploaded during listing', () async {
+    store.decks['d1'] = const OfflineDeck(
+      id: 'd1',
+      name: 'Deck',
+      fields: [],
+      downloadedAt: 1,
+    );
+    store.cards['c1'] = _card(
+      'c1',
+      lastReview: 50,
+      dueDate: 110,
+    ).copyWith(hidden: true, dirty: true);
+    const review = StudySyncOperation(
+      operationId: 'r',
+      sequence: 1,
+      deckId: 'd1',
+      cardId: 'c1',
+      type: StudySyncType.review,
+      createdAt: 1,
+      interval: 60,
+      lastReview: 50,
+    );
+    store.ops
+      ..add(review)
+      ..add(
+        const StudySyncOperation(
+          operationId: 'h',
+          sequence: 2,
+          deckId: 'd1',
+          cardId: 'c1',
+          type: StudySyncType.hide,
+          createdAt: 2,
+          hidden: true,
+        ),
+      );
+    final listed = Completer<List<OfflineCard>>();
+    final cards = build(
+      fetchCards: (_) => listed.future,
+    ).downloadCards('d1', overwrite: false);
+    await pumpEventQueue();
+    store.ops.remove(review);
+    listed.complete([_card('c1', lastReview: 10, dueDate: 20)]);
+
+    expect(await cards, isTrue);
+    expect(store.cards['c1']!.lastReview, 50);
+    expect(store.cards['c1']!.dueDate, 110);
+  });
+
   test(
     'a queued hide does not restore a card deleted during listing',
     () async {

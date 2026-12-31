@@ -468,17 +468,15 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
     if (!isPostponeBreak(_latestReview ?? _loadedAt, _nowSec()) ||
         _breakCheckedOn == PostponePromptLog.localDay(_now())) {
       if (_offerPending) {
-        _emit(state.copyWith(isLoading: true));
+        // Without a spinner, which would hide the card and turn it back to the
+        // front. Answers wait behind this event.
         // Another device may have reviewed, so ask whether a prompt still
         // applies instead of forcing the earlier suggestion.
         final result = await _fetchCard();
         // A failed reload is not a refusal: keep the offer for the next return,
         // and the card, unless its local copy is outdated.
         if (!result.isKnown) {
-          if (state.cardDetail != null && !result.localCopyOutdated) {
-            _emit(state.copyWith(isLoading: false));
-            return;
-          }
+          if (state.cardDetail != null && !result.localCopyOutdated) return;
           await _showResult(result, offerPostpone: false);
           return;
         }
@@ -488,6 +486,7 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
           return;
         }
         _latestReview = result.latestReview ?? _latestReview;
+        if (!result.postponeSuggested) _refused = null;
         final preview = await _postponePreview(
           suggested: result.postponeSuggested,
         );
@@ -498,7 +497,6 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
           ).copyWith(
             // The content may have been edited. The chosen interval stays.
             cardDetail: result.cardDetail,
-            isLoading: false,
             postponePreview: preview,
             clearPostponePreview: preview == null,
           ),

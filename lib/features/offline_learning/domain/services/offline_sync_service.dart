@@ -71,6 +71,7 @@ class OfflineSyncService {
   Future<OfflineSyncResult>? _inFlight;
   var _inFlightForce = false;
   var _inFlightRetryNow = false;
+  String? _inFlightPostponeOf;
   String? _inFlightToken;
   var _halts = 0;
 
@@ -118,7 +119,9 @@ class OfflineSyncService {
     if (running != null) {
       final loggedOut = token == '' && _inFlightToken != '';
       if (loggedOut) return running;
+      // Only one that sends the whole queue can be shared.
       if (postponeOf == null &&
+          _inFlightPostponeOf == null &&
           token == _inFlightToken &&
           (!forced || _inFlightForce) &&
           (!retryNow || _inFlightRetryNow)) {
@@ -129,8 +132,8 @@ class OfflineSyncService {
           : const OfflineSyncResult(OfflineSyncStatus.skipped);
       return running.then((_) => again(), onError: (Object _) => again());
     }
-    // A full flush does not share one that sends a single postpone.
-    _inFlightForce = forced && postponeOf == null;
+    _inFlightForce = forced;
+    _inFlightPostponeOf = postponeOf;
     _inFlightRetryNow = retryNow;
     _inFlightToken = token;
     return _inFlight = _flushAndReport(

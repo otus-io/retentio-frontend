@@ -883,7 +883,8 @@ void main() {
         ..add(const DeckStudyNextCardRequested());
       await pumpEventQueue();
 
-      expect(state().isLoading, isTrue);
+      expect(state().isLoading, isFalse);
+      expect(state().cardDetail!.card.id, 'a');
       expect(harness.repository.submitRequests, isEmpty);
       gate.complete(_preview);
       await pumpEventQueue();
@@ -910,6 +911,32 @@ void main() {
         expect(state().postponePreview, isNull);
       }
       expect(await const PostponePromptLog().isAnswered('d1', now), isTrue);
+    });
+
+    test('a refused skip is forgotten once none is suggested', () async {
+      await open([
+        loaded('a'),
+        loaded('b', since: recent),
+        loaded('b', since: recent, suggested: false),
+        loaded('b'),
+      ]);
+      harness.repository
+        ..postponeOutcome = (() async => PostponeOutcome.conflict)
+        ..postponePreview = () async => throw StateError('x');
+      await send(const DeckStudyPostponeRequested(1));
+      await send(const DeckStudyReturned());
+      expect(state().postponePreview, isNull);
+
+      final later = PostponePreview(
+        latestReview: _preview.latestReview,
+        queueStart: _preview.queueStart! + postponeStepSec,
+        breakSteps: 1,
+        options: _preview.options,
+      );
+      harness.repository.postponePreview = () async => later;
+      now = now.add(const Duration(days: 5));
+      await send(const DeckStudyReturned());
+      expect(state().postponePreview, later);
     });
 
     for (final since in [const Duration(days: 10), recent]) {

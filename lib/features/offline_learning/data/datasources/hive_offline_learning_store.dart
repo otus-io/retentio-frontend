@@ -6,6 +6,7 @@ import 'package:retentio/features/offline_learning/domain/entities/offline_deck.
 import 'package:retentio/features/offline_learning/domain/entities/offline_fact.dart';
 import 'package:retentio/features/offline_learning/domain/entities/study_sync_operation.dart';
 import 'package:retentio/features/offline_learning/domain/repositories/offline_learning_store.dart';
+import 'package:retentio/utils/log.dart';
 
 /// Hive-backed [OfflineLearningStore] storing plain JSON maps, with every key
 /// prefixed by `'$accountId:'`.
@@ -140,8 +141,16 @@ class HiveOfflineLearningStore implements OfflineLearningStore {
   }
 
   @override
-  Future<void> putCards(List<OfflineCard> cards) =>
-      _study.putAll({for (final c in cards) _cardKey(c): c.toJson()});
+  Future<void> putCards(List<OfflineCard> cards) => _writeStudy(
+    () => _study.putAll({for (final c in cards) _cardKey(c): c.toJson()}),
+  );
+
+  /// Drops the row of a finished change whose delete failed first, since
+  /// [open] would undo this [write] with it. Nothing is awaited before either.
+  Future<void> _writeStudy(Future<void> Function() write) =>
+      _study.containsKey(_changeKey)
+      ? Future.wait([_study.delete(_changeKey), write()])
+      : write();
 
   /// Nothing is awaited before the put, see [updateDeck].
   @override
@@ -162,11 +171,15 @@ class HiveOfflineLearningStore implements OfflineLearningStore {
 
   @override
   Future<void> deleteCard(String deckId, String cardId) =>
-      _study.delete('${_cardPrefix(deckId)}$cardId');
+      deleteCards(deckId, [cardId]);
 
   @override
   Future<void> deleteCards(String deckId, Iterable<String> cardIds) =>
-      _study.deleteAll([for (final id in cardIds) '${_cardPrefix(deckId)}$id']);
+      _writeStudy(
+        () => _study.deleteAll([
+          for (final id in cardIds) '${_cardPrefix(deckId)}$id',
+        ]),
+      );
 
   @override
   Future<List<OfflineFact>> getFacts(String deckId) async =>
@@ -248,7 +261,9 @@ class HiveOfflineLearningStore implements OfflineLearningStore {
       for (final op in await getOperations())
         if (op.deckId == deckId) _syncKey(op.operationId),
     ];
-    await _study.deleteAll([..._keys(_study, _cardPrefix(deckId)), ...ops]);
+    await _writeStudy(
+      () => _study.deleteAll([..._keys(_study, _cardPrefix(deckId)), ...ops]),
+    );
   }
 
   static List<String> _keys(Box<dynamic> box, String prefix) =>
@@ -267,7 +282,13 @@ class HiveOfflineLearningStore implements OfflineLearningStore {
     // would be undone by writing the rows again.
     return Future.wait([
       _study.putAll({_changeKey: rows, ...rows}),
-      _study.delete(_changeKey),
+      // The change is stored without it, see [_writeStudy].
+      _study
+          .delete(_changeKey)
+          .then<void>(
+            (_) {},
+            onError: (Object e) => logger.w('Change row not deleted: $e'),
+          ),
     ]);
   }
 
@@ -301,11 +322,11 @@ class HiveOfflineLearningStore implements OfflineLearningStore {
 
   @override
   Future<void> updateOperation(StudySyncOperation op) =>
-      _study.put(_syncKey(op.operationId), op.toJson());
+      _writeStudy(() => _study.put(_syncKey(op.operationId), op.toJson()));
 
   @override
   Future<void> removeOperation(String operationId) =>
-      _study.delete(_syncKey(operationId));
+      _writeStudy(() => _study.delete(_syncKey(operationId)));
 
   @override
   Future<void> clear() async {

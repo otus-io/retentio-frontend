@@ -1137,6 +1137,21 @@ void main() {
       expect(remote.patched.last, 'b');
     });
 
+    test('the automatic upload is not lost to a running postpone', () async {
+      queue([_postpone]);
+      remote.gate = Completer<void>();
+      final sync = service(threshold: 1);
+
+      final single = sync.flushPostpone('d1');
+      await pumpEventQueue();
+      queue([_review('b', 7, cardId: 'x', deckId: 'd2')]);
+      final automatic = sync.flush();
+      remote.gate!.complete();
+      await single;
+      await automatic;
+      expect(remote.patched, ['postpone', 'b']);
+    });
+
     test('sends nothing when the postpone was sent meanwhile', () async {
       queue([_postpone]);
       remote.gate = Completer<void>();

@@ -404,30 +404,28 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
     if (!await _isOnline()) return PostponeOutcome.failed;
     // Track before the mark: a download that started after the mark must see
     // this postpone, or it can clear the mark with the old cards.
-    PostponeOutcome? skipped;
-    final outcome = await _trackPostpone(deckId, () async {
-      var marked = false;
-      await write(() async {
-        await store.updateDeck(
-          deckId,
-          (d) => (d ?? OfflineDeck(id: deckId, name: '', fields: const []))
-              .copyWith(cardsOutdated: true),
+    try {
+      return await _trackPostpone(deckId, () async {
+        var marked = false;
+        await write(() async {
+          await store.updateDeck(
+            deckId,
+            (d) => (d ?? OfflineDeck(id: deckId, name: '', fields: const []))
+                .copyWith(cardsOutdated: true),
+          );
+          marked = true;
+        });
+        if (!marked) throw PostponeNotSent();
+        return _remote.postpone(
+          deckId: deckId,
+          steps: steps,
+          latestReview: latestReview,
+          queueStart: queueStart,
         );
-        marked = true;
       });
-      if (!marked) {
-        // Nothing was sent, so the settle window must not stay open.
-        skipped = PostponeOutcome.failed;
-        return PostponeOutcome.applied;
-      }
-      return _remote.postpone(
-        deckId: deckId,
-        steps: steps,
-        latestReview: latestReview,
-        queueStart: queueStart,
-      );
-    });
-    return skipped ?? outcome;
+    } on PostponeNotSent {
+      return PostponeOutcome.failed;
+    }
   }
 
   /// Whether [card] or [next] changed in the store after they were read.

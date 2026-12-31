@@ -33,6 +33,32 @@ StudySyncOperation _op(String id, int sequence) => StudySyncOperation(
   lastReview: 1,
 );
 
+/// Fails to delete the row of a finished change while [isFull].
+class _FullBox extends Fake implements Box<dynamic> {
+  _FullBox(this._box);
+
+  final Box<dynamic> _box;
+  bool isFull = true;
+
+  @override
+  Iterable<dynamic> get keys => _box.keys;
+  @override
+  dynamic get(dynamic key, {dynamic defaultValue}) => _box.get(key);
+  @override
+  bool containsKey(dynamic key) => _box.containsKey(key);
+  @override
+  Future<void> put(dynamic key, dynamic value) => _box.put(key, value);
+  @override
+  Future<void> putAll(Map<dynamic, dynamic> entries) => _box.putAll(entries);
+  @override
+  Future<void> deleteAll(Iterable<dynamic> keys) => _box.deleteAll(keys);
+  @override
+  Future<void> delete(dynamic key) async {
+    if (isFull) throw const FileSystemException('disk full');
+    await _box.delete(key);
+  }
+}
+
 void main() {
   late Directory dir;
   late HiveOfflineLearningStore store;
@@ -267,6 +293,60 @@ void main() {
 
     expect((await store.getCard('d1', 'c1'))!.dueDate, 8);
     expect(await store.getOperations(), isEmpty);
+  });
+
+  group('a change row that could not be deleted', () {
+    late _FullBox box;
+
+    setUp(() async {
+      Box<dynamic> open(String name) => Hive.box<dynamic>(name);
+      box = _FullBox(open(HiveOfflineLearningStore.studyBox));
+      store = HiveOfflineLearningStore(
+        accountId: 'alice',
+        decks: open(HiveOfflineLearningStore.decksBox),
+        facts: open(HiveOfflineLearningStore.factsBox),
+        media: open(HiveOfflineLearningStore.mediaBox),
+        study: box,
+        meta: open(HiveOfflineLearningStore.metaBox),
+      );
+      await store.applyLocalChange([
+        _card('c1').copyWith(dueDate: 7, dirty: true),
+      ], _op('o1', 1));
+      box.isFull = false;
+    });
+
+    Future<void> reopen() async {
+      await Hive.close();
+      Hive.init(dir.path);
+      store = await HiveOfflineLearningStore.open(accountId: 'alice');
+    }
+
+    test('keeps the change', () async {
+      await reopen();
+      expect((await store.getCard('d1', 'c1'))!.dueDate, 7);
+      expect(await store.getOperations(), hasLength(1));
+    });
+
+    final writes = <String, Future<void> Function()>{
+      'confirmed card': () => store.putCards([_card('c1', due: 8)]),
+      'uploaded operation': () => store.removeOperation('o1'),
+      'retried operation': () =>
+          store.updateOperation(_op('o1', 1).copyWith(attempts: 3)),
+      'deleted card': () => store.deleteCard('d1', 'c1'),
+      'removed deck': () => store.removeDeck('d1'),
+    };
+    for (final MapEntry(key: name, value: write) in writes.entries) {
+      test('does not undo a $name', () async {
+        await write();
+        Future<List<Object?>> rows() async => [
+          for (final c in await store.getCards('d1')) c.toJson(),
+          for (final op in await store.getOperations()) op.toJson(),
+        ];
+        final before = await rows();
+        await reopen();
+        expect(await rows(), before);
+      });
+    }
   });
 
   test('applyLocalChange writes card and operation', () async {

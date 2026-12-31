@@ -106,7 +106,6 @@ class _FlakyStore extends Fake implements OfflineLearningStore {
   }
 }
 
-/// Holds back the first read of the cards until [gate] completes.
 /// Every read finds the cards moved since the one before.
 class _MovingCardsStore extends _GatedCardsStore {
   _MovingCardsStore(super._store);
@@ -123,6 +122,7 @@ class _MovingCardsStore extends _GatedCardsStore {
   }
 }
 
+/// Holds back the first read of the cards until [gate] completes.
 class _GatedCardsStore extends Fake implements OfflineLearningStore {
   _GatedCardsStore(this._store);
 
@@ -1534,6 +1534,23 @@ void main() {
         expect(
           OfflinePackageDownloader.mayStillPostpone('d1', nowSec: () => now),
           isFalse,
+        );
+
+        // An earlier postpone without an answer may still be applied.
+        Future<void> answer(PostponeOutcome outcome) =>
+            OfflinePackageDownloader.whilePostponing(
+              'd1',
+              () async => outcome,
+              nowSec: () => now,
+            );
+        await answer(PostponeOutcome.failed);
+        addTearDown(() => answer(PostponeOutcome.applied));
+        await downloader.whileHalted('d1', () async {
+          expect(await skip(r), PostponeOutcome.failed);
+        });
+        expect(
+          OfflinePackageDownloader.mayStillPostpone('d1', nowSec: () => now),
+          isTrue,
         );
       });
 
