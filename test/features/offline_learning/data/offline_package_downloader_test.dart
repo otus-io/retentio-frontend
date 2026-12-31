@@ -71,9 +71,15 @@ class _FakeStore implements OfflineLearningStore {
     return deck;
   }
 
+  Future<void> Function()? afterGetCards;
+
   @override
-  Future<List<OfflineCard>> getCards(String deckId) async =>
-      cards.values.where((c) => c.deckId == deckId).toList();
+  Future<List<OfflineCard>> getCards(String deckId) async {
+    final list = cards.values.where((c) => c.deckId == deckId).toList();
+    await afterGetCards?.call();
+    return list;
+  }
+
   @override
   Future<void> putCards(List<OfflineCard> list) async {
     await putCardsGate?.future;
@@ -3133,6 +3139,44 @@ void main() {
       [0],
     ]);
     expect(store.cards['c1']!.hidden, isTrue);
+  });
+
+  test('a hide between the card and operation reads stays hidden', () async {
+    store.decks['d1'] = const OfflineDeck(
+      id: 'd1',
+      name: 'Deck',
+      fields: [],
+      downloadedAt: 1,
+    );
+    store.cards['c1'] = _card('c1', lastReview: 10, dueDate: 20);
+    var reads = 0;
+    store.afterGetCards = () async {
+      if (++reads != 3) return;
+      store.cards['c1'] = store.cards['c1']!.copyWith(
+        hidden: true,
+        dirty: true,
+      );
+      store.ops.add(
+        const StudySyncOperation(
+          operationId: 'h',
+          sequence: 1,
+          deckId: 'd1',
+          cardId: 'c1',
+          type: StudySyncType.hide,
+          createdAt: 1,
+          hidden: true,
+        ),
+      );
+    };
+
+    expect(
+      await build(
+        remoteCards: [_card('c1', lastReview: 10, dueDate: 20)],
+      ).downloadCards('d1'),
+      isTrue,
+    );
+    expect(store.cards['c1']!.hidden, isTrue);
+    expect(store.cards['c1']!.dirty, isTrue);
   });
 
   test('re-download keeps dirty cards and cards with queued ops', () async {

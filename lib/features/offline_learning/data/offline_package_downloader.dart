@@ -1130,14 +1130,16 @@ class OfflinePackageDownloader {
     required bool postponed,
     required bool overwrite,
   }) async {
-    final local = await _store.getCards(deckId);
-    // A card written while the list was in flight (e.g. an upload confirmed
-    // it) or deleted meanwhile is newer than the listed copy.
-    final localIds = {for (final c in local) c.id};
+    // Operations first: a hide writes the card and its operation together, so
+    // the cards read after it cannot miss a hide the queue already lists.
     final queued = [
       for (final op in await _store.getOperations())
         if (op.deckId == deckId) op,
     ];
+    final local = await _store.getCards(deckId);
+    // A card written while the list was in flight (e.g. an upload confirmed
+    // it) or deleted meanwhile is newer than the listed copy.
+    final localIds = {for (final c in local) c.id};
     final hideOnly =
         {
           for (final op in queued)
@@ -1168,7 +1170,19 @@ class OfflinePackageDownloader {
             dueDate: c.dueDate,
           ),
     ];
-    if (updates.isNotEmpty) await _store.putCards(updates);
+    if (updates.isNotEmpty) {
+      // A hide or review can land after the reads above.
+      final latest = {
+        for (final c in await _store.getCards(deckId)) c.id: _row(c),
+      };
+      updates.removeWhere((c) {
+        final seen = localById[c.id];
+        return seen == null
+            ? latest.containsKey(c.id)
+            : latest[c.id] != _row(seen);
+      });
+      if (updates.isNotEmpty) await _store.putCards(updates);
+    }
     // Cards deleted on the server; dirty ones are dropped by their sync's 404.
     final remoteIds = {for (final c in remote) c.id};
     final gone = [
