@@ -169,6 +169,37 @@ class _GatedCardsStore extends Fake implements OfflineLearningStore {
   ) => _store.applyDeckChange(deckId, change);
 }
 
+/// Holds the card read until [gate] completes, after the row is copied.
+class _GatedGetCardStore extends Fake implements OfflineLearningStore {
+  _GatedGetCardStore(this._store);
+
+  final OfflineLearningStore _store;
+  final reading = Completer<void>();
+  final gate = Completer<void>();
+
+  @override
+  Future<OfflineDeck?> getDeck(String deckId) => _store.getDeck(deckId);
+
+  @override
+  Future<OfflineCard?> getCard(String deckId, String cardId) async {
+    final card = await _store.getCard(deckId, cardId);
+    if (!reading.isCompleted) {
+      reading.complete();
+      await gate.future;
+    }
+    return card;
+  }
+
+  @override
+  Future<int> nextSequence() => _store.nextSequence();
+
+  @override
+  Future<void> applyLocalChange(
+    List<OfflineCard> cards,
+    StudySyncOperation op,
+  ) => _store.applyLocalChange(cards, op);
+}
+
 const _now = 1000;
 
 OfflineCard _card(String id, String factId, {int last = 0, int due = 2000}) =>
@@ -604,6 +635,63 @@ void main() {
     expect(await store.getOperations(), isEmpty);
     expect(changes, 0);
   });
+
+  test(
+    'submit during removal does not restore a card read beforehand',
+    () async {
+      await seedReadyDeck();
+      await store.putCards([_card('c1', 'f1')]);
+      final gated = _GatedGetCardStore(store);
+      final downloader = OfflinePackageDownloader(
+        store: store,
+        mediaRootDir: dir.path,
+        fetchDeck: (_) async => const Deck(
+          id: 'd1',
+          name: 'N5',
+          rate: 1,
+          fields: ['Word', 'Meaning'],
+          minInterval: 0,
+          defInterval: 0,
+          maxInterval: 0,
+        ),
+        fetchFactsPage: (_, _, _) async =>
+            const OfflineFactsPage(facts: [], hasMore: false),
+        fetchFactIds: (_) async => const [],
+        fetchCards: (_) async => [_card('c1', 'f1')],
+        downloadMedia: (_, path) async {
+          await File(path).create(recursive: true);
+          return path;
+        },
+        downloadMediaBatch: (_, _) async => throw const MediaBatchUnsupported(),
+        fetchMediaVersions: (_, _) async => const {},
+        isOnline: () async => true,
+      );
+      final r = repo(
+        s: Future.value(gated),
+        writeCards: downloader.writeCards,
+        removalsOf: OfflinePackageDownloader.haltCount,
+      );
+      final haltStarted = Completer<void>();
+      final submitted = Completer<void>();
+      final halted = downloader.whileHalted('d1', () async {
+        haltStarted.complete();
+        await Future.any([gated.reading.future, submitted.future]);
+        await store.removeDeck('d1');
+        if (!gated.gate.isCompleted) gated.gate.complete();
+      });
+      await haltStarted.future;
+      final ok = await r.submitCard(
+        DeckStudySubmitRequest.hide(deckId: 'd1', cardId: 'c1'),
+      );
+      submitted.complete();
+      await halted;
+
+      expect(ok, isFalse);
+      expect(await store.getDeck('d1'), isNull);
+      expect(await store.getCards('d1'), isEmpty);
+      expect(await store.getOperations(), isEmpty);
+    },
+  );
 
   test('default clock and id generator queue a usable operation', () async {
     await seedReadyDeck();

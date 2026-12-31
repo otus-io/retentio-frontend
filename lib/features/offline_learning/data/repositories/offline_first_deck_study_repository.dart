@@ -507,7 +507,6 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
     }
 
     await _writeCards(request.deckId, persist);
-    if (!submitted) await persist();
     if (submitted) _onLocalChange?.call();
     return submitted;
   }

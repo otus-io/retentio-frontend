@@ -106,11 +106,14 @@ DeckStudyRepository offlineFirstStudyRepository(
         return s.downloader.downloadCards(deckId);
       }, 'offline refresh after postpone') ??
       false,
-  writeCards: (deckId, write) => _runSessionTask(
-    session,
-    (s) => s.downloader.writeCards(deckId, write),
-    'offline postpone',
-  ),
+  writeCards: (deckId, write) async {
+    var hadSession = false;
+    await _runSessionTask(session, (s) async {
+      hadSession = true;
+      await s.downloader.writeCards(deckId, write);
+    }, 'offline postpone');
+    if (!hadSession) await write();
+  },
   removalsOf: OfflinePackageDownloader.haltCount,
   trackPostpone: OfflinePackageDownloader.whilePostponing,
   mayStillPostpone: OfflinePackageDownloader.mayStillPostpone,
