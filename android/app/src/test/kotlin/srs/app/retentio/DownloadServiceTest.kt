@@ -96,6 +96,18 @@ class DownloadServiceTest {
     }
 
     @Test
+    fun runsAndEndsWithNobodyListening() {
+        DownloadService.onRunning = null
+        val service = create()
+
+        assertEquals(Service.START_NOT_STICKY, service.onStartCommand(null, 0, 1))
+        assertNotNull(shadowOf(service).lastForegroundNotification)
+        service.onDestroy()
+
+        assertTrue(reported.isEmpty())
+    }
+
+    @Test
     fun reportsItsEnd() {
         create().onDestroy()
 
