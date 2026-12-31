@@ -2856,6 +2856,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get studyAgain => 'Review again';
 
   @override
+  String studyAgainAllReviewed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'You\'ve been through all $count cards',
+      one: 'You\'ve been through the only card',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String studyAgainProgress(int count, int total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$count of $total cards seen',
+      one: '$count of 1 card seen',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get studyLearnTitle => 'Learn new cards';
 
   @override

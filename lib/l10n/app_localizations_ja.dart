@@ -2615,6 +2615,16 @@ class AppLocalizationsJa extends AppLocalizations {
   String get studyAgain => 'もう一度復習する';
 
   @override
+  String studyAgainAllReviewed(int count) {
+    return '$count 枚すべてを一通り復習しました';
+  }
+
+  @override
+  String studyAgainProgress(int count, int total) {
+    return '$total 枚中 $count 枚を確認';
+  }
+
+  @override
   String get studyLearnTitle => '新規カードを学習';
 
   @override

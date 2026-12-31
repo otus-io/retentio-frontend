@@ -40,7 +40,7 @@ class StudySyncOperation {
   final int? lastReview;
   final bool? hidden;
 
-  /// Steps of 12 hours a postpone skips.
+  /// Steps of an hour a postpone skips.
   final int? steps;
 
   /// For a postpone, the deck's earliest unseen due date it was made at.

@@ -468,7 +468,8 @@ class DeckMenu extends StatelessWidget {
         ];
       },
       buttonBuilder: (context, showMenu) => AppIconButton(
-        icon: LucideIcons.ellipsis,
+        icon: LucideIcons.settings,
+        size: 18,
         constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
         padding: const EdgeInsets.all(AppThemeTokens.spaceSm),
         onPressed: showMenu,

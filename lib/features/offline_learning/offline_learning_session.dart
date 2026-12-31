@@ -11,6 +11,7 @@ import 'package:retentio/features/offline_learning/data/background_media_batch.d
 import 'package:retentio/features/offline_learning/data/datasources/hive_offline_learning_store.dart';
 import 'package:retentio/features/offline_learning/data/datasources/offline_store_cipher.dart';
 import 'package:retentio/features/offline_learning/data/datasources/study_sync_remote_data_source.dart';
+import 'package:retentio/features/offline_learning/data/download_service.dart';
 import 'package:retentio/features/offline_learning/data/offline_package_downloader.dart';
 import 'package:retentio/features/offline_learning/data/repositories/offline_first_deck_study_repository.dart';
 import 'package:retentio/features/offline_learning/domain/repositories/offline_learning_store.dart';
@@ -270,7 +271,11 @@ class OfflineLearningSessions {
     await _closing[accountId];
     final store = await _openStore(accountId);
     final mediaRoot = p.join(await _documentsDir(), 'offline_media', accountId);
-    final foreground = AppForeground();
+    final service = DownloadService.instance;
+    final foreground = AppForeground(keptAlive: service.running);
+    foreground.addListener(() {
+      if (foreground.value) unawaited(service.restart());
+    });
     final downloader = OfflinePackageDownloader(
       store: store,
       mediaRootDir: mediaRoot,
@@ -282,6 +287,8 @@ class OfflineLearningSessions {
       isOnline: _isOnline,
       foreground: foreground,
       connectivityChanged: _connectivityChanged,
+      onDownloading: (downloading) =>
+          unawaited(downloading ? service.start() : service.stop()),
     );
     return OfflineLearningSession(
       accountId: accountId,

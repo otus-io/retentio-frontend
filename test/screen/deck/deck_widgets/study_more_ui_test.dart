@@ -9,6 +9,7 @@ import 'package:retentio/screen/deck/deck_widgets/deck_study_card_stage.dart';
 import 'package:retentio/screen/deck/deck_widgets/deck_view_interval_slider_controls.dart';
 import 'package:retentio/screen/deck/deck_widgets/study_confetti.dart';
 import 'package:retentio/screen/deck/deck_widgets/study_done_screen.dart';
+import 'package:retentio/screen/deck/deck_widgets/study_more_header.dart';
 import 'package:retentio/theme/theme_tokens.dart';
 import 'package:retentio/widgets/app_button.dart';
 
@@ -395,17 +396,86 @@ void main() {
       expect(harness.repository.loadModes.last, StudyMode.due);
     });
 
-    for (final (more, label) in [
-      (_more(), 'Keep reviewing'),
-      (_more(ahead: 0), 'Review again'),
+    testWidgets('Keep reviewing shows no progress', (tester) async {
+      await open(tester, [_done(), _card('a')]);
+      await tap(tester, 'Keep reviewing');
+      expect(find.byType(DeckStudyCardStage), findsOneWidget);
+      expect(find.text('Keep reviewing'), findsOneWidget);
+      expect(find.text('Stop'), findsOneWidget);
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+    });
+
+    testWidgets('Review again counts the cards seen, without a bar', (
+      tester,
+    ) async {
+      Future<void> review() async {
+        harness.bloc.add(const DeckStudyNextCardRequested());
+        await tester.pumpAndSettle();
+      }
+
+      await open(tester, [
+        _done(_more(ahead: 0, seen: 2)),
+        _card('a'),
+        _card('b'),
+        _card('a'),
+      ]);
+      await tap(tester, 'Review again');
+      expect(find.text('Review again'), findsOneWidget);
+      expect(find.text('0 of 2 cards seen'), findsOneWidget);
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+
+      await review();
+      expect(find.text('1 of 2 cards seen'), findsOneWidget);
+
+      await review();
+      expect(find.text("You've been through all 2 cards"), findsOneWidget);
+      expect(find.textContaining('cards seen'), findsNothing);
+      expect(find.byType(DeckStudyCardStage), findsOneWidget);
+
+      await tap(tester, 'Stop');
+      expect(harness.repository.loadModes.last, StudyMode.due);
+    });
+
+    for (final (code, one, some, all) in [
+      (
+        'en',
+        '0 of 1 card seen',
+        '23 of 200 cards seen',
+        "You've been through the only card",
+      ),
+      ('zh', '已看 0/1 张', '已看 23/200 张', '1 张卡片已全部复习一遍'),
+      ('ja', '1 枚中 0 枚を確認', '200 枚中 23 枚を確認', '1 枚すべてを一通り復習しました'),
     ]) {
-      testWidgets('$label shows no progress', (tester) async {
-        await open(tester, [_done(more), _card('a')]);
-        await tap(tester, label);
-        expect(find.byType(DeckStudyCardStage), findsOneWidget);
-        expect(find.text(label), findsOneWidget);
-        expect(find.text('Stop'), findsOneWidget);
-        expect(find.byType(LinearProgressIndicator), findsNothing);
+      testWidgets('the count of Review again fits a small phone in $code', (
+        tester,
+      ) async {
+        await tester.binding.setSurfaceSize(const Size(320, 600));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        Future<void> pumpHeader(int total, int count) => tester.pumpWidget(
+          buildTestableWidgetWithOverrides(
+            locale: Locale(code),
+            StudyMoreHeader(
+              state: DeckStudyState(
+                deckId: 'd1',
+                mode: StudyMode.again,
+                batchSize: total,
+                batchReviewed: count,
+              ),
+              onStop: () {},
+            ),
+          ),
+        );
+        for (final (total, count, text) in [
+          (1, 0, one),
+          (200, 23, some),
+          (1, 1, all),
+        ]) {
+          await pumpHeader(total, count);
+          expect(find.text(text), findsOneWidget);
+          expect(tester.takeException(), isNull);
+        }
+        await pumpHeader(0, 0);
+        expect(find.text(all), findsNothing);
       });
     }
 

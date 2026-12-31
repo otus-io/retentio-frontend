@@ -3061,6 +3061,21 @@
   "@studyAgain": {
     "description": "Go through the seen cards again"
   },
+  "studyAgainAllReviewed": "{count, plural, =1{You've been through the only card} other{You've been through all {count} cards}}",
+  "@studyAgainAllReviewed": {
+    "description": "Replaces studyAgain once every card has come up; the cards keep repeating",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "studyAgainProgress": "{total, plural, =1{{count} of 1 card seen} other{{count} of {total} cards seen}}",
+  "@studyAgainProgress": {
+    "description": "Different cards that came up since Review again was chosen, out of all cards studied before",
+    "placeholders": {
+      "count": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
   "studyLearnTitle": "Learn new cards",
   "@studyLearnTitle": {
     "description": "Name of the slider for how many unseen cards to learn now"

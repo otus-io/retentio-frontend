@@ -6,7 +6,7 @@ const _day = Duration.secondsPerDay;
 Map<String, dynamic> _payload() => {
   'latest_review': 1000,
   'queue_start': 900,
-  'step_hours': 12,
+  'step_hours': 1,
   'break_steps': 1,
   'max_steps': 2,
   'options': [
@@ -37,6 +37,9 @@ void main() {
       <String, dynamic>{},
       _payload()..remove('latest_review'),
       _payload()..['latest_review'] = 'x',
+      // Steps of another length.
+      _payload()..['step_hours'] = 12,
+      _payload()..remove('step_hours'),
       _payload()..['break_steps'] = 3,
       _payload()..['break_steps'] = -1,
       onlyToday,

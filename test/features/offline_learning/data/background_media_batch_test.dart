@@ -5,11 +5,13 @@ import 'dart:math';
 
 import 'package:background_downloader/background_downloader.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:retentio/core/network/dio_client.dart';
 import 'package:retentio/features/offline_learning/data/background_media_batch.dart';
+import 'package:retentio/features/offline_learning/data/offline_package_downloader.dart';
 import 'package:retentio/features/offline_learning/data/remote_offline_package_data_source.dart';
 import 'package:retentio/services/apis/api_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -101,6 +103,7 @@ void main() {
     });
     expect(task.baseDirectory, BaseDirectory.root);
     expect(task.group, mediaBatchGroup);
+    expect(task.retries, 3);
     expect(savedPath(task), startsWith(p.join(tmp.path, 'media_batches')));
     expect(File(savedPath(task)).existsSync(), isFalse);
   });
@@ -126,6 +129,7 @@ void main() {
         resets.add(group);
         return 1;
       },
+      limit: (_) async {},
       tempDir: () async => tmp.path,
     );
 
@@ -138,18 +142,70 @@ void main() {
 
     await clearLeftoverMediaBatches(
       reset: (_) async => ++resets,
+      limit: (_) async {},
       tempDir: () async => tmp.path,
     );
 
     expect(resets, 1);
   });
 
-  test('a failing clear is not thrown', () async {
+  test('a failing clear is not thrown and still limits the batches', () async {
+    final limits = <int>[];
     await clearLeftoverMediaBatches(
       reset: (_) async => throw StateError('reset failed'),
+      limit: (perGroup) async => limits.add(perGroup),
+      tempDir: () async => tmp.path,
+    );
+
+    expect(limits, [OfflinePackageDownloader.mediaBatchConcurrency]);
+  });
+
+  test('a failing limit is not thrown', () async {
+    await clearLeftoverMediaBatches(
+      reset: (_) async => 0,
+      limit: (_) async => throw StateError('limit failed'),
       tempDir: () async => tmp.path,
     );
   });
+
+  for (final (platform, expected) in [
+    // In total, per host, per group.
+    (
+      TargetPlatform.android,
+      [
+        [1 << 20, 1 << 20, 6],
+      ],
+    ),
+    // iOS schedules the batches itself, also while the app is suspended.
+    (TargetPlatform.iOS, <Object?>[]),
+  ]) {
+    test(
+      'by default the group is limited on Android only: $platform',
+      () async {
+        debugDefaultTargetPlatformOverride = platform;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        TestWidgetsFlutterBinding.ensureInitialized();
+        final messenger =
+            TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+        const native = MethodChannel('com.bbflight.background_downloader');
+        final configured = <Object?>[];
+        messenger.setMockMethodCallHandler(native, (call) async {
+          if (call.method == 'configHoldingQueue') {
+            configured.add(call.arguments);
+          }
+          return null;
+        });
+        addTearDown(() => messenger.setMockMethodCallHandler(native, null));
+
+        await clearLeftoverMediaBatches(
+          reset: (_) async => 0,
+          tempDir: () async => tmp.path,
+        );
+
+        expect(configured, expected);
+      },
+    );
+  }
 
   for (final (name, status, exception) in [
     ('a 404 answer (iOS, desktop)', TaskStatus.notFound, null),

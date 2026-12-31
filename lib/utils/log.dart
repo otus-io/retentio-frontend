@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:logger/logger.dart';
 import 'dart:developer' as developer;
 
@@ -18,6 +19,9 @@ class Log {
 
   static Logger _buildLogger(Level level) {
     return Logger(
+      // The default filter logs in debug builds only. Profile builds log too, to
+      // follow what only they and release builds do, like background downloads.
+      filter: kProfileMode ? ProductionFilter() : null,
       printer: PrefixPrinter(
         PrettyPrinter(
           stackTraceBeginIndex: 1,

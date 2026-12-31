@@ -777,6 +777,8 @@
   "studyContinue": "続ける",
   "studyKeepReviewing": "復習を続ける",
   "studyAgain": "もう一度復習する",
+  "studyAgainAllReviewed": "{count} 枚すべてを一通り復習しました",
+  "studyAgainProgress": "{total} 枚中 {count} 枚を確認",
   "studyLearnTitle": "新規カードを学習",
   "studyLearnButton": "新規カードを {count} 枚学習",
   "studyBatchProgress": "{count}/{total}",

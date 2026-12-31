@@ -33,8 +33,23 @@ void main() {
     expect(foreground.value, isFalse);
   });
 
-  test('stops listening once disposed', () {
-    AppForeground().dispose();
+  test('stays true in the background while kept alive', () {
+    final keptAlive = ValueNotifier(true);
+    final foreground = AppForeground(keptAlive: keptAlive);
+    addTearDown(foreground.dispose);
+
     binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    expect(foreground.value, isTrue);
+    keptAlive.value = false;
+    expect(foreground.value, isFalse);
+    keptAlive.value = true;
+    expect(foreground.value, isTrue);
+  });
+
+  test('stops listening once disposed', () {
+    final keptAlive = ValueNotifier(false);
+    AppForeground(keptAlive: keptAlive).dispose();
+    binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    keptAlive.value = true;
   });
 }

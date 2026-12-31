@@ -917,7 +917,7 @@ After a break, or with a large backlog, move the schedule later, as if some of t
   "data": {
     "latest_review": 1765360800,
     "queue_start": 1765368000,
-    "step_hours": 12,
+    "step_hours": 1,
     "break_steps": 2,
     "max_steps": 4,
     "options": [
@@ -925,7 +925,7 @@ After a break, or with a large backlog, move the schedule later, as if some of t
       { "due_reviews": 642, "due_new": 31, "oldest_due_days": 12 },
       { "due_reviews": 610, "due_new": 21, "oldest_due_days": 11 },
       { "due_reviews": 575, "due_new": 11, "oldest_due_days": 11 },
-      { "due_reviews": 540, "due_new": 1, "oldest_due_days": 10 }
+      { "due_reviews": 540, "due_new": 1, "oldest_due_days": 11 }
     ]
   },
   "meta": { "msg": "ok" }
@@ -2988,6 +2988,8 @@ Example: `GET /api/decks/{id}/card?tag_id=Kt8QmNz2&mode=due`
 | `postpone_suggested` | `true` when the user should be offered to [postpone reviews](#postpone-reviews): at least `3 * rate` cards due and at least 3 days since the last review, or at least `5 * rate` cards due, also in a deck never reviewed; and skipping time would lower that number. Omitted otherwise. |
 | `days_away` | Full days since the last review, possibly 0, and 0 for a deck never reviewed. Only with `postpone_suggested`. |
 
+**`review_count`** (on `card` and `next_card`, and on each card of the card list) is how often the card was reviewed, early reviews included. Sending the card’s latest review again (same `last_review`) does not count, unless that time is in the future: it is stored as the time of each request. Hiding and postponing do not count. Reviews made before the field existed are not included.
+
 #### Study modes
 
 An **unseen** card has `due_date - last_review == 1`; any other card is **seen**. A card is **due** when `due_date <= now`.
@@ -3043,6 +3045,7 @@ Each JSON example below has a matching integration test in [`api/tests/integrati
       "due_date": 1763269800,
       "hidden": false,
       "created_at": 1763269600,
+      "review_count": 3,
       "front": [{ "text": "Apple" }],
       "back": [{ "text": "苹果" }]
     },
@@ -3055,6 +3058,7 @@ Each JSON example below has a matching integration test in [`api/tests/integrati
       "due_date": 1763269900,
       "hidden": false,
       "created_at": 1763269500,
+      "review_count": 3,
       "front": [{ "text": "Book" }],
       "back": [{ "text": "书" }],
       "urgency": 0.5
@@ -3079,6 +3083,7 @@ Each JSON example below has a matching integration test in [`api/tests/integrati
       "due_date": 1763269702,
       "hidden": false,
       "created_at": 1763269700,
+      "review_count": 3,
       "front": [{ "field": "Word", "text": "Apple" }],
       "back": [{ "field": "Translation", "text": "苹果" }]
     },
@@ -3103,6 +3108,7 @@ Each JSON example below has a matching integration test in [`api/tests/integrati
       "due_date": 1763269800,
       "hidden": false,
       "created_at": 1763269600,
+      "review_count": 3,
       "front": [
         {
           "field": "Word",
@@ -3134,6 +3140,7 @@ Each JSON example below has a matching integration test in [`api/tests/integrati
       "due_date": 1763269800,
       "hidden": false,
       "created_at": 1763269600,
+      "review_count": 3,
       "front": [
         {
           "field": "Example",
@@ -3169,6 +3176,7 @@ Each JSON example below has a matching integration test in [`api/tests/integrati
       "due_date": 1763269800,
       "hidden": false,
       "created_at": 1763269600,
+      "review_count": 3,
       "front": [{ "field": "Question", "text": "Only front text" }],
       "back": []
     },
@@ -3194,6 +3202,7 @@ Each JSON example below has a matching integration test in [`api/tests/integrati
       "due_date": 1763269800,
       "hidden": false,
       "created_at": 1763269600,
+      "review_count": 3,
       "front": [
         { "field": "Front", "text": "Word" },
         {
@@ -3417,7 +3426,8 @@ Example: `GET /api/decks/{id}/cards?tag_id=Kt8QmNz2&stats_only=true`
         "last_review": 1710000000,
         "due_date": 1710500000,
         "hidden": true,
-        "created_at": 1709000000
+        "created_at": 1709000000,
+        "review_count": 12
       }
     ]
   },
@@ -4145,7 +4155,7 @@ Tag **name** validation (`POST /api/tags`, `PATCH /api/tags/{tagId}`, tag names 
 | | **400** | `something went wrong, interval is 0 or negative, try delete fact id: {factId}` (only without `mode`) |
 | | **404** | `Fact not found` |
 | | **404** | `tag not found` (when `tag_id` query is set) |
-| | **500** | `Card template invalid for fact`, `Error serializing card data`, `Error updating card in Redis`, `Error retrieving cards`, `Error retrieving facts`, `Error retrieving tag` |
+| | **500** | `Card template invalid for fact`, `Error updating card in Redis`, `Error retrieving cards`, `Error retrieving facts`, `Error retrieving tag` |
 | `PATCH /api/decks/{id}/card` | **400** | `card_id is required` |
 | | **400** | `card_id must be a non-empty string` |
 | | **400** | `Must include either "interval" or "hidden" field` |
@@ -4160,7 +4170,7 @@ Tag **name** validation (`POST /api/tags`, `PATCH /api/tags/{tagId}`, tag names 
 | | **400** | `hidden must be a boolean` |
 | | **400** | `Unsupported operation, supported operations: interval, visibility` |
 | | **404** | `Card not found` |
-| | **500** | `Error checking card membership`, `Error parsing card data`, `Error serializing card data`, `Error updating card` |
+| | **500** | `Error checking card membership`, `Error parsing card data`, `Error updating card` |
 | `DELETE /api/decks/{id}/cards/{cardId}` | **404** | `Card not found` |
 | | **500** | `Error checking card`, `Error deleting card` |
 | `GET /api/decks/{id}/cards` | **404** | `tag not found` (when `tag_id` query is set) |

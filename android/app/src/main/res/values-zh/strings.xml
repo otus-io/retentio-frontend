@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="download_channel">卡组下载</string>
+    <string name="download_notification">正在下载卡组</string>
+</resources>

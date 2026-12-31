@@ -850,7 +850,7 @@ void main() {
       final preview = (await r.loadPostponePreview('d1'))!;
       Future<PostponeOutcome> skipQueue() => r.postpone(
         deckId: 'd1',
-        steps: 4,
+        steps: 48,
         latestReview: preview.latestReview,
         queueStart: preview.queueStart,
       );
@@ -937,7 +937,7 @@ void main() {
       ]) {
         final outcome = await r.postpone(
           deckId: 'd1',
-          steps: 4,
+          steps: 48,
           latestReview: null,
           queueStart: preview.queueStart,
         );
@@ -946,7 +946,7 @@ void main() {
       }
       final op = (await store.getOperations()).single;
       expect(StudySyncOperation.fromJson(op.toJson()).toBody(), {
-        'steps': 4,
+        'steps': 48,
         'queue_start': now - 5 * day,
         'postponed_at': now,
       });
@@ -988,7 +988,7 @@ void main() {
           await seed();
           final r = repo(now: now);
 
-          expect(await skip(r, steps: 4), PostponeOutcome.applied);
+          expect(await skip(r, steps: 48), PostponeOutcome.applied);
 
           final result = await r.loadNextDueCard(deckId: 'd1');
           expect(result.cardDetail, isNotNull);
@@ -1000,7 +1000,7 @@ void main() {
           expect(op.type, StudySyncType.postpone);
           expect(op.deckId, 'd1');
           expect(op.toBody(), {
-            'steps': 4,
+            'steps': 48,
             'latest_review': latest,
             'queue_start': 50 * day + 1,
             'postponed_at': now,

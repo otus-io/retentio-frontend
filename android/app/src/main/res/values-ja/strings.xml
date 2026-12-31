@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="download_channel">デッキのダウンロード</string>
+    <string name="download_notification">デッキをダウンロード中</string>
+</resources>

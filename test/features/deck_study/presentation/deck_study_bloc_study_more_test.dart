@@ -177,6 +177,69 @@ void main() {
       expect(state().done, isNotNull);
     });
 
+    group('review again', () {
+      (int, int) progress() => (state().batchReviewed, state().batchSize);
+      DeckStudyLoadResult unseen(String id) {
+        final detail = sampleCardDetail(id: id);
+        return DeckStudyLoadResult(
+          cardDetail: detail.copyWith(
+            card: detail.card.copyWith(lastReview: 1000, dueDate: 1001),
+          ),
+        );
+      }
+
+      test('counts each card once', () async {
+        await open([_done, _card('a'), _card('b'), _card('a'), _card('b')]);
+        await study(StudyMode.again);
+        expect(progress(), (0, 9));
+        await review();
+        expect(progress(), (1, 9));
+        await review();
+        await review();
+        expect(progress(), (2, 9));
+      });
+
+      test('choosing it again starts over', () async {
+        await open([_done, _card('a'), _card('b'), _done, _card('a')]);
+        await study(StudyMode.again);
+        await review();
+        await send(const DeckStudyDueRequested());
+        await study(StudyMode.again);
+        expect(progress(), (0, 9));
+      });
+
+      test('hidden and deleted cards leave the total', () async {
+        await open([_done, _card('a'), _card('a'), _card('b'), _card('c')]);
+        await study(StudyMode.again);
+        await review();
+        await send(const DeckStudyNextCardRequested(hideCurrentCard: true));
+        expect(progress(), (0, 8));
+        await send(const DeckStudyDeleteCardRequested('b'));
+        expect(progress(), (0, 7));
+        await send(const DeckStudyDeleteCardRequested('other'));
+        expect(progress(), (0, 7));
+      });
+
+      test('a card deleted after a reload replaced it leaves', () async {
+        await open([_done, _card('a'), _card('b'), _card('c')]);
+        await study(StudyMode.again);
+        final asked = state().cardDetail!.card;
+        await send(const DeckStudyLocalCopyResynced());
+        expect(shown(), 'b');
+        await send(DeckStudyDeleteCardRequested(asked.id, card: asked));
+        expect(progress(), (0, 8));
+      });
+
+      test('an unseen card joins the total when reviewed', () async {
+        await open([_done, unseen('a'), unseen('b'), _card('c')]);
+        await study(StudyMode.again);
+        await send(const DeckStudyNextCardRequested(hideCurrentCard: true));
+        expect(progress(), (0, 9));
+        await review();
+        expect(progress(), (1, 10));
+      });
+    });
+
     test('learning stops at the chosen number of reviews', () async {
       await open([
         _done,

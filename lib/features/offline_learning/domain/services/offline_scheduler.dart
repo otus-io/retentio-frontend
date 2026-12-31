@@ -238,8 +238,8 @@ PostponePreview buildPostponePreview(
   );
 }
 
-/// Moves the schedule later by up to [steps] steps of 12 hours, seen cards by
-/// up to [seenSteps], exactly as backend `PostponeCards` does. Intervals do not
+/// Moves the schedule later by up to [steps] steps of [postponeStepHours], seen
+/// cards by up to [seenSteps], exactly as backend `PostponeCards` does. Intervals do not
 /// change. A review never moves past [nowSec], and unseen cards stop once the first of them is less than a
 /// step overdue.
 List<OfflineCard> postponeCards(

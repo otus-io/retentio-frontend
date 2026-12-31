@@ -4767,6 +4767,18 @@ abstract class AppLocalizations {
   /// **'Review again'**
   String get studyAgain;
 
+  /// Replaces studyAgain once every card has come up; the cards keep repeating
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{You\'ve been through the only card} other{You\'ve been through all {count} cards}}'**
+  String studyAgainAllReviewed(int count);
+
+  /// Different cards that came up since Review again was chosen, out of all cards studied before
+  ///
+  /// In en, this message translates to:
+  /// **'{total, plural, =1{{count} of 1 card seen} other{{count} of {total} cards seen}}'**
+  String studyAgainProgress(int count, int total);
+
   /// Name of the slider for how many unseen cards to learn now
   ///
   /// In en, this message translates to:

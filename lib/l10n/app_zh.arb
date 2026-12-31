@@ -1691,6 +1691,8 @@
   "studyContinue": "继续",
   "studyKeepReviewing": "继续复习",
   "studyAgain": "再复习一遍",
+  "studyAgainAllReviewed": "{count} 张卡片已全部复习一遍",
+  "studyAgainProgress": "已看 {count}/{total} 张",
   "studyLearnTitle": "学习新卡片",
   "studyLearnButton": "学习 {count} 张新卡片",
   "studyBatchProgress": "{count}/{total}",
