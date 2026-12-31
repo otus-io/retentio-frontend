@@ -96,21 +96,13 @@ Tabs: **Decks** | **Discover** | **Profile**
 - [ ] Deck filter switches between the complete aggregate and one deck
 - [ ] Metrics fit in one row; one chart opens on **By weekday** and switches to **By date**
 - [ ] Time zone note (e.g. UTC+08:00), empty/error/retry states are correct
-- [ ] Tags row opens Tags screen
 - [ ] Logout: Cancel keeps session; Confirm logs out
 - [ ] App version label visible at bottom
 
 ---
 
-## 4. Tags (Profile → Tags)
+## 4. Tags (tag picker)
 
-- [ ] Empty state + create first tag
-- [ ] Create tag (name required, optional description)
-- [ ] Duplicate name → error
-- [ ] Edit tag name/description
-- [ ] Delete tag → removed from list
-- [ ] Search filters by name/description
-- [ ] Open tag → tagged facts list
 - [ ] Tag picker from deck/fact editors: search, multi-select, create inline, Done
 
 ---
@@ -381,7 +373,7 @@ Report sends immediately from the card menu. It does not appear in the outbox.
 - [ ] **Author lifecycle:** Register → create deck → add facts (text + audio + image + ruby) → study reviews → publish → edit facts → re-publish
 - [ ] **Importer lifecycle:** Discover → favorite → import → study → edit/report → send contributions → author accept → importer check updates & sync
 - [ ] **Auth recovery:** Forgot password → reset → login; verify email link; logout/login; session restore
-- [ ] **Tags:** Create tags → attach to deck & facts → filter study by tag → manage from Profile
+- [ ] **Tags:** Create tags → attach to deck & facts → filter study by tag
 - [ ] **Empty / edge:** Empty decks, all caught up, hide cards, delete last card, delete deck
 
 ---

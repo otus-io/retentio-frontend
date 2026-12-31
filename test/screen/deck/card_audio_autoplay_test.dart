@@ -573,6 +573,10 @@ void main() {
       expect(find.textContaining('play by itself'), findsOneWidget);
       expect(find.textContaining('one after another'), findsOneWidget);
       expect(find.byType(Divider), findsOneWidget);
+      expect(
+        tester.getSize(find.byType(DeckAudioSheet)).width,
+        lessThanOrEqualTo(640),
+      );
       // The default sheet would leave more than half of it empty.
       expect(tester.getSize(find.byType(DeckAudioSheet)).height, lessThan(300));
 

@@ -7,6 +7,7 @@ import 'package:retentio/widgets/common_bottom_sheet.dart';
 
 /// Share of the screen a long column list may cover before it scrolls.
 const _kMaxSheetHeight = 0.85;
+const _kMaxSheetWidth = 640.0;
 
 Future<void> showDeckAudioSheet(
   BuildContext context, {
@@ -18,6 +19,8 @@ Future<void> showDeckAudioSheet(
   // Sized to the columns rather than a fixed share of the screen.
   liftWithKeyboard: true,
   constraints: BoxConstraints(
+    // Replaces the default width cap, so it has to be repeated.
+    maxWidth: _kMaxSheetWidth,
     maxHeight: MediaQuery.sizeOf(context).height * _kMaxSheetHeight,
   ),
   child: SafeArea(

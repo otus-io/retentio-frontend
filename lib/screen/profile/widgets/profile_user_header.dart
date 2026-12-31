@@ -199,31 +199,42 @@ class _EditableLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Tooltip(
-      message: tooltip,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: AppThemeTokens.borderRadiusSm,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: _kEditableLineHeight),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppThemeTokens.spaceXs,
-            ),
-            child: Row(
-              children: [
-                Flexible(child: Text(text, style: style)),
-                if (badge case final badge?) ...[
-                  const SizedBox(width: AppThemeTokens.spaceXs),
-                  badge,
-                ],
-                const SizedBox(width: AppThemeTokens.spaceSm),
-                Icon(
-                  icon,
-                  size: _kEditIconSize,
-                  color: scheme.onSurface.withValues(alpha: _kEditIconAlpha),
+    // The header paints its own fill, so the ink needs a Material above it.
+    return Material(
+      type: MaterialType.transparency,
+      child: Tooltip(
+        message: tooltip,
+        child: Semantics(
+          button: true,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: AppThemeTokens.borderRadiusSm,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                minHeight: _kEditableLineHeight,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppThemeTokens.spaceXs,
                 ),
-              ],
+                child: Row(
+                  children: [
+                    Flexible(child: Text(text, style: style)),
+                    if (badge case final badge?) ...[
+                      const SizedBox(width: AppThemeTokens.spaceXs),
+                      badge,
+                    ],
+                    const SizedBox(width: AppThemeTokens.spaceSm),
+                    Icon(
+                      icon,
+                      size: _kEditIconSize,
+                      color: scheme.onSurface.withValues(
+                        alpha: _kEditIconAlpha,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
         ),

@@ -1,3 +1,8 @@
+import 'package:retentio/utils/audio_cache_utils.dart';
+import 'package:retentio/screen/deck/providers/audio_player.dart';
+import 'package:just_audio/just_audio.dart';
+import 'package:flutter/services.dart';
+import 'dart:io';
 import 'dart:async';
 
 import 'package:dio/dio.dart';
@@ -19,6 +24,55 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../helpers/fake_qa_api_adapter.dart';
 import '../../helpers/test_wrapper.dart';
+
+/// Plays every clip to its end at once, noting which.
+class _FakePlayer implements AudioPlayer {
+  _FakePlayer(this.played);
+
+  final List<String> played;
+  String _clip = '';
+  ProcessingState _state = ProcessingState.ready;
+
+  @override
+  Duration? get duration => const Duration(seconds: 1);
+  @override
+  Duration get position => Duration.zero;
+  @override
+  ProcessingState get processingState => _state;
+  @override
+  Stream<PlayerState> get playerStateStream => const Stream.empty();
+  @override
+  Stream<Duration> get positionStream => const Stream.empty();
+  @override
+  Stream<Duration?> get durationStream => const Stream.empty();
+  @override
+  Future<Duration?> setFilePath(
+    String path, {
+    Duration? initialPosition,
+    bool preload = true,
+    dynamic tag,
+  }) async {
+    _clip = path.split('/').last.replaceAll('.m4a', '');
+    return duration;
+  }
+
+  @override
+  Future<void> seek(Duration? position, {int? index}) async =>
+      _state = ProcessingState.ready;
+  @override
+  Future<void> play() async {
+    played.add(_clip);
+    _state = ProcessingState.completed;
+  }
+
+  @override
+  Future<void> pause() async {}
+  @override
+  Future<void> dispose() async {}
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
 
 Deck _importedDeck() => Deck.fromJson({
   'id': 'imp-1',
@@ -67,14 +121,17 @@ void main() {
     bool qualityPutFails = false,
     bool contributionFails = false,
     String fact1Col0Model = 'claude',
+    List<Map<String, dynamic>>? fact1Entries,
   }) {
     adapter = FakeQaApiAdapter(
       factIds: factIds,
       entriesByFactId: {
-        'fact-1': [
-          {'text': 'headword'},
-          {'text': 'meaning'},
-        ],
+        'fact-1':
+            fact1Entries ??
+            [
+              {'text': 'headword'},
+              {'text': 'meaning'},
+            ],
         'fact-2': [
           {'text': 'second'},
           {'image': 'img-1'},
@@ -139,6 +196,49 @@ void main() {
     await tester.pumpAndSettle();
     if (startWalk) await startQaWalk(tester);
   }
+
+  testWidgets('plays the ticked columns of a walked fact one after another', (
+    tester,
+  ) async {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockStreamHandler(
+          const EventChannel('dev.fluttercommunity.plus/connectivity_status'),
+          MockStreamHandler.inline(onListen: (_, _) {}),
+        );
+    final clips = Directory.systemTemp.createTempSync();
+    addTearDown(() => clips.deleteSync(recursive: true));
+    String clip(String name) => (File(
+      '${clips.path}/$name.m4a',
+    )..writeAsBytesSync(List.filled(kMinAudioFileBytesForPlayback, 1))).path;
+    final played = <String>[];
+    final factory = AudioPlayerNotifier.playerFactory;
+    addTearDown(() => AudioPlayerNotifier.playerFactory = factory);
+    AudioPlayerNotifier.playerFactory = () => _FakePlayer(played);
+    SharedPreferences.setMockInitialValues({
+      'audio_autoplay_columns_imp-1': ['日文', '中文'],
+    });
+    useAdapter(
+      fact1Entries: [
+        {'text': 'headword', 'audio': clip('first')},
+        {'text': 'meaning', 'audio': clip('second')},
+      ],
+    );
+    await pumpQaMode(tester);
+    // Real file reads between each clip.
+    for (var i = 0; i < 20; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 10)),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    expect(played, ['first', 'second']);
+
+    // Ticking a box must not start the sequence over.
+    await tester.tap(find.byType(Checkbox).first);
+    await tester.pumpAndSettle();
+    expect(played, ['first', 'second']);
+  });
 
   group('qaAudioUrl', () {
     test('builds a media URL and passes absolute ones through', () {
