@@ -138,10 +138,8 @@ void main() {
       final loc = AppLocalizations.of(
         tester.element(find.byType(ProfileScreen)),
       )!;
-      final tile = find.widgetWithText(ListTile, loc.changeEmail);
-      await tester.ensureVisible(tile);
-      await tester.pumpAndSettle();
-      await tester.tap(tile);
+      expect(find.widgetWithText(ListTile, loc.changeEmail), findsNothing);
+      await tester.tap(find.byTooltip(loc.changeEmail));
       await tester.pumpAndSettle();
 
       expect(find.byType(AlertDialog), findsOneWidget);
@@ -193,7 +191,7 @@ void main() {
       await tester.pumpAndSettle();
 
       final tiles = tester.widgetList<ListTile>(find.byType(ListTile)).toList();
-      expect(tiles, hasLength(8));
+      expect(tiles, hasLength(6));
       for (final tile in tiles) {
         expect(
           tile.trailing,

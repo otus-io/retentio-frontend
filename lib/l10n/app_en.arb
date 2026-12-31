@@ -687,6 +687,14 @@
   "@audioAutoplay": {
     "description": "Deck menu item and sheet title: choose columns whose audio plays automatically while studying"
   },
+  "audioAutoplayHint": "Turn on the columns whose audio should play by itself when you see a new card or flip it.",
+  "@audioAutoplayHint": {
+    "description": "Explains the per-column autoplay switches"
+  },
+  "audioAutoplayOrderHint": "If several are on screen, they play one after another.",
+  "@audioAutoplayOrderHint": {
+    "description": "Note below the autoplay switches about playing several columns"
+  },
   "deckFontSheetTitle": "Font & ruby",
   "@deckFontSheetTitle": {
     "description": "Title of bottom sheet for deck card typography"

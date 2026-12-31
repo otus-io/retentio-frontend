@@ -15,7 +15,6 @@ import 'package:retentio/screen/deck/card_widgets/card_flip.dart';
 import 'package:retentio/screen/deck/card_widgets/card_menu.dart';
 import 'package:retentio/screen/deck/deck_view_screen.dart';
 import 'package:retentio/screen/deck/deck_widgets/deck_audio_sheet.dart';
-import 'package:retentio/widgets/common_bottom_sheet.dart';
 import 'package:retentio/screen/deck/deck_widgets/deck_view_interval_slider_controls.dart';
 import 'package:retentio/screen/deck/deck_widgets/deck_menu.dart';
 import 'package:retentio/screen/deck/providers/audio_player.dart';
@@ -548,22 +547,16 @@ void main() {
       expect(played(), ['play a-back']);
     });
 
-    testWidgets('scrolls a long column list by its rows', (tester) async {
+    Future<void> openSheet(WidgetTester tester, List<String> columns) async {
+      final cubit = DeckAudioAutoplayCubit('a');
+      addTearDown(cubit.close);
       await tester.pumpWidget(
         buildTestableWidget(
           Builder(
             builder: (context) => Scaffold(
               body: TextButton(
-                onPressed: () => showCommonBottomSheet<void>(
-                  context: context,
-                  title: 'columns',
-                  child: BlocProvider(
-                    create: (_) => DeckAudioAutoplayCubit('a'),
-                    child: DeckAudioSheet(
-                      columns: [for (var i = 0; i < 40; i++) 'Column $i'],
-                    ),
-                  ),
-                ),
+                onPressed: () =>
+                    showDeckAudioSheet(context, cubit: cubit, columns: columns),
                 child: const Text('open'),
               ),
             ),
@@ -572,6 +565,32 @@ void main() {
       );
       await tester.tap(find.text('open'));
       await tester.pumpAndSettle();
+    }
+
+    testWidgets('explains itself and fits a short column list', (tester) async {
+      await openSheet(tester, ['Word', 'Meaning']);
+
+      expect(find.textContaining('play by itself'), findsOneWidget);
+      expect(find.textContaining('one after another'), findsOneWidget);
+      expect(find.byType(Divider), findsOneWidget);
+      // The default sheet would leave more than half of it empty.
+      expect(tester.getSize(find.byType(DeckAudioSheet)).height, lessThan(300));
+
+      await tester.tap(find.text('Meaning'));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<SwitchListTile>(
+              find.widgetWithText(SwitchListTile, 'Meaning'),
+            )
+            .value,
+        isTrue,
+      );
+      expect(await DeckAudioPrefs.loadColumns('a'), {'Meaning'});
+    });
+
+    testWidgets('scrolls a long column list by its rows', (tester) async {
+      await openSheet(tester, [for (var i = 0; i < 40; i++) 'Column $i']);
       expect(find.text('Column 39').hitTestable(), findsNothing);
       for (var i = 0; i < 6; i++) {
         await tester.dragFrom(const Offset(400, 500), const Offset(0, -500));
@@ -587,7 +606,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Autoplay audio'));
       await settle(tester);
-      await tester.tap(find.widgetWithText(CheckboxListTile, 'Back'));
+      await tester.tap(find.widgetWithText(SwitchListTile, 'Back'));
       await settle(tester);
 
       expect(await DeckAudioPrefs.loadColumns(sampleDeck().id), {'Back'});

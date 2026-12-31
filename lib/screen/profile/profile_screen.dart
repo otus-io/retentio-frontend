@@ -13,7 +13,6 @@ import 'package:retentio/screen/profile/bloc/profile_cubit.dart';
 import 'package:retentio/screen/profile/my_contributions_screen.dart';
 import 'package:retentio/screen/profile/profile_settings_dialogs.dart';
 import 'package:retentio/screen/profile/widgets/profile_user_header.dart';
-import 'package:retentio/screen/tags/tags_screen.dart';
 import 'package:retentio/theme/theme_tokens.dart';
 import 'package:retentio/widgets/app_button.dart';
 
@@ -151,39 +150,12 @@ class ProfileScreen extends HookConsumerWidget {
                               endIndent: _kDividerHorizontalInset,
                             ),
                             _ProfileTileWidget(
-                              icon: LucideIcons.tag,
-                              title: loc.tags,
-                              onTap: () => Navigator.of(context).push(
-                                MaterialPageRoute<void>(
-                                  builder: (_) => const TagsScreen(),
-                                ),
-                              ),
-                            ),
-                            Divider(
-                              height: dividerTheme.space ?? 1,
-                              indent: _kDividerHorizontalInset,
-                              endIndent: _kDividerHorizontalInset,
-                            ),
-                            _ProfileTileWidget(
                               icon: LucideIcons.heartHandshake,
                               title: loc.myContributions,
                               onTap: () => Navigator.of(context).push(
                                 MaterialPageRoute<void>(
                                   builder: (_) => const MyContributionsScreen(),
                                 ),
-                              ),
-                            ),
-                            Divider(
-                              height: dividerTheme.space ?? 1,
-                              indent: _kDividerHorizontalInset,
-                              endIndent: _kDividerHorizontalInset,
-                            ),
-                            _ProfileTileWidget(
-                              icon: LucideIcons.mail,
-                              title: loc.changeEmail,
-                              onTap: () => showProfileChangeEmailDialog(
-                                context,
-                                profileCubit,
                               ),
                             ),
                             Divider(

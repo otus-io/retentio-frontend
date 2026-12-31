@@ -91,13 +91,10 @@ class DeckMenu extends StatelessWidget {
                 await _showSheetAfterMenuDismissed(
                   context,
                   showSheet: () {
-                    showCommonBottomSheet<void>(
-                      context: context,
-                      title: loc.audioAutoplay,
-                      child: BlocProvider.value(
-                        value: autoplay,
-                        child: DeckAudioSheet(columns: deck.fields),
-                      ),
+                    showDeckAudioSheet(
+                      context,
+                      cubit: autoplay,
+                      columns: deck.fields,
                     );
                   },
                 );

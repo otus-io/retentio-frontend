@@ -548,6 +548,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get audioAutoplay => 'Autoplay audio';
 
   @override
+  String get audioAutoplayHint =>
+      'Turn on the columns whose audio should play by itself when you see a new card or flip it.';
+
+  @override
+  String get audioAutoplayOrderHint =>
+      'If several are on screen, they play one after another.';
+
+  @override
   String get deckFontSheetTitle => 'Font & ruby';
 
   @override

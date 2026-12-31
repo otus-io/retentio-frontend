@@ -1090,6 +1090,18 @@ abstract class AppLocalizations {
   /// **'Autoplay audio'**
   String get audioAutoplay;
 
+  /// Explains the per-column autoplay switches
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on the columns whose audio should play by itself when you see a new card or flip it.'**
+  String get audioAutoplayHint;
+
+  /// Note below the autoplay switches about playing several columns
+  ///
+  /// In en, this message translates to:
+  /// **'If several are on screen, they play one after another.'**
+  String get audioAutoplayOrderHint;
+
   /// Title of bottom sheet for deck card typography
   ///
   /// In en, this message translates to:
