@@ -1163,9 +1163,9 @@ class OfflinePackageDownloader {
             localById[c.id] != null &&
             scheduleBefore[c.id] ==
                 (localById[c.id]!.lastReview, localById[c.id]!.dueDate))
-          c.copyWith(
-            hidden: localById[c.id]!.hidden,
-            dirty: localById[c.id]!.dirty,
+          localById[c.id]!.copyWith(
+            lastReview: c.lastReview,
+            dueDate: c.dueDate,
           ),
     ];
     if (updates.isNotEmpty) await _store.putCards(updates);

@@ -3090,6 +3090,51 @@ void main() {
     },
   );
 
+  test('a queued hide keeps a template updated during listing', () async {
+    store.decks['d1'] = const OfflineDeck(
+      id: 'd1',
+      name: 'Deck',
+      fields: [],
+      downloadedAt: 1,
+    );
+    store.cards['c1'] = _card('c1', lastReview: 10, dueDate: 20);
+    final listed = Completer<List<OfflineCard>>();
+    final cards = build(fetchCards: (_) => listed.future).downloadCards('d1');
+    await pumpEventQueue();
+    store.cards['c1'] = OfflineCard(
+      deckId: 'd1',
+      id: 'c1',
+      factId: 'f1',
+      template: const [
+        [1],
+        [0],
+      ],
+      lastReview: 10,
+      dueDate: 20,
+      hidden: true,
+      dirty: true,
+    );
+    store.ops.add(
+      const StudySyncOperation(
+        operationId: 'h',
+        sequence: 1,
+        deckId: 'd1',
+        cardId: 'c1',
+        type: StudySyncType.hide,
+        createdAt: 1,
+        hidden: true,
+      ),
+    );
+    listed.complete([_card('c1', lastReview: 10, dueDate: 20)]);
+
+    expect(await cards, isTrue);
+    expect(store.cards['c1']!.template, [
+      [1],
+      [0],
+    ]);
+    expect(store.cards['c1']!.hidden, isTrue);
+  });
+
   test('re-download keeps dirty cards and cards with queued ops', () async {
     store.cards['dirty'] = _card('dirty', lastReview: 77).copyWith(dirty: true);
     store.cards['queued'] = _card('queued', lastReview: 66);
