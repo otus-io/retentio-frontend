@@ -16,6 +16,7 @@ import 'package:retentio/screen/deck/deck_view_screen.dart';
 import 'package:retentio/screen/deck/deck_widgets/deck_view_interval_slider_controls.dart';
 import 'package:retentio/screen/deck/deck_widgets/deck_menu.dart';
 import 'package:retentio/screen/deck/providers/audio_player.dart';
+import 'package:retentio/screen/deck/providers/card_audio_mic_handoff.dart';
 import 'package:retentio/screen/deck/providers/deck_audio_prefs.dart';
 import 'package:retentio/utils/audio_cache_utils.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -161,6 +162,7 @@ void main() {
 
     Future<AudioPlayerNotifier> start() async {
       player = _FakePlayer();
+      AudioPlayerNotifier.playerFactory = () => player;
       container = ProviderContainer(
         overrides: [audioUrlProvider.overrideWithValue(_clip('clip'))],
       );
@@ -183,12 +185,53 @@ void main() {
       final notifier = await start();
       player.seekGate = Completer<void>();
       final playing = notifier.playFromStart();
+      await pumpEventQueue();
       await notifier.pause();
       player.seekGate!.complete();
       await playing;
 
       expect(_log, ['seek clip', 'pause clip']);
     });
+
+    test('a mic handoff while rewinding cancels the play', () async {
+      final notifier = await start();
+      player.seekGate = Completer<void>();
+      final playing = notifier.playFromStart();
+      await pumpEventQueue();
+      await container
+          .read(cardAudioMicHandoffProvider.notifier)
+          .pauseAllForMic();
+      player.seekGate!.complete();
+      await playing;
+
+      expect(_log, ['seek clip', 'pause clip']);
+    });
+
+    test(
+      'playFromStart stops the other players, so one clip is heard',
+      () async {
+        final first = await start();
+        final players = [player, _FakePlayer()];
+        AudioPlayerNotifier.playerFactory = () => players[1];
+        final other = ProviderContainer(
+          parent: container,
+          overrides: [audioUrlProvider.overrideWithValue(_clip('other'))],
+        );
+        addTearDown(other.dispose);
+        other.listen(audioPlayerProvider, (_, _) {});
+        while (!other.read(audioPlayerProvider).isReady) {
+          await Future<void>.delayed(const Duration(milliseconds: 5));
+        }
+
+        await Future.wait([
+          first.playFromStart(),
+          other.read(audioPlayerProvider.notifier).playFromStart(),
+        ]);
+
+        expect(_log.where((e) => e.startsWith('play')), ['play other']);
+        expect(_log, contains('pause clip'));
+      },
+    );
   });
 
   group('study screen', () {
@@ -203,6 +246,8 @@ void main() {
     }
 
     List<String> heard() => _log.where((e) => !e.startsWith('seek')).toList();
+
+    List<String> played() => _log.where((e) => e.startsWith('play')).toList();
 
     Future<void> pump(WidgetTester tester, {required bool enabled}) async {
       final deck = sampleDeck();
@@ -240,15 +285,17 @@ void main() {
       tester,
     ) async {
       await pump(tester, enabled: true);
-      expect(heard(), ['play a-front']);
+      expect(played(), ['play a-front']);
 
       _log.clear();
       await flip(tester);
-      expect(heard(), unorderedEquals(['pause a-front', 'play a-back']));
+      expect(played(), ['play a-back']);
+      expect(heard(), contains('pause a-front'));
 
       _log.clear();
       await flip(tester);
-      expect(heard(), unorderedEquals(['pause a-back', 'play a-front']));
+      expect(played(), ['play a-front']);
+      expect(heard(), contains('pause a-back'));
     });
 
     testWidgets('follows the selected front tab', (tester) async {
@@ -293,6 +340,25 @@ void main() {
       expect(heard().where((e) => e.startsWith('play')), isEmpty);
     });
 
+    testWidgets('stays silent while the app is in the background', (
+      tester,
+    ) async {
+      await pump(tester, enabled: false);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      addTearDown(
+        () => tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.resumed,
+        ),
+      );
+      await tester
+          .element(find.byType(DeckMenu))
+          .read<DeckAudioAutoplayCubit>()
+          .toggle();
+      await settle(tester);
+
+      expect(heard().where((e) => e.startsWith('play')), isEmpty);
+    });
+
     testWidgets('can be switched on from the deck menu', (tester) async {
       await pump(tester, enabled: false);
       await tester.tap(find.byType(DeckMenu));
@@ -300,7 +366,7 @@ void main() {
       await tester.tap(find.text('Autoplay audio'));
       await settle(tester);
 
-      expect(heard(), ['play a-front']);
+      expect(played(), ['play a-front']);
       expect(await DeckAudioPrefs.loadAutoplay(sampleDeck().id), isTrue);
     });
   });

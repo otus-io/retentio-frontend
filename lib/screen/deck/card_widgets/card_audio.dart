@@ -298,6 +298,9 @@ class _AutoplayState extends ConsumerState<_Autoplay> {
       _started = true;
       // Not over a sheet or screen, e.g. while a fact is being recorded.
       if (ModalRoute.of(context)?.isCurrent == false) return;
+      // Nor after the user has switched to another app.
+      final lifecycle = WidgetsBinding.instance.lifecycleState;
+      if (lifecycle != null && lifecycle != AppLifecycleState.resumed) return;
       unawaited(ref.read(audioPlayerProvider.notifier).playFromStart());
     }
   }

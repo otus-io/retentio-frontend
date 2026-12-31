@@ -68,12 +68,7 @@ class AudioPlayerNotifier extends Notifier<AudioPlayerState> {
     final audioUrl = ref.watch(audioUrlProvider);
     final micHandoff = ref.read(cardAudioMicHandoffProvider.notifier);
     _initPlayers();
-    _micHandoffRegId = micHandoff.register(() async {
-      final c = _player;
-      if (c != null) {
-        await c.pause();
-      }
-    });
+    _micHandoffRegId = micHandoff.register(pause);
     _loadAudio(audioUrl);
     ref.onDispose(() {
       logger.w('AudioPlayerNotifier  dispose');
@@ -142,6 +137,10 @@ class AudioPlayerNotifier extends Notifier<AudioPlayerState> {
     final player = _player;
     if (player == null || state.loadFailed || !state.isReady) return;
     final request = ++_playRequest;
+    await ref
+        .read(cardAudioMicHandoffProvider.notifier)
+        .pauseOthers(_micHandoffRegId);
+    if (!ref.mounted) return;
     await player.seek(Duration.zero);
     // A pause while seeking cancels this play.
     if (!ref.mounted || request != _playRequest) return;
