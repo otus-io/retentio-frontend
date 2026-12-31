@@ -57,6 +57,16 @@ class _FakeStore implements OfflineLearningStore {
   }
 
   @override
+  Future<void> changeCards(
+    String deckId,
+    ({List<OfflineCard> put, List<String> delete}) Function(
+      List<OfflineCard> cards,
+      List<StudySyncOperation> queued,
+    )
+    change,
+  ) => throw UnimplementedError();
+
+  @override
   Future<Map<String, String>> getMediaPaths() => throw UnimplementedError();
 
   @override

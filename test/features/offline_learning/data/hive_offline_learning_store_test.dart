@@ -535,6 +535,38 @@ void main() {
     expect(await store.getCards('d1'), hasLength(1));
   });
 
+  test('cards are changed in one step with the hides made meanwhile', () async {
+    await store.putCards([
+      for (final id in ['c1', 'c2', 'c3']) _card(id, due: 1),
+      _card('c1', deckId: 'd2'),
+    ]);
+    final hiding = store.applyLocalChange([
+      _card('c1', due: 1).copyWith(hidden: true, dirty: true),
+    ], _op('h', 1));
+    late List<OfflineCard> seen;
+    late List<String> queued;
+    final changing = store.changeCards('d1', (cards, ops) {
+      seen = cards;
+      queued = [for (final op in ops) op.operationId];
+      return (put: [_card('c2', due: 9), _card('c4', due: 9)], delete: ['c3']);
+    });
+    // Both writes show at once: nothing can run in between.
+    final after = await store.getCards('d1');
+    await Future.wait([hiding, changing]);
+
+    expect([for (final c in seen) c.id], ['c1', 'c2', 'c3']);
+    expect(seen.first.hidden, isTrue);
+    expect(queued, ['h']);
+    expect(
+      [for (final c in after) (c.id, c.dueDate)],
+      [('c1', 1), ('c2', 9), ('c4', 9)],
+    );
+    expect(await store.getCards('d2'), hasLength(1));
+
+    await store.changeCards('d1', (_, _) => (put: const [], delete: const []));
+    expect(await store.getCards('d1'), hasLength(3));
+  });
+
   test('staged facts stay apart from the study facts of the deck', () async {
     OfflineFact fact(String deckId, String text) => OfflineFact(
       deckId: deckId,

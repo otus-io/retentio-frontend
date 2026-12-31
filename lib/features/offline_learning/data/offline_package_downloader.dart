@@ -1069,9 +1069,9 @@ class OfflinePackageDownloader {
       for (final op in await _store.getOperations())
         if (op.deckId == deckId && op.type != StudySyncType.hide) op.cardId,
     };
-    final scheduleBefore = {
+    final unreviewed = {
       for (final c in localBefore)
-        if (!reviewed.contains(c.id)) c.id: (c.lastReview, c.dueDate),
+        if (!reviewed.contains(c.id)) c.id: c,
     };
     final remote = await (fetchCards ?? _fetchCards)(deckId);
     _checkHalted(deckId);
@@ -1084,7 +1084,7 @@ class OfflinePackageDownloader {
         deckId,
         remote,
         before,
-        scheduleBefore,
+        unreviewed,
         postponed: postponed || await _hasQueuedPostpone(deckId),
         overwrite: overwrite,
       );
@@ -1121,112 +1121,79 @@ class OfflinePackageDownloader {
   static String _row(OfflineCard c) => jsonEncode(c.toJson());
 
   /// Writes the listed [remote] cards, see [_seedCards]. [before] holds the
-  /// local rows from before they were requested.
+  /// local rows from before they were requested, and [unreviewed] the cards
+  /// that had no review queued then.
   Future<bool> _commitCards(
     String deckId,
     List<OfflineCard> remote,
     Map<String, String> before,
-    Map<String, (int, int)> scheduleBefore, {
+    Map<String, OfflineCard> unreviewed, {
     required bool postponed,
     required bool overwrite,
   }) async {
-    // Operations first: a hide writes the card and its operation together, so
-    // the cards read after it cannot miss a hide the queue already lists.
-    final queued = [
-      for (final op in await _store.getOperations())
-        if (op.deckId == deckId) op,
-    ];
-    final local = await _store.getCards(deckId);
-    // A card written while the list was in flight (e.g. an upload confirmed
-    // it) or deleted meanwhile is newer than the listed copy.
-    final localIds = {for (final c in local) c.id};
-    final hideOnly =
-        {
-          for (final op in queued)
-            if (op.type == StudySyncType.hide) op.cardId,
-        }..removeAll({
-          for (final op in queued)
-            if (op.type != StudySyncType.hide) op.cardId,
-        });
-    final localById = {for (final c in local) c.id: c};
-    final keepIds = {
-      if (postponed) ...localIds,
-      if (!overwrite) ...before.keys.where((id) => !localIds.contains(id)),
-      for (final c in local)
-        if (c.dirty || (!overwrite && before[c.id] != _row(c))) c.id,
-      for (final op in queued) op.cardId,
-    };
-    final updates = [
-      for (final c in remote)
-        if (!keepIds.contains(c.id))
-          c
-        else if (!postponed &&
-            hideOnly.contains(c.id) &&
-            localById[c.id] != null &&
-            scheduleBefore[c.id] ==
-                (localById[c.id]!.lastReview, localById[c.id]!.dueDate))
-          localById[c.id]!.copyWith(
-            lastReview: c.lastReview,
-            dueDate: c.dueDate,
-          ),
-    ];
-    if (updates.isNotEmpty) {
-      // A hide or review can land after the reads above.
-      final latest = {
-        for (final c in await _store.getCards(deckId)) c.id: _row(c),
-      };
-      updates.removeWhere((c) {
-        final seen = localById[c.id];
-        return seen == null
-            ? latest.containsKey(c.id)
-            : latest[c.id] != _row(seen);
-      });
-      final added = [
-        for (final c in updates)
-          if (!localById.containsKey(c.id)) c,
-      ];
-      for (final c in updates) {
-        final seen = localById[c.id];
-        if (seen == null) continue;
-        await _store.updateCard(deckId, c.id, (current, _) {
-          return _row(current) == _row(seen) ? c : null;
-        });
-      }
-      if (added.isNotEmpty) await _store.putCards(added);
-    }
-    // Cards deleted on the server; dirty ones are dropped by their sync's 404.
-    // A hide or review can land after [local] was read.
     final remoteIds = {for (final c in remote) c.id};
-    final current = {for (final c in await _store.getCards(deckId)) c.id: c};
-    final queuedNow = {
-      for (final op in await _store.getOperations())
-        if (op.deckId == deckId) op.cardId,
-    };
-    final gone = [
-      for (final c in local)
-        if (!remoteIds.contains(c.id) &&
-            !keepIds.contains(c.id) &&
-            current[c.id] != null &&
-            !current[c.id]!.dirty &&
-            !queuedNow.contains(c.id))
-          c.id,
-    ];
-    if (gone.isNotEmpty) {
-      final latest = {for (final c in await _store.getCards(deckId)) c.id: c};
-      final stillQueued = {
-        for (final op in await _store.getOperations())
-          if (op.deckId == deckId) op.cardId,
+    // One step, so that no hide, review or upload lands in between.
+    await _store.changeCards(deckId, (local, queued) {
+      final localById = {for (final c in local) c.id: c};
+      final hideOnly =
+          {
+            for (final op in queued)
+              if (op.type == StudySyncType.hide) op.cardId,
+          }..removeAll({
+            for (final op in queued)
+              if (op.type != StudySyncType.hide) op.cardId,
+          });
+      // A card written while the list was in flight (e.g. an upload confirmed
+      // it) or deleted meanwhile is newer than the listed copy.
+      final keepIds = {
+        if (postponed) ...localById.keys,
+        if (!overwrite)
+          ...before.keys.where((id) => !localById.containsKey(id)),
+        for (final c in local)
+          if (c.dirty || (!overwrite && before[c.id] != _row(c))) c.id,
+        for (final op in queued) op.cardId,
       };
-      final drop = [
-        for (final id in gone)
-          if (latest[id] != null &&
-              !latest[id]!.dirty &&
-              !stillQueued.contains(id))
-            id,
-      ];
-      if (drop.isNotEmpty) await _store.deleteCards(deckId, drop);
-    }
+      return (
+        put: [
+          for (final c in remote)
+            if (!keepIds.contains(c.id))
+              c
+            else if (!postponed && hideOnly.contains(c.id))
+              ?_withHide(c, localById[c.id], unreviewed[c.id]),
+        ],
+        // Cards deleted on the server; dirty ones are dropped by their sync's
+        // 404.
+        delete: [
+          for (final id in localById.keys)
+            if (!remoteIds.contains(id) && !keepIds.contains(id)) id,
+        ],
+      );
+    });
     return !postponed;
+  }
+
+  /// The [listed] card with the queued hide of [local], or null to keep [local]
+  /// as it is: its schedule changed since [before], which the list may miss.
+  static OfflineCard? _withHide(
+    OfflineCard listed,
+    OfflineCard? local,
+    OfflineCard? before,
+  ) {
+    if (local == null ||
+        before == null ||
+        local.lastReview != before.lastReview ||
+        local.dueDate != before.dueDate) {
+      return null;
+    }
+    final onlyHidden =
+        _row(local) ==
+        _row(before.copyWith(hidden: local.hidden, dirty: local.dirty));
+    return onlyHidden
+        ? listed.copyWith(hidden: local.hidden, dirty: local.dirty)
+        : local.copyWith(
+            lastReview: listed.lastReview,
+            dueDate: listed.dueDate,
+          );
   }
 
   Future<bool> _hasQueuedPostpone(String deckId) async =>

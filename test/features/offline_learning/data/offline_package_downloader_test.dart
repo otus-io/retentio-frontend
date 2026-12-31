@@ -38,14 +38,11 @@ class _FakeStore implements OfflineLearningStore {
   bool failGetDecks = false;
   Completer<void>? putCardsGate;
 
-  Future<void> Function()? afterGetOperations;
+  /// Runs right before the cards are changed, as a hide made then would.
+  void Function()? beforeChangeCards;
 
   @override
-  Future<List<StudySyncOperation>> getOperations() async {
-    final list = List<StudySyncOperation>.of(ops);
-    await afterGetOperations?.call();
-    return list;
-  }
+  Future<List<StudySyncOperation>> getOperations() async => ops;
 
   @override
   Future<List<OfflineDeck>> getDecks() async {
@@ -77,15 +74,9 @@ class _FakeStore implements OfflineLearningStore {
     return deck;
   }
 
-  Future<void> Function()? afterGetCards;
-
   @override
-  Future<List<OfflineCard>> getCards(String deckId) async {
-    final list = cards.values.where((c) => c.deckId == deckId).toList();
-    await afterGetCards?.call();
-    return list;
-  }
-
+  Future<List<OfflineCard>> getCards(String deckId) async =>
+      cards.values.where((c) => c.deckId == deckId).toList();
   @override
   Future<void> putCards(List<OfflineCard> list) async {
     await putCardsGate?.future;
@@ -95,19 +86,21 @@ class _FakeStore implements OfflineLearningStore {
   }
 
   @override
-  Future<void> updateCard(
+  Future<void> changeCards(
     String deckId,
-    String cardId,
-    OfflineCard? Function(OfflineCard card, List<StudySyncOperation> queued)
+    ({List<OfflineCard> put, List<String> delete}) Function(
+      List<OfflineCard> cards,
+      List<StudySyncOperation> queued,
+    )
     change,
   ) async {
-    final card = cards[cardId];
-    if (card == null || card.deckId != deckId) return;
-    final changed = change(card, [
+    beforeChangeCards?.call();
+    final changed = change(await getCards(deckId), [
       for (final op in ops)
         if (op.deckId == deckId) op,
     ]);
-    if (changed != null) await putCards([changed]);
+    await putCards(changed.put);
+    await deleteCards(deckId, changed.delete);
   }
 
   @override
@@ -3163,7 +3156,51 @@ void main() {
     expect(store.cards['c1']!.hidden, isTrue);
   });
 
-  test('a hide between the card and operation reads stays hidden', () async {
+  test('a queued hide takes over a template changed on the server', () async {
+    store.decks['d1'] = const OfflineDeck(
+      id: 'd1',
+      name: 'Deck',
+      fields: [],
+      downloadedAt: 1,
+    );
+    store.cards['c1'] = _card(
+      'c1',
+      lastReview: 10,
+      dueDate: 20,
+    ).copyWith(hidden: true, dirty: true);
+    store.ops.add(
+      const StudySyncOperation(
+        operationId: 'h',
+        sequence: 1,
+        deckId: 'd1',
+        cardId: 'c1',
+        type: StudySyncType.hide,
+        createdAt: 1,
+        hidden: true,
+      ),
+    );
+    const listed = OfflineCard(
+      deckId: 'd1',
+      id: 'c1',
+      factId: 'f1',
+      template: [
+        [0],
+        [1, 2],
+      ],
+      lastReview: 10,
+      dueDate: 20,
+    );
+
+    expect(
+      await build(remoteCards: const [listed]).downloadCards('d1'),
+      isTrue,
+    );
+    expect(store.cards['c1']!.template, listed.template);
+    expect(store.cards['c1']!.hidden, isTrue);
+    expect(store.cards['c1']!.dirty, isTrue);
+  });
+
+  test('a hide right before the cards are saved stays hidden', () async {
     store.decks['d1'] = const OfflineDeck(
       id: 'd1',
       name: 'Deck',
@@ -3171,9 +3208,7 @@ void main() {
       downloadedAt: 1,
     );
     store.cards['c1'] = _card('c1', lastReview: 10, dueDate: 20);
-    var reads = 0;
-    store.afterGetCards = () async {
-      if (++reads != 4) return;
+    store.beforeChangeCards = () {
       store.cards['c1'] = store.cards['c1']!.copyWith(
         hidden: true,
         dirty: true,
@@ -3209,9 +3244,7 @@ void main() {
       downloadedAt: 1,
     );
     store.cards['c1'] = _card('c1', lastReview: 10, dueDate: 20);
-    var reads = 0;
-    store.afterGetCards = () async {
-      if (++reads != 3) return;
+    store.beforeChangeCards = () {
       store.cards['c1'] = store.cards['c1']!.copyWith(
         hidden: true,
         dirty: true,
@@ -3242,10 +3275,7 @@ void main() {
       downloadedAt: 1,
     );
     store.cards['c1'] = _card('c1');
-    var reads = 0;
-    store.afterGetCards = () async {
-      if (++reads == 4) store.cards.remove('c1');
-    };
+    store.beforeChangeCards = () => store.cards.remove('c1');
 
     expect(await build(remoteCards: []).downloadCards('d1'), isTrue);
     expect(store.cards.containsKey('c1'), isFalse);
@@ -3259,9 +3289,7 @@ void main() {
       downloadedAt: 1,
     );
     store.cards['c1'] = _card('c1');
-    var reads = 0;
-    store.afterGetCards = () async {
-      if (++reads != 3) return;
+    store.beforeChangeCards = () {
       store.ops.add(
         const StudySyncOperation(
           operationId: 'h',
@@ -3279,7 +3307,7 @@ void main() {
     expect(store.cards.containsKey('c1'), isTrue);
   });
 
-  test('a hide after the delete snapshot keeps the dropped card', () async {
+  test('a hide right before the delete keeps the dropped card', () async {
     store.decks['d1'] = const OfflineDeck(
       id: 'd1',
       name: 'Deck',
@@ -3287,9 +3315,7 @@ void main() {
       downloadedAt: 1,
     );
     store.cards['c1'] = _card('c1');
-    var reads = 0;
-    store.afterGetOperations = () async {
-      if (++reads != 5) return;
+    store.beforeChangeCards = () {
       store.cards['c1'] = store.cards['c1']!.copyWith(
         hidden: true,
         dirty: true,

@@ -170,6 +170,26 @@ class HiveOfflineLearningStore implements OfflineLearningStore {
     if (changed != null) await putCards([changed]);
   }
 
+  /// Nothing is awaited before both writes, see [updateDeck].
+  @override
+  Future<void> changeCards(
+    String deckId,
+    ({List<OfflineCard> put, List<String> delete}) Function(
+      List<OfflineCard> cards,
+      List<StudySyncOperation> queued,
+    )
+    change,
+  ) async {
+    final changed = change(_cards(deckId), [
+      for (final op in _operations())
+        if (op.deckId == deckId) op,
+    ]);
+    await Future.wait([
+      if (changed.put.isNotEmpty) putCards(changed.put),
+      if (changed.delete.isNotEmpty) deleteCards(deckId, changed.delete),
+    ]);
+  }
+
   @override
   Future<void> deleteCard(String deckId, String cardId) =>
       deleteCards(deckId, [cardId]);
