@@ -1,23 +1,23 @@
-import 'package:retentio/utils/audio_cache_utils.dart';
-import 'package:retentio/screen/deck/providers/audio_player.dart';
-import 'package:just_audio/just_audio.dart';
-import 'package:flutter/services.dart';
-import 'dart:io';
 import 'dart:async';
+import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:dio/io.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:just_audio/just_audio.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:retentio/core/network/network.dart';
 import 'package:retentio/l10n/app_localizations.dart';
 import 'package:retentio/models/deck.dart';
+import 'package:retentio/screen/deck/providers/audio_player.dart';
 import 'package:retentio/screen/qa/qa_mode_screen.dart';
 import 'package:retentio/services/apis/api_service.dart';
+import 'package:retentio/utils/audio_cache_utils.dart';
 import 'package:retentio/widgets/app_button.dart';
 import 'package:retentio/widgets/app_toast.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -197,48 +197,67 @@ void main() {
     if (startWalk) await startQaWalk(tester);
   }
 
-  testWidgets('plays the ticked columns of a walked fact one after another', (
-    tester,
-  ) async {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockStreamHandler(
-          const EventChannel('dev.fluttercommunity.plus/connectivity_status'),
-          MockStreamHandler.inline(onListen: (_, _) {}),
+  for (final covered in [false, true]) {
+    testWidgets(
+      'plays the ticked columns in turn${covered ? ' once a dialog closes' : ''}',
+      (tester) async {
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockStreamHandler(
+              const EventChannel(
+                'dev.fluttercommunity.plus/connectivity_status',
+              ),
+              MockStreamHandler.inline(onListen: (_, _) {}),
+            );
+        final clips = Directory.systemTemp.createTempSync();
+        addTearDown(() => clips.deleteSync(recursive: true));
+        String clip(String name) =>
+            (File('${clips.path}/$name.m4a')..writeAsBytesSync(
+                  List.filled(kMinAudioFileBytesForPlayback, 1),
+                ))
+                .path;
+        final played = <String>[];
+        final factory = AudioPlayerNotifier.playerFactory;
+        addTearDown(() => AudioPlayerNotifier.playerFactory = factory);
+        AudioPlayerNotifier.playerFactory = () => _FakePlayer(played);
+        SharedPreferences.setMockInitialValues({
+          'audio_autoplay_columns_imp-1': ['日文', '中文'],
+        });
+        useAdapter(
+          fact1Entries: [
+            {'text': 'headword', 'audio': clip('first')},
+            {'text': 'meaning', 'audio': clip('second')},
+          ],
         );
-    final clips = Directory.systemTemp.createTempSync();
-    addTearDown(() => clips.deleteSync(recursive: true));
-    String clip(String name) => (File(
-      '${clips.path}/$name.m4a',
-    )..writeAsBytesSync(List.filled(kMinAudioFileBytesForPlayback, 1))).path;
-    final played = <String>[];
-    final factory = AudioPlayerNotifier.playerFactory;
-    addTearDown(() => AudioPlayerNotifier.playerFactory = factory);
-    AudioPlayerNotifier.playerFactory = () => _FakePlayer(played);
-    SharedPreferences.setMockInitialValues({
-      'audio_autoplay_columns_imp-1': ['日文', '中文'],
-    });
-    useAdapter(
-      fact1Entries: [
-        {'text': 'headword', 'audio': clip('first')},
-        {'text': 'meaning', 'audio': clip('second')},
-      ],
+        await pumpQaMode(tester);
+        // Real file reads between each clip.
+        Future<void> settle() async {
+          for (var i = 0; i < 20; i++) {
+            await tester.runAsync(
+              () => Future<void>.delayed(const Duration(milliseconds: 10)),
+            );
+            await tester.pumpAndSettle();
+          }
+        }
+
+        if (covered) {
+          // The clips are still loading when the dialog opens over them.
+          await tester.tap(find.byTooltip('Hide card'));
+          await tester.pumpAndSettle();
+          await settle();
+          expect(played, isEmpty);
+          await tester.tap(find.text('Cancel'));
+        }
+        await settle();
+
+        expect(played, ['first', 'second']);
+
+        // Ticking a box must not start the sequence over.
+        await tester.tap(find.byType(Checkbox).first);
+        await tester.pumpAndSettle();
+        expect(played, ['first', 'second']);
+      },
     );
-    await pumpQaMode(tester);
-    // Real file reads between each clip.
-    for (var i = 0; i < 20; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 10)),
-      );
-      await tester.pumpAndSettle();
-    }
-
-    expect(played, ['first', 'second']);
-
-    // Ticking a box must not start the sequence over.
-    await tester.tap(find.byType(Checkbox).first);
-    await tester.pumpAndSettle();
-    expect(played, ['first', 'second']);
-  });
+  }
 
   group('qaAudioUrl', () {
     test('builds a media URL and passes absolute ones through', () {

@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -560,20 +559,9 @@ class _QaColumnList extends StatefulWidget {
 }
 
 class _QaColumnListState extends State<_QaColumnList> {
-  /// Kept between builds: the queue tells clips apart by identity.
-  late Map<int, List<Item>> _items = _buildItems();
-
-  @override
-  void didUpdateWidget(_QaColumnList oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    final old = oldWidget.state;
-    final state = widget.state;
-    if (!identical(old.fact, state.fact) ||
-        !mapEquals(old.mediaVersions, state.mediaVersions) ||
-        !setEquals(old.activeColumnIndexes, state.activeColumnIndexes)) {
-      _items = _buildItems();
-    }
-  }
+  /// Built once: the queue tells clips apart by identity. A changed fact or
+  /// column set replaces this whole widget.
+  late final Map<int, List<Item>> _items = _buildItems();
 
   Map<int, List<Item>> _buildItems() {
     final state = widget.state;
@@ -597,7 +585,8 @@ class _QaColumnListState extends State<_QaColumnList> {
   Widget build(BuildContext context) {
     final ticked = context.watch<DeckAudioAutoplayCubit>().state;
     return CardAudioAutoplayGate(
-      allow: true,
+      // A clip that loads under a sheet or dialog waits until it closes.
+      allow: ModalRoute.isCurrentOf(context) ?? true,
       child: CardAudioAutoplayQueue(
         items: [
           for (final MapEntry(key: i, value: items) in _items.entries)
