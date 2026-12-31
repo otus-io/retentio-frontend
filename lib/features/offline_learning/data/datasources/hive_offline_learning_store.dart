@@ -141,16 +141,17 @@ class HiveOfflineLearningStore implements OfflineLearningStore {
   }
 
   @override
-  Future<void> putCards(List<OfflineCard> cards) => _writeStudy(
-    () => _study.putAll({for (final c in cards) _cardKey(c): c.toJson()}),
-  );
+  Future<void> putCards(List<OfflineCard> cards) =>
+      _putStudy({for (final c in cards) _cardKey(c): c.toJson()});
 
-  /// Drops the row of a finished change whose delete failed first, since
-  /// [open] would undo this [write] with it. Nothing is awaited before either.
-  Future<void> _writeStudy(Future<void> Function() write) =>
-      _study.containsKey(_changeKey)
-      ? Future.wait([_study.delete(_changeKey), write()])
-      : write();
+  /// Blanks the row of a finished change in the same write, since [open] would
+  /// undo these [rows] with it: neither is stored without the other.
+  Future<void> _putStudy(Map<String, dynamic> rows) =>
+      _study.putAll({_changeKey: null, ...rows});
+
+  /// See [_putStudy].
+  Future<void> _deleteStudy(Iterable<String> keys) =>
+      _study.deleteAll([_changeKey, ...keys]);
 
   /// Nothing is awaited before the put, see [updateDeck].
   @override
@@ -175,11 +176,7 @@ class HiveOfflineLearningStore implements OfflineLearningStore {
 
   @override
   Future<void> deleteCards(String deckId, Iterable<String> cardIds) =>
-      _writeStudy(
-        () => _study.deleteAll([
-          for (final id in cardIds) '${_cardPrefix(deckId)}$id',
-        ]),
-      );
+      _deleteStudy([for (final id in cardIds) '${_cardPrefix(deckId)}$id']);
 
   @override
   Future<List<OfflineFact>> getFacts(String deckId) async =>
@@ -261,9 +258,7 @@ class HiveOfflineLearningStore implements OfflineLearningStore {
       for (final op in await getOperations())
         if (op.deckId == deckId) _syncKey(op.operationId),
     ];
-    await _writeStudy(
-      () => _study.deleteAll([..._keys(_study, _cardPrefix(deckId)), ...ops]),
-    );
+    await _deleteStudy([..._keys(_study, _cardPrefix(deckId)), ...ops]);
   }
 
   static List<String> _keys(Box<dynamic> box, String prefix) =>
@@ -278,16 +273,17 @@ class HiveOfflineLearningStore implements OfflineLearningStore {
       _syncKey(op.operationId): op.toJson(),
       for (final c in cards) _cardKey(c): c.toJson(),
     };
-    // The delete is queued right behind the rows: a later write in between
-    // would be undone by writing the rows again.
+    // The change row is blanked right behind the rows: a later write in between
+    // would be undone by writing the rows again. Its key stays in the box, so a
+    // delete that follows drops it too, see [_deleteStudy].
     return Future.wait([
       _study.putAll({_changeKey: rows, ...rows}),
-      // The change is stored without it, see [_writeStudy].
+      // The change is stored without it, see [_putStudy].
       _study
-          .delete(_changeKey)
+          .put(_changeKey, null)
           .then<void>(
             (_) {},
-            onError: (Object e) => logger.w('Change row not deleted: $e'),
+            onError: (Object e) => logger.w('Change row not dropped: $e'),
           ),
     ]);
   }
@@ -322,11 +318,11 @@ class HiveOfflineLearningStore implements OfflineLearningStore {
 
   @override
   Future<void> updateOperation(StudySyncOperation op) =>
-      _writeStudy(() => _study.put(_syncKey(op.operationId), op.toJson()));
+      _putStudy({_syncKey(op.operationId): op.toJson()});
 
   @override
   Future<void> removeOperation(String operationId) =>
-      _writeStudy(() => _study.delete(_syncKey(operationId)));
+      _deleteStudy([_syncKey(operationId)]);
 
   @override
   Future<void> clear() async {
