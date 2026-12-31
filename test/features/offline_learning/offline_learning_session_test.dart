@@ -626,6 +626,19 @@ void main() {
     expect(await store.getOperations(), isNotEmpty);
     await store.updateDeck('d1', (d) => d!.copyWith(cardsOutdated: true));
     failPostpone = false;
+    await store.applyLocalChange(
+      const [],
+      StudySyncOperation(
+        operationId: 'other',
+        sequence: await store.nextSequence(),
+        deckId: 'd2',
+        cardId: 'x',
+        type: StudySyncType.review,
+        createdAt: now,
+        interval: 60,
+        lastReview: now,
+      ),
+    );
     server.card = {
       'id': 'c1',
       'fact_id': 'f1',
@@ -640,6 +653,7 @@ void main() {
 
     final retried = await repo.loadNextDueCard(deckId: 'd1');
     expect(server.requests, contains('POST /api/decks/d1/postpone'));
+    expect((await store.getOperations()).single.operationId, 'other');
     expect(retried.localCopyOutdated, isFalse);
     expect((await store.getCard('d1', 'c1'))!.dueDate, 580);
   });

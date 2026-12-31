@@ -107,6 +107,22 @@ class _FlakyStore extends Fake implements OfflineLearningStore {
 }
 
 /// Holds back the first read of the cards until [gate] completes.
+/// Every read finds the cards moved since the one before.
+class _MovingCardsStore extends _GatedCardsStore {
+  _MovingCardsStore(super._store);
+
+  int reads = 0;
+
+  @override
+  Future<List<OfflineCard>> getCards(String deckId) async {
+    reads++;
+    return [
+      for (final c in await _store.getCards(deckId))
+        c.copyWith(dueDate: c.dueDate + reads),
+    ];
+  }
+}
+
 class _GatedCardsStore extends Fake implements OfflineLearningStore {
   _GatedCardsStore(this._store);
 
@@ -1207,7 +1223,7 @@ void main() {
     );
 
     test(
-      'a load started before a refresh finished deals no stale card',
+      'a load started before a refresh finished deals the fresh card',
       () async {
         await seed();
         final gated = _GatedCardsStore(store);
@@ -1225,33 +1241,32 @@ void main() {
         gated.gate.complete();
 
         final result = await loading;
-        expect(result.cardDetail, isNull);
-        expect(result.localCopyOutdated, isTrue);
+        expect(result.localCopyOutdated, isFalse);
+        expect(result.cardDetail!.card.dueDate, now + 1);
+        expect(result.refreshedDueCardsCount, 0);
       },
     );
 
-    test(
-      'a load that found no card misses a refresh that makes one due',
-      () async {
-        await seed();
-        await store.putCards([
-          for (final c in duePile) c.copyWith(dueDate: now + day),
-        ]);
-        final gated = _GatedCardsStore(store);
-        final r = repo(s: Future.value(gated), now: now);
+    test('a load that found no card deals one a refresh makes due', () async {
+      await seed();
+      await store.putCards([
+        for (final c in duePile) c.copyWith(dueDate: now + day),
+      ]);
+      final gated = _GatedCardsStore(store);
+      final r = repo(s: Future.value(gated), now: now);
 
-        final loading = r.loadNextDueCard(deckId: 'd1', mode: StudyMode.due);
-        await gated.reading.future;
-        await store.putCards(duePile);
-        gated.gate.complete();
+      final loading = r.loadNextDueCard(deckId: 'd1', mode: StudyMode.due);
+      await gated.reading.future;
+      await store.putCards(duePile);
+      gated.gate.complete();
 
-        final result = await loading;
-        expect(result.cardDetail, isNull);
-        expect(result.localCopyOutdated, isTrue);
-      },
-    );
+      final result = await loading;
+      expect(result.localCopyOutdated, isFalse);
+      expect(result.cardDetail, isNotNull);
+      expect(result.refreshedDueCardsCount, duePile.length);
+    });
 
-    test('a load that found no card misses a card added meanwhile', () async {
+    test('a load that found no card deals a card added meanwhile', () async {
       await seed();
       await store.putCards([
         for (final c in duePile) c.copyWith(dueDate: now + day),
@@ -1263,13 +1278,24 @@ void main() {
       await gated.reading.future;
       await store.putCards([
         ...duePile.map((c) => c.copyWith(dueDate: now + day)),
-        _card('c4', 'f1', last: now, due: now),
+        _card('c4', 'f1', last: now - day, due: now),
       ]);
       gated.gate.complete();
 
       final result = await loading;
+      expect(result.localCopyOutdated, isFalse);
+      expect(result.cardDetail!.card.id, 'c4');
+    });
+
+    test('a load gives up when the cards keep changing', () async {
+      await seed();
+      final moving = _MovingCardsStore(store);
+      final r = repo(s: Future.value(moving), now: now);
+
+      final result = await r.loadNextDueCard(deckId: 'd1');
       expect(result.cardDetail, isNull);
       expect(result.localCopyOutdated, isTrue);
+      expect(moving.reads, 6);
     });
 
     test(
@@ -1319,8 +1345,9 @@ void main() {
 
         final result = await r.loadNextDueCard(deckId: 'd1');
         expect(downloads, 2);
-        expect(result.localCopyOutdated, isTrue);
-        expect(result.cardDetail, isNull);
+        expect(result.localCopyOutdated, isFalse);
+        expect(result.cardDetail!.card.dueDate, now + day);
+        expect(result.refreshedDueCardsCount, 0);
         expect((await store.getDeck('d1'))!.cardsOutdated, isFalse);
 
         final next = await r.loadNextDueCard(deckId: 'd1', mode: StudyMode.due);

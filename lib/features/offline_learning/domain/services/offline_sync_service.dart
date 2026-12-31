@@ -81,7 +81,34 @@ class OfflineSyncService {
   /// sends operations still waiting out their backoff (manual retry). A
   /// stronger request arriving during a weaker flush runs after it, as does
   /// one under a new login, since the running flush stops.
-  Future<OfflineSyncResult> flush({bool force = false, bool retryNow = false}) {
+  Future<OfflineSyncResult> flush({
+    bool force = false,
+    bool retryNow = false,
+  }) => _request(force: force, retryNow: retryNow);
+
+  /// Uploads only a queued postpone of [deckId] and the operations it waits
+  /// for, also during their backoff. Such an early try does not count as an
+  /// attempt, so that repeated calls cannot use up [maxHttpAttempts].
+  Future<OfflineSyncResult> flushPostpone(String deckId) async {
+    if (_lastPostpone(await _store.getOperations(), deckId) == null) {
+      return const OfflineSyncResult(OfflineSyncStatus.skipped);
+    }
+    return _request(force: true, postponeOf: deckId);
+  }
+
+  static int? _lastPostpone(List<StudySyncOperation> queue, String deckId) => [
+    for (final op in queue)
+      if (op.deckId == deckId &&
+          op.type == StudySyncType.postpone &&
+          op.status == StudySyncStatus.pending)
+        op.sequence,
+  ].fold(null, (last, sequence) => max(last ?? sequence, sequence));
+
+  Future<OfflineSyncResult> _request({
+    required bool force,
+    bool retryNow = false,
+    String? postponeOf,
+  }) {
     if (_halts > 0) {
       return Future.value(const OfflineSyncResult(OfflineSyncStatus.skipped));
     }
@@ -91,23 +118,26 @@ class OfflineSyncService {
     if (running != null) {
       final loggedOut = token == '' && _inFlightToken != '';
       if (loggedOut) return running;
-      if (token == _inFlightToken &&
+      if (postponeOf == null &&
+          token == _inFlightToken &&
           (!forced || _inFlightForce) &&
           (!retryNow || _inFlightRetryNow)) {
         return running;
       }
       Future<OfflineSyncResult> again() async => _authToken?.call() == token
-          ? flush(force: forced, retryNow: retryNow)
+          ? _request(force: forced, retryNow: retryNow, postponeOf: postponeOf)
           : const OfflineSyncResult(OfflineSyncStatus.skipped);
       return running.then((_) => again(), onError: (Object _) => again());
     }
-    _inFlightForce = forced;
+    // A full flush does not share one that sends a single postpone.
+    _inFlightForce = forced && postponeOf == null;
     _inFlightRetryNow = retryNow;
     _inFlightToken = token;
     return _inFlight = _flushAndReport(
       forced,
       retryNow,
       token,
+      postponeOf,
     ).whenComplete(() => _inFlight = null);
   }
 
@@ -189,11 +219,12 @@ class OfflineSyncService {
     bool force,
     bool retryNow,
     String? token,
+    String? postponeOf,
   ) async {
     try {
       final online = await _isOnline();
       final result = online
-          ? await _flush(force, retryNow, token)
+          ? await _flush(force, retryNow, token, postponeOf)
           : const OfflineSyncResult(OfflineSyncStatus.skipped);
       phase.value = await _phaseAfter(result, online);
       return result;
@@ -222,15 +253,25 @@ class OfflineSyncService {
     bool force,
     bool retryNow,
     String? token,
+    String? postponeOf,
   ) async {
-    final queue = await _store.getOperations();
+    var queue = await _store.getOperations();
+    if (postponeOf != null) {
+      final last = _lastPostpone(queue, postponeOf);
+      queue = [
+        for (final op in queue)
+          if (last != null && op.deckId == postponeOf && op.sequence <= last)
+            op,
+      ];
+    }
     final pending = queue.where((op) => op.status == StudySyncStatus.pending);
     if (!force && pending.length < threshold) {
       return const OfflineSyncResult(OfflineSyncStatus.skipped);
     }
     final now = _nowSec();
     bool isStopped() => _halts > 0 || _authToken?.call() != token;
-    bool isDue(StudySyncOperation op) => retryNow || op.nextRetryAt <= now;
+    bool isDue(StudySyncOperation op) =>
+        retryNow || postponeOf != null || op.nextRetryAt <= now;
     if (pending.any(isDue)) phase.value = OfflineSyncPhase.syncing;
     final ordered = queue.toList()
       ..sort((a, b) => a.sequence.compareTo(b.sequence));
@@ -262,7 +303,13 @@ class OfflineSyncService {
         if (isPostpone) heldDecks.add(op.deckId);
         continue;
       }
-      final outcome = await _process(op, now, serverCards, isStopped);
+      final outcome = await _process(
+        op,
+        now,
+        serverCards,
+        isStopped,
+        isEarly: postponeOf != null && op.nextRetryAt > now,
+      );
       if (outcome == _OpOutcome.unauthorized) {
         return OfflineSyncResult(
           OfflineSyncStatus.needsLogin,
@@ -291,7 +338,8 @@ class OfflineSyncService {
     if (!isStopped()) await _reportSettled();
     _staleCountDecks.addAll(syncedDecks);
     for (final deckId in _staleCountDecks.toList()) {
-      if (isStopped()) break;
+      // A card load waits for a single postpone; the next flush has the time.
+      if (isStopped() || postponeOf != null) break;
       try {
         if (await _refreshDeckCounts(deckId, now)) {
           _staleCountDecks.remove(deckId);
@@ -326,8 +374,9 @@ class OfflineSyncService {
     StudySyncOperation op,
     int now,
     Map<String, Future<List<OfflineCard>?>> serverCards,
-    bool Function() isStopped,
-  ) async {
+    bool Function() isStopped, {
+    required bool isEarly,
+  }) async {
     if (op.maybeApplied) {
       // Resending without knowing the server state could count it twice.
       final bool? applied;
@@ -391,6 +440,17 @@ class OfflineSyncService {
     final lastError =
         result.message ??
         (offline ? 'network error' : 'HTTP ${result.httpStatus}');
+    final maybeApplied =
+        (offline || _gatewayStatuses.contains(result.httpStatus)) &&
+            op.type == StudySyncType.review
+        ? true
+        : null;
+    if (isEarly) {
+      await _store.updateOperation(
+        op.copyWith(lastError: lastError, maybeApplied: maybeApplied),
+      );
+      return offline ? _OpOutcome.offline : _OpOutcome.retry;
+    }
     if (httpAttempts >= maxHttpAttempts) {
       await _store.updateOperation(
         op.copyWith(
@@ -409,11 +469,7 @@ class OfflineSyncService {
         nextRetryAt:
             now + backoffSeconds[min(attempts - 1, backoffSeconds.length - 1)],
         lastError: lastError,
-        maybeApplied:
-            (offline || _gatewayStatuses.contains(result.httpStatus)) &&
-                op.type == StudySyncType.review
-            ? true
-            : null,
+        maybeApplied: maybeApplied,
       ),
     );
     return offline ? _OpOutcome.offline : _OpOutcome.retry;

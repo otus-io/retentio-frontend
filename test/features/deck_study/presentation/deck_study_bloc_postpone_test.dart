@@ -667,7 +667,7 @@ void main() {
       final before = state();
 
       await send(const DeckStudyReturned());
-      expect(state().cardDetail, before.cardDetail);
+      expect(state().cardDetail!.card.id, before.cardDetail!.card.id);
       expect(state().postponePreview, isNull);
 
       harness.repository.postponePreview = () async => _preview;
@@ -705,21 +705,101 @@ void main() {
       expect(state().cardDetail!.card.id, 'a');
     });
 
-    test('keeps a pending offer when the same-day reload fails', () async {
+    for (final (name, failure) in const [
+      ('fails', DeckStudyLoadResult(cardDetail: null, loadFailed: true)),
+      (
+        'is offline',
+        DeckStudyLoadResult(cardDetail: null, needsDownload: true),
+      ),
+    ]) {
+      test('keeps card and offer when the same-day reload $name', () async {
+        await open([
+          loaded('a'),
+          failure,
+          loaded('b'),
+        ], preview: () async => null);
+        final before = state();
+
+        await send(const DeckStudyReturned());
+        expect(state(), before);
+
+        harness.repository.postponePreview = () async => _preview;
+        await send(const DeckStudyReturned());
+        expect(state().postponePreview, _preview);
+        expect(state().cardDetail!.card.id, 'b');
+      });
+    }
+
+    test('shows why a reload failed when no card is left', () async {
       await open([
         loaded('a'),
+        const DeckStudyLoadResult(cardDetail: null, localCopyOutdated: true),
         const DeckStudyLoadResult(cardDetail: null, loadFailed: true),
-        loaded('b'),
       ], preview: () async => null);
 
       await send(const DeckStudyReturned());
-      expect(state().loadFailed, isTrue);
-      expect(state().cardDetail, isNull);
-
-      harness.repository.postponePreview = () async => _preview;
       await send(const DeckStudyReturned());
-      expect(state().postponePreview, _preview);
-      expect(state().cardDetail!.card.id, 'b');
+      expect(state().loadFailed, isTrue);
+      expect(state().localCopyOutdated, isFalse);
+      expect(state().isLoading, isFalse);
+    });
+
+    test('shows edited content and keeps the chosen interval', () async {
+      final edited = sampleCardDetail(id: 'a');
+      await open([
+        loaded('a'),
+        DeckStudyLoadResult(
+          cardDetail: edited.copyWith(
+            card: edited.card.copyWith(
+              front: edited.card.back,
+              back: edited.card.front,
+              template: const [
+                [1],
+                [0],
+              ],
+            ),
+          ),
+          latestReview: secondsAgo(const Duration(days: 10)),
+          postponeSuggested: true,
+        ),
+      ], preview: () async => null);
+      final before = state();
+      final chosen = before.minInterval + 1;
+      await send(DeckStudyIntervalSelected(chosen, cardId: 'a'));
+
+      await send(const DeckStudyReturned());
+      final card = state().cardDetail!.card;
+      expect(card.front, same(edited.card.back));
+      expect(card.back, same(edited.card.front));
+      expect(card.template, const [
+        [1],
+        [0],
+      ]);
+      expect(state().selectedInterval, chosen);
+      expect(state().cardsStudied, before.cardsStudied);
+    });
+
+    test('takes over the next card when the shown one is unchanged', () async {
+      DeckStudyLoadResult withNext(String? next) => DeckStudyLoadResult(
+        cardDetail: sampleCardDetail(id: 'a'),
+        nextCardDetail: next == null ? null : sampleCardDetail(id: next),
+        refreshedDueCardsCount: 30,
+        latestReview: secondsAgo(const Duration(days: 10)),
+        postponeSuggested: true,
+      );
+      await open([
+        withNext('old'),
+        withNext('new'),
+        withNext(null),
+      ], preview: () async => null);
+      expect(state().prefetchedCard!.card.id, 'old');
+
+      await send(const DeckStudyReturned());
+      expect(state().cardDetail!.card.id, 'a');
+      expect(state().prefetchedCard!.card.id, 'new');
+
+      await send(const DeckStudyReturned());
+      expect(state().prefetchedCard, isNull);
     });
 
     test('shows an outdated copy when the same-day reload finds one', () async {

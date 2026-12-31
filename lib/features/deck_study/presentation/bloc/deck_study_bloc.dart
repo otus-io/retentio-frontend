@@ -472,8 +472,13 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
         // Another device may have reviewed, so ask whether a prompt still
         // applies instead of forcing the earlier suggestion.
         final result = await _fetchCard();
-        // A failed reload is not a refusal: keep the offer for the next return.
+        // A failed reload is not a refusal: keep the offer for the next return,
+        // and the card, unless its local copy is outdated.
         if (!result.isKnown) {
+          if (state.cardDetail != null && !result.localCopyOutdated) {
+            _emit(state.copyWith(isLoading: false));
+            return;
+          }
           await _showResult(result, offerPostpone: false);
           return;
         }
@@ -487,7 +492,12 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
           suggested: result.postponeSuggested,
         );
         _emit(
-          _withRefreshedCounts(state, result).copyWith(
+          _withLookahead(
+            _withRefreshedCounts(state, result),
+            result.nextCardDetail,
+          ).copyWith(
+            // The content may have been edited. The chosen interval stays.
+            cardDetail: result.cardDetail,
             isLoading: false,
             postponePreview: preview,
             clearPostponePreview: preview == null,

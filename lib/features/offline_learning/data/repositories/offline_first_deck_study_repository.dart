@@ -161,12 +161,14 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
     return _turns.run(deckId, () => _loadLocalCard(store, deck, tagId, mode));
   }
 
+  /// Selects again, up to [retries] times, when the cards change meanwhile.
   Future<DeckStudyLoadResult> _loadLocalCard(
     OfflineLearningStore store,
     OfflineDeck deck,
     String? tagId,
-    StudyMode? mode,
-  ) async {
+    StudyMode? mode, {
+    int retries = 2,
+  }) async {
     final deckId = deck.id;
     if (!await _hasCurrentCards(store, deckId)) {
       return const DeckStudyLoadResult(
@@ -209,23 +211,18 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
     // the check above. Cards listed while the server may still postpone stay.
     // The settle window can also end during the load, or a refresh can
     // replace the cards and clear the mark.
-    var current = await _currentRow(store, deck);
-    if (current.cardsOutdated && !_mayStillPostpone(deckId)) {
-      if (!await _hasCurrentCards(store, deckId)) {
-        return const DeckStudyLoadResult(
-          cardDetail: null,
-          localCopyOutdated: true,
-        );
+    final current = await _currentRow(store, deck);
+    if (current.cardsOutdated && !_mayStillPostpone(deckId) ||
+        await _missesSnapshot(
+          store,
+          deckId,
+          snapshot,
+          card,
+          selection.nextCard,
+        )) {
+      if (retries > 0) {
+        return _loadLocalCard(store, deck, tagId, mode, retries: retries - 1);
       }
-      current = await _currentRow(store, deck);
-    }
-    if (await _missesSnapshot(
-      store,
-      deckId,
-      snapshot,
-      card,
-      selection.nextCard,
-    )) {
       return const DeckStudyLoadResult(
         cardDetail: null,
         localCopyOutdated: true,

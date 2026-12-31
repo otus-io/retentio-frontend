@@ -13,8 +13,8 @@ import 'package:retentio/features/offline_learning/domain/repositories/offline_l
 /// Cards and sync operations share the `offline_study` box (instead of
 /// separate `offline_cards` / `offline_sync_queue` boxes) because Hive has no
 /// cross-box transaction: [applyLocalChange] writes all rows in one `putAll`.
-/// The operation is written first, so a torn tail cannot keep moved cards
-/// without the queued operation. Some card moves can still be missing.
+/// A killed process can still tear that write, so a single row holding all of
+/// them goes first, and [open] writes the rows again when it finds that one.
 class HiveOfflineLearningStore implements OfflineLearningStore {
   HiveOfflineLearningStore({
     required this.accountId,
@@ -52,7 +52,7 @@ class HiveOfflineLearningStore implements OfflineLearningStore {
     Future<Box<dynamic>> openBox(String name) async => Hive.isBoxOpen(name)
         ? Hive.box<dynamic>(name)
         : Hive.openBox<dynamic>(name, encryptionCipher: cipher);
-    return HiveOfflineLearningStore(
+    final store = HiveOfflineLearningStore(
       accountId: accountId,
       decks: await openBox(decksBox),
       facts: await openBox(factsBox),
@@ -60,8 +60,19 @@ class HiveOfflineLearningStore implements OfflineLearningStore {
       study: await openBox(studyBox),
       meta: await openBox(metaBox),
     );
+    await store._finishTornChange();
+    return store;
   }
 
+  /// Nothing else was written after the torn change, so its rows are current.
+  Future<void> _finishTornChange() async {
+    final rows = _study.get(_changeKey);
+    if (rows == null) return;
+    await _study.putAll(_json(rows));
+    await _study.delete(_changeKey);
+  }
+
+  String get _changeKey => '$accountId:change';
   String get _seqKey => '$accountId:seq';
   String _deckKey(String deckId) => '$accountId:deck:$deckId';
   String _factPrefix(String deckId) => '$accountId:fact:$deckId:';
@@ -247,10 +258,18 @@ class HiveOfflineLearningStore implements OfflineLearningStore {
   Future<void> applyLocalChange(
     List<OfflineCard> cards,
     StudySyncOperation op,
-  ) => _study.putAll({
-    _syncKey(op.operationId): op.toJson(),
-    for (final c in cards) _cardKey(c): c.toJson(),
-  });
+  ) {
+    final rows = {
+      _syncKey(op.operationId): op.toJson(),
+      for (final c in cards) _cardKey(c): c.toJson(),
+    };
+    // The delete is queued right behind the rows: a later write in between
+    // would be undone by writing the rows again.
+    return Future.wait([
+      _study.putAll({_changeKey: rows, ...rows}),
+      _study.delete(_changeKey),
+    ]);
+  }
 
   /// Nothing is awaited before the put, see [updateDeck].
   @override

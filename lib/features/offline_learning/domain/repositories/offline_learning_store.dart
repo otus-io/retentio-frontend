@@ -73,8 +73,8 @@ abstract class OfflineLearningStore {
   /// checkpoint.
   Future<void> removeDeck(String deckId);
 
-  /// Writes the queued operation first, then the updated cards, so a torn
-  /// write cannot keep moved cards without the operation.
+  /// Writes the updated cards and their queued operation together, so a killed
+  /// process never keeps one without the other.
   Future<void> applyLocalChange(List<OfflineCard> cards, StudySyncOperation op);
 
   /// [applyLocalChange] for the whole deck in one step, so that a review

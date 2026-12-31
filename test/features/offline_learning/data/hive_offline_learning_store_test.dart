@@ -206,12 +206,15 @@ void main() {
     expect(await bob.getOperations(), hasLength(1));
   });
 
-  test('a torn postpone write keeps the queued operation', () async {
-    await store.putCards([for (var i = 0; i < 12; i++) _card('c$i')]);
+  test('a torn write keeps all of a change or nothing', () async {
+    const moved = 12;
+    final file = File('${dir.path}/${HiveOfflineLearningStore.studyBox}.hive');
+    await store.putCards([for (var i = 0; i < moved; i++) _card('c$i')]);
+    final start = await file.length();
     await store.applyLocalChange(
       [
-        for (var i = 0; i < 12; i++)
-          _card('c$i').copyWith(dueDate: 9, dirty: true),
+        for (var i = 0; i < moved; i++)
+          _card('c$i').copyWith(dueDate: 9, hidden: true, dirty: true),
       ],
       const StudySyncOperation(
         operationId: 'p1',
@@ -223,13 +226,47 @@ void main() {
       ),
     );
     await Hive.close();
-    final file = File('${dir.path}/${HiveOfflineLearningStore.studyBox}.hive');
     final bytes = await file.readAsBytes();
-    await file.writeAsBytes(bytes.sublist(0, bytes.length - 1));
+
+    final kept = <int>{};
+    for (var end = start; end <= bytes.length; end += 101) {
+      await file.writeAsBytes(bytes.sublist(0, end));
+      Hive.init(dir.path);
+      store = await HiveOfflineLearningStore.open(accountId: 'alice');
+
+      final ops = await store.getOperations();
+      kept.add(ops.length);
+      final cards = await store.getCards('d1');
+      expect(cards, hasLength(moved));
+      for (final c in cards) {
+        final isMoved = ops.isNotEmpty;
+        expect(
+          (c.dueDate, c.hidden, c.dirty),
+          (isMoved ? 9 : 0, isMoved, isMoved),
+          reason: 'cut at $end of ${bytes.length}',
+        );
+      }
+      await Hive.close();
+    }
+    expect(kept, {0, 1});
+    Hive.init(dir.path);
+    store = await HiveOfflineLearningStore.open(accountId: 'alice');
+  });
+
+  test('reopening does not undo a write made after a change', () async {
+    await store.putCards([_card('c1')]);
+    final changing = store.applyLocalChange([
+      _card('c1').copyWith(dueDate: 7),
+    ], _op('o1', 1));
+    final later = store.putCards([_card('c1').copyWith(dueDate: 8)]);
+    await Future.wait([changing, later]);
+    await store.removeOperation('o1');
+    await Hive.close();
     Hive.init(dir.path);
     store = await HiveOfflineLearningStore.open(accountId: 'alice');
 
-    expect((await store.getOperations()).single.operationId, 'p1');
+    expect((await store.getCard('d1', 'c1'))!.dueDate, 8);
+    expect(await store.getOperations(), isEmpty);
   });
 
   test('applyLocalChange writes card and operation', () async {
