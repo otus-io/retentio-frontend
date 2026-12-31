@@ -13,6 +13,8 @@ import 'package:retentio/screen/deck/bloc/deck_audio_autoplay_cubit.dart';
 import 'package:retentio/screen/deck/card_widgets/card_flip.dart';
 import 'package:retentio/screen/deck/card_widgets/card_menu.dart';
 import 'package:retentio/screen/deck/deck_view_screen.dart';
+import 'package:retentio/screen/deck/deck_widgets/deck_audio_sheet.dart';
+import 'package:retentio/widgets/common_bottom_sheet.dart';
 import 'package:retentio/screen/deck/deck_widgets/deck_view_interval_slider_controls.dart';
 import 'package:retentio/screen/deck/deck_widgets/deck_menu.dart';
 import 'package:retentio/screen/deck/providers/audio_player.dart';
@@ -511,6 +513,39 @@ void main() {
       await settle(tester);
 
       expect(played(), ['play a-back']);
+    });
+
+    testWidgets('scrolls a long column list by its rows', (tester) async {
+      await tester.pumpWidget(
+        buildTestableWidget(
+          Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () => showCommonBottomSheet<void>(
+                  context: context,
+                  title: 'columns',
+                  child: BlocProvider(
+                    create: (_) => DeckAudioAutoplayCubit('a'),
+                    child: DeckAudioSheet(
+                      columns: [for (var i = 0; i < 40; i++) 'Column $i'],
+                    ),
+                  ),
+                ),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      expect(find.text('Column 39').hitTestable(), findsNothing);
+      for (var i = 0; i < 6; i++) {
+        await tester.dragFrom(const Offset(400, 500), const Offset(0, -500));
+        await tester.pumpAndSettle();
+      }
+
+      expect(find.text('Column 39').hitTestable(), findsOneWidget);
     });
 
     testWidgets('ticks columns from the deck menu', (tester) async {

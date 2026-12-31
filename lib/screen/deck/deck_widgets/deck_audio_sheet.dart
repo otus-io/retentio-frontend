@@ -11,8 +11,9 @@ class DeckAudioSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cubit = context.watch<DeckAudioAutoplayCubit>();
-    return ListView(
-      shrinkWrap: true,
+    // Not a list: the sheet around this scrolls.
+    return Column(
+      mainAxisSize: MainAxisSize.min,
       children: [
         for (final column in columns)
           CheckboxListTile(
