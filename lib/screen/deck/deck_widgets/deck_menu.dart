@@ -9,6 +9,7 @@ import 'package:retentio/features/statistics/presentation/statistics_screen.dart
 import 'package:retentio/features/tags/tag_manager_cubit.dart';
 import 'package:retentio/l10n/app_localizations.dart';
 import 'package:retentio/models/deck.dart';
+import 'package:retentio/screen/deck/bloc/deck_audio_autoplay_cubit.dart';
 import 'package:retentio/screen/deck/bloc/deck_study_context_cubit.dart';
 import 'package:retentio/screen/decks/bloc/deck_create_cubit.dart';
 import 'package:retentio/screen/decks/bloc/deck_list_cubit.dart';
@@ -25,6 +26,7 @@ import 'package:retentio/screen/decks/widgets/publish_deck_sheet.dart';
 import 'package:retentio/widgets/app_toast.dart';
 import 'package:retentio/widgets/common_bottom_sheet.dart';
 
+import 'deck_audio_sheet.dart';
 import 'deck_font_sheet.dart';
 import 'import_updates_sheet.dart';
 import 'deck_inbox_sheet.dart';
@@ -79,7 +81,30 @@ class DeckMenu extends StatelessWidget {
             ) ??
             TextStyle(fontWeight: _kMenuActionWeight, color: color);
 
+        final autoplay = context.read<DeckAudioAutoplayCubit?>();
+
         return [
+          if (autoplay != null)
+            PullDownMenuItem(
+              title: loc.audioAutoplay,
+              onTap: () async {
+                await _showSheetAfterMenuDismissed(
+                  context,
+                  showSheet: () {
+                    showDeckAudioSheet(
+                      context,
+                      cubit: autoplay,
+                      columns: deck.fields,
+                    );
+                  },
+                );
+              },
+              icon: LucideIcons.volume2,
+              itemTheme: PullDownMenuItemTheme(
+                textStyle: menuItemStyle(scheme.onSurface),
+                onPressedBackgroundColor: scheme.surfaceContainerHighest,
+              ),
+            ),
           PullDownMenuItem(
             title: loc.font,
             onTap: () async {

@@ -29,6 +29,15 @@ class CardAudioMicHandoffNotifier extends Notifier<int> {
     _pausers.remove(id);
   }
 
+  /// Stops every player but [id]. All are told at once, so of two players
+  /// starting together only the later one plays.
+  Future<void> pauseOthers(int? id) async {
+    await Future.wait([
+      for (final entry in _pausers.entries.toList())
+        if (entry.key != id) entry.value().catchError((Object _) {}),
+    ]);
+  }
+
   Future<void> pauseAllForMic() async {
     for (final fn in _pausers.values.toList()) {
       try {

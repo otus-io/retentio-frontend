@@ -8,6 +8,8 @@ import 'package:retentio/models/card.dart';
 import 'package:retentio/models/deck.dart';
 import 'package:retentio/models/fact.dart';
 import 'package:retentio/models/fact_quality.dart';
+import 'package:retentio/screen/deck/bloc/deck_audio_autoplay_cubit.dart';
+import 'package:retentio/screen/deck/card_widgets/card_audio_autoplay.dart';
 import 'package:retentio/screen/deck/fact_add_composer/fact_edit_logic.dart';
 import 'package:retentio/screen/deck/fact_widgets/fact_content.dart';
 import 'package:retentio/screen/deck/fact_widgets/fact_edit.dart';
@@ -57,13 +59,22 @@ class QaModeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider<QaModeCubit>(
-      create: (_) => QaModeCubit(
-        deckId: deck.id,
-        deckFieldCount: deck.fields.isNotEmpty ? deck.fields.length : 1,
-        onSignedOff: onSignedOff,
-        signer: deck.owner.username,
-      ),
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider<QaModeCubit>(
+          create: (_) => QaModeCubit(
+            deckId: deck.id,
+            deckFieldCount: deck.fields.isNotEmpty ? deck.fields.length : 1,
+            onSignedOff: onSignedOff,
+            signer: deck.owner.username,
+          ),
+        ),
+        // The columns ticked for study also play on the walk.
+        BlocProvider(
+          create: (_) => DeckAudioAutoplayCubit(deck.id),
+          lazy: false,
+        ),
+      ],
       child: _QaModeView(deck: deck),
     );
   }
@@ -254,10 +265,6 @@ class _QaModeView extends StatelessWidget {
             if (state.factLoadFailed) {
               return _QaMessage(text: loc.qaModeFactLoadFailed);
             }
-            final visibleIndexes = [
-              for (var i = 0; i < state.entries.length; i++)
-                if (state.activeColumnIndexes.contains(i)) i,
-            ];
             return Column(
               children: [
                 _QaHeader(
@@ -266,26 +273,23 @@ class _QaModeView extends StatelessWidget {
                   fieldLabel: (index) => _fieldLabel(context, index),
                 ),
                 Expanded(
-                  child: ListView(
-                    padding: _kQaPadding,
-                    children: [
-                      for (final i in visibleIndexes)
-                        _QaColumnRow(
-                          entry: state.entries[i],
-                          label: _label(context, state, i),
-                          audioUrl: qaAudioUrl(
-                            audioId: state.entries[i].audio,
-                            mediaVersions: state.mediaVersions,
-                          ),
-                          checked: state.checkedIndexes.contains(i),
-                          scoreable: qaScoreableAspects(
-                            state.entries[i],
-                          ).isNotEmpty,
-                          onToggle: () =>
-                              context.read<QaModeCubit>().toggleColumn(i),
-                          onEdit: () => _edit(context, i),
-                        ),
-                    ],
+                  // New players for each fact, so the last one's audio stops.
+                  child: _QaColumnList(
+                    key: ValueKey(state.factId),
+                    state: state,
+                    fields: deck.fields,
+                    rowBuilder: (i, items) => _QaColumnRow(
+                      entry: state.entries[i],
+                      label: _label(context, state, i),
+                      items: items,
+                      checked: state.checkedIndexes.contains(i),
+                      scoreable: qaScoreableAspects(
+                        state.entries[i],
+                      ).isNotEmpty,
+                      onToggle: () =>
+                          context.read<QaModeCubit>().toggleColumn(i),
+                      onEdit: () => _edit(context, i),
+                    ),
                   ),
                 ),
                 _QaFooter(state: state, onNext: () => _next(context)),
@@ -536,11 +540,78 @@ class _QaHeader extends StatelessWidget {
   }
 }
 
+/// The walked columns of one fact. Audio of the columns ticked for autoplay
+/// plays one after another.
+class _QaColumnList extends StatefulWidget {
+  const _QaColumnList({
+    super.key,
+    required this.state,
+    required this.fields,
+    required this.rowBuilder,
+  });
+
+  final QaModeState state;
+  final List<String> fields;
+  final Widget Function(int index, List<Item> items) rowBuilder;
+
+  @override
+  State<_QaColumnList> createState() => _QaColumnListState();
+}
+
+class _QaColumnListState extends State<_QaColumnList> {
+  /// Built once: the queue tells clips apart by identity. A changed fact or
+  /// column set replaces this whole widget.
+  late final Map<int, List<Item>> _items = _buildItems();
+
+  Map<int, List<Item>> _buildItems() {
+    final state = widget.state;
+    return {
+      for (var i = 0; i < state.entries.length; i++)
+        if (state.activeColumnIndexes.contains(i))
+          i: [
+            if (state.entries[i].text.trim().isNotEmpty)
+              Item(type: 'text', value: state.entries[i].text),
+            if (qaAudioUrl(
+                  audioId: state.entries[i].audio,
+                  mediaVersions: state.mediaVersions,
+                )
+                case final url?)
+              Item(type: 'audio', value: url),
+          ],
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ticked = context.watch<DeckAudioAutoplayCubit>().state;
+    return CardAudioAutoplayGate(
+      allow: true,
+      child: CardAudioAutoplayQueue(
+        waitWhileCovered: true,
+        items: [
+          for (final MapEntry(key: i, value: items) in _items.entries)
+            if (i < widget.fields.length && ticked.contains(widget.fields[i]))
+              ...items.where((item) => item.type == 'audio'),
+        ],
+        // Not a lazy list: a clip below the fold must still get its turn.
+        child: SingleChildScrollView(
+          padding: _kQaPadding,
+          child: Column(
+            children: [
+              for (final e in _items.entries) widget.rowBuilder(e.key, e.value),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _QaColumnRow extends StatelessWidget {
   const _QaColumnRow({
     required this.entry,
     required this.label,
-    required this.audioUrl,
+    required this.items,
     required this.checked,
     required this.scoreable,
     required this.onToggle,
@@ -549,7 +620,7 @@ class _QaColumnRow extends StatelessWidget {
 
   final FactEntry entry;
   final String label;
-  final String? audioUrl;
+  final List<Item> items;
   final bool checked;
   final bool scoreable;
   final VoidCallback onToggle;
@@ -559,10 +630,6 @@ class _QaColumnRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
-    final items = <Item>[
-      if (entry.text.trim().isNotEmpty) Item(type: 'text', value: entry.text),
-      if (audioUrl != null) Item(type: 'audio', value: audioUrl!),
-    ];
     return CheckboxListTile(
       value: checked,
       onChanged: scoreable ? (_) => onToggle() : null,

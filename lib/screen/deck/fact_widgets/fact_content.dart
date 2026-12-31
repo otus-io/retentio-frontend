@@ -290,6 +290,7 @@ class _CombinedAudioTrailing extends StatelessWidget {
         for (final a in audioItems)
           CardAudio(
             audioUrl: a.value,
+            autoplayItem: a,
             color: color,
             compact: true,
             alignment: alignment,

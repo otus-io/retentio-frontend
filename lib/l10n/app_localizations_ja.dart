@@ -521,6 +521,16 @@ class AppLocalizationsJa extends AppLocalizations {
   String get font => 'フォント';
 
   @override
+  String get audioAutoplay => '音声を自動再生';
+
+  @override
+  String get audioAutoplayHint =>
+      '音声を自動再生する列をオンにします。新しいカードが表示されたときやカードをめくったときに再生されます。';
+
+  @override
+  String get audioAutoplayOrderHint => '画面に複数ある場合は、順番に再生されます。';
+
+  @override
   String get deckFontSheetTitle => 'フォントとルビ';
 
   @override

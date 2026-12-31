@@ -4,10 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:retentio/features/deck_study/deck_study.dart';
 import 'package:retentio/models/deck.dart';
 import 'package:retentio/models/card.dart';
+import 'package:retentio/screen/deck/bloc/deck_audio_autoplay_cubit.dart';
 import 'package:retentio/screen/deck/bloc/deck_study_context_cubit.dart';
 import 'package:retentio/screen/deck/deck_widgets/deck_view_interval_slider_controls.dart';
 import 'package:retentio/screen/deck/providers/deck_scope.dart';
 import 'package:retentio/theme/theme_tokens.dart';
+import 'card_audio_autoplay.dart';
 import 'card_content_container.dart';
 import 'card_menu.dart';
 
@@ -30,6 +32,8 @@ class CardSideContent extends StatelessWidget {
     final deck = _readCurrentDeck(context);
     final deckId = deck.id;
     final studyBloc = _readStudyBloc(context);
+    final columns =
+        context.watch<DeckAudioAutoplayCubit?>()?.state ?? const <String>{};
 
     return BlocBuilder<DeckStudyBloc, DeckStudyState>(
       bloc: studyBloc,
@@ -77,11 +81,51 @@ class CardSideContent extends StatelessWidget {
               ? DefaultTabController(
                   key: ValueKey(cardId),
                   length: sideCards.length,
-                  child: content,
+                  child: _SelectedTabAutoplay(
+                    cards: sideCards,
+                    columns: columns,
+                    child: content,
+                  ),
                 )
-              : content,
+              : CardAudioAutoplayQueue(
+                  items: _autoplayItems(sideCards, columns),
+                  child: content,
+                ),
         );
       },
+    );
+  }
+}
+
+/// The first audio item of each ticked column, in card order.
+List<Item> _autoplayItems(Iterable<CardSlot> slots, Set<String> columns) => [
+  for (final slot in slots)
+    if (columns.contains(slot.field))
+      ...slot.items.where((item) => item.type == 'audio').take(1),
+];
+
+/// Autoplays the audio of the front field tab being looked at.
+class _SelectedTabAutoplay extends StatelessWidget {
+  const _SelectedTabAutoplay({
+    required this.cards,
+    required this.columns,
+    required this.child,
+  });
+
+  final List<CardSlot> cards;
+  final Set<String> columns;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final tabs = DefaultTabController.of(context);
+    return AnimatedBuilder(
+      animation: tabs,
+      child: child,
+      builder: (context, child) => CardAudioAutoplayQueue(
+        items: _autoplayItems([cards[tabs.index]], columns),
+        child: child!,
+      ),
     );
   }
 }

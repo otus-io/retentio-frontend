@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:retentio/extensions/context_extension.dart';
+import 'package:retentio/screen/deck/card_widgets/card_audio_autoplay.dart';
 import 'package:retentio/screen/deck/providers/audio_player.dart';
 import 'package:retentio/widgets/app_icon_button.dart';
 
@@ -22,6 +25,7 @@ class CardAudio extends StatefulWidget {
     this.compact = false,
     this.alignment = Alignment.center,
     this.useExternalScope = false,
+    this.autoplayItem,
   });
 
   final Color? color;
@@ -35,6 +39,9 @@ class CardAudio extends StatefulWidget {
 
   /// When true, [audioUrlProvider] is already overridden above (e.g. by [FactContent]).
   final bool useExternalScope;
+
+  /// Autoplays when its turn comes in the [CardAudioAutoplayQueue].
+  final Object? autoplayItem;
 
   @override
   State<CardAudio> createState() => _CardAudioState();
@@ -72,7 +79,8 @@ class _CardAudioState extends State<CardAudio>
     final accent = widget.color ?? Colors.blue;
 
     if (audioState.loadFailed) {
-      return _loadFailure(context);
+      // Passes its turn on.
+      return _autoplay(context, failed: true, child: _loadFailure(context));
     }
 
     final isReady = audioState.isReady;
@@ -83,9 +91,15 @@ class _CardAudioState extends State<CardAudio>
     // Keep play control geometry stable while the player prepares so the
     // tab bar / row does not reflow when isReady flips.
     final color = isReady ? accent : accent.withValues(alpha: _kLoadingOpacity);
-    final onPlayPause = isReady ? notifier.playPause : null;
+    final turn = CardAudioAutoplayQueue.of(context);
+    final onPlayPause = isReady
+        ? () {
+            turn.stop();
+            notifier.playPause();
+          }
+        : null;
 
-    return widget.compact
+    final control = widget.compact
         ? _compactControl(
             color: color,
             isPlaying: isPlaying,
@@ -98,6 +112,29 @@ class _CardAudioState extends State<CardAudio>
             isReady: isReady,
             onPressed: onPlayPause,
           );
+    return _autoplay(context, ready: isReady, child: control);
+  }
+
+  Widget _autoplay(
+    BuildContext context, {
+    bool ready = false,
+    bool failed = false,
+    required Widget child,
+  }) {
+    final item = widget.autoplayItem;
+    final turn = CardAudioAutoplayQueue.of(context);
+    return _Autoplay(
+      stopped: turn.stopped,
+      waitWhileCovered: turn.waitWhileCovered,
+      play:
+          CardAudioAutoplayGate.of(context) &&
+          item != null &&
+          identical(turn.item, item),
+      ready: ready,
+      failed: failed,
+      onDone: () => turn.done(item!),
+      child: child,
+    );
   }
 
   Widget _staticControl() {
@@ -246,4 +283,90 @@ class _CardAudioState extends State<CardAudio>
 
   @override
   bool get wantKeepAlive => true;
+}
+
+/// Plays the clip once each time [play] turns on, and pauses it when it turns off.
+/// [onDone] follows a clip that played to its end or cannot play.
+class _Autoplay extends ConsumerStatefulWidget {
+  const _Autoplay({
+    required this.play,
+    required this.ready,
+    required this.failed,
+    required this.onDone,
+    required this.stopped,
+    required this.waitWhileCovered,
+    required this.child,
+  });
+
+  final bool play;
+  final bool ready;
+  final bool failed;
+  final VoidCallback onDone;
+
+  /// True once a tap has ended the sequence.
+  final ValueGetter<bool> stopped;
+  final bool waitWhileCovered;
+  final Widget child;
+
+  @override
+  ConsumerState<_Autoplay> createState() => _AutoplayState();
+}
+
+class _AutoplayState extends ConsumerState<_Autoplay> {
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _sync();
+  }
+
+  @override
+  void didUpdateWidget(_Autoplay oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _sync();
+  }
+
+  void _sync() {
+    if (!widget.play) {
+      if (!_started) return;
+      _started = false;
+      unawaited(ref.read(audioPlayerProvider.notifier).pause());
+    } else if (!_started &&
+        (widget.ready || widget.failed) &&
+        // Depending on the route brings us back here once it is uncovered.
+        !(widget.waitWhileCovered &&
+            ModalRoute.isCurrentOf(context) == false)) {
+      _started = true;
+      unawaited(_play());
+    }
+  }
+
+  Future<void> _play() async {
+    // Not during a build: finishing moves the queue on.
+    await null;
+    if (!_inView()) return;
+    final finished =
+        widget.failed ||
+        await ref
+            .read(audioPlayerProvider.notifier)
+            .playFromStart(stillWanted: _inView);
+    if (finished && mounted && widget.play) widget.onDone();
+  }
+
+  /// False behind a sheet or screen (e.g. while a fact is being recorded), and
+  /// after the user has switched to another app.
+  bool _inView() {
+    if (!mounted ||
+        !widget.play ||
+        widget.stopped() ||
+        ModalRoute.of(context)?.isCurrent == false) {
+      return false;
+    }
+    final lifecycle = WidgetsBinding.instance.lifecycleState;
+    return lifecycle == null || lifecycle == AppLifecycleState.resumed;
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }

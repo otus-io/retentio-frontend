@@ -10,7 +10,6 @@ import 'package:retentio/services/apis/auth_service.dart';
 import 'package:retentio/theme/theme_tokens.dart';
 import 'package:retentio/utils/util.dart';
 import 'package:retentio/widgets/app_button.dart';
-import 'package:retentio/widgets/app_icon_button.dart';
 
 const _kHeaderHorizontalMargin = AppThemeTokens.spaceLg;
 const _kHeaderTopMargin = 8.0;
@@ -19,7 +18,9 @@ const _kAvatarSize = 60.0;
 const _kAvatarBackgroundAlpha = 0.12;
 const _kAvatarBorderAlpha = 0.25;
 const _kAvatarToTextSpacing = 12.0;
-const _kEditNameIconSize = 16.0;
+const _kEditIconSize = 16.0;
+const _kEditIconAlpha = 0.6;
+const _kEditableLineHeight = 36.0;
 const _kEmailAlpha = 0.76;
 const _kVerifiedIconSize = 16.0;
 
@@ -113,53 +114,40 @@ class _ProfileUserHeaderState extends State<ProfileUserHeader> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            user.shownName,
-                            style: theme.textTheme.titleSmall?.copyWith(
-                              color: scheme.onSurface,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                        AppIconButton(
-                          icon: LucideIcons.userPen,
-                          variant: AppIconButtonVariant.subtle,
-                          size: _kEditNameIconSize,
-                          tooltip: loc.displayName,
-                          onPressed: () => showProfileDisplayNameDialog(
-                            context,
-                            context.read<ProfileCubit>(),
-                          ),
-                        ),
-                      ],
+                    _EditableLine(
+                      text: user.shownName,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        color: scheme.onSurface,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      icon: LucideIcons.userPen,
+                      tooltip: loc.displayName,
+                      onTap: () => showProfileDisplayNameDialog(
+                        context,
+                        context.read<ProfileCubit>(),
+                      ),
                     ),
-                    Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            user.email,
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: scheme.onSurface.withValues(
-                                alpha: _kEmailAlpha,
+                    _EditableLine(
+                      text: user.email,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: scheme.onSurface.withValues(alpha: _kEmailAlpha),
+                      ),
+                      badge: user.emailVerified && user.email.isNotEmpty
+                          ? Tooltip(
+                              message: loc.emailVerifiedBadge,
+                              child: Icon(
+                                LucideIcons.badgeCheck,
+                                size: _kVerifiedIconSize,
+                                color: scheme.primary,
                               ),
-                            ),
-                          ),
-                        ),
-                        if (user.emailVerified && user.email.isNotEmpty) ...[
-                          const SizedBox(width: AppThemeTokens.spaceXs),
-                          Tooltip(
-                            message: loc.emailVerifiedBadge,
-                            child: Icon(
-                              LucideIcons.badgeCheck,
-                              size: _kVerifiedIconSize,
-                              color: scheme.primary,
-                            ),
-                          ),
-                        ],
-                      ],
+                            )
+                          : null,
+                      icon: LucideIcons.squarePen,
+                      tooltip: loc.changeEmail,
+                      onTap: () => showProfileChangeEmailDialog(
+                        context,
+                        context.read<ProfileCubit>(),
+                      ),
                     ),
                   ],
                 ),
@@ -184,6 +172,72 @@ class _ProfileUserHeaderState extends State<ProfileUserHeader> {
             ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+/// A line of profile text with its edit icon right after it. The whole line is
+/// the tap target, so the two lines can sit close together.
+class _EditableLine extends StatelessWidget {
+  const _EditableLine({
+    required this.text,
+    required this.style,
+    required this.icon,
+    required this.tooltip,
+    required this.onTap,
+    this.badge,
+  });
+
+  final String text;
+  final TextStyle? style;
+  final Widget? badge;
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    // The header paints its own fill, so the ink needs a Material above it.
+    return Material(
+      type: MaterialType.transparency,
+      child: Tooltip(
+        message: tooltip,
+        child: Semantics(
+          button: true,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: AppThemeTokens.borderRadiusSm,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                minHeight: _kEditableLineHeight,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppThemeTokens.spaceXs,
+                ),
+                child: Row(
+                  children: [
+                    Flexible(child: Text(text, style: style)),
+                    if (badge case final badge?) ...[
+                      const SizedBox(width: AppThemeTokens.spaceXs),
+                      badge,
+                    ],
+                    const SizedBox(width: AppThemeTokens.spaceSm),
+                    Icon(
+                      icon,
+                      size: _kEditIconSize,
+                      color: scheme.onSurface.withValues(
+                        alpha: _kEditIconAlpha,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

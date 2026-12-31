@@ -53,23 +53,22 @@ class AudioPlayerNotifier extends Notifier<AudioPlayerState> {
         (liveDurationMs > 0 && livePositionMs >= endThresholdMs);
   }
 
+  @visibleForTesting
+  static AudioPlayer Function() playerFactory = AudioPlayer.new;
+
   AudioPlayer? _player;
   StreamSubscription<PlayerState>? _playerStateSubscription;
   StreamSubscription<Duration>? _positionSubscription;
   StreamSubscription<Duration?>? _durationSubscription;
   int? _micHandoffRegId;
+  int _playRequest = 0;
 
   @override
   AudioPlayerState build() {
     final audioUrl = ref.watch(audioUrlProvider);
     final micHandoff = ref.read(cardAudioMicHandoffProvider.notifier);
     _initPlayers();
-    _micHandoffRegId = micHandoff.register(() async {
-      final c = _player;
-      if (c != null) {
-        await c.pause();
-      }
-    });
+    _micHandoffRegId = micHandoff.register(pause);
     _loadAudio(audioUrl);
     ref.onDispose(() {
       logger.w('AudioPlayerNotifier  dispose');
@@ -86,7 +85,7 @@ class AudioPlayerNotifier extends Notifier<AudioPlayerState> {
   }
 
   void _initPlayers() {
-    _player = AudioPlayer();
+    _player = playerFactory();
     _playerStateSubscription = _player?.playerStateStream.listen((playerState) {
       if (ref.mounted) {
         state = state.copyWith(
@@ -113,9 +112,12 @@ class AudioPlayerNotifier extends Notifier<AudioPlayerState> {
     final player = _player;
     if (player == null) return;
     if (state.isPlaying) {
-      await player.pause();
+      await pause();
       return;
     }
+    final request = ++_playRequest;
+    await _pauseOthers();
+    if (!ref.mounted || request != _playRequest) return;
     final liveDurationMs =
         player.duration?.inMilliseconds ?? state.maxDurationMs;
     final livePositionMs = player.position.inMilliseconds;
@@ -130,8 +132,40 @@ class AudioPlayerNotifier extends Notifier<AudioPlayerState> {
         state = state.copyWith(positionMs: 0);
       }
     }
-    if (!ref.mounted) return;
+    if (!ref.mounted || request != _playRequest) return;
     await player.play();
+  }
+
+  /// [stillWanted] is asked once the clip is rewound. True if it played to the
+  /// end.
+  Future<bool> playFromStart({bool Function()? stillWanted}) async {
+    final player = _player;
+    if (player == null || state.loadFailed || !state.isReady) return false;
+    final request = ++_playRequest;
+    await _pauseOthers();
+    // A pause in the meantime cancels this play.
+    if (!ref.mounted || request != _playRequest) return false;
+    // A finished clip still counts as playing, so play() would return at once.
+    await player.pause();
+    await player.seek(Duration.zero);
+    if (!ref.mounted ||
+        request != _playRequest ||
+        stillWanted?.call() == false) {
+      return false;
+    }
+    await player.play();
+    return ref.mounted &&
+        request == _playRequest &&
+        player.processingState == ProcessingState.completed;
+  }
+
+  Future<void> _pauseOthers() => ref
+      .read(cardAudioMicHandoffProvider.notifier)
+      .pauseOthers(_micHandoffRegId);
+
+  Future<void> pause() async {
+    _playRequest++;
+    await _player?.pause();
   }
 
   Future<void> seekToMs(int ms) async {

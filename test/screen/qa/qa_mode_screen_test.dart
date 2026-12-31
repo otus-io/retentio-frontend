@@ -1,24 +1,83 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:dio/io.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:just_audio/just_audio.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:retentio/core/network/network.dart';
 import 'package:retentio/l10n/app_localizations.dart';
 import 'package:retentio/models/deck.dart';
+import 'package:retentio/screen/deck/providers/audio_player.dart';
 import 'package:retentio/screen/qa/qa_mode_screen.dart';
 import 'package:retentio/services/apis/api_service.dart';
+import 'package:retentio/utils/audio_cache_utils.dart';
 import 'package:retentio/widgets/app_button.dart';
 import 'package:retentio/widgets/app_toast.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../helpers/fake_qa_api_adapter.dart';
 import '../../helpers/test_wrapper.dart';
+
+/// Plays every clip to its end at once, noting which.
+class _FakePlayer implements AudioPlayer {
+  _FakePlayer(this.played);
+
+  final List<String> played;
+
+  /// While set, a clip keeps playing until this completes.
+  static Completer<void>? hold;
+  static final paused = <String>[];
+  String _clip = '';
+  ProcessingState _state = ProcessingState.ready;
+
+  @override
+  Duration? get duration => const Duration(seconds: 1);
+  @override
+  Duration get position => Duration.zero;
+  @override
+  ProcessingState get processingState => _state;
+  @override
+  Stream<PlayerState> get playerStateStream => const Stream.empty();
+  @override
+  Stream<Duration> get positionStream => const Stream.empty();
+  @override
+  Stream<Duration?> get durationStream => const Stream.empty();
+  @override
+  Future<Duration?> setFilePath(
+    String path, {
+    Duration? initialPosition,
+    bool preload = true,
+    dynamic tag,
+  }) async {
+    _clip = path.split('/').last.replaceAll('.m4a', '');
+    return duration;
+  }
+
+  @override
+  Future<void> seek(Duration? position, {int? index}) async =>
+      _state = ProcessingState.ready;
+  @override
+  Future<void> play() async {
+    played.add(_clip);
+    await hold?.future;
+    _state = ProcessingState.completed;
+  }
+
+  @override
+  Future<void> pause() async => paused.add(_clip);
+  @override
+  Future<void> dispose() async {}
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
 
 Deck _importedDeck() => Deck.fromJson({
   'id': 'imp-1',
@@ -56,6 +115,8 @@ void main() {
   });
 
   tearDown(() {
+    _FakePlayer.hold = null;
+    _FakePlayer.paused.clear();
     AppToast.dismiss();
     networkDioClient.dio.httpClientAdapter = IOHttpClientAdapter();
     tearDownTestEnvironment();
@@ -67,14 +128,17 @@ void main() {
     bool qualityPutFails = false,
     bool contributionFails = false,
     String fact1Col0Model = 'claude',
+    List<Map<String, dynamic>>? fact1Entries,
   }) {
     adapter = FakeQaApiAdapter(
       factIds: factIds,
       entriesByFactId: {
-        'fact-1': [
-          {'text': 'headword'},
-          {'text': 'meaning'},
-        ],
+        'fact-1':
+            fact1Entries ??
+            [
+              {'text': 'headword'},
+              {'text': 'meaning'},
+            ],
         'fact-2': [
           {'text': 'second'},
           {'image': 'img-1'},
@@ -139,6 +203,119 @@ void main() {
     await tester.pumpAndSettle();
     if (startWalk) await startQaWalk(tester);
   }
+
+  Future<List<String>> pumpAutoplayWalk(WidgetTester tester) async {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockStreamHandler(
+          const EventChannel('dev.fluttercommunity.plus/connectivity_status'),
+          MockStreamHandler.inline(onListen: (_, _) {}),
+        );
+    final clips = Directory.systemTemp.createTempSync();
+    addTearDown(() => clips.deleteSync(recursive: true));
+    String clip(String name) => (File(
+      '${clips.path}/$name.m4a',
+    )..writeAsBytesSync(List.filled(kMinAudioFileBytesForPlayback, 1))).path;
+    final played = <String>[];
+    final factory = AudioPlayerNotifier.playerFactory;
+    addTearDown(() => AudioPlayerNotifier.playerFactory = factory);
+    AudioPlayerNotifier.playerFactory = () => _FakePlayer(played);
+    SharedPreferences.setMockInitialValues({
+      'audio_autoplay_columns_imp-1': ['日文', '中文'],
+    });
+    useAdapter(
+      fact1Entries: [
+        {'text': 'headword', 'audio': clip('first')},
+        {'text': 'meaning', 'audio': clip('second')},
+      ],
+    );
+    await pumpQaMode(tester);
+    return played;
+  }
+
+  /// Lets the real file reads between clips run.
+  Future<void> settleClips(WidgetTester tester) async {
+    for (var i = 0; i < 20; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 10)),
+      );
+      await tester.pumpAndSettle();
+    }
+  }
+
+  Future<void> openDialog(WidgetTester tester) async {
+    await tester.tap(find.byTooltip('Hide card'));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> cancelDialog(WidgetTester tester) async {
+    await tester.tap(find.text('Cancel'));
+    await settleClips(tester);
+  }
+
+  for (final covered in [false, true]) {
+    testWidgets(
+      'plays the ticked columns in turn${covered ? ' once a dialog closes' : ''}',
+      (tester) async {
+        final played = await pumpAutoplayWalk(tester);
+        if (covered) {
+          // The clips are still loading when the dialog opens over them.
+          await openDialog(tester);
+          await settleClips(tester);
+          expect(played, isEmpty);
+          await cancelDialog(tester);
+        }
+        await settleClips(tester);
+        expect(played, ['first', 'second']);
+
+        // Ticking a box must not start the sequence over.
+        await tester.tap(find.byType(Checkbox).first);
+        await tester.pumpAndSettle();
+        expect(played, ['first', 'second']);
+
+        // Nor does opening a dialog and cancelling it.
+        await openDialog(tester);
+        await cancelDialog(tester);
+        expect(played, ['first', 'second']);
+      },
+    );
+  }
+
+  testWidgets('a dialog leaves the playing clip alone and holds the next one', (
+    tester,
+  ) async {
+    final finish = _FakePlayer.hold = Completer<void>();
+    final played = await pumpAutoplayWalk(tester);
+    await settleClips(tester);
+    expect(played, ['first']);
+    _FakePlayer.paused.clear();
+
+    await openDialog(tester);
+    expect(_FakePlayer.paused, isEmpty);
+    _FakePlayer.hold = null;
+    finish.complete();
+    await settleClips(tester);
+    expect(played, ['first']);
+
+    await cancelDialog(tester);
+    expect(played, ['first', 'second']);
+  });
+
+  testWidgets('a tap still ends the sequence after a dialog', (tester) async {
+    final finish = _FakePlayer.hold = Completer<void>();
+    final played = await pumpAutoplayWalk(tester);
+    await settleClips(tester);
+    // Tapping the second clip ends the sequence.
+    await tester.tap(find.byIcon(LucideIcons.volume2).last);
+    _FakePlayer.hold = null;
+    finish.complete();
+    await settleClips(tester);
+    final heard = [...played];
+
+    await openDialog(tester);
+    await cancelDialog(tester);
+    expect(played, heard);
+    expect(played, ['first', 'second']);
+  });
 
   group('qaAudioUrl', () {
     test('builds a media URL and passes absolute ones through', () {
