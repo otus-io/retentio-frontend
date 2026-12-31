@@ -11,6 +11,7 @@ import io.flutter.plugin.common.StandardMethodCodec
 import java.nio.ByteBuffer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -70,9 +71,15 @@ class MainActivityTest {
     /** The reply of [method], or null when it is not implemented. */
     private fun call(method: String): ByteBuffer? {
         var reply: ByteBuffer? = null
+        var replied = false
         val message = StandardMethodCodec.INSTANCE.encodeMethodCall(MethodCall(method, null))
         message.rewind()
-        messenger.handler!!.onMessage(message) { reply = it }
+        messenger.handler!!.onMessage(message) {
+            reply = it
+            replied = true
+        }
+        // A handler that never answers would leave the Dart call pending.
+        assertTrue(replied)
         reply?.rewind()
         return reply
     }
