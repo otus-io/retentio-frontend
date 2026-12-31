@@ -1211,7 +1211,21 @@ class OfflinePackageDownloader {
             !queuedNow.contains(c.id))
           c.id,
     ];
-    if (gone.isNotEmpty) await _store.deleteCards(deckId, gone);
+    if (gone.isNotEmpty) {
+      final latest = {for (final c in await _store.getCards(deckId)) c.id: c};
+      final stillQueued = {
+        for (final op in await _store.getOperations())
+          if (op.deckId == deckId) op.cardId,
+      };
+      final drop = [
+        for (final id in gone)
+          if (latest[id] != null &&
+              !latest[id]!.dirty &&
+              !stillQueued.contains(id))
+            id,
+      ];
+      if (drop.isNotEmpty) await _store.deleteCards(deckId, drop);
+    }
     return !postponed;
   }
 

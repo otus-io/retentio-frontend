@@ -475,32 +475,41 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
     final deck = await _localDeck(request.deckId);
     if (deck == null) return _remote.submitCard(request);
     final store = (await _store)!;
-    final card = await store.getCard(request.deckId, request.cardId);
-    if (card == null) return false;
-    final now = _nowSec();
-    final isReview = request.type == DeckStudySubmitType.review;
-    final updated = isReview
-        ? applyReview(
-            card,
-            intervalSec: request.intervalSeconds ?? 0,
-            lastReviewSec: request.lastReviewSeconds ?? now,
-            nowSec: now,
-          )
-        : applyHide(card);
-    final op = StudySyncOperation(
-      operationId: _newOperationId(),
-      sequence: await store.nextSequence(),
-      deckId: request.deckId,
-      cardId: card.id,
-      type: isReview ? StudySyncType.review : StudySyncType.hide,
-      createdAt: now,
-      interval: isReview ? request.intervalSeconds : null,
-      lastReview: isReview ? updated.lastReview : null,
-      hidden: isReview ? null : true,
-    );
-    await store.applyLocalChange([updated], op);
-    _onLocalChange?.call();
-    return true;
+    final removals = _removalsOf(request.deckId);
+    var submitted = false;
+    Future<void> persist() async {
+      if (_removalsOf(request.deckId) != removals) return;
+      final card = await store.getCard(request.deckId, request.cardId);
+      if (card == null) return;
+      final now = _nowSec();
+      final isReview = request.type == DeckStudySubmitType.review;
+      final updated = isReview
+          ? applyReview(
+              card,
+              intervalSec: request.intervalSeconds ?? 0,
+              lastReviewSec: request.lastReviewSeconds ?? now,
+              nowSec: now,
+            )
+          : applyHide(card);
+      final op = StudySyncOperation(
+        operationId: _newOperationId(),
+        sequence: await store.nextSequence(),
+        deckId: request.deckId,
+        cardId: card.id,
+        type: isReview ? StudySyncType.review : StudySyncType.hide,
+        createdAt: now,
+        interval: isReview ? request.intervalSeconds : null,
+        lastReview: isReview ? updated.lastReview : null,
+        hidden: isReview ? null : true,
+      );
+      await store.applyLocalChange([updated], op);
+      submitted = true;
+    }
+
+    await _writeCards(request.deckId, persist);
+    if (!submitted) await persist();
+    if (submitted) _onLocalChange?.call();
+    return submitted;
   }
 
   @override

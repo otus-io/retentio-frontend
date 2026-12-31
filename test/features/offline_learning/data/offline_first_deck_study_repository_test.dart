@@ -589,6 +589,22 @@ void main() {
     expect(changes, 0);
   });
 
+  test('submit writes nothing when the deck is being removed', () async {
+    await seedReadyDeck();
+    await store.putCards([_card('c1', 'f1')]);
+    var removals = 0;
+
+    final ok = await repo(
+      writeCards: (_, _) async => removals++,
+      removalsOf: (_) => removals,
+    ).submitCard(DeckStudySubmitRequest.hide(deckId: 'd1', cardId: 'c1'));
+
+    expect(ok, isFalse);
+    expect((await store.getCards('d1')).single.hidden, isFalse);
+    expect(await store.getOperations(), isEmpty);
+    expect(changes, 0);
+  });
+
   test('default clock and id generator queue a usable operation', () async {
     await seedReadyDeck();
     await store.putCards([_card('c1', 'f1')]);

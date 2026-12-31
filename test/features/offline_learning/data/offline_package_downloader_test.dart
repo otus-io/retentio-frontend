@@ -38,8 +38,14 @@ class _FakeStore implements OfflineLearningStore {
   bool failGetDecks = false;
   Completer<void>? putCardsGate;
 
+  Future<void> Function()? afterGetOperations;
+
   @override
-  Future<List<StudySyncOperation>> getOperations() async => ops;
+  Future<List<StudySyncOperation>> getOperations() async {
+    final list = List<StudySyncOperation>.of(ops);
+    await afterGetOperations?.call();
+    return list;
+  }
 
   @override
   Future<List<OfflineDeck>> getDecks() async {
@@ -3271,6 +3277,39 @@ void main() {
 
     expect(await build(remoteCards: []).downloadCards('d1'), isTrue);
     expect(store.cards.containsKey('c1'), isTrue);
+  });
+
+  test('a hide after the delete snapshot keeps the dropped card', () async {
+    store.decks['d1'] = const OfflineDeck(
+      id: 'd1',
+      name: 'Deck',
+      fields: [],
+      downloadedAt: 1,
+    );
+    store.cards['c1'] = _card('c1');
+    var reads = 0;
+    store.afterGetOperations = () async {
+      if (++reads != 5) return;
+      store.cards['c1'] = store.cards['c1']!.copyWith(
+        hidden: true,
+        dirty: true,
+      );
+      store.ops.add(
+        const StudySyncOperation(
+          operationId: 'h',
+          sequence: 1,
+          deckId: 'd1',
+          cardId: 'c1',
+          type: StudySyncType.hide,
+          createdAt: 1,
+          hidden: true,
+        ),
+      );
+    };
+
+    expect(await build(remoteCards: []).downloadCards('d1'), isTrue);
+    expect(store.cards['c1']?.hidden, isTrue);
+    expect(store.ops, isNotEmpty);
   });
 
   test('re-download keeps dirty cards and cards with queued ops', () async {
