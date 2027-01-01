@@ -288,9 +288,12 @@ class HiveOfflineLearningStore implements OfflineLearningStore {
   Future<void> applyLocalChange(
     List<OfflineCard> cards,
     StudySyncOperation op,
-  ) {
+  ) => _applyChange(cards, op);
+
+  /// Writes all rows or none, see [_finishTornChange].
+  Future<void> _applyChange(List<OfflineCard> cards, StudySyncOperation? op) {
     final rows = {
-      _syncKey(op.operationId): op.toJson(),
+      if (op != null) _syncKey(op.operationId): op.toJson(),
       for (final c in cards) _cardKey(c): c.toJson(),
     };
     // The change row is blanked right behind the rows: a later write in between
@@ -321,7 +324,7 @@ class HiveOfflineLearningStore implements OfflineLearningStore {
     final changed = change(_deck(deckId), _cards(deckId));
     if (changed == null) return;
     final (cards, op) = changed;
-    await (op == null ? putCards(cards) : applyLocalChange(cards, op));
+    await _applyChange(cards, op);
   }
 
   @override

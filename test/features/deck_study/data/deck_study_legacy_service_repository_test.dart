@@ -62,13 +62,17 @@ void main() {
                 id: id,
                 fields: const [],
                 entries: const [
-                  FactEntry(text: 'x'),
+                  FactEntry(audio: 'a1', image: 'i1', video: 'v1'),
                   FactEntry(text: 'y'),
                 ],
               ),
       );
       final cards = await repository.loadCards('d1', (_) => true);
-      expect([for (final c in cards) c.front.length], [0, 1]);
+      expect(cards.first.front, isEmpty);
+      expect(
+        [for (final item in cards.last.front.single.items) item.type],
+        ['audio', 'image', 'video'],
+      );
     });
 
     test('fails when no fact can be read', () {

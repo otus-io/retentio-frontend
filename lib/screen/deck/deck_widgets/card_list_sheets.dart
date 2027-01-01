@@ -93,7 +93,9 @@ class _HiddenCardsSheetState extends State<HiddenCardsSheet> {
       widget.deckId,
       (c) => c.hidden,
     );
-    return cards..sort((a, b) => _textOf(a.front).compareTo(_textOf(b.front)));
+    // Cards without text on the front come last.
+    String key(Card card) => _textOf(card.front) ?? '\uffff';
+    return cards..sort((a, b) => key(a).compareTo(key(b)));
   }
 
   Future<void> _unhide(Card card) async {
@@ -162,8 +164,8 @@ class _RecentReviewsSheetState extends State<RecentReviewsSheet> {
   double _interval = 0;
   bool _isSaving = false;
 
-  /// The correction that failed last. The server may have saved it, e.g. when
-  /// its response was lost.
+  /// The last correction that is not in the log. It may still have been saved,
+  /// e.g. when the response was lost.
   RecentReview? _unconfirmed;
 
   /// Deleted cards are left out.
@@ -185,7 +187,7 @@ class _RecentReviewsSheetState extends State<RecentReviewsSheet> {
     final card = cards[unconfirmed?.cardId];
     final wasSaved =
         unconfirmed != null && card != null && unconfirmed.isLatestOf(card);
-    if (wasSaved) await widget.log.update(widget.deckId, unconfirmed);
+    if (wasSaved) await _updateLog(unconfirmed);
     return [
       for (final r in reviews)
         if (cards[r.cardId] case final card?)
@@ -196,6 +198,17 @@ class _RecentReviewsSheetState extends State<RecentReviewsSheet> {
             card: card,
           ),
     ];
+  }
+
+  /// The card is saved by then, so a failure is only logged.
+  Future<bool> _updateLog(RecentReview review) async {
+    try {
+      await widget.log.update(widget.deckId, review);
+      return true;
+    } catch (e, s) {
+      logger.e('recent review not updated: $e', stackTrace: s);
+      return false;
+    }
   }
 
   void _show(_Reviewed item) => setState(() {
@@ -222,14 +235,14 @@ class _RecentReviewsSheetState extends State<RecentReviewsSheet> {
       ),
     );
     final corrected = review.withInterval(interval);
-    if (saved) await widget.log.update(widget.deckId, corrected);
+    final isLogged = saved && await _updateLog(corrected);
     if (!mounted) return;
     // Back to the list, which loads again: it shows the new interval, or why
     // the card cannot be corrected any more.
     setState(() {
       _isSaving = false;
       _open = null;
-      _unconfirmed = saved ? null : corrected;
+      _unconfirmed = isLogged ? null : corrected;
     });
   }
 
@@ -274,12 +287,12 @@ class _RecentReviewsSheetState extends State<RecentReviewsSheet> {
           ),
         ),
         Text(
-          _textOf(open.card.front),
+          _labelOf(loc, open.card.front),
           textAlign: TextAlign.center,
           style: textTheme.headlineSmall,
         ),
         Text(
-          _textOf(open.card.back),
+          _labelOf(loc, open.card.back),
           textAlign: TextAlign.center,
           style: textTheme.titleMedium,
         ),
@@ -313,15 +326,30 @@ class _RecentReviewsSheetState extends State<RecentReviewsSheet> {
   }
 }
 
-/// The text of one side; a dash when it has only media.
-String _textOf(List<CardSlot> side) {
+/// The text of one side, null without any.
+String? _textOf(List<CardSlot> side) {
   final texts = [
     for (final slot in side)
       for (final item in slot.items)
         if (item.type == 'text')
           WikiRubyMarkup.parse(item.value).composed.trim(),
   ]..removeWhere((text) => text.isEmpty);
-  return texts.isEmpty ? '—' : texts.join(' · ');
+  return texts.isEmpty ? null : texts.join(' · ');
+}
+
+/// The text of one side, or else the kinds of media on it.
+String _labelOf(AppLocalizations loc, List<CardSlot> side) {
+  if (_textOf(side) case final text?) return text;
+  final types = {
+    for (final slot in side)
+      for (final item in slot.items) item.type,
+  };
+  final media = [
+    if (types.contains('audio')) loc.addFactAttachAudio,
+    if (types.contains('image')) loc.addFactAttachImage,
+    if (types.contains('video')) loc.addFactAttachVideo,
+  ];
+  return media.isEmpty ? '—' : media.join(' · ');
 }
 
 class _CardText extends StatelessWidget {
@@ -332,6 +360,7 @@ class _CardText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final loc = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final muted = theme.textTheme.bodyMedium?.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
@@ -340,7 +369,7 @@ class _CardText extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          _textOf(card.front),
+          _labelOf(loc, card.front),
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
           style: theme.textTheme.bodyLarge?.copyWith(
@@ -348,7 +377,7 @@ class _CardText extends StatelessWidget {
           ),
         ),
         Text(
-          _textOf(card.back),
+          _labelOf(loc, card.back),
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
           style: muted,

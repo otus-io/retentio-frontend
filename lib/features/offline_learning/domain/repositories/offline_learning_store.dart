@@ -90,7 +90,7 @@ abstract class OfflineLearningStore {
 
   /// [applyLocalChange] for the whole deck in one step, so that a review
   /// confirmed meanwhile is not undone. Null from [change] writes nothing, and
-  /// without an operation only the cards are written.
+  /// without an operation only the cards are written, also all or none.
   Future<void> applyDeckChange(
     String deckId,
     (List<OfflineCard>, StudySyncOperation?)? Function(

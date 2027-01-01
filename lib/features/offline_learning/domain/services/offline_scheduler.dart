@@ -226,7 +226,9 @@ PostponePreview buildPostponePreview(
 
 /// Moves the unseen queue later by the fewest steps that leave at most a day's
 /// worth, [rate], due, exactly as backend `CapNewCards` does. Seen cards stay.
-/// Returns [cards] itself when nothing moves.
+/// The queue stops before its first visible card would move past [nowSec], see
+/// [_queueSteps], so more than [rate] can stay due. Returns [cards] itself when
+/// nothing moves, also when that first card is less than a step overdue.
 List<OfflineCard> capNewCards(
   List<OfflineCard> cards, {
   required int rate,

@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:retentio/features/deck_study/deck_study.dart';
 import 'package:retentio/models/card.dart';
+import 'package:retentio/screen/deck/deck_widgets/card_list_sheets.dart';
 import 'package:retentio/screen/deck/deck_widgets/deck_menu.dart';
 import 'package:retentio/screen/deck/deck_widgets/deck_view_interval_slider_controls.dart';
 import 'package:retentio/widgets/app_toast.dart';
@@ -31,6 +32,14 @@ Card _card(
   lastReview: last,
   dueDate: due,
 );
+
+class _ReadOnlyLog extends RecentReviewLog {
+  const _ReadOnlyLog();
+
+  @override
+  Future<void> update(String deckId, RecentReview review) =>
+      throw StateError('disk full');
+}
 
 void main() {
   const log = RecentReviewLog();
@@ -96,7 +105,7 @@ void main() {
       await open(tester, 'Hidden cards');
 
       expect(find.text('visible'), findsNothing);
-      expect(find.text('—'), findsOneWidget, reason: 'a card with audio only');
+      expect(find.text('Audio'), findsOneWidget);
       expect(
         tester.getTopLeft(find.text('abandon')).dy,
         lessThan(tester.getTopLeft(find.text('yawn')).dy),
@@ -147,6 +156,21 @@ void main() {
         );
       }
       await tester.pumpAndSettle(const Duration(seconds: 3));
+    });
+
+    testWidgets('a side without text names its media', (tester) async {
+      study([const DeckStudyLoadResult(cardDetail: null)]);
+      harness.repository.cards = () async => [
+        _card('a', '', hidden: true).copyWith(
+          front: [_slot('image', 'i1'), _slot('audio', 'a1')],
+          back: [_slot('video', 'v1')],
+        ),
+        _card('b', '', hidden: true).copyWith(front: []),
+      ];
+      await open(tester, 'Hidden cards');
+      expect(find.text('Audio · Image'), findsOneWidget);
+      expect(find.text('Video'), findsOneWidget);
+      expect(find.text('—'), findsOneWidget, reason: 'nothing was loaded');
     });
 
     testWidgets('furigana markup is shown as text', (tester) async {
@@ -294,6 +318,40 @@ void main() {
         86400,
         4 * 86400,
       ]);
+    });
+
+    testWidgets('a correction that is not logged returns to the list', (
+      tester,
+    ) async {
+      await log.add(deck.id, review('a'));
+      study([DeckStudyLoadResult(cardDetail: sampleCardDetail())]);
+      var a = reviewed('a');
+      harness.repository.cards = () async => [a];
+      await tester.pumpWidget(
+        buildTestableWidget(
+          Scaffold(
+            body: RecentReviewsSheet(
+              deckId: deck.id,
+              repository: harness.repository,
+              log: const _ReadOnlyLog(),
+              save: (request) async {
+                a = a.copyWith(dueDate: a.lastReview + 4 * 86400);
+                return true;
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('a'));
+      await tester.pumpAndSettle();
+      tester
+          .widget<IntervalScale>(find.byType(IntervalScale))
+          .onCommit(4 * 86400);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(IntervalScale), findsNothing);
+      expect(find.textContaining('next after 4 days'), findsOneWidget);
     });
 
     testWidgets('a card changed since cannot be opened', (tester) async {

@@ -201,19 +201,24 @@ class DeckStudyLegacyServiceRepository implements DeckStudyRepository {
       }
     }
     if (cards.isNotEmpty && facts.isEmpty) throw StateError('no fact loaded');
-    // A card stays listed without its text, so that it can still be unhidden.
+    // A card stays listed without its content, so that it can still be unhidden.
     return [
       for (final c in cards)
-        if (facts[c.factId] case final fact?) _withText(c, fact) else c,
+        if (facts[c.factId] case final fact?) _withContent(c, fact) else c,
     ];
   }
 
-  static Card _withText(Card card, Fact fact) {
+  static Card _withContent(Card card, Fact fact) {
     List<CardSlot> side(int index) => [
       if (index < card.template.length)
         for (final i in card.template[index])
           if (i < fact.entries.length)
-            CardSlot.fromJson({'text': fact.entries[i].text}),
+            CardSlot.fromJson({
+              'text': fact.entries[i].text,
+              'audio': fact.entries[i].audio,
+              'image': fact.entries[i].image,
+              'video': fact.entries[i].video,
+            }),
     ];
     return card.copyWith(front: side(0), back: side(1));
   }
