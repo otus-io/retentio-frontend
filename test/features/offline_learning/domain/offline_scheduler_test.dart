@@ -348,7 +348,7 @@ void main() {
             else
               applyReview(
                 c,
-                intervalSec: (math.max(300, c.dueDate - c.lastReview) * factor)
+                intervalSec: (math.max(600, c.dueDate - c.lastReview) * factor)
                     .round(),
                 lastReviewSec: now,
                 nowSec: now,

@@ -76,9 +76,8 @@ List<int> _onTimeIntervals(_Choice choose, int count) {
 
 void main() {
   group('on-time growth from an unseen card', () {
-    test('default doubles and passes one day at the 9th review', () {
-      expect(_onTimeIntervals(_normal, 9), [
-        600,
+    test('default doubles and passes one day at the 8th review', () {
+      expect(_onTimeIntervals(_normal, 8), [
         1200,
         2400,
         4800,
@@ -90,17 +89,17 @@ void main() {
       ]);
     });
 
-    test('easy quadruples and passes one day at the 5th review', () {
-      expect(_onTimeIntervals(_easy, 5), [1200, 4800, 19200, 76800, 307200]);
+    test('easy quadruples and passes one day at the 4th review', () {
+      expect(_onTimeIntervals(_easy, 4), [2400, 9600, 38400, 153600]);
     });
 
-    test('always hard settles at 200s and never reaches zero', () {
-      // Urgency is measured against the 300s floor, so a 150s card reviewed
+    test('always hard settles at 400s and never reaches zero', () {
+      // Urgency is measured against the 600s floor, so a 300s card reviewed
       // when due still counts as early and its interval recovers a little.
       final intervals = _onTimeIntervals(_hard, 20);
-      expect(intervals.first, 150);
-      expect(intervals, everyElement(inInclusiveRange(150, 225)));
-      expect(intervals.last, 200);
+      expect(intervals.first, 300);
+      expect(intervals, everyElement(inInclusiveRange(300, 450)));
+      expect(intervals.last, 401);
     });
 
     test('a hard answer halves a mature interval', () {
@@ -114,47 +113,47 @@ void main() {
       (
         'left end (hard)',
         [0, 0, 0, 0, 0, 0, 0, 0, 0],
-        [150, 225, 188, 206, 197, 202, 199, 201, 200],
+        [300, 450, 375, 413, 393, 404, 398, 401, 399],
       ),
       (
         '25%',
         [0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25],
-        [413, 568, 781, 1074, 1477, 2031, 2793, 3841, 5282],
+        [825, 1135, 1561, 2147, 2953, 4061, 5584, 7678, 10557],
       ),
       (
         '50%',
         [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5],
-        [675, 1519, 3418, 7691, 17305, 38937, 87609, 197121, 443523],
+        [1350, 3038, 6836, 15381, 34608, 77868, 175203, 394207, 886966],
       ),
       (
         '75%',
         [0.75, 0.75, 0.75, 0.75, 0.75, 0.75, 0.75, 0.75, 0.75],
-        [938, 2931, 9160, 28625, 89453, 279541, 873566, 2729894, 8530919],
+        [1875, 5860, 18313, 57228, 178838, 558869, 1746466, 5457706, 17055331],
       ),
       (
         'right end (easy)',
         [1, 1, 1, 1, 1, 1, 1, 1, 1],
         [
-          1200,
-          4800,
-          19200,
-          76800,
-          307200,
-          1228800,
-          4915200,
-          19660800,
-          78643200,
+          2400,
+          9600,
+          38400,
+          153600,
+          614400,
+          2457600,
+          9830400,
+          39321600,
+          157286400,
         ],
       ),
       (
         'mixed positions',
         [0.5, 0.5, 0.5, 0, 0.25, 0.5, 0.75, 1, 1],
-        [675, 1519, 3418, 1709, 2350, 5288, 16525, 66100, 264400],
+        [1350, 3038, 6836, 3418, 4700, 10575, 33047, 132188, 528752],
       ),
       (
         'easy, then two lapses, then recovery',
         [1, 1, 1, 1, 0, 0, 0.5, 0.5, 0.5],
-        [1200, 4800, 19200, 76800, 38400, 19200, 43200, 97200, 218700],
+        [2400, 9600, 38400, 153600, 76800, 38400, 86400, 194400, 437400],
       ),
     ];
     for (final (name, positions, expected) in cases) {
@@ -163,8 +162,8 @@ void main() {
   });
 
   test('range is ordered, monotonic and stops widening once due', () {
-    for (final interval in [2, 299, 300, 301, 1162, _day, 365 * _day]) {
-      final basis = max(300, interval);
+    for (final interval in [2, 599, 600, 601, 1162, _day, 365 * _day]) {
+      final basis = max(600, interval);
       final card = _card('a', last: _start, interval: interval);
       var prev = _range(card, _start);
       expect(prev.minInterval, basis);
@@ -261,7 +260,7 @@ void main() {
           reason: reason,
         );
 
-        final basis = max(300, _interval(picked));
+        final basis = max(600, _interval(picked));
         final updated = _review(
           picked,
           now,

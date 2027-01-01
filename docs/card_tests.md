@@ -90,7 +90,7 @@ Run: `go test ./tests/integration/... -v`
 | Persist MinInterval/MaxInterval to Redis | Values saved after GetNext |
 | Correct intervals (not-yet-due, urgency < 1) | Scaled by strength factor |
 | All cards hidden returns message | 200 with explanation |
-| Minimum basis interval of 300s enforced | Floors interval < 300 to 300 before ruler math |
+| Minimum basis interval of 600s enforced | Floors interval < 600 to 600 before ruler math |
 
 ## Review Cycle (GetUrgentCard + UpdateUrgentCard)
 

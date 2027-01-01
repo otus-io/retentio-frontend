@@ -3239,11 +3239,11 @@ Accept: application/json
 >
 > ```text
 > current_interval = due_date - last_review
-> if current_interval < 300:
->     current_interval = 300
+> if current_interval < 600:
+>     current_interval = 600
 > ```
 >
-> 短间隔（包括未见过卡片的 1 秒标记）在计算紧迫度和标尺范围前下限为 300 秒。
+> 短间隔（包括未见过卡片的 1 秒标记）在计算紧迫度和标尺范围前下限为 600 秒。
 >
 > **第 2 步 — 计算紧迫度：**
 >

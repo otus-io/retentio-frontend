@@ -3271,12 +3271,12 @@ After viewing a card, you need to update its interval based on how well you reme
 >
 > ```text
 > current_interval = due_date - last_review
-> if current_interval < 300:
->     current_interval = 300
+> if current_interval < 600:
+>     current_interval = 600
 > ```
 >
 > Short intervals (including the 1-second unseen-card marker) are floored to
-> 300 seconds before computing urgency and the ruler range.
+> 600 seconds before computing urgency and the ruler range.
 >
 > **Step 2 — Compute urgency:**
 >
