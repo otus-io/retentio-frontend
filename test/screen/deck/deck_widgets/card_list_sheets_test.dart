@@ -365,6 +365,33 @@ void main() {
       expect(harness.bloc.state.prefetchedCard?.card.id, 'c');
     });
 
+    test('drops the next card while the postpone prompt is open', () async {
+      final latest = DateTime.now().millisecondsSinceEpoch ~/ 1000 - 5 * 86400;
+      study([
+        DeckStudyLoadResult(
+          cardDetail: sampleCardDetail(id: 'a'),
+          nextCardDetail: sampleCardDetail(id: 'b'),
+          postponeSuggested: true,
+          latestReview: latest,
+        ),
+      ]);
+      harness.repository.postponePreview = () async => PostponePreview(
+        latestReview: latest,
+        breakSteps: 1,
+        options: const [
+          PostponeOption(dueReviews: 9, dueNew: 0),
+          PostponeOption(dueReviews: 1, dueNew: 0),
+        ],
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(harness.bloc.state.prefetchedCard?.card.id, 'b');
+
+      await change('b');
+      expect(harness.bloc.state.postponePreview, isNotNull);
+      expect(harness.bloc.state.cardDetail?.card.id, 'a');
+      expect(harness.bloc.state.prefetchedCard, isNull);
+    });
+
     test('loads the current card again when it changed', () async {
       study([loaded('a'), loaded('d')]);
       await change('a');

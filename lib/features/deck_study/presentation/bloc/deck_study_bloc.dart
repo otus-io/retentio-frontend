@@ -275,6 +275,9 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
   /// The card on screen stays unless it is the changed one. The next card may
   /// have been loaded before the change, so it is loaded again.
   Future<void> _handleCardChanged(String cardId) async {
+    _loads++;
+    _emit(state.copyWith(clearPrefetchedCard: true));
+    // Behind the postpone prompt, the next card is loaded when it is needed.
     if (state.postponePreview != null) return;
     final current = state.cardDetail?.card.id;
     if (current == null) {
@@ -285,8 +288,6 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
       await _loadCard(resetProgress: false);
       return;
     }
-    _loads++;
-    _emit(state.copyWith(clearPrefetchedCard: true));
     unawaited(_refillLookahead(cardId: current, tagId: state.activeTagId));
   }
 
