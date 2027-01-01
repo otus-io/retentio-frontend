@@ -8,9 +8,6 @@ const postponeAwayDays = 3;
 /// Days' worth of due cards (multiples of the deck rate) worth a prompt.
 const postponeDueRates = 3;
 
-/// The same without such a break: a backlog this large prompts at any time.
-const postponeBacklogRates = 5;
-
 /// One step of a postpone, which moves the latest review as far.
 const postponeStepSec = postponeStepHours * Duration.secondsPerHour;
 
@@ -22,21 +19,14 @@ bool isPostponeBreak(int? latestReview, int nowSec) =>
     latestReview != null &&
     nowSec - latestReview >= postponeAwayDays * Duration.secondsPerDay;
 
-/// Whether [due] cards are enough for a prompt. Not while the device clock is
-/// behind the latest review, since the server refuses such an offline postpone.
-/// A deck never reviewed has no [latestReview].
+/// Whether there was a break and [due] cards are enough for a prompt. A deck
+/// never reviewed has no [latestReview], and so no break.
 bool isPostponePile(
   int due, {
   required int? latestReview,
   required int rate,
   required int nowSec,
-}) =>
-    (latestReview == null || latestReview < nowSec) &&
-    due >=
-        rate *
-            (isPostponeBreak(latestReview, nowSec)
-                ? postponeDueRates
-                : postponeBacklogRates);
+}) => isPostponeBreak(latestReview, nowSec) && due >= rate * postponeDueRates;
 
 /// The deck after skipping some steps. Hidden cards are not counted.
 class PostponeOption extends Equatable {
@@ -72,7 +62,6 @@ class PostponePreview extends Equatable {
     required this.breakSteps,
     required this.options,
     this.queueStart,
-    this.seenSteps = 0,
   });
 
   /// Null when the deck was never reviewed.
@@ -85,10 +74,6 @@ class PostponePreview extends Equatable {
   /// Earliest due date of the visible unseen cards, null without one. Sent
   /// back, as [latestReview] stays the same when only unseen cards move.
   final int? queueStart;
-
-  /// Seen cards move by at most this many steps. Only set for a preview built
-  /// from local cards.
-  final int seenSteps;
 
   int get maxSteps => options.length - 1;
 
@@ -193,13 +178,7 @@ class PostponePreview extends Equatable {
   }
 
   @override
-  List<Object?> get props => [
-    latestReview,
-    breakSteps,
-    options,
-    queueStart,
-    seenSteps,
-  ];
+  List<Object?> get props => [latestReview, breakSteps, options, queueStart];
 }
 
 enum PostponeOutcome {

@@ -6,7 +6,7 @@ import 'package:retentio/l10n/app_localizations.dart';
 import 'package:retentio/theme/theme_tokens.dart';
 import 'package:retentio/widgets/app_button.dart';
 
-/// Shown in place of the first card after a break or with a large backlog: the
+/// Shown in place of the first card after a break with many due cards: the
 /// slider picks how many cards stay due today, which sets how much time is
 /// skipped.
 class PostponePrompt extends StatefulWidget {

@@ -129,7 +129,7 @@ class _FakeStore implements OfflineLearningStore {
   @override
   Future<void> applyDeckChange(
     String deckId,
-    (List<OfflineCard>, StudySyncOperation)? Function(
+    (List<OfflineCard>, StudySyncOperation?)? Function(
       OfflineDeck? deck,
       List<OfflineCard> cards,
     )

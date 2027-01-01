@@ -174,11 +174,10 @@ int? latestReviewOf(List<OfflineCard> cards) => cards
     .map((c) => c.lastReview)
     .fold(null, (latest, t) => math.max(latest ?? t, t));
 
-/// What skipping time does to the deck, exactly as backend
-/// `BuildPostponePreview` computes it.
+/// What skipping time, up to the whole break, does to the deck, exactly as
+/// backend `BuildPostponePreview` computes it.
 PostponePreview buildPostponePreview(
   List<OfflineCard> cards, {
-  required int rate,
   required int nowSec,
 }) {
   final latest = latestReviewOf(cards);
@@ -208,22 +207,10 @@ PostponePreview buildPostponePreview(
     dueNew[s] += dueNew[s + 1];
   }
 
-  var seenSteps = oldestSteps;
-  while (seenSteps > breakSteps && dueReviews[seenSteps] < rate) {
-    seenSteps--;
-  }
-  seenSteps = math.max(seenSteps, breakSteps);
-  var maxSteps = queueSteps;
-  while (maxSteps > seenSteps &&
-      dueReviews[seenSteps] + dueNew[maxSteps] < rate) {
-    maxSteps--;
-  }
-  maxSteps = math.max(maxSteps, seenSteps);
   PostponeOption optionAfter(int steps) {
-    final skipped = math.min(steps, seenSteps);
-    final late = oldestReview - skipped * _postponeStepSec;
+    final late = oldestReview - steps * _postponeStepSec;
     return PostponeOption(
-      dueReviews: dueReviews[skipped],
+      dueReviews: dueReviews[steps],
       dueNew: dueNew[math.min(steps, queueSteps)],
       oldestDueDays: late < 0 ? null : late ~/ Duration.secondsPerDay,
     );
@@ -233,19 +220,44 @@ PostponePreview buildPostponePreview(
     latestReview: latest,
     breakSteps: breakSteps,
     queueStart: queueStartOf(cards),
-    seenSteps: seenSteps,
-    options: [for (var s = 0; s <= maxSteps; s++) optionAfter(s)],
+    options: [for (var s = 0; s <= breakSteps; s++) optionAfter(s)],
   );
 }
 
-/// Moves the schedule later by up to [steps] steps of [postponeStepHours], seen
-/// cards by up to [seenSteps], exactly as backend `PostponeCards` does. Intervals do not
-/// change. A review never moves past [nowSec], and unseen cards stop once the first of them is less than a
-/// step overdue.
+/// Moves the unseen queue later by the fewest steps that leave at most a day's
+/// worth, [rate], due, exactly as backend `CapNewCards` does. Seen cards stay.
+/// Returns [cards] itself when nothing moves.
+List<OfflineCard> capNewCards(
+  List<OfflineCard> cards, {
+  required int rate,
+  required int nowSec,
+}) {
+  final overdue = [
+    for (final c in cards)
+      if (!c.hidden && isUnseen(c) && c.dueDate <= nowSec)
+        _overdueSec(c, nowSec),
+  ]..sort();
+  if (rate < 1 || overdue.length <= rate) return cards;
+  // The latest of the cards that must wait: [rate] cards are more overdue.
+  final wait = overdue[overdue.length - 1 - rate];
+  final steps = math.min(
+    wait ~/ _postponeStepSec + 1,
+    _queueSteps(cards, nowSec),
+  );
+  if (steps == 0) return cards;
+  return [
+    for (final c in cards)
+      isUnseen(c) ? _movedLater(c, steps * _postponeStepSec) : c,
+  ];
+}
+
+/// Moves the schedule later by up to [steps] steps of [postponeStepHours],
+/// exactly as backend `PostponeCards` does. Intervals do not change. A review
+/// never moves past [nowSec], and unseen cards stop once the first of them is
+/// less than a step overdue.
 List<OfflineCard> postponeCards(
   List<OfflineCard> cards, {
   required int steps,
-  required int seenSteps,
   required int nowSec,
 }) {
   final unseenOffset =
@@ -258,10 +270,7 @@ List<OfflineCard> postponeCards(
             ? unseenOffset
             : math.max(
                 0,
-                math.min(
-                  math.min(steps, seenSteps) * _postponeStepSec,
-                  nowSec - card.lastReview,
-                ),
+                math.min(steps * _postponeStepSec, nowSec - card.lastReview),
               ),
       ),
   ];

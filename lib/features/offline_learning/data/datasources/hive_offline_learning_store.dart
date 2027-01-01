@@ -312,14 +312,16 @@ class HiveOfflineLearningStore implements OfflineLearningStore {
   @override
   Future<void> applyDeckChange(
     String deckId,
-    (List<OfflineCard>, StudySyncOperation)? Function(
+    (List<OfflineCard>, StudySyncOperation?)? Function(
       OfflineDeck? deck,
       List<OfflineCard> cards,
     )
     change,
   ) async {
     final changed = change(_deck(deckId), _cards(deckId));
-    if (changed != null) await applyLocalChange(changed.$1, changed.$2);
+    if (changed == null) return;
+    final (cards, op) = changed;
+    await (op == null ? putCards(cards) : applyLocalChange(cards, op));
   }
 
   @override

@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -156,8 +157,8 @@ void main() {
         _card(id, last: now - ago, due: now - ago + interval, hidden: hidden);
     OfflineCard unseen(String id, int due, {bool hidden = false}) =>
         _card(id, last: due - 1, due: due, hidden: hidden);
-    PostponePreview preview(List<OfflineCard> cards, {int rate = 1}) =>
-        buildPostponePreview(cards, rate: rate, nowSec: now);
+    PostponePreview preview(List<OfflineCard> cards) =>
+        buildPostponePreview(cards, nowSec: now);
 
     test('the example of the design', () {
       final result = preview([
@@ -167,33 +168,29 @@ void main() {
       ]);
       expect(result.latestReview, now - 10 * day);
       expect(result.breakSteps, 10 * 24);
-      expect(result.maxSteps, 11 * 24);
+      expect(result.maxSteps, 10 * 24);
       expect(
         result.options.first,
         const PostponeOption(dueReviews: 3, dueNew: 0, oldestDueDays: 11),
       );
     });
 
-    test('more than the break only while a day of reviews is left', () {
-      final cards = [
+    test('never skips more than the break', () {
+      final result = preview([
         seen('recent', 5 * day, day),
-        seen('old1', 30 * day, 10 * day),
-        seen('old2', 30 * day, 12 * day),
-      ];
-      expect(preview(cards, rate: 2).maxSteps, 18 * 24);
-      expect(preview(cards, rate: 10).maxSteps, 5 * 24);
+        seen('old', 30 * day, 10 * day),
+        unseen('new', now - 20 * day),
+      ]);
+      expect(result.maxSteps, 5 * 24);
     });
 
     test('only seen cards make a break', () {
       final neverReviewed = preview([unseen('a', now - 4 * day)]);
       expect(neverReviewed.latestReview, isNull);
       expect(neverReviewed.breakSteps, 0);
-      expect(neverReviewed.seenSteps, 0);
-      expect(neverReviewed.maxSteps, 4 * 24);
-      expect(
-        neverReviewed.options.last,
-        const PostponeOption(dueReviews: 0, dueNew: 1),
-      );
+      expect(neverReviewed.options, const [
+        PostponeOption(dueReviews: 0, dueNew: 1),
+      ]);
       expect(latestReviewOf([unseen('a', now)]), isNull);
       expect(preview([seen('a', 3599, 60)]).breakSteps, 0);
       expect(preview([seen('a', 3600, 60)]).breakSteps, 1);
@@ -224,13 +221,12 @@ void main() {
           seen('s$i', (4 + i) * day + i * 5000, (1 + i % 9) * day),
         for (var i = 0; i < 20; i++) unseen('u$i', now - 6 * day + i * 40000),
       ];
-      final result = preview(cards, rate: 5);
-      expect(result.maxSteps, greaterThan(result.breakSteps));
+      final result = preview(cards);
+      expect(result.maxSteps, greaterThan(3 * 24));
       for (final (steps, option) in result.options.indexed) {
         final due = postponeCards(
           cards,
           steps: steps,
-          seenSteps: result.seenSteps,
           nowSec: now,
         ).where((c) => c.dueDate <= now);
         final reviews = due.where((c) => !isUnseen(c));
@@ -246,55 +242,123 @@ void main() {
   test('cards that fell due within a few hours give many stops', () {
     const hour = Duration.secondsPerHour;
     const now = 1800000000;
-    final preview = buildPostponePreview(
-      [
-        for (var i = 0; i < 156; i++)
-          _card(
-            '$i',
-            last: now - (i < 104 ? i % 8 + 3 : 21) * hour,
-            due: now - (i < 104 ? i % 8 + 2 : 20) * hour,
-          ),
-      ],
-      rate: 30,
-      nowSec: now,
-    );
+    final preview = buildPostponePreview([
+      for (var i = 0; i < 156; i++)
+        _card(
+          '$i',
+          last: now - (i < 104 ? i % 8 + 26 : 44) * hour,
+          due: now - (i < 104 ? i % 8 + 2 : 20) * hour,
+        ),
+    ], nowSec: now);
 
     expect(
       [for (final steps in preview.stops) preview.options[steps].due],
-      [52, 65, 78, 91, 104, 117, 130, 143, 156],
+      [0, 52, 65, 78, 91, 104, 117, 130, 143, 156],
     );
   });
 
-  test('an unseen backlog goes down to the rate and leaves seen cards', () {
+  // Backend `TestCapNewCards` has the same cases: change both together.
+  group('capNewCards matches the backend', () {
     const day = Duration.secondsPerDay;
     const now = 1800000000;
-    final cards = [
-      _card('today', last: now - 60, due: now + 90 * day),
-      _card('late', last: now - 20 * day, due: now - 10 * day),
-      for (var i = 0; i < 200; i++)
+    List<OfflineCard> queue(int n, int oldest, int gap) => [
+      for (var i = 0; i < n; i++)
         _card(
           'u$i',
-          last: now - 20 * day + i * day ~/ 10 - 1,
-          due: now - 20 * day + i * day ~/ 10,
+          last: now - oldest + i * gap - 1,
+          due: now - oldest + i * gap,
         ),
     ];
-    final preview = buildPostponePreview(cards, rate: 10, nowSec: now);
-
-    expect(preview.seenSteps, 0);
-    expect(preview.queueStart, now - 20 * day);
-    expect(preview.options.first.due, 201);
-    expect(preview.options.last.due, closeTo(10, 5));
-    expect(preview.isSuggested(rate: 10, nowSec: now), isTrue);
-    final moved = postponeCards(
-      cards,
-      steps: preview.maxSteps,
-      seenSteps: preview.seenSteps,
-      nowSec: now,
-    );
-    for (final i in [0, 1]) {
-      expect(moved[i].toJson(), cards[i].toJson());
+    for (final (name, queued, rate, steps, due) in [
+      ('a pile of twenty days', queue(300, 20 * day, day ~/ 10), 10, 457, 10),
+      ('exactly the rate', queue(10, day - 1, day ~/ 10), 10, 0, 10),
+      ('one more than the rate', queue(11, day, day ~/ 10), 10, 1, 10),
+      ('nothing due', queue(5, -100, 60), 1, 0, 0),
+      (
+        'hidden cards do not count',
+        [
+          ...queue(1, day, 1),
+          _card('h', last: now - 9 * day - 1, due: now - 9 * day, hidden: true),
+        ],
+        1,
+        0,
+        1,
+      ),
+      ('due within one step', queue(50, 3599, 1), 10, 0, 50),
+      ('rate 0', queue(5, 9 * day, day), 0, 0, 5),
+    ]) {
+      test(name, () {
+        final cards = [
+          ...queued,
+          _card('late', last: now - 20 * day, due: now - 10 * day),
+          _card('z', last: now + 49, due: now + 50, hidden: true),
+        ];
+        final capped = capNewCards(cards, rate: rate, nowSec: now);
+        for (final (i, card) in cards.indexed) {
+          final offset = isUnseen(card) ? steps * postponeStepSec : 0;
+          expect(
+            capped[i].toJson(),
+            card
+                .copyWith(
+                  lastReview: card.lastReview + offset,
+                  dueDate: card.dueDate + offset,
+                )
+                .toJson(),
+          );
+        }
+        final dueNew = capped.where(
+          (c) => !c.hidden && isUnseen(c) && c.dueDate <= now,
+        );
+        expect(dueNew, hasLength(due));
+        expect(
+          capNewCards(capped, rate: rate, nowSec: now),
+          same(capped),
+          reason: 'capping again changes nothing',
+        );
+      });
     }
   });
+
+  // At normal growth far more than the rate is due each day, which is no pile.
+  for (final (name, factor) in [('hard', 0.5), ('default', 2), ('easy', 4)]) {
+    test('studying every day never prompts, always answering $name', () {
+      const day = Duration.secondsPerDay;
+      const start = 1800000000;
+      const rate = 30;
+      var cards = [
+        for (var i = 0; i < 2300; i++)
+          _card(
+            '$i',
+            last: start + (i - rate + 1) * (day ~/ rate) - 1,
+            due: start + (i - rate + 1) * (day ~/ rate),
+          ),
+      ];
+      var most = 0;
+      for (var d = 0; d < 100; d++) {
+        final now = start + d * day;
+        cards = capNewCards(cards, rate: rate, nowSec: now);
+        final preview = buildPostponePreview(cards, nowSec: now);
+        expect(preview.isSuggested(rate: rate, nowSec: now), isFalse);
+        expect(preview.options.first.dueNew, lessThanOrEqualTo(rate));
+        most = math.max(most, preview.options.first.due);
+        cards = [
+          for (final c in cards)
+            if (c.dueDate > now)
+              c
+            else
+              applyReview(
+                c,
+                intervalSec: (math.max(300, c.dueDate - c.lastReview) * factor)
+                    .round(),
+                lastReviewSec: now,
+                nowSec: now,
+              ),
+        ];
+      }
+      expect(most, greaterThan(5 * rate));
+      expect(cards.where(isUnseen), isEmpty);
+    });
+  }
 
   // Backend `TestPostponeCardsSharedWithFlutter` has the same table: change
   // both together.
@@ -308,20 +372,13 @@ void main() {
       _card('newLater', last: 10049999, due: 10050000),
       _card('newHidden', last: 8999999, due: 9000000, hidden: true),
     ];
-    for (final (steps, seenSteps, offsets) in [
-      (12, 12, [43200, 43200, 43200, 0, 43200, 43200, 43200]),
-      (24, 24, [86400, 50000, 86400, 0, 86400, 86400, 86400]),
-      (60, 60, [216000, 50000, 216000, 0, 97200, 97200, 97200]),
-      (24, 12, [43200, 43200, 43200, 0, 86400, 86400, 86400]),
-      (24, 0, [0, 0, 0, 0, 86400, 86400, 86400]),
+    for (final (steps, offsets) in [
+      (12, [43200, 43200, 43200, 0, 43200, 43200, 43200]),
+      (24, [86400, 50000, 86400, 0, 86400, 86400, 86400]),
+      (60, [216000, 50000, 216000, 0, 97200, 97200, 97200]),
     ]) {
-      test('skipping $steps steps, $seenSteps for seen cards', () {
-        final moved = postponeCards(
-          cards,
-          steps: steps,
-          seenSteps: seenSteps,
-          nowSec: 10000000,
-        );
+      test('skipping $steps steps', () {
+        final moved = postponeCards(cards, steps: steps, nowSec: 10000000);
         for (final (i, card) in cards.indexed) {
           expect(
             moved[i].toJson(),

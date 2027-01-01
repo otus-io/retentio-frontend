@@ -479,6 +479,13 @@ void main() {
     expect(card.dirty, isFalse);
     expect(await store.getOperations(), hasLength(1));
 
+    await store.applyDeckChange(
+      'd1',
+      (_, cards) => ([for (final c in cards) c.copyWith(dueDate: 50)], null),
+    );
+    expect((await store.getCard('d1', 'c1'))!.dueDate, 50);
+    expect(await store.getOperations(), hasLength(1));
+
     await store.applyDeckChange('gone', (deck, cards) {
       expect(deck, isNull);
       expect(cards, isEmpty);

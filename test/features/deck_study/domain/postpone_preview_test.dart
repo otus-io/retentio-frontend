@@ -119,9 +119,8 @@ void main() {
     expect(preview.isSuggested(rate: 10, nowSec: now), isTrue);
     expect(preview.isSuggested(rate: 10, nowSec: now - 1), isFalse);
     expect(preview.isSuggested(rate: 11, nowSec: now), isFalse);
-    // Without a break the pile must be larger.
-    expect(preview.isSuggested(rate: 6, nowSec: now - 1), isTrue);
-    expect(preview.isSuggested(rate: 7, nowSec: now - 1), isFalse);
+    // Without a break no pile is large enough.
+    expect(preview.isSuggested(rate: 1, nowSec: now - 1), isFalse);
     final sameEnds = PostponePreview(
       latestReview: 1000,
       breakSteps: 1,
@@ -175,14 +174,13 @@ void main() {
     }
   });
 
-  test('a deck never reviewed needs five days of cards and has no break', () {
+  test('a deck never reviewed has no break, so nothing is suggested', () {
     final preview = PostponePreview.tryFromApiData(
       _payload()..['latest_review'] = null,
     )!;
 
     expect(preview.latestReview, isNull);
-    expect(preview.isSuggested(rate: 6, nowSec: 100 * _day), isTrue);
-    expect(preview.isSuggested(rate: 7, nowSec: 100 * _day), isFalse);
+    expect(preview.isSuggested(rate: 1, nowSec: 100 * _day), isFalse);
     expect(preview.daysAway(100 * _day), isNull);
   });
 
