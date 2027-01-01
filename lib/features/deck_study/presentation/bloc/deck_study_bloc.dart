@@ -763,6 +763,9 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
         // Otherwise the preview tells, once it could be loaded.
         if (wasApplied || !result.postponeSuggested) _refused = null;
       }
+    } else if (state.postponePreview != null) {
+      // The retry screen replaces the prompt, which was not answered yet.
+      _offerOnLoad = true;
     }
     if (offerPostpone) {
       if (isPostponeBreak(result.latestReview, _nowSec())) {

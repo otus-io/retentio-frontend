@@ -518,6 +518,37 @@ void main() {
       expect((await log.load(deck.id)).single.dueDateBefore, latest + 2000);
     });
 
+    test('a failed load behind the postpone prompt offers it again', () async {
+      final latest = DateTime.now().millisecondsSinceEpoch ~/ 1000 - 5 * 86400;
+      final due = DeckStudyLoadResult(
+        cardDetail: sampleCardDetail(id: 'a'),
+        postponeSuggested: true,
+        latestReview: latest,
+      );
+      study([
+        due,
+        const DeckStudyLoadResult(cardDetail: null, loadFailed: true),
+        due,
+      ]);
+      harness.repository.postponePreview = () async => PostponePreview(
+        latestReview: latest,
+        breakSteps: 1,
+        options: const [
+          PostponeOption(dueReviews: 9, dueNew: 0),
+          PostponeOption(dueReviews: 1, dueNew: 0),
+        ],
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(harness.bloc.state.postponePreview, isNotNull);
+
+      await change('a');
+      expect(harness.bloc.state.loadFailed, isTrue);
+      harness.bloc.add(const DeckStudyReloadRequested());
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(harness.bloc.state.cardDetail?.card.id, 'a');
+      expect(harness.bloc.state.postponePreview, isNotNull);
+    });
+
     test('loads the current card again when it changed', () async {
       study([loaded('a'), loaded('d')]);
       await change('a');
