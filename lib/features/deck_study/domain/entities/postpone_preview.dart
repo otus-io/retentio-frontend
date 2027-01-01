@@ -137,14 +137,19 @@ class PostponePreview extends Equatable {
       ) &&
       options.last.due < options.first.due;
 
-  /// Whether the deck is the one of [before] after skipping [steps]. Either
-  /// kind of card may have changed since, so one that moved as far is enough.
+  /// Whether the deck is the one of [before] after skipping [steps]. That moves
+  /// the latest review by as much. After a newer review only the queue tells.
+  /// The queue alone is not enough: it also moves when new cards pile up.
   bool isAfter(PostponePreview before, int steps) {
     final moved = steps * postponeStepSec;
     final start = before.queueStart;
-    final latest = before.latestReview;
-    return start != null && queueStart == start + moved ||
-        latest != null && latestReview == latest + moved;
+    final latestBefore = before.latestReview;
+    final latest = latestReview;
+    if (latestBefore == null || latest == null) return false;
+    return latest == latestBefore + moved ||
+        latest > latestBefore + moved &&
+            start != null &&
+            queueStart == start + moved;
   }
 
   /// Full days of the break. Counted by the one that built the preview, so a

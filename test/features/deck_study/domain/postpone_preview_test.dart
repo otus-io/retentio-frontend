@@ -143,11 +143,16 @@ void main() {
       // Reviewed after the skip, so only the queue tells.
       (at(1000, 900), at(1060 + moved, 900 + moved), true),
       (at(1000, 900), at(1000, 900), false),
+      // New cards that piled up moved the queue, not this skip.
+      (at(1000, 900), at(1000, 900 + moved), false),
+      (at(1000, 900), at(1060, 900 + moved), false),
       // A review elsewhere leaves the queue in place.
       (at(1000, 900), at(1060 + moved, 900), false),
       (at(1000, null), at(1000 + moved, null), true),
       (at(1000, null), at(1000, null), false),
-      (at(null, 900), at(null, 900), false),
+      (at(1000, null), at(1060 + moved, null), false),
+      (at(null, 900), at(1000, 900 + moved), false),
+      (at(1000, 900), at(null, 900 + moved), false),
     ]) {
       expect(after.isAfter(before, 2), expected, reason: '$before, $after');
     }
