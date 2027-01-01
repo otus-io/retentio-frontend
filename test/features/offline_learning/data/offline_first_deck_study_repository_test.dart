@@ -46,6 +46,12 @@ class _FakeRemote implements DeckStudyRepository {
   }
 
   @override
+  Future<List<Card>> loadCards(
+    String deckId,
+    bool Function(Card card) test,
+  ) async => [sampleCardDetail().card].where(test).toList();
+
+  @override
   Future<bool> submitCard(DeckStudySubmitRequest request) async {
     submits++;
     return true;
@@ -608,6 +614,94 @@ void main() {
       'card_id': 'c1',
       'hidden': true,
     });
+  });
+
+  test('unhide shows the card again and queues it', () async {
+    await seedReadyDeck();
+    await store.putCards([_card('c1', 'f1').copyWith(hidden: true)]);
+
+    await repo().submitCard(
+      DeckStudySubmitRequest.hide(deckId: 'd1', cardId: 'c1', hidden: false),
+    );
+
+    expect((await store.getCards('d1')).single.hidden, isFalse);
+    expect((await store.getOperations()).single.toBody(), {
+      'card_id': 'c1',
+      'hidden': false,
+    });
+  });
+
+  test('a correction keeps the time of the review', () async {
+    await seedReadyDeck();
+    await store.putCards([_card('c1', 'f1', last: 500, due: 1100)]);
+    final card = (await repo().loadCards('d1', (_) => true)).single;
+    final request = DeckStudySubmitRequest.correction(
+      deckId: 'd1',
+      card: card,
+      intervalSeconds: 900,
+    );
+
+    expect(await repo().submitCard(request), isTrue);
+
+    final saved = (await store.getCards('d1')).single;
+    expect((saved.lastReview, saved.dueDate, saved.dirty), (500, 1400, true));
+    final op = (await store.getOperations()).single;
+    expect(op.isCorrection, isTrue);
+    expect(op.toBody(), {'card_id': 'c1', 'interval': 900, 'last_review': 500});
+
+    // The card has another due date now.
+    expect(await repo().submitCard(request), isFalse);
+    expect(await store.getOperations(), hasLength(1));
+  });
+
+  test('outdated cards are neither listed nor corrected', () async {
+    await seedReadyDeck();
+    await store.putCards([_card('c1', 'f1', last: 500, due: 1100)]);
+    final r = repo();
+    final card = (await r.loadCards('d1', (_) => true)).single;
+    await store.updateDeck('d1', (d) => d?.copyWith(cardsOutdated: true));
+
+    await expectLater(r.loadCards('d1', (_) => true), throwsStateError);
+    final saved = await r.submitCard(
+      DeckStudySubmitRequest.correction(
+        deckId: 'd1',
+        card: card,
+        intervalSeconds: 900,
+      ),
+    );
+    expect(saved, isFalse);
+    expect(await store.getOperations(), isEmpty);
+
+    // Downloading the cards again makes them usable.
+    final refreshed = await repo(
+      refreshLocalCards: (_) async => true,
+    ).loadCards('d1', (_) => true);
+    expect(refreshed.single.id, 'c1');
+  });
+
+  test('loadCards fails when the deck is removed meanwhile', () async {
+    await seedReadyDeck();
+    final r = repo(mayStillPostpone: (_) => false);
+    await r.loadCards('d1', (_) => true);
+    await store.removeDeck('d1');
+    await expectLater(r.loadCards('d1', (_) => true), throwsStateError);
+  });
+
+  test('loadCards reads the local copy, or the server without one', () async {
+    expect(
+      (await repo().loadCards('d1', (_) => true)).single.id,
+      'card-test-1',
+    );
+
+    await seedReadyDeck();
+    await store.putCards([
+      _card('c1', 'f1').copyWith(hidden: true),
+      _card('c2', 'f2'),
+      _card('c3', 'missing').copyWith(hidden: true),
+    ]);
+    final cards = await repo().loadCards('d1', (c) => c.hidden);
+    expect(cards.single.id, 'c1');
+    expect(cards.single.front.single.items.first.value, '猫');
   });
 
   test('submit for an unknown card fails without queueing', () async {

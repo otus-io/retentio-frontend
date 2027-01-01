@@ -2990,7 +2990,7 @@ Example: `GET /api/decks/{id}/card?tag_id=Kt8QmNz2&mode=due`
 | `postpone_suggested` | `true` when the user should be offered to [postpone reviews](#postpone-reviews): at least `3 * rate` cards due and at least 3 days since the last review, and skipping time would lower that number. Omitted otherwise. |
 | `days_away` | Full days since the last review, at least 3. Only with `postpone_suggested`. |
 
-**`review_count`** (on `card` and `next_card`, and on each card of the card list) is how often the card was reviewed, early reviews included. Sending the card’s latest review again (same `last_review`) does not count, unless that time is in the future: it is stored as the time of each request. Hiding and postponing do not count. Reviews made before the field existed are not included.
+**`review_count`** (on `card` and `next_card`, and on each card of the card list) is how often the card was reviewed, early reviews included. Sending the card’s latest review again (same `last_review`), also with another `interval` to correct the answer, does not count, here or in the deck’s review totals, unless that time is in the future: it is stored as the time of each request. Hiding and postponing do not count. Reviews made before the field existed are not included.
 
 #### Study modes
 

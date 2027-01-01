@@ -262,7 +262,7 @@ Future<bool> _confirmHide(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(loc.qaModeHideFactConfirm),
+            Text(loc.hideCardConfirm),
             const SizedBox(height: 8),
             CheckboxListTile(
               value: skipNextTime,

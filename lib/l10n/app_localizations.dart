@@ -4832,6 +4832,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 day} other{{count} days}}'**
   String countdownDays(int count);
+
+  /// Body of the dialog to hide the current card
+  ///
+  /// In en, this message translates to:
+  /// **'This card won\'t show up in your review queue anymore. You can unhide it from the deck menu.'**
+  String get hideCardConfirm;
+
+  /// Deck menu item and sheet title
+  ///
+  /// In en, this message translates to:
+  /// **'Hidden cards'**
+  String get hiddenCards;
+
+  /// Above the list of hidden cards
+  ///
+  /// In en, this message translates to:
+  /// **'These cards are not scheduled.'**
+  String get hiddenCardsHint;
+
+  /// Shown when the deck has no hidden cards
+  ///
+  /// In en, this message translates to:
+  /// **'No hidden cards'**
+  String get hiddenCardsEmpty;
+
+  /// Button that puts a hidden card back into study
+  ///
+  /// In en, this message translates to:
+  /// **'Unhide'**
+  String get unhideCard;
+
+  /// Deck menu item and sheet title
+  ///
+  /// In en, this message translates to:
+  /// **'Recent reviews'**
+  String get recentReviews;
+
+  /// Above the list of recent reviews
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a card to change your answer.'**
+  String get recentReviewsHint;
+
+  /// Shown when no review can be listed
+  ///
+  /// In en, this message translates to:
+  /// **'No recent reviews on this device'**
+  String get recentReviewsEmpty;
+
+  /// Time since a review and its interval, both such as '8 min'
+  ///
+  /// In en, this message translates to:
+  /// **'{ago} ago · next after {interval}'**
+  String recentReviewSummary(String ago, String interval);
+
+  /// A review that can no longer be corrected
+  ///
+  /// In en, this message translates to:
+  /// **'{ago} ago · changed since'**
+  String recentReviewChanged(String ago);
+
+  /// Shown with a retry button
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the cards'**
+  String get cardListLoadFailed;
+
+  /// A card was not unhidden or its review not corrected
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the change. Please try again.'**
+  String get cardListSaveFailed;
 }
 
 class _AppLocalizationsDelegate

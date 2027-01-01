@@ -2935,4 +2935,46 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get hideCardConfirm =>
+      'This card won\'t show up in your review queue anymore. You can unhide it from the deck menu.';
+
+  @override
+  String get hiddenCards => 'Hidden cards';
+
+  @override
+  String get hiddenCardsHint => 'These cards are not scheduled.';
+
+  @override
+  String get hiddenCardsEmpty => 'No hidden cards';
+
+  @override
+  String get unhideCard => 'Unhide';
+
+  @override
+  String get recentReviews => 'Recent reviews';
+
+  @override
+  String get recentReviewsHint => 'Tap a card to change your answer.';
+
+  @override
+  String get recentReviewsEmpty => 'No recent reviews on this device';
+
+  @override
+  String recentReviewSummary(String ago, String interval) {
+    return '$ago ago · next after $interval';
+  }
+
+  @override
+  String recentReviewChanged(String ago) {
+    return '$ago ago · changed since';
+  }
+
+  @override
+  String get cardListLoadFailed => 'Could not load the cards';
+
+  @override
+  String get cardListSaveFailed =>
+      'Could not save the change. Please try again.';
 }

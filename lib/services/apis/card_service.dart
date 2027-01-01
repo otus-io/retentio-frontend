@@ -152,6 +152,21 @@ class CardService {
     );
   }
 
+  /// Every card of the deck without its text. Throws when they cannot be read.
+  static Future<List<Card>> listCards(String deckId) async {
+    final res = await ApiService.get(Api.cards, pathParams: {'id': deckId});
+    final error = res?.exception;
+    if (error != null) throw error;
+    final data = res?.data;
+    if (data is! Map || data['cards'] is! List) {
+      throw StateError('cards response has no list');
+    }
+    return [
+      for (final c in data['cards'] as List)
+        Card.fromJson(Map<String, dynamic>.from(c as Map)),
+    ];
+  }
+
   /// Null when the preview cannot be read or there is nothing to skip.
   static Future<PostponePreview?> getPostponePreview(String deckId) async {
     final res = await ApiService.get(Api.postpone, pathParams: {'id': deckId});

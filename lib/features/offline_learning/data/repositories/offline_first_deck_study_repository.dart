@@ -487,6 +487,34 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
   }
 
   @override
+  Future<List<Card>> loadCards(
+    String deckId,
+    bool Function(Card card) test,
+  ) async {
+    if (await _localDeck(deckId) == null) {
+      return _remote.loadCards(deckId, test);
+    }
+    final store = (await _store)!;
+    if (!await _turns.run(deckId, () => _hasCurrentCards(store, deckId))) {
+      throw StateError('local cards are outdated');
+    }
+    final deck = await store.getDeck(deckId);
+    if (deck == null) throw StateError('deck was removed');
+    final facts = {for (final f in await store.getFacts(deckId)) f.id: f};
+    return [
+      for (final c in await store.getCards(deckId))
+        if (facts[c.factId] case final fact?)
+          buildOfflineCardDetail(
+            card: c,
+            fact: fact,
+            deckFields: deck.fields,
+            urgency: 0,
+            resolveMedia: (id) => id,
+          ).card,
+    ].where(test).toList();
+  }
+
+  @override
   Future<bool> submitCard(DeckStudySubmitRequest request) async {
     final deck = await _localDeck(request.deckId);
     if (deck == null) return _remote.submitCard(request);
@@ -501,6 +529,13 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
             .where((card) => card.id == request.cardId)
             .firstOrNull;
         if (card == null) return null;
+        final isCorrection = request.expectedDueDate != null;
+        if (isCorrection &&
+            (row == null ||
+                row.cardsOutdated ||
+                !request.corrects(card.lastReview, card.dueDate))) {
+          return null;
+        }
         final now = _nowSec();
         final isReview = request.type == DeckStudySubmitType.review;
         final updated = isReview
@@ -510,7 +545,7 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
                 lastReviewSec: request.lastReviewSeconds ?? now,
                 nowSec: now,
               )
-            : applyHide(card);
+            : applyHide(card, hidden: request.hidden ?? true);
         // More new cards can fall due while the card is open. The server moves
         // them as of the review, so the same happens here.
         final capped = isReview && isUnseen(card) && row != null
@@ -533,7 +568,8 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
             createdAt: now,
             interval: isReview ? request.intervalSeconds : null,
             lastReview: isReview ? updated.lastReview : null,
-            hidden: isReview ? null : true,
+            hidden: isReview ? null : updated.hidden,
+            isCorrection: isCorrection,
           ),
         );
       });

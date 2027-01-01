@@ -23,6 +23,7 @@ class StudySyncOperation {
     this.status = StudySyncStatus.pending,
     this.lastError,
     this.maybeApplied = false,
+    this.isCorrection = false,
   });
 
   final String operationId;
@@ -55,6 +56,9 @@ class StudySyncOperation {
 
   /// A send got no response, so the server may have applied it already.
   final bool maybeApplied;
+
+  /// Changes the interval of a review that is counted already.
+  final bool isCorrection;
 
   /// Request body; review and hide never mix.
   Map<String, dynamic> toBody() => switch (type) {
@@ -98,6 +102,7 @@ class StudySyncOperation {
     status: status ?? this.status,
     lastError: clearLastError ? null : (lastError ?? this.lastError),
     maybeApplied: maybeApplied ?? this.maybeApplied,
+    isCorrection: isCorrection,
   );
 
   factory StudySyncOperation.fromJson(Map<String, dynamic> json) =>
@@ -125,6 +130,7 @@ class StudySyncOperation {
             : StudySyncStatus.pending,
         lastError: json['last_error'] as String?,
         maybeApplied: json['maybe_applied'] == true,
+        isCorrection: json['is_correction'] == true,
       );
 
   Map<String, dynamic> toJson() => {
@@ -145,5 +151,6 @@ class StudySyncOperation {
     'status': status.name,
     'last_error': lastError,
     'maybe_applied': maybeApplied,
+    'is_correction': isCorrection,
   };
 }

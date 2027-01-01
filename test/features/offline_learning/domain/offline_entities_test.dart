@@ -187,6 +187,7 @@ void main() {
       type: StudySyncType.hide,
       createdAt: 1,
       hidden: true,
+      isCorrection: true,
     );
     final failed = op.copyWith(
       attempts: 2,
@@ -198,6 +199,7 @@ void main() {
     );
     final back = StudySyncOperation.fromJson(failed.toJson());
     expect(back.toJson(), failed.toJson());
+    expect(back.isCorrection, isTrue);
     expect(back.type, StudySyncType.hide);
     expect(back.status, StudySyncStatus.failed);
     expect(back.httpAttempts, 1);

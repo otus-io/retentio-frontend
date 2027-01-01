@@ -3,6 +3,7 @@ import 'package:retentio/features/deck_study/domain/entities/study_more.dart';
 import 'package:retentio/features/deck_study/domain/repositories/deck_study_repository.dart';
 import 'package:retentio/models/card.dart';
 import 'package:retentio/models/deck.dart';
+import 'package:retentio/models/fact.dart';
 import 'package:retentio/models/tag.dart';
 import 'package:retentio/services/apis/card_service.dart';
 import 'package:retentio/services/apis/deck_service.dart';
@@ -19,6 +20,8 @@ typedef LoadDeckTagsFn = Future<List<Tag>> Function({required String deckId});
 typedef GetDeckDetailFn = Future<Deck> Function(String deckId);
 typedef GetCardsStatsFn =
     Future<DeckCardsStats?> Function(String deckId, {String? tagId});
+typedef ListCardsFn = Future<List<Card>> Function(String deckId);
+typedef GetFactFn = Future<Fact?> Function(String deckId, String factId);
 
 Future<List<Tag>> _defaultLoadDeckTags({required String deckId}) => TagService
     .of
@@ -33,17 +36,26 @@ class DeckStudyLegacyServiceRepository implements DeckStudyRepository {
     LoadDeckTagsFn? loadDeckTagsFn,
     GetDeckDetailFn? getDeckDetailFn,
     GetCardsStatsFn? getCardsStatsFn,
+    ListCardsFn? listCardsFn,
+    GetFactFn? getFactFn,
   }) : _deckService = deckService ?? DeckService.of,
        _loadNextDueCardFn = loadNextDueCardFn ?? CardService.getNextDueCard,
        _loadDeckTagsFn = loadDeckTagsFn ?? _defaultLoadDeckTags,
        _getDeckDetailFn = getDeckDetailFn,
-       _getCardsStatsFn = getCardsStatsFn ?? CardService.getCardsStats;
+       _getCardsStatsFn = getCardsStatsFn ?? CardService.getCardsStats,
+       _listCardsFn = listCardsFn ?? CardService.listCards,
+       _getFactFn = getFactFn ?? CardService.getFact;
 
   final DeckService _deckService;
   final LoadNextDueCardFn _loadNextDueCardFn;
   final LoadDeckTagsFn _loadDeckTagsFn;
   final GetDeckDetailFn? _getDeckDetailFn;
   final GetCardsStatsFn _getCardsStatsFn;
+  final ListCardsFn _listCardsFn;
+  final GetFactFn _getFactFn;
+
+  /// Facts requested at the same time by [loadCards].
+  static const _factBatch = 10;
 
   @override
   Future<bool> resyncLocalCopy(String deckId) async => false;
@@ -173,7 +185,57 @@ class DeckStudyLegacyServiceRepository implements DeckStudyRepository {
   }
 
   @override
+  Future<List<Card>> loadCards(
+    String deckId,
+    bool Function(Card card) test,
+  ) async {
+    final cards = (await _listCardsFn(deckId)).where(test).toList();
+    final factIds = {for (final c in cards) c.factId}.toList();
+    final facts = <String, Fact>{};
+    for (var i = 0; i < factIds.length; i += _factBatch) {
+      final batch = factIds.skip(i).take(_factBatch);
+      for (final fact in await Future.wait(
+        batch.map((id) => _getFactFn(deckId, id)),
+      )) {
+        if (fact != null) facts[fact.id] = fact;
+      }
+    }
+    if (cards.isNotEmpty && facts.isEmpty) throw StateError('no fact loaded');
+    // A card stays listed without its text, so that it can still be unhidden.
+    return [
+      for (final c in cards)
+        if (facts[c.factId] case final fact?) _withText(c, fact) else c,
+    ];
+  }
+
+  static Card _withText(Card card, Fact fact) {
+    List<CardSlot> side(int index) => [
+      if (index < card.template.length)
+        for (final i in card.template[index])
+          if (i < fact.entries.length)
+            CardSlot.fromJson({'text': fact.entries[i].text}),
+    ];
+    return card.copyWith(front: side(0), back: side(1));
+  }
+
+  /// The server takes any correction, so look at the card right before.
+  Future<bool> _isCorrectable(DeckStudySubmitRequest request) async {
+    try {
+      return (await _listCardsFn(request.deckId)).any(
+        (c) =>
+            c.id == request.cardId && request.corrects(c.lastReview, c.dueDate),
+      );
+    } catch (e) {
+      logger.w('card to correct not checked: $e');
+      return false;
+    }
+  }
+
+  @override
   Future<bool> submitCard(DeckStudySubmitRequest request) async {
+    if (request.expectedDueDate != null && !await _isCorrectable(request)) {
+      return false;
+    }
     final body = <String, dynamic>{'card_id': request.cardId};
     if (request.type == DeckStudySubmitType.hide) {
       body['hidden'] = request.hidden ?? true;

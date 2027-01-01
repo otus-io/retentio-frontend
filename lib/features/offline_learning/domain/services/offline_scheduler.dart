@@ -143,9 +143,9 @@ OfflineCard applyReview(
   );
 }
 
-/// Local equivalent of a hide PATCH.
-OfflineCard applyHide(OfflineCard card) =>
-    card.copyWith(hidden: true, dirty: true);
+/// Local equivalent of a hide PATCH; [hidden] false shows the card again.
+OfflineCard applyHide(OfflineCard card, {bool hidden = true}) =>
+    card.copyWith(hidden: hidden, dirty: true);
 
 /// Never reviewed: `lastReview` is a queue placeholder.
 bool isUnseen(OfflineCard card) => card.dueDate - card.lastReview == 1;

@@ -70,6 +70,16 @@ class DeckStudyActiveTagRemoved extends DeckStudyEvent {
   List<Object?> get props => [tagId];
 }
 
+/// The schedule or visibility of [cardId] was changed outside of the study.
+class DeckStudyCardChanged extends DeckStudyEvent {
+  const DeckStudyCardChanged(this.cardId);
+
+  final String cardId;
+
+  @override
+  List<Object?> get props => [cardId];
+}
+
 class DeckStudyReloadRequested extends DeckStudyEvent {
   const DeckStudyReloadRequested();
 }

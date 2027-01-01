@@ -26,6 +26,7 @@ import 'package:retentio/screen/decks/widgets/publish_deck_sheet.dart';
 import 'package:retentio/widgets/app_toast.dart';
 import 'package:retentio/widgets/common_bottom_sheet.dart';
 
+import 'card_list_sheets.dart';
 import 'deck_audio_sheet.dart';
 import 'deck_font_sheet.dart';
 import 'import_updates_sheet.dart';
@@ -209,6 +210,34 @@ class DeckMenu extends StatelessWidget {
               }
             },
             icon: LucideIcons.squarePen,
+            itemTheme: PullDownMenuItemTheme(
+              textStyle: menuItemStyle(scheme.onSurface),
+              onPressedBackgroundColor: scheme.surfaceContainerHighest,
+            ),
+          ),
+          PullDownMenuItem(
+            title: loc.recentReviews,
+            onTap: () async {
+              await _showSheetAfterMenuDismissed(
+                context,
+                showSheet: () => showRecentReviewsSheet(context, deck.id),
+              );
+            },
+            icon: LucideIcons.history,
+            itemTheme: PullDownMenuItemTheme(
+              textStyle: menuItemStyle(scheme.onSurface),
+              onPressedBackgroundColor: scheme.surfaceContainerHighest,
+            ),
+          ),
+          PullDownMenuItem(
+            title: loc.hiddenCards,
+            onTap: () async {
+              await _showSheetAfterMenuDismissed(
+                context,
+                showSheet: () => showHiddenCardsSheet(context, deck.id),
+              );
+            },
+            icon: LucideIcons.eyeOff,
             itemTheme: PullDownMenuItemTheme(
               textStyle: menuItemStyle(scheme.onSurface),
               onPressedBackgroundColor: scheme.surfaceContainerHighest,

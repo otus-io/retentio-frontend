@@ -115,7 +115,9 @@ Same rules as backend `GetNextCard` with a `mode`:
 - If last review is in the future, the card is shown with it clamped to now and the same interval. Nothing is saved until the user reviews the card, so leaving keeps an unseen card in its place in the queue.
 - With `due` and no due card, the counts for the done screen (`meta.more` in the API) also come from the local cards, so studying more never waits for the network. Design: `retentio-backend/docs/WIP-study-more.md`.
 
-Review: last review is the earlier of the requested time and now. The new due time is last review + interval. Hide: mark that card hidden. Both write locally at once and append one pending upload each. Review and hide are never sent in the same request.
+Review: last review is the earlier of the requested time and now. The new due time is last review + interval. Hide and unhide: change that card's hidden mark. Both write locally at once and append one pending upload each. Review and hide are never sent in the same request.
+
+Correcting a recent review sends the same review again with another interval and its original time, so it is not counted twice. It is refused when the card changed since. The last 20 reviewed cards of each deck are remembered on the device (ids and times only), with the schedule from before the review, which gives the original scale.
 
 ## Stats
 
@@ -126,7 +128,7 @@ For a downloaded deck these numbers are recomputed locally and update as soon as
 - Due: not hidden, and due time ≤ now.
 - New today: the create day (UTC) is today.
 
-Lifetime and today review counts are not recomputed from local cards. They are the counters from the last server alignment, plus not-yet-uploaded reviews for this deck. After a UTC day boundary, and until the next alignment, today’s count starts at 0 and adds only pending reviews created today.
+Lifetime and today review counts are not recomputed from local cards. They are the counters from the last server alignment, plus not-yet-uploaded reviews for this deck, without corrections. After a UTC day boundary, and until the next alignment, today’s count starts at 0 and adds only pending reviews created today.
 
 Stats include every local card. Dealing drops cards with no matching fact, so the two can disagree.
 

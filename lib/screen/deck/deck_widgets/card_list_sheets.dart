@@ -1,0 +1,430 @@
+import 'package:flutter/material.dart' hide Card;
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:retentio/features/deck_study/deck_study.dart';
+import 'package:retentio/l10n/app_localizations.dart';
+import 'package:retentio/models/card.dart';
+import 'package:retentio/screen/deck/deck_widgets/deck_view_interval_slider_controls.dart';
+import 'package:retentio/screen/deck/formatters/countdown_label.dart';
+import 'package:retentio/theme/theme_tokens.dart';
+import 'package:retentio/utils/log.dart';
+import 'package:retentio/utils/wiki_ruby_markup.dart';
+import 'package:retentio/widgets/app_button.dart';
+import 'package:retentio/widgets/app_icon_button.dart';
+import 'package:retentio/widgets/app_toast.dart';
+import 'package:retentio/widgets/common_bottom_sheet.dart';
+
+/// Lists the hidden cards of the deck, to put them back into study.
+Future<void> showHiddenCardsSheet(BuildContext context, String deckId) {
+  final repository = context.read<DeckStudyRepository>();
+  return showCommonBottomSheet<void>(
+    context: context,
+    title: AppLocalizations.of(context)!.hiddenCards,
+    fullScreen: true,
+    child: HiddenCardsSheet(
+      deckId: deckId,
+      repository: repository,
+      save: _saver(context, repository),
+    ),
+  );
+}
+
+/// Lists the cards reviewed last on this device, to correct an answer.
+Future<void> showRecentReviewsSheet(BuildContext context, String deckId) {
+  final repository = context.read<DeckStudyRepository>();
+  return showCommonBottomSheet<void>(
+    context: context,
+    title: AppLocalizations.of(context)!.recentReviews,
+    fullScreen: true,
+    child: RecentReviewsSheet(
+      deckId: deckId,
+      repository: repository,
+      save: _saver(context, repository),
+      // About to be answered again.
+      excludedCardId: readDeckStudyBloc(context).state.cardDetail?.card.id,
+    ),
+  );
+}
+
+typedef SaveCardFn = Future<bool> Function(DeckStudySubmitRequest request);
+
+/// Saves a change and tells the study screen or the user. Uses the [context]
+/// below the sheet, which can be closed before the change is saved.
+SaveCardFn _saver(BuildContext context, DeckStudyRepository repository) {
+  final bloc = readDeckStudyBloc(context);
+  return (request) async {
+    var saved = false;
+    try {
+      saved = await repository.submitCard(request);
+    } catch (e, s) {
+      logger.e('card change failed: $e', stackTrace: s);
+    }
+    if (saved) {
+      bloc.add(DeckStudyCardChanged(request.cardId));
+    } else if (context.mounted) {
+      AppToast.error(context, AppLocalizations.of(context)!.cardListSaveFailed);
+    }
+    return saved;
+  };
+}
+
+class HiddenCardsSheet extends StatefulWidget {
+  const HiddenCardsSheet({
+    super.key,
+    required this.deckId,
+    required this.repository,
+    required this.save,
+  });
+
+  final String deckId;
+  final DeckStudyRepository repository;
+  final SaveCardFn save;
+
+  @override
+  State<HiddenCardsSheet> createState() => _HiddenCardsSheetState();
+}
+
+class _HiddenCardsSheetState extends State<HiddenCardsSheet> {
+  /// Cards being unhidden or unhidden already.
+  final Set<String> _unhidden = {};
+
+  Future<List<Card>> _load() async {
+    final cards = await widget.repository.loadCards(
+      widget.deckId,
+      (c) => c.hidden,
+    );
+    return cards..sort((a, b) => _textOf(a.front).compareTo(_textOf(b.front)));
+  }
+
+  Future<void> _unhide(Card card) async {
+    setState(() => _unhidden.add(card.id));
+    final saved = await widget.save(
+      DeckStudySubmitRequest.hide(
+        deckId: widget.deckId,
+        cardId: card.id,
+        hidden: false,
+      ),
+    );
+    if (!saved && mounted) setState(() => _unhidden.remove(card.id));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final loc = AppLocalizations.of(context)!;
+    return _LoadedList<Card>(
+      load: _load,
+      hint: loc.hiddenCardsHint,
+      empty: loc.hiddenCardsEmpty,
+      isShown: (card) => !_unhidden.contains(card.id),
+      itemBuilder: (card) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppThemeTokens.spaceSm),
+        child: Row(
+          spacing: AppThemeTokens.spaceSm,
+          children: [
+            Expanded(child: _CardText(card: card)),
+            AppButton(
+              label: loc.unhideCard,
+              onPressed: () => _unhide(card),
+              variant: AppButtonVariant.secondary,
+              size: AppButtonSize.sm,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+typedef _Reviewed = ({RecentReview review, Card card});
+
+class RecentReviewsSheet extends StatefulWidget {
+  const RecentReviewsSheet({
+    super.key,
+    required this.deckId,
+    required this.repository,
+    required this.save,
+    this.excludedCardId,
+    this.log = const RecentReviewLog(),
+  });
+
+  final String deckId;
+  final DeckStudyRepository repository;
+  final SaveCardFn save;
+  final String? excludedCardId;
+  final RecentReviewLog log;
+
+  @override
+  State<RecentReviewsSheet> createState() => _RecentReviewsSheetState();
+}
+
+class _RecentReviewsSheetState extends State<RecentReviewsSheet> {
+  _Reviewed? _open;
+  double _interval = 0;
+  bool _isSaving = false;
+
+  /// The correction that failed last. The server may have saved it, e.g. when
+  /// its response was lost.
+  RecentReview? _unconfirmed;
+
+  /// Deleted cards are left out.
+  Future<List<_Reviewed>> _load() async {
+    final reviews = [
+      for (final r in await widget.log.load(widget.deckId))
+        if (r.cardId != widget.excludedCardId) r,
+    ];
+    if (reviews.isEmpty) return const [];
+    final ids = {for (final r in reviews) r.cardId};
+    final cards = {
+      for (final c in await widget.repository.loadCards(
+        widget.deckId,
+        (c) => ids.contains(c.id),
+      ))
+        c.id: c,
+    };
+    final unconfirmed = _unconfirmed;
+    final card = cards[unconfirmed?.cardId];
+    final wasSaved =
+        unconfirmed != null && card != null && unconfirmed.isLatestOf(card);
+    if (wasSaved) await widget.log.update(widget.deckId, unconfirmed);
+    return [
+      for (final r in reviews)
+        if (cards[r.cardId] case final card?)
+          (
+            review: wasSaved && r.cardId == unconfirmed.cardId
+                ? unconfirmed
+                : r,
+            card: card,
+          ),
+    ];
+  }
+
+  void _show(_Reviewed item) => setState(() {
+    _open = item;
+    _interval = item.review.interval.toDouble();
+  });
+
+  Future<void> _correct(double value) async {
+    final (:review, :card) = _open!;
+    final interval = value.round();
+    if (interval == review.interval) {
+      setState(() => _open = null);
+      return;
+    }
+    setState(() {
+      _interval = value;
+      _isSaving = true;
+    });
+    final saved = await widget.save(
+      DeckStudySubmitRequest.correction(
+        deckId: widget.deckId,
+        card: card,
+        intervalSeconds: interval,
+      ),
+    );
+    final corrected = review.withInterval(interval);
+    if (saved) await widget.log.update(widget.deckId, corrected);
+    if (!mounted) return;
+    // Back to the list, which loads again: it shows the new interval, or why
+    // the card cannot be corrected any more.
+    setState(() {
+      _isSaving = false;
+      _open = null;
+      _unconfirmed = saved ? null : corrected;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final loc = AppLocalizations.of(context)!;
+    if (_open case final open?) return _buildOpen(loc, open);
+    return _LoadedList<_Reviewed>(
+      load: _load,
+      hint: loc.recentReviewsHint,
+      empty: loc.recentReviewsEmpty,
+      itemBuilder: (item) {
+        final canCorrect = item.review.isLatestOf(item.card);
+        return ListTile(
+          contentPadding: EdgeInsets.zero,
+          onTap: canCorrect ? () => _show(item) : null,
+          title: _CardText(
+            card: item.card,
+            note: canCorrect
+                ? _summary(loc, item.review)
+                : loc.recentReviewChanged(_ago(loc, item.review)),
+          ),
+          trailing: canCorrect ? const Icon(LucideIcons.chevronRight) : null,
+        );
+      },
+    );
+  }
+
+  Widget _buildOpen(AppLocalizations loc, _Reviewed open) {
+    final textTheme = Theme.of(context).textTheme;
+    final range = open.review.range;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppThemeTokens.spaceLg,
+      children: [
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: AppIconButton(
+            icon: LucideIcons.arrowLeft,
+            tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+            onPressed: _isSaving ? null : () => setState(() => _open = null),
+          ),
+        ),
+        Text(
+          _textOf(open.card.front),
+          textAlign: TextAlign.center,
+          style: textTheme.headlineSmall,
+        ),
+        Text(
+          _textOf(open.card.back),
+          textAlign: TextAlign.center,
+          style: textTheme.titleMedium,
+        ),
+        Text(
+          _summary(loc, open.review),
+          textAlign: TextAlign.center,
+          style: textTheme.bodySmall,
+        ),
+        IntervalScale(
+          min: range.minInterval,
+          max: range.maxInterval,
+          value: _interval,
+          isDisabled: _isSaving,
+          onChanged: (v) => setState(() => _interval = v),
+          onCommit: ([v]) => _correct(v ?? _interval),
+        ),
+      ],
+    );
+  }
+
+  static String _summary(AppLocalizations loc, RecentReview review) =>
+      loc.recentReviewSummary(
+        _ago(loc, review),
+        formatCountdownLabel(loc, review.interval),
+      );
+
+  static String _ago(AppLocalizations loc, RecentReview review) {
+    final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    final seconds = now - review.reviewedAt;
+    return formatCountdownLabel(loc, seconds < 0 ? 0 : seconds);
+  }
+}
+
+/// The text of one side; a dash when it has only media.
+String _textOf(List<CardSlot> side) {
+  final texts = [
+    for (final slot in side)
+      for (final item in slot.items)
+        if (item.type == 'text')
+          WikiRubyMarkup.parse(item.value).composed.trim(),
+  ]..removeWhere((text) => text.isEmpty);
+  return texts.isEmpty ? '—' : texts.join(' · ');
+}
+
+class _CardText extends StatelessWidget {
+  const _CardText({required this.card, this.note});
+
+  final Card card;
+  final String? note;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final muted = theme.textTheme.bodyMedium?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          _textOf(card.front),
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: theme.textTheme.bodyLarge?.copyWith(
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        Text(
+          _textOf(card.back),
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: muted,
+        ),
+        if (note case final note?) Text(note, style: theme.textTheme.bodySmall),
+      ],
+    );
+  }
+}
+
+/// Loads its items once, with a retry when that fails.
+class _LoadedList<T> extends StatefulWidget {
+  const _LoadedList({
+    required this.load,
+    required this.hint,
+    required this.empty,
+    required this.itemBuilder,
+    this.isShown,
+  });
+
+  final Future<List<T>> Function() load;
+  final String hint;
+  final String empty;
+  final Widget Function(T item) itemBuilder;
+  final bool Function(T item)? isShown;
+
+  @override
+  State<_LoadedList<T>> createState() => _LoadedListState<T>();
+}
+
+class _LoadedListState<T> extends State<_LoadedList<T>> {
+  late Future<List<T>> _items = widget.load();
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<List<T>>(
+      future: _items,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        final loc = AppLocalizations.of(context)!;
+        if (snapshot.hasError) {
+          return Center(
+            child: Column(
+              spacing: AppThemeTokens.spaceMd,
+              children: [
+                Text(loc.cardListLoadFailed),
+                AppButton(
+                  label: loc.retry,
+                  onPressed: () => setState(() {
+                    _items = widget.load();
+                  }),
+                  variant: AppButtonVariant.secondary,
+                ),
+              ],
+            ),
+          );
+        }
+        final items = [
+          for (final item in snapshot.requireData)
+            if (widget.isShown?.call(item) ?? true) item,
+        ];
+        if (items.isEmpty) return Center(child: Text(widget.empty));
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(widget.hint, style: Theme.of(context).textTheme.bodySmall),
+            const SizedBox(height: AppThemeTokens.spaceSm),
+            for (final (i, item) in items.indexed) ...[
+              if (i > 0) const Divider(height: 1),
+              widget.itemBuilder(item),
+            ],
+          ],
+        );
+      },
+    );
+  }
+}

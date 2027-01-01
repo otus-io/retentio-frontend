@@ -27,7 +27,10 @@ DeckStats computeOfflineDeckStats({
   final countersDay = localDay(max(deck.lastSyncedAt, deck.downloadedAt));
   final seen = cards.where((c) => !unseen(c));
   final pendingReviews = queued.where(
-    (op) => op.deckId == deck.id && op.type == StudySyncType.review,
+    (op) =>
+        op.deckId == deck.id &&
+        op.type == StudySyncType.review &&
+        !op.isCorrection,
   );
   return DeckStats(
     cardsCount: cards.length,

@@ -21,6 +21,18 @@ class _FakeCardHttpClientAdapter implements HttpClientAdapter {
         options.method == 'PATCH' &&
         options.path.contains('/api/decks/') &&
         options.path.endsWith('/card');
+    if (options.path.endsWith('/d1/cards')) {
+      return _jsonResponse({
+        'data': {
+          'cards': [
+            {'id': 'c1', 'fact_id': 'f1', 'hidden': true, 'due_date': 9},
+          ],
+        },
+      }, 200);
+    }
+    if (options.path.endsWith('/d2/cards')) {
+      return _jsonResponse({'data': <String, dynamic>{}}, 200);
+    }
     if (!isCardPatch) {
       return _jsonResponse({'code': -1, 'msg': 'not found', 'data': null}, 404);
     }
@@ -252,6 +264,16 @@ void main() {
         options: BaseOptions(),
       );
       networkDioClient.dio.httpClientAdapter = _FakeCardHttpClientAdapter();
+    });
+
+    test('listCards reads the cards, and throws without a list', () async {
+      final card = (await CardService.listCards('d1')).single;
+      expect((card.id, card.factId, card.hidden), ('c1', 'f1', true));
+      await expectLater(CardService.listCards('d2'), throwsStateError);
+      await expectLater(
+        CardService.listCards('missing'),
+        throwsA(isA<DioException>()),
+      );
     });
 
     test('returns true when patch succeeds with non-empty data', () async {
