@@ -45,6 +45,7 @@ class _DeckViewScreenState extends State<DeckViewScreen> {
     final injectedStudyBloc = _tryReadInjectedStudyBloc(context);
     return MultiBlocProvider(
       providers: [
+        RepositoryProvider<DeckStudyRepository>.value(value: repository),
         BlocProvider<DeckStudyContextCubit>(
           create: (_) => DeckStudyContextCubit(deck),
         ),

@@ -78,7 +78,7 @@ void main() {
     });
 
     test(
-      'raw interval under 300s floors basis interval; keeps true currentInterval',
+      'raw interval under 600s floors basis interval; keeps true currentInterval',
       () {
         const lastReview = 1000;
         const dueDate = 1005;
@@ -90,10 +90,10 @@ void main() {
         );
 
         expect(r.currentIntervalSec, 5);
-        expect(r.urgency, closeTo(10 / 300, 1e-9));
-        expect(r.minInterval, 295.0);
-        expect(r.maxInterval, 330.0);
-        expect(r.midInterval, 310.0);
+        expect(r.urgency, closeTo(10 / 600, 1e-9));
+        expect(r.minInterval, 595.0);
+        expect(r.maxInterval, 630.0);
+        expect(r.midInterval, 610.0);
       },
     );
 
@@ -109,9 +109,9 @@ void main() {
 
       expect(r.currentIntervalSec, 50);
       expect(r.urgency, 0.0);
-      expect(r.minInterval, 300.0);
-      expect(r.maxInterval, 300.0);
-      expect(r.midInterval, 300.0);
+      expect(r.minInterval, 600.0);
+      expect(r.maxInterval, 600.0);
+      expect(r.midInterval, 600.0);
     });
 
     test('an unseen card gets the full scale whenever it is served', () {
@@ -125,9 +125,9 @@ void main() {
 
         expect(r.currentIntervalSec, 1);
         expect(r.urgency, 1.0);
-        expect(r.minInterval, 150.0);
-        expect(r.midInterval, 600.0);
-        expect(r.maxInterval, 1200.0);
+        expect(r.minInterval, 300.0);
+        expect(r.midInterval, 1200.0);
+        expect(r.maxInterval, 2400.0);
       }
     });
 

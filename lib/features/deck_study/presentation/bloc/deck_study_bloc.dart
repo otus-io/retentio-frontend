@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:retentio/features/deck_study/data/daily_log.dart';
 import 'package:retentio/features/deck_study/data/postpone_prompt_log.dart';
+import 'package:retentio/features/deck_study/data/recent_review_log.dart';
 import 'package:retentio/features/deck_study/domain/entities/postpone_preview.dart';
+import 'package:retentio/features/deck_study/domain/entities/recent_review.dart';
 import 'package:retentio/features/deck_study/domain/entities/study_more.dart';
 import 'package:retentio/features/deck_study/domain/repositories/deck_study_repository.dart';
 import 'package:retentio/features/deck_study/domain/usecases/delete_study_card_usecase.dart';
@@ -30,6 +32,7 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
     required PostponeReviewsUseCase postponeReviewsUseCase,
     PostponePromptLog postponePromptLog = const PostponePromptLog(),
     DailyLog celebrationLog = const DailyLog('study_celebrated'),
+    RecentReviewLog recentReviewLog = const RecentReviewLog(),
     DateTime Function()? now,
   }) : _getNextDueCardUseCase = getNextDueCardUseCase,
        _submitCardReviewUseCase = submitCardReviewUseCase,
@@ -38,6 +41,7 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
        _postponeReviewsUseCase = postponeReviewsUseCase,
        _postponePromptLog = postponePromptLog,
        _celebrationLog = celebrationLog,
+       _recentReviewLog = recentReviewLog,
        _now = now ?? DateTime.now,
        super(DeckStudyState(deckId: deckId)) {
     _eventSubscription = _eventController.stream
@@ -52,6 +56,7 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
   final PostponeReviewsUseCase _postponeReviewsUseCase;
   final PostponePromptLog _postponePromptLog;
   final DailyLog _celebrationLog;
+  final RecentReviewLog _recentReviewLog;
   final DateTime Function() _now;
 
   /// Being away this long ends studying more.
@@ -207,6 +212,10 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
       unawaited(_refreshDeckTags());
       return;
     }
+    if (event is DeckStudyCardChanged) {
+      await _handleCardChanged(event.cardId);
+      return;
+    }
     if (event is DeckStudyReloadRequested) {
       await _handleReload();
       return;
@@ -263,6 +272,26 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
     clearSessionDueTarget: true,
   );
 
+  /// The card on screen stays unless it is the changed one. The next card may
+  /// have been loaded before the change, so it is loaded again.
+  Future<void> _handleCardChanged(String cardId) async {
+    _loads++;
+    _emit(state.copyWith(clearPrefetchedCard: true));
+    final current = state.cardDetail?.card.id;
+    // Also behind the postpone prompt: declining it shows this card again.
+    if (current == cardId) {
+      await _loadCard(resetProgress: false);
+      return;
+    }
+    // Behind the postpone prompt, the next card is loaded when it is needed.
+    if (state.postponePreview != null) return;
+    if (current == null) {
+      await _startStudy(StudyMode.due);
+      return;
+    }
+    unawaited(_refillLookahead(cardId: current, tagId: state.activeTagId));
+  }
+
   Future<void> _handleReload() async {
     // An edit may have added or renamed a tag.
     unawaited(_refreshDeckTags());
@@ -310,6 +339,13 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
     );
 
     final deckId = state.deckId;
+    final review = RecentReview(
+      cardId: cardId,
+      reviewedAt: DateTime.now().millisecondsSinceEpoch ~/ 1000,
+      interval: state.selectedInterval.round(),
+      lastReviewBefore: card.lastReview,
+      dueDateBefore: card.dueDate,
+    );
     bool success;
     try {
       success = hideCurrentCard
@@ -317,8 +353,8 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
           : await _submitCardReviewUseCase.review(
               deckId: deckId,
               cardId: cardId,
-              intervalSeconds: state.selectedInterval.round(),
-              lastReviewSeconds: DateTime.now().millisecondsSinceEpoch ~/ 1000,
+              intervalSeconds: review.interval,
+              lastReviewSeconds: review.reviewedAt,
             );
     } catch (e, s) {
       logger.e('card submit failed: $e', stackTrace: s);
@@ -337,7 +373,8 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
 
     _countAgain(card, isRemoved: hideCurrentCard);
     if (!hideCurrentCard) {
-      // The break is over, and the backlog may be small enough by now.
+      unawaited(_logReview(review));
+      // The break is over, so there is nothing left to offer.
       _offerPending = false;
       _latestReview = _nowSec();
       if (state.mode == StudyMode.due) _hasReviewedDue = true;
@@ -358,6 +395,14 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
       resetProgress: false,
       cardsStudiedOverride: state.cardsStudied + 1,
     );
+  }
+
+  Future<void> _logReview(RecentReview review) async {
+    try {
+      await _recentReviewLog.add(state.deckId, review);
+    } catch (e) {
+      logger.w('recent review not saved: $e');
+    }
   }
 
   /// Shows the prefetched card at once and refills the lookahead in the
@@ -718,6 +763,9 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
         // Otherwise the preview tells, once it could be loaded.
         if (wasApplied || !result.postponeSuggested) _refused = null;
       }
+    } else if (state.postponePreview != null) {
+      // The retry screen replaces the prompt, which was not answered yet.
+      _offerOnLoad = true;
     }
     if (offerPostpone) {
       if (isPostponeBreak(result.latestReview, _nowSec())) {

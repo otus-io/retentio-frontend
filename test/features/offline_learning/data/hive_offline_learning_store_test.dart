@@ -280,6 +280,39 @@ void main() {
     store = await HiveOfflineLearningStore.open(accountId: 'alice');
   });
 
+  test('a torn write moves the whole new card queue or nothing', () async {
+    const queued = 12;
+    final file = File('${dir.path}/${HiveOfflineLearningStore.studyBox}.hive');
+    await store.putCards([
+      for (var i = 0; i < queued; i++) _card('c$i', due: i),
+    ]);
+    final start = await file.length();
+    await store.applyDeckChange(
+      'd1',
+      (_, cards) =>
+          ([for (final c in cards) c.copyWith(dueDate: c.dueDate + 100)], null),
+    );
+    await Hive.close();
+    final bytes = await file.readAsBytes();
+
+    final kept = <int>{};
+    for (var end = start; end <= bytes.length; end += 101) {
+      await file.writeAsBytes(bytes.sublist(0, end));
+      Hive.init(dir.path);
+      store = await HiveOfflineLearningStore.open(accountId: 'alice');
+      final moves = {
+        for (final c in await store.getCards('d1'))
+          c.dueDate - int.parse(c.id.substring(1)),
+      };
+      expect(moves, hasLength(1), reason: 'cut at $end of ${bytes.length}');
+      kept.addAll(moves);
+      await Hive.close();
+    }
+    expect(kept, {0, 100});
+    Hive.init(dir.path);
+    store = await HiveOfflineLearningStore.open(accountId: 'alice');
+  });
+
   test('reopening does not undo a write made after a change', () async {
     await store.putCards([_card('c1')]);
     final changing = store.applyLocalChange([
@@ -477,6 +510,13 @@ void main() {
     final card = (await store.getCard('d1', 'c1'))!;
     expect(card.dueDate, 11);
     expect(card.dirty, isFalse);
+    expect(await store.getOperations(), hasLength(1));
+
+    await store.applyDeckChange(
+      'd1',
+      (_, cards) => ([for (final c in cards) c.copyWith(dueDate: 50)], null),
+    );
+    expect((await store.getCard('d1', 'c1'))!.dueDate, 50);
     expect(await store.getOperations(), hasLength(1));
 
     await store.applyDeckChange('gone', (deck, cards) {

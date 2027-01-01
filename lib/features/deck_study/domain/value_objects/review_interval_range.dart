@@ -15,7 +15,7 @@ class ReviewIntervalRange {
   final double urgency;
   final int currentIntervalSec;
 
-  static const int _minIntervalSec = 300;
+  static const int _minIntervalSec = 600;
   static const double _minFactor = 0.5;
   static const double _maxFactor = 4.0;
   static const double _defFactor = 2.0;

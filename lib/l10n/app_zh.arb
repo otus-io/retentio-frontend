@@ -1675,7 +1675,6 @@
   "fieldTagUse": "使用标签“{tag}”",
   "postponeHeading": "不必今日全数攻克，量力而行就好。",
   "postponeSummary": "{days}天没碰复习，\n{count}张卡片积攒成堆。",
-  "postponeBacklog": "{count}张卡片积攒成堆。",
   "postponeDue": "{count} 张",
   "postponeSplit": "{reviews} 张待复习，{newCards} 张新卡",
   "postponeWholeDeck": "这会影响整个卡组，不只是“{tag}”。",
@@ -1702,5 +1701,18 @@
   "countdownSeconds": "{count} 秒",
   "countdownMinutes": "{count} 分钟",
   "countdownHours": "{count} 小时",
-  "countdownDays": "{count} 天"
+  "countdownDays": "{count} 天",
+  "hideCardConfirm": "这张卡片将不再出现在你的复习队列中。你可以在卡组菜单中取消隐藏。",
+  "hiddenCards": "已隐藏的卡片",
+  "hiddenCardsHint": "这些卡片不会安排复习。",
+  "hiddenCardsEmpty": "没有已隐藏的卡片",
+  "unhideCard": "取消隐藏",
+  "recentReviews": "最近复习",
+  "recentReviewsHint": "点按卡片可更改你的回答。",
+  "recentReviewsEmpty": "此设备上没有最近的复习",
+  "recentReviewAgo": "{ago}前",
+  "recentReviewSummary": "{ago}前 · {interval}后复习",
+  "recentReviewChanged": "{ago}前 · 之后已变更",
+  "cardListLoadFailed": "无法加载卡片",
+  "cardListSaveFailed": "无法保存更改，请重试。"
 }

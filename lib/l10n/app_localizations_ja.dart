@@ -2543,11 +2543,6 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String postponeBacklog(int count) {
-    return '$count 枚のカードがたまっています。';
-  }
-
-  @override
   String postponeDue(int count) {
     return '$count 枚';
   }
@@ -2669,4 +2664,49 @@ class AppLocalizationsJa extends AppLocalizations {
   String countdownDays(int count) {
     return '$count 日';
   }
+
+  @override
+  String get hideCardConfirm => 'このカードは復習キューに表示されなくなります。デッキメニューから再表示できます。';
+
+  @override
+  String get hiddenCards => '非表示のカード';
+
+  @override
+  String get hiddenCardsHint => 'これらのカードは復習の予定に入りません。';
+
+  @override
+  String get hiddenCardsEmpty => '非表示のカードはありません';
+
+  @override
+  String get unhideCard => '再表示';
+
+  @override
+  String get recentReviews => '最近の復習';
+
+  @override
+  String get recentReviewsHint => 'カードをタップすると回答を変更できます。';
+
+  @override
+  String get recentReviewsEmpty => 'この端末での最近の復習はありません';
+
+  @override
+  String recentReviewAgo(String ago) {
+    return '$ago前';
+  }
+
+  @override
+  String recentReviewSummary(String ago, String interval) {
+    return '$ago前 · 次は$interval後';
+  }
+
+  @override
+  String recentReviewChanged(String ago) {
+    return '$ago前 · その後変更あり';
+  }
+
+  @override
+  String get cardListLoadFailed => 'カードを読み込めませんでした';
+
+  @override
+  String get cardListSaveFailed => '変更を保存できませんでした。もう一度お試しください。';
 }

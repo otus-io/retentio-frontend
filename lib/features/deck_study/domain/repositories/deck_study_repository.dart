@@ -13,6 +13,7 @@ class DeckStudySubmitRequest {
     this.intervalSeconds,
     this.hidden,
     this.lastReviewSeconds,
+    this.expectedDueDate,
   });
 
   final String deckId;
@@ -21,6 +22,13 @@ class DeckStudySubmitRequest {
   final int? intervalSeconds;
   final bool? hidden;
   final int? lastReviewSeconds;
+
+  /// Set when this corrects the card's latest review: it is refused unless the
+  /// card still has this due date and [lastReviewSeconds].
+  final int? expectedDueDate;
+
+  bool corrects(int lastReview, int dueDate) =>
+      lastReview == lastReviewSeconds && dueDate == expectedDueDate;
 
   factory DeckStudySubmitRequest.review({
     required String deckId,
@@ -34,6 +42,23 @@ class DeckStudySubmitRequest {
       type: DeckStudySubmitType.review,
       intervalSeconds: intervalSeconds,
       lastReviewSeconds: lastReviewSeconds,
+    );
+  }
+
+  /// Gives the latest review of [card] another interval. It keeps its time, so
+  /// it is not counted as another review.
+  factory DeckStudySubmitRequest.correction({
+    required String deckId,
+    required Card card,
+    required int intervalSeconds,
+  }) {
+    return DeckStudySubmitRequest._(
+      deckId: deckId,
+      cardId: card.id,
+      type: DeckStudySubmitType.review,
+      intervalSeconds: intervalSeconds,
+      lastReviewSeconds: card.lastReview,
+      expectedDueDate: card.dueDate,
     );
   }
 
@@ -129,6 +154,10 @@ abstract class DeckStudyRepository {
 
   /// Throws when they could not be loaded: an empty list means no tags.
   Future<List<Tag>> loadDeckTags({required String deckId});
+
+  /// The cards of the deck that pass [test], with the text of both sides. [test]
+  /// gets them without it. Throws when they cannot be read.
+  Future<List<Card>> loadCards(String deckId, bool Function(Card card) test);
 
   Future<bool> submitCard(DeckStudySubmitRequest request);
 

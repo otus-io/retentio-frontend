@@ -287,10 +287,8 @@ class _IntervalScaleTrackShape extends SliderTrackShape
   }
 }
 
-/// Show answer on the front. On the back, a hard ↔ easy colour scale: tapping
-/// anywhere commits that interval on release and moves to the next card; the
-/// number shows only while the pointer is held. Keyboard users move the thumb
-/// with the arrow keys (the number shows while focused) and commit with Enter.
+/// Show answer on the front. On the back, an [IntervalScale] that submits the
+/// review and moves to the next card.
 class DeckViewIntervalSliderControls extends StatefulWidget {
   const DeckViewIntervalSliderControls({super.key, this.onReview});
 
@@ -304,30 +302,10 @@ class DeckViewIntervalSliderControls extends StatefulWidget {
 
 class _DeckViewIntervalSliderControlsState
     extends State<DeckViewIntervalSliderControls> {
-  // Slider also fires onChangeEnd for arrow keys; only a pointer release
-  // commits, the keyboard commits with Enter.
-  bool _pointerDown = false;
-
-  /// True only while a pointer-up is being dispatched, so a keyboard step
-  /// during a held press cannot commit.
-  bool _releasing = false;
-
-  /// Interval when the press started; a release that snaps back within half a
-  /// division of it (a thumb tap) keeps this exact value.
-  double? _startInterval;
-  bool _held = false;
-  bool _focused = false;
   bool _committing = false;
 
   /// The card the scale on screen was drawn for.
   String? _drawnCardId;
-  Timer? _holdTimer;
-
-  @override
-  void dispose() {
-    _holdTimer?.cancel();
-    super.dispose();
-  }
 
   /// While a hide is being sent, a rating would land on the next card.
   bool _isHiding(DeckStudyState state) =>
@@ -355,131 +333,6 @@ class _DeckViewIntervalSliderControlsState
     requestDeckStudyNextCard(context, cardId: cardId);
   }
 
-  void _endHold() {
-    _holdTimer?.cancel();
-    _held = false;
-  }
-
-  /// Clears a press the slider never finished (other button, gesture lost,
-  /// scale hidden mid-press). On pointer up it runs after the dispatch, so the
-  /// slider's own onChangeEnd has already seen the flag.
-  void _releasePointer() {
-    if (!mounted) return;
-    _pointerDown = false;
-    _releasing = false;
-    if (_held || (_holdTimer?.isActive ?? false)) setState(_endHold);
-  }
-
-  Widget _buildSlider(
-    BuildContext context,
-    DeckStudyState state, {
-    required bool hidden,
-  }) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    // Flutter Slider asserts min < max; study state can emit equal bounds
-    // (e.g. empty session → 0/0, or urgency 0). A collapsed range keeps the
-    // thumb in the middle, matching its neutral face and colour.
-    final minInterval = state.minInterval;
-    final collapsed = state.maxInterval <= minInterval;
-    final maxInterval = collapsed ? minInterval + 1 : state.maxInterval;
-    final value = collapsed
-        ? minInterval + 0.5
-        : state.selectedInterval.clamp(minInterval, maxInterval);
-    final color = intervalScaleColor(
-      state.selectedInterval,
-      state.minInterval,
-      state.maxInterval,
-    );
-    final showLabel =
-        _held ||
-        (_focused &&
-            FocusManager.instance.highlightMode ==
-                FocusHighlightMode.traditional);
-    return Listener(
-      onPointerDown: (_) => _pointerDown = true,
-      onPointerUp: (_) {
-        // Runs before the slider's own pointer-up handling (onChangeEnd).
-        _releasing = true;
-        scheduleMicrotask(_releasePointer);
-      },
-      // A cancelled press never commits: clear the flag before onChangeEnd.
-      onPointerCancel: (_) => _releasePointer(),
-      child: SliderTheme(
-        data: SliderTheme.of(context).copyWith(
-          trackHeight: 10,
-          trackShape: _IntervalScaleTrackShape(
-            tickColor: scheme.onSurface.withValues(alpha: 0.3),
-          ),
-          thumbShape: _IntervalFaceThumbShape(
-            textScaleFactor: MediaQuery.textScalerOf(context).scale(1),
-            position: intervalScalePosition(
-              state.selectedInterval,
-              state.minInterval,
-              state.maxInterval,
-            ),
-            showLabel: showLabel,
-          ),
-          overlayShape: const RoundSliderOverlayShape(overlayRadius: 24),
-          tickMarkShape: SliderTickMarkShape.noTickMark,
-          showValueIndicator: ShowValueIndicator.never,
-          thumbColor: color,
-          disabledThumbColor: color,
-          overlayColor: color.withValues(alpha: 0.12),
-          valueIndicatorTextStyle: theme.textTheme.labelSmall?.copyWith(
-            color: Colors.black,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        // Screen readers adjust with increase/decrease (which never commit)
-        // and submit the chosen interval with a double-tap.
-        child: MergeSemantics(
-          child: Semantics(
-            onTap: hidden ? null : _commit,
-            child: Slider(
-              value: value,
-              min: minInterval,
-              max: maxInterval,
-              divisions: 100,
-              label: formatReviewIntervalLabel(state.selectedInterval),
-              onChangeStart: hidden
-                  ? null
-                  : (_) {
-                      if (!_pointerDown) return;
-                      _startInterval = state.selectedInterval;
-                      _holdTimer?.cancel();
-                      _holdTimer = Timer(intervalHoldRevealDelay, () {
-                        if (mounted) setState(() => _held = true);
-                      });
-                    },
-              onChanged: hidden
-                  ? null
-                  : (double v) => requestDeckStudyIntervalSelected(
-                      context,
-                      v,
-                      cardId: _drawnCardId,
-                    ),
-              onChangeEnd: hidden
-                  ? null
-                  : (double v) {
-                      _endHold();
-                      if (!_pointerDown || !_releasing) return;
-                      _pointerDown = false;
-                      final start = _startInterval;
-                      final halfDivision = (maxInterval - minInterval) / 200;
-                      _commit(
-                        start != null && (v - start).abs() <= halfDivision
-                            ? start
-                            : v,
-                      );
-                    },
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -505,47 +358,6 @@ class _DeckViewIntervalSliderControlsState
       builder: (context, state) {
         _drawnCardId = state.cardDetail?.card.id;
         final hidden = _committing || state.isLoading || _isHiding(state);
-        final captionStyle = theme.textTheme.labelSmall?.copyWith(
-          color: scheme.onSurfaceVariant,
-        );
-
-        Widget buildScale() {
-          return Column(
-            spacing: 4,
-            children: [
-              Row(
-                children: [
-                  Text(loc.hard, style: captionStyle),
-                  Focus(
-                    canRequestFocus: false,
-                    skipTraversal: true,
-                    onFocusChange: (focused) {
-                      setState(() => _focused = focused);
-                    },
-                    onKeyEvent: (node, event) {
-                      final isEnter =
-                          event.logicalKey == LogicalKeyboardKey.enter ||
-                          event.logicalKey == LogicalKeyboardKey.numpadEnter;
-                      if (event is! KeyDownEvent || !isEnter || hidden) {
-                        return KeyEventResult.ignored;
-                      }
-                      _commit();
-                      return KeyEventResult.handled;
-                    },
-                    child: _buildSlider(context, state, hidden: hidden),
-                  ).expanded(),
-                  Text(loc.easy, style: captionStyle),
-                ],
-              ),
-              Text(
-                loc.scaleHint,
-                textAlign: TextAlign.center,
-                style: captionStyle,
-              ),
-            ],
-          );
-        }
-
         Widget buildPanel(bool isFront) {
           // Fade out once a review is committed so the scale does not vanish
           // abruptly while the next card loads.
@@ -574,7 +386,18 @@ class _DeckViewIntervalSliderControlsState
                           size: AppButtonSize.md,
                           fullWidth: true,
                         )
-                      : buildScale(),
+                      : IntervalScale(
+                          min: state.minInterval,
+                          max: state.maxInterval,
+                          value: state.selectedInterval,
+                          isDisabled: hidden,
+                          onChanged: (v) => requestDeckStudyIntervalSelected(
+                            context,
+                            v,
+                            cardId: _drawnCardId,
+                          ),
+                          onCommit: _commit,
+                        ),
                 ),
               ),
             ),
@@ -595,6 +418,214 @@ class _DeckViewIntervalSliderControlsState
           },
         );
       },
+    );
+  }
+}
+
+/// A hard ↔ easy colour scale from [min] to [max] seconds: tapping anywhere
+/// commits that interval on release; the number shows only while the pointer is
+/// held. Keyboard users move the thumb with the arrow keys (the number shows
+/// while focused) and commit with Enter.
+class IntervalScale extends StatefulWidget {
+  const IntervalScale({
+    super.key,
+    required this.min,
+    required this.max,
+    required this.value,
+    required this.onChanged,
+    required this.onCommit,
+    this.isDisabled = false,
+  });
+
+  final double min;
+  final double max;
+  final double value;
+  final bool isDisabled;
+  final ValueChanged<double> onChanged;
+
+  /// Called without an interval for the last one passed to [onChanged].
+  final void Function([double? value]) onCommit;
+
+  @override
+  State<IntervalScale> createState() => _IntervalScaleState();
+}
+
+class _IntervalScaleState extends State<IntervalScale> {
+  // Slider also fires onChangeEnd for arrow keys; only a pointer release
+  // commits, the keyboard commits with Enter.
+  bool _pointerDown = false;
+
+  /// True only while a pointer-up is being dispatched, so a keyboard step
+  /// during a held press cannot commit.
+  bool _releasing = false;
+
+  /// Interval when the press started; a release that snaps back within half a
+  /// division of it (a thumb tap) keeps this exact value.
+  double? _startInterval;
+  bool _held = false;
+  bool _focused = false;
+  Timer? _holdTimer;
+
+  @override
+  void dispose() {
+    _holdTimer?.cancel();
+    super.dispose();
+  }
+
+  void _endHold() {
+    _holdTimer?.cancel();
+    _held = false;
+  }
+
+  /// Clears a press the slider never finished (other button, gesture lost,
+  /// scale hidden mid-press). On pointer up it runs after the dispatch, so the
+  /// slider's own onChangeEnd has already seen the flag.
+  void _releasePointer() {
+    if (!mounted) return;
+    _pointerDown = false;
+    _releasing = false;
+    if (_held || (_holdTimer?.isActive ?? false)) setState(_endHold);
+  }
+
+  Widget _buildSlider(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    // Flutter Slider asserts min < max; study state can emit equal bounds
+    // (e.g. empty session → 0/0, or urgency 0). A collapsed range keeps the
+    // thumb in the middle, matching its neutral face and colour.
+    final minInterval = widget.min;
+    final collapsed = widget.max <= minInterval;
+    final maxInterval = collapsed ? minInterval + 1 : widget.max;
+    final value = collapsed
+        ? minInterval + 0.5
+        : widget.value.clamp(minInterval, maxInterval);
+    // The collapsed range is only drawn wider, never reported.
+    double bounded(double v) =>
+        collapsed ? minInterval : v.clamp(minInterval, maxInterval);
+    final color = intervalScaleColor(widget.value, widget.min, widget.max);
+    final showLabel =
+        _held ||
+        (_focused &&
+            FocusManager.instance.highlightMode ==
+                FocusHighlightMode.traditional);
+    return Listener(
+      onPointerDown: (_) => _pointerDown = true,
+      onPointerUp: (_) {
+        // Runs before the slider's own pointer-up handling (onChangeEnd).
+        _releasing = true;
+        scheduleMicrotask(_releasePointer);
+      },
+      // A cancelled press never commits: clear the flag before onChangeEnd.
+      onPointerCancel: (_) => _releasePointer(),
+      child: SliderTheme(
+        data: SliderTheme.of(context).copyWith(
+          trackHeight: 10,
+          trackShape: _IntervalScaleTrackShape(
+            tickColor: scheme.onSurface.withValues(alpha: 0.3),
+          ),
+          thumbShape: _IntervalFaceThumbShape(
+            textScaleFactor: MediaQuery.textScalerOf(context).scale(1),
+            position: intervalScalePosition(
+              widget.value,
+              widget.min,
+              widget.max,
+            ),
+            showLabel: showLabel,
+          ),
+          overlayShape: const RoundSliderOverlayShape(overlayRadius: 24),
+          tickMarkShape: SliderTickMarkShape.noTickMark,
+          showValueIndicator: ShowValueIndicator.never,
+          thumbColor: color,
+          disabledThumbColor: color,
+          overlayColor: color.withValues(alpha: 0.12),
+          valueIndicatorTextStyle: theme.textTheme.labelSmall?.copyWith(
+            color: Colors.black,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        // Screen readers adjust with increase/decrease (which never commit)
+        // and submit the chosen interval with a double-tap.
+        child: MergeSemantics(
+          child: Semantics(
+            onTap: widget.isDisabled ? null : widget.onCommit,
+            child: Slider(
+              value: value,
+              min: minInterval,
+              max: maxInterval,
+              divisions: 100,
+              label: formatReviewIntervalLabel(widget.value),
+              onChangeStart: widget.isDisabled
+                  ? null
+                  : (_) {
+                      if (!_pointerDown) return;
+                      _startInterval = widget.value;
+                      _holdTimer?.cancel();
+                      _holdTimer = Timer(intervalHoldRevealDelay, () {
+                        if (mounted) setState(() => _held = true);
+                      });
+                    },
+              onChanged: widget.isDisabled
+                  ? null
+                  : (v) => widget.onChanged(bounded(v)),
+              onChangeEnd: widget.isDisabled
+                  ? null
+                  : (double v) {
+                      _endHold();
+                      if (!_pointerDown || !_releasing) return;
+                      _pointerDown = false;
+                      final start = _startInterval;
+                      final halfDivision = (maxInterval - minInterval) / 200;
+                      widget.onCommit(
+                        bounded(
+                          start != null && (v - start).abs() <= halfDivision
+                              ? start
+                              : v,
+                        ),
+                      );
+                    },
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final loc = AppLocalizations.of(context)!;
+    final captionStyle = theme.textTheme.labelSmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    return Column(
+      spacing: 4,
+      children: [
+        Row(
+          children: [
+            Text(loc.hard, style: captionStyle),
+            Focus(
+              canRequestFocus: false,
+              skipTraversal: true,
+              onFocusChange: (focused) {
+                setState(() => _focused = focused);
+              },
+              onKeyEvent: (node, event) {
+                final isEnter =
+                    event.logicalKey == LogicalKeyboardKey.enter ||
+                    event.logicalKey == LogicalKeyboardKey.numpadEnter;
+                if (event is! KeyDownEvent || !isEnter || widget.isDisabled) {
+                  return KeyEventResult.ignored;
+                }
+                widget.onCommit();
+                return KeyEventResult.handled;
+              },
+              child: _buildSlider(context),
+            ).expanded(),
+            Text(loc.easy, style: captionStyle),
+          ],
+        ),
+        Text(loc.scaleHint, textAlign: TextAlign.center, style: captionStyle),
+      ],
     );
   }
 }

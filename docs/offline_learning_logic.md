@@ -86,10 +86,11 @@ Dealing uses only cards that still match a local fact. Front and back are built 
 
 ## Postpone reviews
 
-A deck offers to postpone cards before its first card, at most once per deck per local day: after at least 3 days without a review when at least 3 days’ worth of cards is due, or at any time when at least 5 days’ worth is due, also in a deck never reviewed. Due cards are seen and unseen cards together, and the scale goes down to about one day’s worth. Unseen cards can move further than seen cards. The same check runs when the user returns to a deck left open; if the card cannot be loaded again then, a retry screen replaces the old card. Design: `retentio-backend/docs/WIP-postpone-reviews.md`.
+A deck offers to postpone cards before its first card, at most once per deck per local day: after at least 3 days without a review when at least 3 days’ worth of cards is due. Due cards are seen and unseen cards together, and at most the whole break can be skipped. The same check runs when the user returns to a deck left open; if the card cannot be loaded again then, a retry screen replaces the old card. Design: `retentio-backend/docs/WIP-postpone-reviews.md`.
 
 - **Downloaded decks** work the same online and offline. The check and the preview use the local cards with the backend's rules. Skipping moves the local cards and queues the request in one write, so the user goes on at once.
-- **Upload order:** a queued postpone waits for every earlier operation of its deck, and later ones wait for it. A rejected review therefore holds it until the user retries or discards that review. The request carries the time of the skip, so the server moves the cards as of then, and the start of the unseen queue, so that a repeated request is recognized when only unseen cards moved.
+- **Upload order:** a queued postpone waits for every earlier operation of its deck, and later ones wait for it. A rejected review therefore holds it until the user retries or discards that review. The request carries the time of the skip, so the server moves the cards as of then.
+- **New cards that pile up** need no prompt: when more than one day’s worth is due, loading a card first moves the unseen cards later, by the fewest whole hours that leave at most that many due. The queue stops before its earliest visible card would move past now, so more can stay due for up to an hour. When that card is less than an hour overdue, nothing moves. The first review of a new card does the same as of that review, since more cards can fall due while it is open. Nothing is queued for it, because the server does the same before it saves that review. Hiding a new card instead of reviewing it can leave the two schedules about one new card's spacing apart, rounded to whole hours. This is accepted: the next download of the cards settles it.
 - **While it is queued**, a card refresh changes no local card, because the server still lists the old schedule.
 - **Once the server answered**, the cards are downloaded again, also after a success: a device clock that is off moves them differently. Cards with newer queued reviews are kept. If that download fails, each later sync tries it again; the local cards can be studied meanwhile.
 - **If the server refuses it** (400, 403, 404 or 409, also after a lost response), the operation is dropped and its schedule wins. The local copy is marked outdated until the cards were downloaded. Until then no local card is dealt, not even one prefetched before; the card on screen can still be answered; the study screen shows a retry button, and the deck list uses the server counts while online. No review is lost.
@@ -114,7 +115,9 @@ Same rules as backend `GetNextCard` with a `mode`:
 - If last review is in the future, the card is shown with it clamped to now and the same interval. Nothing is saved until the user reviews the card, so leaving keeps an unseen card in its place in the queue.
 - With `due` and no due card, the counts for the done screen (`meta.more` in the API) also come from the local cards, so studying more never waits for the network. Design: `retentio-backend/docs/WIP-study-more.md`.
 
-Review: last review is the earlier of the requested time and now. The new due time is last review + interval. Hide: mark that card hidden. Both write locally at once and append one pending upload each. Review and hide are never sent in the same request.
+Review: last review is the earlier of the requested time and now. The new due time is last review + interval. Hide and unhide: change that card's hidden mark. Both write locally at once and append one pending upload each. Review and hide are never sent in the same request.
+
+Correcting a recent review sends the same review again with another interval and its original time, so it is not counted twice. It is refused when the card changed since. The last 20 reviewed cards of each deck are remembered on the device (ids and times only), with the schedule from before the review, which gives the original scale.
 
 ## Stats
 
@@ -125,7 +128,7 @@ For a downloaded deck these numbers are recomputed locally and update as soon as
 - Due: not hidden, and due time ≤ now.
 - New today: the create day (UTC) is today.
 
-Lifetime and today review counts are not recomputed from local cards. They are the counters from the last server alignment, plus not-yet-uploaded reviews for this deck. After a UTC day boundary, and until the next alignment, today’s count starts at 0 and adds only pending reviews created today.
+Lifetime and today review counts are not recomputed from local cards. They are the counters from the last server alignment, plus not-yet-uploaded reviews for this deck, without corrections. After a UTC day boundary, and until the next alignment, today’s count starts at 0 and adds only pending reviews created today.
 
 Stats include every local card. Dealing drops cards with no matching fact, so the two can disagree.
 

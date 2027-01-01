@@ -123,6 +123,33 @@ double _leavingDx(WidgetTester tester) {
 
 void main() {
   group('tap-to-review interval scale', () {
+    testWidgets('equal bounds never report another interval', (tester) async {
+      await setupTestEnvironment();
+      addTearDown(tearDownTestEnvironment);
+      final changed = <double>[];
+      final committed = <double?>[];
+      await tester.pumpWidget(
+        buildTestableWidget(
+          Scaffold(
+            body: IntervalScale(
+              min: 600,
+              max: 600,
+              value: 600,
+              onChanged: changed.add,
+              onCommit: ([value]) => committed.add(value),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tapAt(_trackPoint(tester, 1));
+      await tester.pumpAndSettle();
+
+      expect(changed, isNotEmpty);
+      expect(changed.toSet(), {600});
+      expect(committed, [600]);
+    });
+
     testWidgets('draws the eyes and mouth in dark ink', (tester) async {
       await _pumpStudy(tester);
 

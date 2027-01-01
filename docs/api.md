@@ -906,7 +906,7 @@ See [done-rate-change-update.md](done-rate-change-update.md) for the full design
 
 ### Postpone reviews
 
-After a break, or with a large backlog, move the schedule later, as if some of the time had not passed. Unseen cards can move further than seen cards. Intervals and `rate` do not change, and there is no undo. Full design: [WIP-postpone-reviews.md](WIP-postpone-reviews.md).
+After a break, move the schedule later, as if some of the time had not passed. Intervals and `rate` do not change, and there is no undo. Full design: [WIP-postpone-reviews.md](WIP-postpone-reviews.md).
 
 #### Preview
 
@@ -919,13 +919,11 @@ After a break, or with a large backlog, move the schedule later, as if some of t
     "queue_start": 1765368000,
     "step_hours": 1,
     "break_steps": 2,
-    "max_steps": 4,
+    "max_steps": 2,
     "options": [
       { "due_reviews": 675, "due_new": 41, "oldest_due_days": 12 },
       { "due_reviews": 642, "due_new": 31, "oldest_due_days": 12 },
-      { "due_reviews": 610, "due_new": 21, "oldest_due_days": 11 },
-      { "due_reviews": 575, "due_new": 11, "oldest_due_days": 11 },
-      { "due_reviews": 540, "due_new": 1, "oldest_due_days": 11 }
+      { "due_reviews": 610, "due_new": 21, "oldest_due_days": 11 }
     ]
   },
   "meta": { "msg": "ok" }
@@ -935,27 +933,27 @@ After a break, or with a large backlog, move the schedule later, as if some of t
 - Time is skipped in steps of `step_hours` hours. `options[s]` describes the deck after skipping `s` steps, for `s` from 0 to `max_steps`. Hidden cards are not counted.
 - `due_reviews` counts the due seen cards and `due_new` the due unseen cards.
 - `oldest_due_days` is how late the oldest due seen card is, in whole days, or `null` when none is due.
-- `latest_review` (Unix seconds) is the last review in the deck, or `null` when it was never reviewed. Such a deck can be postponed too.
+- `latest_review` (Unix seconds) is the last review in the deck, or `null` when it was never reviewed. Such a deck has nothing to skip: `max_steps` is 0.
 - `queue_start` (Unix seconds) is the earliest due date of the visible unseen cards, or `null` without one.
 - `break_steps` is the number of full steps since `latest_review`. Skipping that many removes the whole break.
-- `max_steps` always covers the whole break, and more while at least `rate` cards stay due, seen and unseen together. Seen cards stop moving earlier: at the whole break, or while at least `rate` seen cards stay due.
+- `max_steps` equals `break_steps`: no more than the break can be skipped.
 
 #### Apply
 
 **Endpoint:** `POST /api/decks/{id}/postpone`
 
 ```json
-{ "steps": 4, "latest_review": 1765360800, "queue_start": 1765368000 }
+{ "steps": 2, "latest_review": 1765360800, "queue_start": 1765368000 }
 ```
 
-- `steps`: whole number from 1 to `max_steps`.
-- `latest_review`: the value from the preview. If the deck was reviewed or postponed since, the server answers **409** and changes nothing, so a retry never skips the same time twice. Leave it out for a deck never reviewed; `queue_start` is then required, and a review made since gives **409**.
-- `queue_start`: the value from the preview, checked in the same way, because `latest_review` stays the same when only unseen cards move. May be left out while seen cards move by all `steps`; otherwise a missing value gives **400**. Not checked with `postponed_at` in that case, since a fact added later may have rescheduled the unseen cards.
+- `steps`: whole number from 1 to `max_steps`. More is still accepted from older app versions, up to where about a day's worth, `rate`, stays due; it needs `queue_start` when seen cards cannot move as far.
+- `latest_review`: the value from the preview. If the deck was reviewed or postponed since, the server answers **409** and changes nothing, so a retry never skips the same time twice. Older app versions leave it out for a deck that was never reviewed, and then `queue_start` is required.
+- `queue_start` (optional): the value from the preview, checked in the same way. Not checked with `postponed_at`, since a fact added later may have rescheduled the unseen cards.
 - `postponed_at` (optional, Unix seconds): when the user skipped, for a request that was queued offline. The cards move, and `max_steps` is computed, as of that time; new cards added later do not move. A future value is replaced by the server time; a value not after `latest_review` gives **400**. Default: the server time.
 
 ```json
 {
-  "data": { "steps": 4, "now": 1765540800 },
+  "data": { "steps": 2, "now": 1765540800 },
   "meta": { "msg": "Reviews postponed successfully" }
 }
 ```
@@ -963,6 +961,10 @@ After a break, or with a large backlog, move the schedule later, as if some of t
 - `now` (Unix seconds) is the time the cards were moved at: `postponed_at` if it was used, otherwise the server time, so a client can move its local copy the same way.
 
 [Get Next Urgent Card](#get-next-urgent-card) tells clients when to offer this, in `meta.postpone_suggested`.
+
+#### New cards that pile up
+
+At most one day's worth of unseen cards, `rate`, stays due. When more are, the server moves all unseen cards of the deck later by the fewest whole hours that leave at most `rate` due, in their order and with their spacing. Seen cards do not move. There is no endpoint for it: it happens in [Get Next Urgent Card](#get-next-urgent-card), and before the first review of an unseen card is saved, as of its `last_review` and without the cards created after it. Because the cards move by whole hours, more than `rate` can stay due for up to an hour when the whole queue fell due within the last one.
 
 ---
 
@@ -2985,10 +2987,10 @@ Example: `GET /api/decks/{id}/card?tag_id=Kt8QmNz2&mode=due`
 | Field | Meaning |
 | ----- | ------- |
 | `latest_review` | Unix seconds of the last review in the deck. Omitted when it was never reviewed. |
-| `postpone_suggested` | `true` when the user should be offered to [postpone reviews](#postpone-reviews): at least `3 * rate` cards due and at least 3 days since the last review, or at least `5 * rate` cards due, also in a deck never reviewed; and skipping time would lower that number. Omitted otherwise. |
-| `days_away` | Full days since the last review, possibly 0, and 0 for a deck never reviewed. Only with `postpone_suggested`. |
+| `postpone_suggested` | `true` when the user should be offered to [postpone reviews](#postpone-reviews): at least `3 * rate` cards due and at least 3 days since the last review, and skipping time would lower that number. Omitted otherwise. |
+| `days_away` | Full days since the last review, at least 3. Only with `postpone_suggested`. |
 
-**`review_count`** (on `card` and `next_card`, and on each card of the card list) is how often the card was reviewed, early reviews included. Sending the card’s latest review again (same `last_review`) does not count, unless that time is in the future: it is stored as the time of each request. Hiding and postponing do not count. Reviews made before the field existed are not included.
+**`review_count`** (on `card` and `next_card`, and on each card of the card list) is how often the card was reviewed, early reviews included. Sending the card’s latest review again (same `last_review`), also with another `interval` to correct the answer, does not count, here or in the deck’s review totals, unless that time is in the future: it is stored as the time of each request. Hiding and postponing do not count. Reviews made before the field existed are not included.
 
 #### Study modes
 
@@ -3269,12 +3271,12 @@ After viewing a card, you need to update its interval based on how well you reme
 >
 > ```text
 > current_interval = due_date - last_review
-> if current_interval < 300:
->     current_interval = 300
+> if current_interval < 600:
+>     current_interval = 600
 > ```
 >
 > Short intervals (including the 1-second unseen-card marker) are floored to
-> 300 seconds before computing urgency and the ruler range.
+> 600 seconds before computing urgency and the ruler range.
 >
 > **Step 2 — Compute urgency:**
 >
@@ -4181,8 +4183,7 @@ Tag **name** validation (`POST /api/tags`, `PATCH /api/tags/{tagId}`, tag names 
 | `GET /api/decks/{id}/postpone` | **500** | `Error retrieving cards` |
 | `POST /api/decks/{id}/postpone` | **400** | `Invalid request payload` |
 | | **400** | `steps must be at least 1` / `steps must be at most {max_steps}` |
-| | **400** | `latest_review or queue_start is required` |
-| | **400** | `queue_start is required to skip this many steps` |
+| | **400** | `latest_review or queue_start is required` / `queue_start is required to skip this many steps` |
 | | **400** | `postponed_at must be after latest_review` |
 | | **409** | `Deck was reviewed or postponed since the preview` |
 | | **500** | `Error postponing reviews` |

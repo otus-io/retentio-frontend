@@ -59,6 +59,15 @@ void main() {
         _op('today', StudySyncType.review, _now),
         _op('yesterday', StudySyncType.review, _now - _day),
         _op('hide', StudySyncType.hide, _now),
+        const StudySyncOperation(
+          operationId: 'correction',
+          sequence: 2,
+          deckId: 'd1',
+          cardId: 'c',
+          type: StudySyncType.review,
+          createdAt: _now,
+          isCorrection: true,
+        ),
       ],
       nowSec: _now,
     );

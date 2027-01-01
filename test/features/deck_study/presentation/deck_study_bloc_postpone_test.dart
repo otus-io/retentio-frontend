@@ -243,58 +243,31 @@ void main() {
       }
     });
 
-    for (final (name, queueStart, isApplied) in [
-      ('was applied before', 900 + postponeStepSec, true),
-      ('was refused', 900, false),
+    for (final (name, latest, queueStart, isApplied) in [
+      // The card response may still name the time of the last real review.
+      ('a moved latest review as', 1000 + postponeStepSec, 900, true),
+      // New cards that piled up move the queue as well.
+      ('a moved queue alone not as', 1000, 900 + postponeStepSec, false),
     ]) {
-      test('a skip in a deck never reviewed that $name', () async {
-        PostponePreview unseen(int queueStart) => PostponePreview(
-          latestReview: null,
+      test('a conflict takes $name an applied skip', () async {
+        await open([loaded('a'), reloaded(1000)]);
+        final after = PostponePreview(
+          latestReview: latest,
           queueStart: queueStart,
-          breakSteps: 0,
+          breakSteps: 1,
           options: _preview.options,
         );
-        final result = DeckStudyLoadResult(
-          cardDetail: sampleCardDetail(id: 'a'),
-          postponeSuggested: true,
-        );
-        await open([result, result], preview: () async => unseen(900));
         harness.repository
           ..postponeOutcome = (() async => PostponeOutcome.conflict)
-          ..postponePreview = () async => unseen(queueStart);
+          ..postponePreview = () async => after;
         await send(const DeckStudyPostponeRequested(1));
 
-        expect(harness.repository.postponeRequests, [
-          (steps: 1, latestReview: null, queueStart: 900),
-        ]);
-        expect(state().postponePreview, isApplied ? isNull : unseen(900));
+        expect(state().postponePreview, isApplied ? isNull : after);
+        expect(state().cardDetail!.card.id, 'b');
         expect(
           await const PostponePromptLog().isAnswered('d1', now),
           isApplied,
         );
-      });
-    }
-
-    for (final (name, latest, queueStart) in [
-      ('only unseen cards', 1000, 900 + postponeStepSec),
-      ('seen cards', 1000 + postponeStepSec, 900),
-    ]) {
-      // The card response may still name the time of the last real review.
-      test('the preview shows that $name were moved before', () async {
-        await open([loaded('a'), reloaded(1000)]);
-        harness.repository
-          ..postponeOutcome = (() async => PostponeOutcome.conflict)
-          ..postponePreview = () async => PostponePreview(
-            latestReview: latest,
-            queueStart: queueStart,
-            breakSteps: 1,
-            options: _preview.options,
-          );
-        await send(const DeckStudyPostponeRequested(1));
-
-        expect(state().postponePreview, isNull);
-        expect(state().cardDetail!.card.id, 'b');
-        expect(await const PostponePromptLog().isAnswered('d1', now), isTrue);
       });
     }
 
@@ -677,21 +650,6 @@ void main() {
       expect(harness.repository.loadCalls, 3);
     });
 
-    test('offers a backlog again without a break', () async {
-      await open([
-        loaded('a', since: recent),
-        loaded('a', since: recent),
-      ], preview: () async => null);
-      expect(state().postponePreview, isNull);
-
-      harness.repository.postponePreview = () async => _preview;
-      await send(const DeckStudyReturned());
-
-      expect(state().postponePreview, _preview);
-      expect(state().cardDetail!.card.id, 'a');
-      expect(harness.repository.loadCalls, 2);
-    });
-
     test('does not offer again after the break ended elsewhere', () async {
       await open([
         loaded('a'),
@@ -901,8 +859,8 @@ void main() {
       expect(state().postponePreview, isNull);
 
       harness.repository.postponePreview = () async => PostponePreview(
-        latestReview: _preview.latestReview,
-        queueStart: _preview.queueStart! + postponeStepSec,
+        latestReview: _preview.latestReview! + postponeStepSec,
+        queueStart: _preview.queueStart,
         breakSteps: 1,
         options: _preview.options,
       );
@@ -928,8 +886,8 @@ void main() {
       expect(state().postponePreview, isNull);
 
       final later = PostponePreview(
-        latestReview: _preview.latestReview,
-        queueStart: _preview.queueStart! + postponeStepSec,
+        latestReview: _preview.latestReview! + postponeStepSec,
+        queueStart: _preview.queueStart,
         breakSteps: 1,
         options: _preview.options,
       );

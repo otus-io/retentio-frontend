@@ -2969,13 +2969,6 @@
       "count": { "type": "int" }
     }
   },
-  "postponeBacklog": "{count, plural, =1{1 card has} other{{count} cards have}} piled up.",
-  "@postponeBacklog": {
-    "description": "Like postponeSummary, when the last review was less than 3 days ago",
-    "placeholders": {
-      "count": { "type": "int" }
-    }
-  },
   "postponeDue": "{count, plural, =1{1 card} other{{count} cards}}",
   "@postponeDue": {
     "description": "Cards to review today, at the ends and handle of the postpone slider",
@@ -3140,5 +3133,69 @@
     "placeholders": {
       "count": { "type": "int" }
     }
+  },
+  "hideCardConfirm": "This card won't show up in your review queue anymore. You can unhide it from the deck menu.",
+  "@hideCardConfirm": {
+    "description": "Body of the dialog to hide the current card"
+  },
+  "hiddenCards": "Hidden cards",
+  "@hiddenCards": {
+    "description": "Deck menu item and sheet title"
+  },
+  "hiddenCardsHint": "These cards are not scheduled.",
+  "@hiddenCardsHint": {
+    "description": "Above the list of hidden cards"
+  },
+  "hiddenCardsEmpty": "No hidden cards",
+  "@hiddenCardsEmpty": {
+    "description": "Shown when the deck has no hidden cards"
+  },
+  "unhideCard": "Unhide",
+  "@unhideCard": {
+    "description": "Button that puts a hidden card back into study"
+  },
+  "recentReviews": "Recent reviews",
+  "@recentReviews": {
+    "description": "Deck menu item and sheet title"
+  },
+  "recentReviewsHint": "Tap a card to change your answer.",
+  "@recentReviewsHint": {
+    "description": "Above the list of recent reviews"
+  },
+  "recentReviewsEmpty": "No recent reviews on this device",
+  "@recentReviewsEmpty": {
+    "description": "Shown when no review can be listed"
+  },
+  "recentReviewAgo": "{ago} ago",
+  "@recentReviewAgo": {
+    "description": "Time since a review, such as '8 min'",
+    "placeholders": {
+      "ago": {
+        "type": "String"
+      }
+    }
+  },
+  "recentReviewSummary": "{ago} ago · next after {interval}",
+  "@recentReviewSummary": {
+    "description": "Time since a review and its interval, both such as '8 min'",
+    "placeholders": {
+      "ago": { "type": "String" },
+      "interval": { "type": "String" }
+    }
+  },
+  "recentReviewChanged": "{ago} ago · changed since",
+  "@recentReviewChanged": {
+    "description": "A review that can no longer be corrected",
+    "placeholders": {
+      "ago": { "type": "String" }
+    }
+  },
+  "cardListLoadFailed": "Could not load the cards",
+  "@cardListLoadFailed": {
+    "description": "Shown with a retry button"
+  },
+  "cardListSaveFailed": "Could not save the change. Please try again.",
+  "@cardListSaveFailed": {
+    "description": "A card was not unhidden or its review not corrected"
   }
 }

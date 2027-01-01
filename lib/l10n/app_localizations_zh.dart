@@ -2526,11 +2526,6 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String postponeBacklog(int count) {
-    return '$count张卡片积攒成堆。';
-  }
-
-  @override
   String postponeDue(int count) {
     return '$count 张';
   }
@@ -2652,4 +2647,49 @@ class AppLocalizationsZh extends AppLocalizations {
   String countdownDays(int count) {
     return '$count 天';
   }
+
+  @override
+  String get hideCardConfirm => '这张卡片将不再出现在你的复习队列中。你可以在卡组菜单中取消隐藏。';
+
+  @override
+  String get hiddenCards => '已隐藏的卡片';
+
+  @override
+  String get hiddenCardsHint => '这些卡片不会安排复习。';
+
+  @override
+  String get hiddenCardsEmpty => '没有已隐藏的卡片';
+
+  @override
+  String get unhideCard => '取消隐藏';
+
+  @override
+  String get recentReviews => '最近复习';
+
+  @override
+  String get recentReviewsHint => '点按卡片可更改你的回答。';
+
+  @override
+  String get recentReviewsEmpty => '此设备上没有最近的复习';
+
+  @override
+  String recentReviewAgo(String ago) {
+    return '$ago前';
+  }
+
+  @override
+  String recentReviewSummary(String ago, String interval) {
+    return '$ago前 · $interval后复习';
+  }
+
+  @override
+  String recentReviewChanged(String ago) {
+    return '$ago前 · 之后已变更';
+  }
+
+  @override
+  String get cardListLoadFailed => '无法加载卡片';
+
+  @override
+  String get cardListSaveFailed => '无法保存更改，请重试。';
 }

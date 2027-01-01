@@ -1,5 +1,3 @@
-import 'dart:math';
-
 import 'package:equatable/equatable.dart';
 
 /// Full days without a review that make a break long enough to prompt for.
@@ -7,9 +5,6 @@ const postponeAwayDays = 3;
 
 /// Days' worth of due cards (multiples of the deck rate) worth a prompt.
 const postponeDueRates = 3;
-
-/// The same without such a break: a backlog this large prompts at any time.
-const postponeBacklogRates = 5;
 
 /// One step of a postpone, which moves the latest review as far.
 const postponeStepSec = postponeStepHours * Duration.secondsPerHour;
@@ -22,21 +17,14 @@ bool isPostponeBreak(int? latestReview, int nowSec) =>
     latestReview != null &&
     nowSec - latestReview >= postponeAwayDays * Duration.secondsPerDay;
 
-/// Whether [due] cards are enough for a prompt. Not while the device clock is
-/// behind the latest review, since the server refuses such an offline postpone.
-/// A deck never reviewed has no [latestReview].
+/// Whether there was a break and [due] cards are enough for a prompt. A deck
+/// never reviewed has no [latestReview], and so no break.
 bool isPostponePile(
   int due, {
   required int? latestReview,
   required int rate,
   required int nowSec,
-}) =>
-    (latestReview == null || latestReview < nowSec) &&
-    due >=
-        rate *
-            (isPostponeBreak(latestReview, nowSec)
-                ? postponeDueRates
-                : postponeBacklogRates);
+}) => isPostponeBreak(latestReview, nowSec) && due >= rate * postponeDueRates;
 
 /// The deck after skipping some steps. Hidden cards are not counted.
 class PostponeOption extends Equatable {
@@ -72,7 +60,6 @@ class PostponePreview extends Equatable {
     required this.breakSteps,
     required this.options,
     this.queueStart,
-    this.seenSteps = 0,
   });
 
   /// Null when the deck was never reviewed.
@@ -85,10 +72,6 @@ class PostponePreview extends Equatable {
   /// Earliest due date of the visible unseen cards, null without one. Sent
   /// back, as [latestReview] stays the same when only unseen cards move.
   final int? queueStart;
-
-  /// Seen cards move by at most this many steps. Only set for a preview built
-  /// from local cards.
-  final int seenSteps;
 
   int get maxSteps => options.length - 1;
 
@@ -154,52 +137,27 @@ class PostponePreview extends Equatable {
       ) &&
       options.last.due < options.first.due;
 
-  /// Whether the deck is the one of [before] after skipping [steps]. Seen or
-  /// unseen cards may have stayed where they were. After more than
-  /// [breakSteps], the latest review is the time of the skip. An actual review
-  /// looks the same, but leaves an overdue queue in place, or without one
-  /// about as many cards due as before.
+  /// Whether the deck is the one of [before] after skipping [steps]. That moves
+  /// the latest review by as much. After a newer review only the queue tells.
+  /// The queue alone is not enough: it also moves when new cards pile up.
   bool isAfter(PostponePreview before, int steps) {
     final moved = steps * postponeStepSec;
     final start = before.queueStart;
-    if (start != null && queueStart == start + moved) return true;
-    final latest = latestReview;
     final latestBefore = before.latestReview;
-    if (latest == null || latestBefore == null) return false;
-    if (latest == latestBefore + moved) return true;
-    if (steps <= before.breakSteps ||
-        latest <= latestBefore + before.breakSteps * postponeStepSec) {
-      return false;
-    }
-    final expectedStart = _queueStartAfter(start, steps, latest);
-    if (expectedStart != start) return queueStart == expectedStart;
-    final due = options.first.due;
-    return due - before.options[steps].due < before.options.first.due - due;
-  }
-
-  /// The queue moves by whole steps, never past the time of the skip.
-  static int? _queueStartAfter(int? start, int steps, int nowSec) {
-    if (start == null || start > nowSec) return start;
-    final queueSteps = (nowSec - start) ~/ postponeStepSec;
-    return start + min(steps, queueSteps) * postponeStepSec;
-  }
-
-  /// Full days of a break, null without one.
-  int? daysAway(int nowSec) {
     final latest = latestReview;
-    return latest != null && isPostponeBreak(latest, nowSec)
-        ? (nowSec - latest) ~/ Duration.secondsPerDay
-        : null;
+    if (latestBefore == null || latest == null) return false;
+    return latest == latestBefore + moved ||
+        latest > latestBefore + moved &&
+            start != null &&
+            queueStart == start + moved;
   }
+
+  /// Full days of the break. Counted by the one that built the preview, so a
+  /// device clock that is off does not change it.
+  int get daysAway => breakSteps * postponeStepHours ~/ Duration.hoursPerDay;
 
   @override
-  List<Object?> get props => [
-    latestReview,
-    breakSteps,
-    options,
-    queueStart,
-    seenSteps,
-  ];
+  List<Object?> get props => [latestReview, breakSteps, options, queueStart];
 }
 
 enum PostponeOutcome {

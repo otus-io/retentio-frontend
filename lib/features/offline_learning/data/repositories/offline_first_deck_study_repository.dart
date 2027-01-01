@@ -178,7 +178,7 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
     }
     final now = _nowSec();
     final sinceNow = Stopwatch()..start();
-    final cards = await store.getCards(deckId);
+    final cards = await _cappedCards(store, deck, now);
     final snapshot = {for (final c in cards) c.id: c};
     final latestReview = latestReviewOf(cards);
     final facts = {for (final f in await store.getFacts(deckId)) f.id: f};
@@ -251,6 +251,31 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
     );
   }
 
+  /// The cards after moving new cards that piled up later, see [capNewCards].
+  /// Nothing is queued: the server does the same when it gets the first review
+  /// of a new card.
+  Future<List<OfflineCard>> _cappedCards(
+    OfflineLearningStore store,
+    OfflineDeck deck,
+    int now,
+  ) async {
+    final cards = await store.getCards(deck.id);
+    final rate = (await _currentRow(store, deck)).rate;
+    if (identical(capNewCards(cards, rate: rate, nowSec: now), cards)) {
+      return cards;
+    }
+    await _writeCards(
+      deck.id,
+      () => store.applyDeckChange(
+        deck.id,
+        (row, current) => row == null
+            ? null
+            : (capNewCards(current, rate: row.rate, nowSec: now), null),
+      ),
+    );
+    return store.getCards(deck.id);
+  }
+
   /// Downloads the cards again when a postpone left them outdated. False while
   /// that fails, so the pile from before the postpone is never dealt. While the
   /// server may still apply it, each load downloads them again.
@@ -294,7 +319,6 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
     if (row.cardsOutdated) return null;
     final preview = buildPostponePreview(
       await store.getCards(deckId),
-      rate: row.rate,
       nowSec: now,
     );
     return preview.isSuggested(rate: row.rate, nowSec: now) ? preview : null;
@@ -346,26 +370,18 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
       var isConflict = false;
       await store.applyDeckChange(deckId, (deck, cards) {
         final now = _nowSec();
-        // The server refuses more steps than its own preview has, which are
-        // fewer once the rate was raised.
         final current = deck == null || deck.cardsOutdated
             ? null
-            : buildPostponePreview(cards, rate: deck.rate, nowSec: now);
+            : buildPostponePreview(cards, nowSec: now);
         if (current == null ||
             current.latestReview != latestReview ||
-            (latestReview != null && latestReview >= now) ||
             current.queueStart != queueStart ||
             steps > current.maxSteps) {
           isConflict = true;
           return null;
         }
         return (
-          postponeCards(
-            cards,
-            steps: steps,
-            seenSteps: current.seenSteps,
-            nowSec: now,
-          ),
+          postponeCards(cards, steps: steps, nowSec: now),
           StudySyncOperation(
             operationId: _newOperationId(),
             sequence: sequence,
@@ -471,6 +487,34 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
   }
 
   @override
+  Future<List<Card>> loadCards(
+    String deckId,
+    bool Function(Card card) test,
+  ) async {
+    if (await _localDeck(deckId) == null) {
+      return _remote.loadCards(deckId, test);
+    }
+    final store = (await _store)!;
+    if (!await _turns.run(deckId, () => _hasCurrentCards(store, deckId))) {
+      throw StateError('local cards are outdated');
+    }
+    final deck = await store.getDeck(deckId);
+    if (deck == null) throw StateError('deck was removed');
+    final facts = {for (final f in await store.getFacts(deckId)) f.id: f};
+    return [
+      for (final c in await store.getCards(deckId))
+        if (facts[c.factId] case final fact?)
+          buildOfflineCardDetail(
+            card: c,
+            fact: fact,
+            deckFields: deck.fields,
+            urgency: 0,
+            resolveMedia: (id) => id,
+          ).card,
+    ].where(test).toList();
+  }
+
+  @override
   Future<bool> submitCard(DeckStudySubmitRequest request) async {
     final deck = await _localDeck(request.deckId);
     if (deck == null) return _remote.submitCard(request);
@@ -479,31 +523,59 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
     var submitted = false;
     Future<void> persist() async {
       if (_removalsOf(request.deckId) != removals) return;
-      final card = await store.getCard(request.deckId, request.cardId);
-      if (card == null) return;
-      final now = _nowSec();
-      final isReview = request.type == DeckStudySubmitType.review;
-      final updated = isReview
-          ? applyReview(
-              card,
-              intervalSec: request.intervalSeconds ?? 0,
-              lastReviewSec: request.lastReviewSeconds ?? now,
-              nowSec: now,
-            )
-          : applyHide(card);
-      final op = StudySyncOperation(
-        operationId: _newOperationId(),
-        sequence: await store.nextSequence(),
-        deckId: request.deckId,
-        cardId: card.id,
-        type: isReview ? StudySyncType.review : StudySyncType.hide,
-        createdAt: now,
-        interval: isReview ? request.intervalSeconds : null,
-        lastReview: isReview ? updated.lastReview : null,
-        hidden: isReview ? null : true,
-      );
-      await store.applyLocalChange([updated], op);
-      submitted = true;
+      var accepted = false;
+      final sequence = await store.nextSequence();
+      await store.applyDeckChange(request.deckId, (row, cards) {
+        final card = cards
+            .where((card) => card.id == request.cardId)
+            .firstOrNull;
+        if (card == null) return null;
+        final isCorrection = request.expectedDueDate != null;
+        if (isCorrection &&
+            (row == null ||
+                row.cardsOutdated ||
+                !request.corrects(card.lastReview, card.dueDate))) {
+          return null;
+        }
+        final now = _nowSec();
+        final isReview = request.type == DeckStudySubmitType.review;
+        final updated = isReview
+            ? applyReview(
+                card,
+                intervalSec: request.intervalSeconds ?? 0,
+                lastReviewSec: request.lastReviewSeconds ?? now,
+                nowSec: now,
+              )
+            : applyHide(card, hidden: request.hidden ?? true);
+        // More new cards can fall due while the card is open. The server moves
+        // them as of the review, so the same happens here.
+        final capped = isReview && isUnseen(card) && row != null
+            ? capNewCards(cards, rate: row.rate, nowSec: updated.lastReview)
+            : cards;
+        accepted = true;
+        return (
+          [
+            if (!identical(capped, cards))
+              for (final c in capped)
+                if (c.id != card.id && isUnseen(c)) c,
+            updated,
+          ],
+          StudySyncOperation(
+            operationId: _newOperationId(),
+            sequence: sequence,
+            deckId: request.deckId,
+            cardId: card.id,
+            type: isReview ? StudySyncType.review : StudySyncType.hide,
+            createdAt: now,
+            interval: isReview ? request.intervalSeconds : null,
+            lastReview: isReview ? updated.lastReview : null,
+            hidden: isReview ? null : updated.hidden,
+            isCorrection: isCorrection,
+          ),
+        );
+      });
+      // [_writeCards] may only log a failed write, so not before it is done.
+      submitted = accepted;
     }
 
     await _writeCards(request.deckId, persist);

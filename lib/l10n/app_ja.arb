@@ -761,7 +761,6 @@
   "fieldTagUse": "タグ「{tag}」を使う",
   "postponeHeading": "全部復習しなくても大丈夫。\n今日の枚数を選びましょう。",
   "postponeSummary": "{days} 日間復習していないので、\n{count} 枚のカードがたまっています。",
-  "postponeBacklog": "{count} 枚のカードがたまっています。",
   "postponeDue": "{count} 枚",
   "postponeSplit": "要復習 {reviews} 枚、新規 {newCards} 枚",
   "postponeWholeDeck": "「{tag}」だけでなく、デッキ全体が対象です。",
@@ -788,5 +787,18 @@
   "countdownSeconds": "{count} 秒",
   "countdownMinutes": "{count} 分",
   "countdownHours": "{count} 時間",
-  "countdownDays": "{count} 日"
+  "countdownDays": "{count} 日",
+  "hideCardConfirm": "このカードは復習キューに表示されなくなります。デッキメニューから再表示できます。",
+  "hiddenCards": "非表示のカード",
+  "hiddenCardsHint": "これらのカードは復習の予定に入りません。",
+  "hiddenCardsEmpty": "非表示のカードはありません",
+  "unhideCard": "再表示",
+  "recentReviews": "最近の復習",
+  "recentReviewsHint": "カードをタップすると回答を変更できます。",
+  "recentReviewsEmpty": "この端末での最近の復習はありません",
+  "recentReviewAgo": "{ago}前",
+  "recentReviewSummary": "{ago}前 · 次は{interval}後",
+  "recentReviewChanged": "{ago}前 · その後変更あり",
+  "cardListLoadFailed": "カードを読み込めませんでした",
+  "cardListSaveFailed": "変更を保存できませんでした。もう一度お試しください。"
 }

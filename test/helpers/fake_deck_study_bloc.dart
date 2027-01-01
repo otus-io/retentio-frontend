@@ -24,7 +24,10 @@ class FakeDeckStudyRepository implements DeckStudyRepository {
 
   final List<DeckStudyLoadResult> _loadResults;
   final List<Tag> deckTags;
-  final bool submitShouldSucceed;
+  bool submitShouldSucceed;
+
+  /// When set, a submit answers with this instead.
+  Future<bool>? submitAnswer;
   final bool deleteShouldSucceed;
   final DeckStudyLoadResult fallbackResult;
 
@@ -95,6 +98,15 @@ class FakeDeckStudyRepository implements DeckStudyRepository {
     return _loadResults.last;
   }
 
+  /// Answers [loadCards] after its test; throw here for error cases.
+  Future<List<Card>> Function() cards = () async => const [];
+
+  @override
+  Future<List<Card>> loadCards(
+    String deckId,
+    bool Function(Card card) test,
+  ) async => (await cards()).where(test).toList();
+
   @override
   Future<bool> submitCard(DeckStudySubmitRequest request) async {
     submitRequests.add(request);
@@ -103,7 +115,7 @@ class FakeDeckStudyRepository implements DeckStudyRepository {
     } else {
       reviewSubmitCalls += 1;
     }
-    return submitShouldSucceed;
+    return submitAnswer ?? submitShouldSucceed;
   }
 
   @override
