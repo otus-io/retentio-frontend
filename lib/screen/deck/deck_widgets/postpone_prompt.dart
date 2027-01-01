@@ -22,8 +22,8 @@ class PostponePrompt extends StatefulWidget {
 
   final PostponePreview preview;
 
-  /// Null when the user was not away.
-  final int? daysAway;
+  /// Full days since the last review.
+  final int daysAway;
   final bool isBusy;
 
   /// Called when every card stays due.
@@ -50,17 +50,14 @@ class _PostponePromptState extends State<PostponePrompt> {
   }
 
   /// Starts at the whole break, or at the nearest stop that moves any card.
-  /// Without a break it starts at the fewest cards.
   void _reset() {
     final PostponePreview(:options, :breakSteps, :stops) = widget.preview;
     final due = options[breakSteps].due;
     _stops = stops;
-    _position = widget.daysAway == null
-        ? 0
-        : min(
-            stops.indexWhere((steps) => options[steps].due == due),
-            stops.length - 2,
-          );
+    _position = min(
+      stops.indexWhere((steps) => options[steps].due == due),
+      stops.length - 2,
+    );
   }
 
   @override
@@ -92,13 +89,7 @@ class _PostponePromptState extends State<PostponePrompt> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Text(
-                        switch (widget.daysAway) {
-                          final days? => loc.postponeSummary(
-                            days,
-                            options.first.due,
-                          ),
-                          null => loc.postponeBacklog(options.first.due),
-                        },
+                        loc.postponeSummary(widget.daysAway, options.first.due),
                         textAlign: TextAlign.center,
                         style: textTheme.titleLarge?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,

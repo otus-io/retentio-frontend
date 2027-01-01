@@ -1014,6 +1014,68 @@ void main() {
       );
     }
 
+    test(
+      'new cards due while a new card was open move at its review',
+      () async {
+        await seed([
+          for (var i = 1; i <= 5; i++)
+            _card('u$i', 'f1', last: now - i * day - 1, due: now - i * day),
+        ]);
+        expect(
+          (await repo(
+            now: now,
+          ).loadNextDueCard(deckId: 'd1')).cardDetail?.card.id,
+          'u5',
+        );
+        // Loading moved the queue by 97 steps, so u4 is due in an hour.
+        final reviewedAt = now + 2 * 3600;
+        await repo(now: reviewedAt + 9 * day).submitCard(
+          DeckStudySubmitRequest.review(
+            deckId: 'd1',
+            cardId: 'u5',
+            intervalSeconds: 600,
+            lastReviewSeconds: reviewedAt,
+          ),
+        );
+
+        // The server moves the original queue by 99 steps as of that review.
+        for (var i = 1; i <= 4; i++) {
+          final card = (await store.getCard('d1', 'u$i'))!;
+          expect(card.dueDate, now - i * day + 99 * 3600, reason: 'u$i');
+          expect(card.dirty, isFalse, reason: 'u$i');
+        }
+        final reviewed = (await store.getCard('d1', 'u5'))!;
+        expect(
+          (reviewed.lastReview, reviewed.dueDate, reviewed.dirty),
+          (reviewedAt, reviewedAt + 600, true),
+        );
+        expect((await store.getOperations()).single.lastReview, reviewedAt);
+      },
+    );
+
+    test('hiding a card or reviewing a seen one moves no new cards', () async {
+      final queue = [
+        for (var i = 1; i <= 5; i++)
+          _card('u$i', 'f1', last: now - i * day - 1, due: now - i * day),
+      ];
+      await seed([...queue, duePile[1]]);
+      final r = repo(now: now);
+      await r.submitCard(
+        DeckStudySubmitRequest.hide(deckId: 'd1', cardId: 'u5'),
+      );
+      await r.submitCard(
+        DeckStudySubmitRequest.review(
+          deckId: 'd1',
+          cardId: 'c2',
+          intervalSeconds: 600,
+          lastReviewSeconds: now,
+        ),
+      );
+      for (final card in queue.take(4)) {
+        expect((await store.getCard('d1', card.id))!.dueDate, card.dueDate);
+      }
+    });
+
     test('a deck removed before its new cards move stays removed', () async {
       await seed([
         for (var i = 1; i <= 5; i++)

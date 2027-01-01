@@ -2969,13 +2969,6 @@
       "count": { "type": "int" }
     }
   },
-  "postponeBacklog": "{count, plural, =1{1 card has} other{{count} cards have}} piled up.",
-  "@postponeBacklog": {
-    "description": "Like postponeSummary, when the last review was less than 3 days ago",
-    "placeholders": {
-      "count": { "type": "int" }
-    }
-  },
   "postponeDue": "{count, plural, =1{1 card} other{{count} cards}}",
   "@postponeDue": {
     "description": "Cards to review today, at the ends and handle of the postpone slider",

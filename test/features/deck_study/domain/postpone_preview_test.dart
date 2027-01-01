@@ -130,47 +130,26 @@ void main() {
   });
 
   test('isAfter recognizes a skip that was applied', () {
-    PostponePreview at(int latestReview, int? queueStart, {int due = 9}) =>
-        PostponePreview(
-          latestReview: latestReview,
-          queueStart: queueStart,
-          breakSteps: 2,
-          options: [
-            PostponeOption(dueReviews: due, dueNew: 0),
-            const PostponeOption(dueReviews: 8, dueNew: 0),
-            const PostponeOption(dueReviews: 7, dueNew: 0),
-            const PostponeOption(dueReviews: 5, dueNew: 0),
-          ],
-        );
-    const step = postponeStepSec;
-    final before = at(1000, 900);
-    for (final (steps, latestReview, queueStart, expected) in [
-      (2, 1000 + 2 * step, 900, true),
-      (2, 1000, 900 + 2 * step, true),
-      (2, 1000, 900, false),
-      (2, 1000 + 2 * step + 60, 900, false),
-      // Past the last review, seen cards stop at the time of the skip.
-      (3, 1000 + 2 * step + 60, 900 + 2 * step, true),
+    PostponePreview at(int? latestReview, int? queueStart) => PostponePreview(
+      latestReview: latestReview,
+      queueStart: queueStart,
+      breakSteps: 0,
+      options: const [],
+    );
+    const moved = 2 * postponeStepSec;
+    for (final (before, after, expected) in [
+      (at(1000, 900), at(1000 + moved, 900 + moved), true),
+      (at(1000, 900), at(1000 + moved, 900), true),
+      // Reviewed after the skip, so only the queue tells.
+      (at(1000, 900), at(1060 + moved, 900 + moved), true),
+      (at(1000, 900), at(1000, 900), false),
       // A review elsewhere leaves the queue in place.
-      (3, 1000 + 2 * step + 60, 900, false),
-      (3, 1000 + 2 * step, 900 + 2 * step, false),
+      (at(1000, 900), at(1060 + moved, 900), false),
+      (at(1000, null), at(1000 + moved, null), true),
+      (at(1000, null), at(1000, null), false),
+      (at(null, 900), at(null, 900), false),
     ]) {
-      expect(
-        at(latestReview, queueStart).isAfter(before, steps),
-        expected,
-        reason: '$steps steps, $latestReview, $queueStart',
-      );
-    }
-    expect(at(1000, null).isAfter(at(1000, null), 1), isFalse);
-    // Such a queue could not move, so the number of due cards decides.
-    for (final start in [null, 1000 + 3 * step]) {
-      for (final (due, expected) in [(5, true), (6, true), (8, false)]) {
-        expect(
-          at(1060 + 2 * step, start, due: due).isAfter(at(1000, start), 3),
-          expected,
-          reason: '$due due, queue from $start',
-        );
-      }
+      expect(after.isAfter(before, 2), expected, reason: '$before, $after');
     }
   });
 
@@ -181,32 +160,16 @@ void main() {
 
     expect(preview.latestReview, isNull);
     expect(preview.isSuggested(rate: 1, nowSec: 100 * _day), isFalse);
-    expect(preview.daysAway(100 * _day), isNull);
   });
 
-  test('isAfter goes by the queue alone without a latest review', () {
-    PostponePreview at(int? latestReview, int queueStart) => PostponePreview(
-      latestReview: latestReview,
-      queueStart: queueStart,
-      breakSteps: 0,
-      options: const [
-        PostponeOption(dueReviews: 0, dueNew: 9),
-        PostponeOption(dueReviews: 0, dueNew: 5),
-      ],
-    );
-    final before = at(null, 900);
-
-    expect(at(null, 900 + postponeStepSec).isAfter(before, 1), isTrue);
-    expect(before.isAfter(before, 1), isFalse);
-    expect(at(5000, 1000).isAfter(before, 1), isFalse);
-    expect(before.isAfter(at(5000, 900), 1), isFalse);
-  });
-
-  test('daysAway counts full days of a break', () {
-    final preview = PostponePreview.tryFromApiData(_payload())!;
-
-    expect(preview.daysAway(1000 + 11 * _day - 1), 10);
-    expect(preview.daysAway(1000 + 3 * _day), 3);
-    expect(preview.daysAway(1000 + 3 * _day - 1), isNull);
+  test('daysAway counts full days of the break', () {
+    for (final (steps, days) in [(72, 3), (95, 3), (96, 4)]) {
+      final preview = PostponePreview(
+        latestReview: 1000,
+        breakSteps: steps,
+        options: const [],
+      );
+      expect(preview.daysAway, days, reason: '$steps');
+    }
   });
 }

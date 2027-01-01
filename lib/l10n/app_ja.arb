@@ -761,7 +761,6 @@
   "fieldTagUse": "タグ「{tag}」を使う",
   "postponeHeading": "全部復習しなくても大丈夫。\n今日の枚数を選びましょう。",
   "postponeSummary": "{days} 日間復習していないので、\n{count} 枚のカードがたまっています。",
-  "postponeBacklog": "{count} 枚のカードがたまっています。",
   "postponeDue": "{count} 枚",
   "postponeSplit": "要復習 {reviews} 枚、新規 {newCards} 枚",
   "postponeWholeDeck": "「{tag}」だけでなく、デッキ全体が対象です。",

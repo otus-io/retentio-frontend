@@ -337,7 +337,7 @@ class DeckStudyBloc extends Cubit<DeckStudyState> {
 
     _countAgain(card, isRemoved: hideCurrentCard);
     if (!hideCurrentCard) {
-      // The break is over, and the backlog may be small enough by now.
+      // The break is over, so there is nothing left to offer.
       _offerPending = false;
       _latestReview = _nowSec();
       if (state.mode == StudyMode.due) _hasReviewedDue = true;

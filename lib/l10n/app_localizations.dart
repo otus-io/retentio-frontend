@@ -4671,12 +4671,6 @@ abstract class AppLocalizations {
   /// **'You haven\'t reviewed for {days} days, and {count, plural, =1{1 card has} other{{count} cards have}} piled up.'**
   String postponeSummary(int days, int count);
 
-  /// Like postponeSummary, when the last review was less than 3 days ago
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{1 card has} other{{count} cards have}} piled up.'**
-  String postponeBacklog(int count);
-
   /// Cards to review today, at the ends and handle of the postpone slider
   ///
   /// In en, this message translates to:

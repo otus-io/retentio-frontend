@@ -42,7 +42,6 @@ void main() {
 
   Widget prompt({
     PostponePreview preview = _preview,
-    int? daysAway = 10,
     bool isBusy = false,
     String? tagName,
     Locale locale = const Locale('en'),
@@ -50,7 +49,7 @@ void main() {
     Scaffold(
       body: PostponePrompt(
         preview: preview,
-        daysAway: daysAway,
+        daysAway: 10,
         isBusy: isBusy,
         tagName: tagName,
         onDecline: () => declined++,
@@ -102,14 +101,6 @@ void main() {
     expect((slider.value, slider.max, slider.divisions), (1, 3, 3));
   });
 
-  testWidgets('starts at the fewest due without a break', (tester) async {
-    await tester.pumpWidget(prompt(daysAway: null));
-
-    expect(tester.widget<Slider>(find.byType(Slider)).value, 0);
-    await tester.tap(find.text('Review 21 cards'));
-    expect(applied, [3]);
-  });
-
   testWidgets('sliding updates the numbers and sets the steps', (tester) async {
     await tester.pumpWidget(prompt());
 
@@ -128,10 +119,9 @@ void main() {
   testWidgets('a drag moves the handle well before the middle', (tester) async {
     await tester.pumpWidget(
       prompt(
-        daysAway: null,
         preview: PostponePreview(
           latestReview: 1000,
-          breakSteps: 0,
+          breakSteps: 8,
           options: [
             for (var due = 156; due >= 52; due -= 13)
               PostponeOption(dueReviews: due, dueNew: 0),
@@ -187,14 +177,11 @@ void main() {
   }
 
   for (final (locale, text) in [
-    ('en', '876 cards have piled up.'),
-    ('zh', '876张卡片积攒成堆。'),
-    ('ja', '876 枚のカードがたまっています。'),
+    ('zh', '10天没碰复习，\n876张卡片积攒成堆。'),
+    ('ja', '10 日間復習していないので、\n876 枚のカードがたまっています。'),
   ]) {
-    testWidgets('mentions no time away without a break in $locale', (
-      tester,
-    ) async {
-      await tester.pumpWidget(prompt(daysAway: null, locale: Locale(locale)));
+    testWidgets('mentions the time away in $locale', (tester) async {
+      await tester.pumpWidget(prompt(locale: Locale(locale)));
       expect(find.text(text), findsOneWidget);
     });
   }

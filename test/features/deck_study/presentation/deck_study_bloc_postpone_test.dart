@@ -677,21 +677,6 @@ void main() {
       expect(harness.repository.loadCalls, 3);
     });
 
-    test('offers a backlog again without a break', () async {
-      await open([
-        loaded('a', since: recent),
-        loaded('a', since: recent),
-      ], preview: () async => null);
-      expect(state().postponePreview, isNull);
-
-      harness.repository.postponePreview = () async => _preview;
-      await send(const DeckStudyReturned());
-
-      expect(state().postponePreview, _preview);
-      expect(state().cardDetail!.card.id, 'a');
-      expect(harness.repository.loadCalls, 2);
-    });
-
     test('does not offer again after the break ended elsewhere', () async {
       await open([
         loaded('a'),

@@ -2543,11 +2543,6 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String postponeBacklog(int count) {
-    return '$count 枚のカードがたまっています。';
-  }
-
-  @override
   String postponeDue(int count) {
     return '$count 枚';
   }

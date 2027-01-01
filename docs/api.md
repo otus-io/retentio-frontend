@@ -933,7 +933,7 @@ After a break, move the schedule later, as if some of the time had not passed. I
 - Time is skipped in steps of `step_hours` hours. `options[s]` describes the deck after skipping `s` steps, for `s` from 0 to `max_steps`. Hidden cards are not counted.
 - `due_reviews` counts the due seen cards and `due_new` the due unseen cards.
 - `oldest_due_days` is how late the oldest due seen card is, in whole days, or `null` when none is due.
-- `latest_review` (Unix seconds) is the last review in the deck, or `null` when it was never reviewed. Such a deck cannot be postponed.
+- `latest_review` (Unix seconds) is the last review in the deck, or `null` when it was never reviewed. Such a deck has nothing to skip: `max_steps` is 0.
 - `queue_start` (Unix seconds) is the earliest due date of the visible unseen cards, or `null` without one.
 - `break_steps` is the number of full steps since `latest_review`. Skipping that many removes the whole break.
 - `max_steps` equals `break_steps`: no more than the break can be skipped.
@@ -946,8 +946,8 @@ After a break, move the schedule later, as if some of the time had not passed. I
 { "steps": 2, "latest_review": 1765360800, "queue_start": 1765368000 }
 ```
 
-- `steps`: whole number from 1 to `max_steps`.
-- `latest_review`: the value from the preview. If the deck was reviewed or postponed since, the server answers **409** and changes nothing, so a retry never skips the same time twice.
+- `steps`: whole number from 1 to `max_steps`. More is still accepted from older app versions, up to where about a day's worth, `rate`, stays due; it needs `queue_start` when seen cards cannot move as far.
+- `latest_review`: the value from the preview. If the deck was reviewed or postponed since, the server answers **409** and changes nothing, so a retry never skips the same time twice. Older app versions leave it out for a deck that was never reviewed, and then `queue_start` is required.
 - `queue_start` (optional): the value from the preview, checked in the same way. Not checked with `postponed_at`, since a fact added later may have rescheduled the unseen cards.
 - `postponed_at` (optional, Unix seconds): when the user skipped, for a request that was queued offline. The cards move, and `max_steps` is computed, as of that time; new cards added later do not move. A future value is replaced by the server time; a value not after `latest_review` gives **400**. Default: the server time.
 
@@ -964,7 +964,7 @@ After a break, move the schedule later, as if some of the time had not passed. I
 
 #### New cards that pile up
 
-At most one day's worth of unseen cards, `rate`, stays due. When more are, the server moves all unseen cards of the deck later by the fewest whole hours that leave at most `rate` due, in their order and with their spacing. Seen cards do not move. There is no endpoint for it: it happens in [Get Next Urgent Card](#get-next-urgent-card), and before the first review of an unseen card is saved, as of its `last_review`.
+At most one day's worth of unseen cards, `rate`, stays due. When more are, the server moves all unseen cards of the deck later by the fewest whole hours that leave at most `rate` due, in their order and with their spacing. Seen cards do not move. There is no endpoint for it: it happens in [Get Next Urgent Card](#get-next-urgent-card), and before the first review of an unseen card is saved, as of its `last_review` and without the cards created after it. Because the cards move by whole hours, more than `rate` can stay due for up to an hour when the whole queue fell due within the last one.
 
 ---
 
@@ -4183,7 +4183,7 @@ Tag **name** validation (`POST /api/tags`, `PATCH /api/tags/{tagId}`, tag names 
 | `GET /api/decks/{id}/postpone` | **500** | `Error retrieving cards` |
 | `POST /api/decks/{id}/postpone` | **400** | `Invalid request payload` |
 | | **400** | `steps must be at least 1` / `steps must be at most {max_steps}` |
-| | **400** | `latest_review is required` |
+| | **400** | `latest_review or queue_start is required` / `queue_start is required to skip this many steps` |
 | | **400** | `postponed_at must be after latest_review` |
 | | **409** | `Deck was reviewed or postponed since the preview` |
 | | **500** | `Error postponing reviews` |

@@ -110,9 +110,7 @@ class DeckViewBody extends StatelessWidget {
               final bloc = context.read<DeckStudyBloc>();
               return PostponePrompt(
                 preview: preview,
-                daysAway: preview.daysAway(
-                  DateTime.now().millisecondsSinceEpoch ~/ 1000,
-                ),
+                daysAway: preview.daysAway,
                 tagName: _tagNameFor(state),
                 isBusy: state.isLoading,
                 onDecline: () => bloc.add(const DeckStudyPostponeDeclined()),

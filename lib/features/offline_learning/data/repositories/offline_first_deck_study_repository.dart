@@ -495,31 +495,48 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
     var submitted = false;
     Future<void> persist() async {
       if (_removalsOf(request.deckId) != removals) return;
-      final card = await store.getCard(request.deckId, request.cardId);
-      if (card == null) return;
-      final now = _nowSec();
-      final isReview = request.type == DeckStudySubmitType.review;
-      final updated = isReview
-          ? applyReview(
-              card,
-              intervalSec: request.intervalSeconds ?? 0,
-              lastReviewSec: request.lastReviewSeconds ?? now,
-              nowSec: now,
-            )
-          : applyHide(card);
-      final op = StudySyncOperation(
-        operationId: _newOperationId(),
-        sequence: await store.nextSequence(),
-        deckId: request.deckId,
-        cardId: card.id,
-        type: isReview ? StudySyncType.review : StudySyncType.hide,
-        createdAt: now,
-        interval: isReview ? request.intervalSeconds : null,
-        lastReview: isReview ? updated.lastReview : null,
-        hidden: isReview ? null : true,
-      );
-      await store.applyLocalChange([updated], op);
-      submitted = true;
+      final sequence = await store.nextSequence();
+      await store.applyDeckChange(request.deckId, (row, cards) {
+        final card = cards
+            .where((card) => card.id == request.cardId)
+            .firstOrNull;
+        if (card == null) return null;
+        final now = _nowSec();
+        final isReview = request.type == DeckStudySubmitType.review;
+        final updated = isReview
+            ? applyReview(
+                card,
+                intervalSec: request.intervalSeconds ?? 0,
+                lastReviewSec: request.lastReviewSeconds ?? now,
+                nowSec: now,
+              )
+            : applyHide(card);
+        // More new cards can fall due while the card is open. The server moves
+        // them as of the review, so the same happens here.
+        final capped = isReview && isUnseen(card) && row != null
+            ? capNewCards(cards, rate: row.rate, nowSec: updated.lastReview)
+            : cards;
+        submitted = true;
+        return (
+          [
+            if (!identical(capped, cards))
+              for (final c in capped)
+                if (c.id != card.id && isUnseen(c)) c,
+            updated,
+          ],
+          StudySyncOperation(
+            operationId: _newOperationId(),
+            sequence: sequence,
+            deckId: request.deckId,
+            cardId: card.id,
+            type: isReview ? StudySyncType.review : StudySyncType.hide,
+            createdAt: now,
+            interval: isReview ? request.intervalSeconds : null,
+            lastReview: isReview ? updated.lastReview : null,
+            hidden: isReview ? null : true,
+          ),
+        );
+      });
     }
 
     await _writeCards(request.deckId, persist);

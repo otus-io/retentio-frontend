@@ -1675,7 +1675,6 @@
   "fieldTagUse": "使用标签“{tag}”",
   "postponeHeading": "不必今日全数攻克，量力而行就好。",
   "postponeSummary": "{days}天没碰复习，\n{count}张卡片积攒成堆。",
-  "postponeBacklog": "{count}张卡片积攒成堆。",
   "postponeDue": "{count} 张",
   "postponeSplit": "{reviews} 张待复习，{newCards} 张新卡",
   "postponeWholeDeck": "这会影响整个卡组，不只是“{tag}”。",

@@ -2526,11 +2526,6 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String postponeBacklog(int count) {
-    return '$count张卡片积攒成堆。';
-  }
-
-  @override
   String postponeDue(int count) {
     return '$count 张';
   }
