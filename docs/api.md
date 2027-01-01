@@ -129,7 +129,7 @@ This guide is the Retentio REST API contract: endpoints, request bodies, and res
 | `/api/decks/{id}`                             | DELETE | Delete deck. **409** if source deck has `published_version > 0`. Import decks revoke media grants on delete.                                                                                    |
 | `/api/decks/import`                           | POST   | **(Sharing)** Create an import study copy from a published public source deck. Body: `source_deck_id`. **201**.                                                  |
 | `/api/field-tags` | GET | List the column tags offered by name. **No login required.** See [Field tag list](#field-tag-list). |
-| `/api/decks/catalog`                          | GET    | **(Sharing)** List public published source decks (importable catalog). **No login required.** Query: `limit`, `offset`, optional `query` (name, description, owner, deck tag names). Newest publish first. Import via `POST /api/decks/import` requires JWT. |
+| `/api/decks/catalog`                          | GET    | **(Sharing)** List public published source decks (importable catalog). **No login required.** Query: `limit`, `offset`, optional `query` (name, description, owner, deck tag names). QA-verified decks first, then newest publish first. Import via `POST /api/decks/import` requires JWT. |
 | `/api/decks/catalog/{id}`                     | GET    | **(Sharing)** Get one public published source deck by source deck ID (same row shape as list entries). **No login required.** **404** if not importable. |
 | `/api/decks/{id}/publish`                     | POST   | **(Sharing)** Author: snapshot working copy into next `published_version`. First publish requires `visibility: "public"`. **200**.                             |
 | `/api/decks/{id}/publish-preview`             | GET    | **(Sharing)** Author: diff working copy vs last publish (counts; `?detail=1` for ids/previews). Source decks only. **200**. |
@@ -1021,7 +1021,7 @@ Most sharing routes require **`Authorization: Bearer <token>`** (same as other `
 
 **Who:** Anyone (no `Authorization` header required). Log in to [import](#import-a-published-deck) a deck from the catalog.
 
-**Purpose:** Browse **importable** source decks — public, published, not import rows — before calling [Import a published deck](#import-a-published-deck). Results are ordered **newest publish first** (Redis `catalog:decks` ZSET, updated on each successful publish).
+**Purpose:** Browse **importable** source decks — public, published, not import rows — before calling [Import a published deck](#import-a-published-deck). Results are ordered **QA-verified decks first** (`qa_verified`), then **newest publish first** within each group (Redis `catalog:decks` ZSET, updated on each successful publish).
 
 **Query parameters:**
 
