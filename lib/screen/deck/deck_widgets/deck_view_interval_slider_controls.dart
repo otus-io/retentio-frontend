@@ -499,6 +499,9 @@ class _IntervalScaleState extends State<IntervalScale> {
     final value = collapsed
         ? minInterval + 0.5
         : widget.value.clamp(minInterval, maxInterval);
+    // The collapsed range is only drawn wider, never reported.
+    double bounded(double v) =>
+        collapsed ? minInterval : v.clamp(minInterval, maxInterval);
     final color = intervalScaleColor(widget.value, widget.min, widget.max);
     final showLabel =
         _held ||
@@ -561,7 +564,9 @@ class _IntervalScaleState extends State<IntervalScale> {
                         if (mounted) setState(() => _held = true);
                       });
                     },
-              onChanged: widget.isDisabled ? null : widget.onChanged,
+              onChanged: widget.isDisabled
+                  ? null
+                  : (v) => widget.onChanged(bounded(v)),
               onChangeEnd: widget.isDisabled
                   ? null
                   : (double v) {
@@ -571,9 +576,11 @@ class _IntervalScaleState extends State<IntervalScale> {
                       final start = _startInterval;
                       final halfDivision = (maxInterval - minInterval) / 200;
                       widget.onCommit(
-                        start != null && (v - start).abs() <= halfDivision
-                            ? start
-                            : v,
+                        bounded(
+                          start != null && (v - start).abs() <= halfDivision
+                              ? start
+                              : v,
+                        ),
                       );
                     },
             ),

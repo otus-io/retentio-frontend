@@ -309,6 +309,7 @@ void main() {
       await open(tester, 'Recent reviews');
       await tester.tap(find.text('a'));
       await tester.pumpAndSettle();
+      expect(harness.repository.loadCalls, 1);
       a = a.copyWith(dueDate: a.lastReview + 4 * 86400);
       tester
           .widget<IntervalScale>(find.byType(IntervalScale))
@@ -321,6 +322,7 @@ void main() {
         86400,
         4 * 86400,
       ]);
+      expect(harness.repository.loadCalls, 2, reason: 'next card is reloaded');
     });
 
     testWidgets('a correction that is not logged returns to the list', (
@@ -329,6 +331,7 @@ void main() {
       await log.add(deck.id, review('a'));
       study([DeckStudyLoadResult(cardDetail: sampleCardDetail())]);
       var a = reviewed('a');
+      final found = <String>[];
       harness.repository.cards = () async => [a];
       await tester.pumpWidget(
         buildTestableWidget(
@@ -337,6 +340,7 @@ void main() {
               deckId: deck.id,
               repository: harness.repository,
               log: const _ReadOnlyLog(),
+              onFoundSaved: found.add,
               save: (request) async {
                 a = a.copyWith(dueDate: a.lastReview + 4 * 86400);
                 return true;
@@ -355,6 +359,7 @@ void main() {
 
       expect(find.byType(IntervalScale), findsNothing);
       expect(find.text('4 days'), findsOneWidget);
+      expect(found, isEmpty, reason: 'the save reported it already');
     });
 
     testWidgets('a front without text is followed by the back', (tester) async {
@@ -381,8 +386,22 @@ void main() {
     testWidgets('leaves out the card on screen', (tester) async {
       await log.add(deck.id, review('card-test-1', ago: -30));
       study([DeckStudyLoadResult(cardDetail: sampleCardDetail())]);
+      harness.repository.cards = () async => [
+        reviewed('card-test-1', ago: -30),
+      ];
       await open(tester, 'Recent reviews');
       expect(find.text('No recent reviews on this device'), findsOneWidget);
+    });
+
+    testWidgets('a review ahead of the clock has no negative age', (
+      tester,
+    ) async {
+      // Far enough ahead that the time the test takes does not matter.
+      await log.add(deck.id, review('a', ago: -86400));
+      study([DeckStudyLoadResult(cardDetail: sampleCardDetail())]);
+      harness.repository.cards = () async => [reviewed('a', ago: -86400)];
+      await open(tester, 'Recent reviews');
+      expect(find.textContaining('0 sec ago'), findsOneWidget);
     });
 
     testWidgets('a change saved after closing does not fail', (tester) async {
@@ -392,7 +411,6 @@ void main() {
       final gate = Completer<bool>();
       harness.repository.submitAnswer = gate.future;
       await open(tester, 'Recent reviews');
-      expect(find.textContaining('0 sec ago'), findsOneWidget);
       await tester.tap(find.text('a'));
       await tester.pumpAndSettle();
       tester.widget<IntervalScale>(find.byType(IntervalScale)).onCommit(90000);
@@ -461,6 +479,43 @@ void main() {
       expect(harness.bloc.state.postponePreview, isNotNull);
       expect(harness.bloc.state.cardDetail?.card.id, 'a');
       expect(harness.bloc.state.prefetchedCard, isNull);
+    });
+
+    test('loads the current card again behind the postpone prompt', () async {
+      final latest = DateTime.now().millisecondsSinceEpoch ~/ 1000 - 5 * 86400;
+      DeckStudyLoadResult due(int dueDate) {
+        final detail = sampleCardDetail(id: 'a');
+        return DeckStudyLoadResult(
+          cardDetail: detail.copyWith(
+            card: detail.card.copyWith(lastReview: latest, dueDate: dueDate),
+          ),
+          postponeSuggested: true,
+          latestReview: latest,
+        );
+      }
+
+      study([due(latest + 1000), due(latest + 2000)]);
+      harness.repository.postponePreview = () async => PostponePreview(
+        latestReview: latest,
+        breakSteps: 1,
+        options: const [
+          PostponeOption(dueReviews: 9, dueNew: 0),
+          PostponeOption(dueReviews: 1, dueNew: 0),
+        ],
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(harness.bloc.state.postponePreview, isNotNull);
+
+      await change('a');
+      expect(harness.bloc.state.postponePreview, isNotNull);
+      harness.bloc
+        ..add(const DeckStudyPostponeDeclined())
+        ..add(const DeckStudyNextCardRequested());
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+
+      final request = harness.repository.submitRequests.single;
+      expect(request.intervalSeconds, 4000, reason: 'twice the new interval');
+      expect((await log.load(deck.id)).single.dueDateBefore, latest + 2000);
     });
 
     test('loads the current card again when it changed', () async {

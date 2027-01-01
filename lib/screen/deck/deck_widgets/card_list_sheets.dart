@@ -32,6 +32,7 @@ Future<void> showHiddenCardsSheet(BuildContext context, String deckId) {
 /// Lists the cards reviewed last on this device, to correct an answer.
 Future<void> showRecentReviewsSheet(BuildContext context, String deckId) {
   final repository = context.read<DeckStudyRepository>();
+  final bloc = readDeckStudyBloc(context);
   return showCommonBottomSheet<void>(
     context: context,
     title: AppLocalizations.of(context)!.recentReviews,
@@ -40,8 +41,9 @@ Future<void> showRecentReviewsSheet(BuildContext context, String deckId) {
       deckId: deckId,
       repository: repository,
       save: _saver(context, repository),
+      onFoundSaved: (cardId) => bloc.add(DeckStudyCardChanged(cardId)),
       // About to be answered again.
-      excludedCardId: readDeckStudyBloc(context).state.cardDetail?.card.id,
+      excludedCardId: bloc.state.cardDetail?.card.id,
     ),
   );
 }
@@ -139,6 +141,7 @@ class RecentReviewsSheet extends StatefulWidget {
     required this.deckId,
     required this.repository,
     required this.save,
+    required this.onFoundSaved,
     this.excludedCardId,
     this.log = const RecentReviewLog(),
   });
@@ -146,6 +149,9 @@ class RecentReviewsSheet extends StatefulWidget {
   final String deckId;
   final DeckStudyRepository repository;
   final SaveCardFn save;
+
+  /// Called with the card of a correction that was saved although [save] failed.
+  final ValueChanged<String> onFoundSaved;
   final String? excludedCardId;
   final RecentReviewLog log;
 
@@ -161,6 +167,9 @@ class _RecentReviewsSheetState extends State<RecentReviewsSheet> {
   /// The last correction that is not in the log. It may still have been saved,
   /// e.g. when the response was lost.
   RecentReview? _unconfirmed;
+
+  /// Whether the study knows that [_unconfirmed] was saved.
+  bool _isReported = false;
 
   /// Deleted cards are left out.
   Future<List<_Reviewed>> _load() async {
@@ -181,7 +190,11 @@ class _RecentReviewsSheetState extends State<RecentReviewsSheet> {
     final card = cards[unconfirmed?.cardId];
     final wasSaved =
         unconfirmed != null && card != null && unconfirmed.isLatestOf(card);
-    if (wasSaved) await _updateLog(unconfirmed);
+    if (wasSaved) {
+      if (!_isReported) widget.onFoundSaved(unconfirmed.cardId);
+      _isReported = true;
+      await _updateLog(unconfirmed);
+    }
     return [
       for (final r in reviews)
         if (cards[r.cardId] case final card?)
@@ -237,6 +250,7 @@ class _RecentReviewsSheetState extends State<RecentReviewsSheet> {
       _isSaving = false;
       _open = null;
       _unconfirmed = isLogged ? null : corrected;
+      _isReported = saved;
     });
   }
 

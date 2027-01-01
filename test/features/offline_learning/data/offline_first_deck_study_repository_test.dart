@@ -175,6 +175,24 @@ class _GatedCardsStore extends Fake implements OfflineLearningStore {
   ) => _store.applyDeckChange(deckId, change);
 }
 
+/// Accepts a change, then fails to write it.
+class _FailingWriteStore extends _GatedCardsStore {
+  _FailingWriteStore(super._store);
+
+  @override
+  Future<void> applyDeckChange(
+    String deckId,
+    (List<OfflineCard>, StudySyncOperation?)? Function(
+      OfflineDeck? deck,
+      List<OfflineCard> cards,
+    )
+    change,
+  ) async {
+    change(await getDeck(deckId), await _store.getCards(deckId));
+    throw StateError('disk full');
+  }
+}
+
 /// Holds the card read until [gate] completes, after the row is copied.
 class _GatedGetCardStore extends Fake implements OfflineLearningStore {
   _GatedGetCardStore(this._store);
@@ -709,6 +727,21 @@ void main() {
     final ok = await repo().submitCard(
       DeckStudySubmitRequest.hide(deckId: 'd1', cardId: 'nope'),
     );
+    expect(ok, isFalse);
+    expect(await store.getOperations(), isEmpty);
+    expect(changes, 0);
+  });
+
+  test('submit fails when the write fails', () async {
+    await seedReadyDeck();
+    await store.putCards([_card('c1', 'f1')]);
+
+    final ok = await repo(
+      s: Future.value(_FailingWriteStore(store)),
+      // The session only logs a failed write.
+      writeCards: (_, write) => write().catchError((_) {}),
+    ).submitCard(DeckStudySubmitRequest.hide(deckId: 'd1', cardId: 'c1'));
+
     expect(ok, isFalse);
     expect(await store.getOperations(), isEmpty);
     expect(changes, 0);

@@ -523,6 +523,7 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
     var submitted = false;
     Future<void> persist() async {
       if (_removalsOf(request.deckId) != removals) return;
+      var accepted = false;
       final sequence = await store.nextSequence();
       await store.applyDeckChange(request.deckId, (row, cards) {
         final card = cards
@@ -551,7 +552,7 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
         final capped = isReview && isUnseen(card) && row != null
             ? capNewCards(cards, rate: row.rate, nowSec: updated.lastReview)
             : cards;
-        submitted = true;
+        accepted = true;
         return (
           [
             if (!identical(capped, cards))
@@ -573,6 +574,8 @@ class OfflineFirstDeckStudyRepository implements DeckStudyRepository {
           ),
         );
       });
+      // [_writeCards] may only log a failed write, so not before it is done.
+      submitted = accepted;
     }
 
     await _writeCards(request.deckId, persist);
