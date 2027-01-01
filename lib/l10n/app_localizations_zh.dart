@@ -2673,6 +2673,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get recentReviewsEmpty => '此设备上没有最近的复习';
 
   @override
+  String recentReviewAgo(String ago) {
+    return '$ago前';
+  }
+
+  @override
   String recentReviewSummary(String ago, String interval) {
     return '$ago前 · $interval后复习';
   }

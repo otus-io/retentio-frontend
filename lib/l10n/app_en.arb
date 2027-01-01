@@ -3166,6 +3166,15 @@
   "@recentReviewsEmpty": {
     "description": "Shown when no review can be listed"
   },
+  "recentReviewAgo": "{ago} ago",
+  "@recentReviewAgo": {
+    "description": "Time since a review, such as '8 min'",
+    "placeholders": {
+      "ago": {
+        "type": "String"
+      }
+    }
+  },
   "recentReviewSummary": "{ago} ago · next after {interval}",
   "@recentReviewSummary": {
     "description": "Time since a review and its interval, both such as '8 min'",

@@ -2962,6 +2962,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recentReviewsEmpty => 'No recent reviews on this device';
 
   @override
+  String recentReviewAgo(String ago) {
+    return '$ago ago';
+  }
+
+  @override
   String recentReviewSummary(String ago, String interval) {
     return '$ago ago · next after $interval';
   }

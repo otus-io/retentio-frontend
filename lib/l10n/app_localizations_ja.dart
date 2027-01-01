@@ -2690,6 +2690,11 @@ class AppLocalizationsJa extends AppLocalizations {
   String get recentReviewsEmpty => 'この端末での最近の復習はありません';
 
   @override
+  String recentReviewAgo(String ago) {
+    return '$ago前';
+  }
+
+  @override
   String recentReviewSummary(String ago, String interval) {
     return '$ago前 · 次は$interval後';
   }

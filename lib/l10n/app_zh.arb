@@ -1710,6 +1710,7 @@
   "recentReviews": "最近复习",
   "recentReviewsHint": "点按卡片可更改你的回答。",
   "recentReviewsEmpty": "此设备上没有最近的复习",
+  "recentReviewAgo": "{ago}前",
   "recentReviewSummary": "{ago}前 · {interval}后复习",
   "recentReviewChanged": "{ago}前 · 之后已变更",
   "cardListLoadFailed": "无法加载卡片",

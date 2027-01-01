@@ -4881,6 +4881,12 @@ abstract class AppLocalizations {
   /// **'No recent reviews on this device'**
   String get recentReviewsEmpty;
 
+  /// Time since a review, such as '8 min'
+  ///
+  /// In en, this message translates to:
+  /// **'{ago} ago'**
+  String recentReviewAgo(String ago);
+
   /// Time since a review and its interval, both such as '8 min'
   ///
   /// In en, this message translates to:

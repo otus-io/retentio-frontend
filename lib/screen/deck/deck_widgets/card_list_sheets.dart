@@ -118,19 +118,13 @@ class _HiddenCardsSheetState extends State<HiddenCardsSheet> {
       hint: loc.hiddenCardsHint,
       empty: loc.hiddenCardsEmpty,
       isShown: (card) => !_unhidden.contains(card.id),
-      itemBuilder: (card) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppThemeTokens.spaceSm),
-        child: Row(
-          spacing: AppThemeTokens.spaceSm,
-          children: [
-            Expanded(child: _CardText(card: card)),
-            AppButton(
-              label: loc.unhideCard,
-              onPressed: () => _unhide(card),
-              variant: AppButtonVariant.secondary,
-              size: AppButtonSize.sm,
-            ),
-          ],
+      itemBuilder: (card) => _CardRow(
+        card: card,
+        trailing: AppButton(
+          label: loc.unhideCard,
+          onPressed: () => _unhide(card),
+          variant: AppButtonVariant.secondary,
+          size: AppButtonSize.sm,
         ),
       ),
     );
@@ -256,16 +250,36 @@ class _RecentReviewsSheetState extends State<RecentReviewsSheet> {
       empty: loc.recentReviewsEmpty,
       itemBuilder: (item) {
         final canCorrect = item.review.isLatestOf(item.card);
-        return ListTile(
-          contentPadding: EdgeInsets.zero,
-          onTap: canCorrect ? () => _show(item) : null,
-          title: _CardText(
+        final ago = _ago(loc, item.review);
+        if (!canCorrect) {
+          return _CardRow(
             card: item.card,
-            note: canCorrect
-                ? _summary(loc, item.review)
-                : loc.recentReviewChanged(_ago(loc, item.review)),
+            note: loc.recentReviewChanged(ago),
+            isDimmed: true,
+          );
+        }
+        final theme = Theme.of(context);
+        return _CardRow(
+          card: item.card,
+          note: loc.recentReviewAgo(ago),
+          onTap: () => _show(item),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: AppThemeTokens.spaceXs,
+            children: [
+              Text(
+                formatCountdownLabel(loc, item.review.interval),
+                style: theme.textTheme.titleSmall?.copyWith(
+                  color: theme.colorScheme.primary,
+                ),
+              ),
+              Icon(
+                LucideIcons.chevronRight,
+                size: 18,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ],
           ),
-          trailing: canCorrect ? const Icon(LucideIcons.chevronRight) : null,
         );
       },
     );
@@ -352,38 +366,53 @@ String _labelOf(AppLocalizations loc, List<CardSlot> side) {
   return media.isEmpty ? '—' : media.join(' · ');
 }
 
-class _CardText extends StatelessWidget {
-  const _CardText({required this.card, this.note});
+/// The front on one line. A front without text cannot be told apart, so the
+/// back follows.
+String _titleOf(AppLocalizations loc, Card card) => [
+  _labelOf(loc, card.front),
+  if (_textOf(card.front) == null) ?_textOf(card.back),
+].join(' · ');
+
+/// A card of the lists, by its front only.
+class _CardRow extends StatelessWidget {
+  const _CardRow({
+    required this.card,
+    this.note,
+    this.trailing,
+    this.onTap,
+    this.isDimmed = false,
+  });
 
   final Card card;
   final String? note;
+  final Widget? trailing;
+  final VoidCallback? onTap;
+  final bool isDimmed;
 
   @override
   Widget build(BuildContext context) {
-    final loc = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
-    final muted = theme.textTheme.bodyMedium?.copyWith(
-      color: theme.colorScheme.onSurfaceVariant,
-    );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          _labelOf(loc, card.front),
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: theme.textTheme.bodyLarge?.copyWith(
-            fontWeight: FontWeight.w600,
-          ),
+    final muted = theme.colorScheme.onSurfaceVariant;
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      onTap: onTap,
+      title: Text(
+        _titleOf(AppLocalizations.of(context)!, card),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: theme.textTheme.bodyLarge?.copyWith(
+          fontWeight: FontWeight.w600,
+          color: isDimmed ? muted : theme.colorScheme.onSurface,
         ),
-        Text(
-          _labelOf(loc, card.back),
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: muted,
+      ),
+      subtitle: switch (note) {
+        final note? => Text(
+          note,
+          style: theme.textTheme.bodySmall?.copyWith(color: muted),
         ),
-        if (note case final note?) Text(note, style: theme.textTheme.bodySmall),
-      ],
+        null => null,
+      },
+      trailing: trailing,
     );
   }
 }

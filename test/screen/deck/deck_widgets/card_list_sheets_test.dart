@@ -105,7 +105,8 @@ void main() {
       await open(tester, 'Hidden cards');
 
       expect(find.text('visible'), findsNothing);
-      expect(find.text('Audio'), findsOneWidget);
+      expect(find.text('Audio · -back'), findsOneWidget);
+      expect(find.text('abandon-back'), findsNothing);
       expect(
         tester.getTopLeft(find.text('abandon')).dy,
         lessThan(tester.getTopLeft(find.text('yawn')).dy),
@@ -162,14 +163,13 @@ void main() {
       study([const DeckStudyLoadResult(cardDetail: null)]);
       harness.repository.cards = () async => [
         _card('a', '', hidden: true).copyWith(
-          front: [_slot('image', 'i1'), _slot('audio', 'a1')],
-          back: [_slot('video', 'v1')],
+          front: [_slot('video', 'v1'), _slot('image', 'i1')],
+          back: [_slot('audio', 'a1')],
         ),
-        _card('b', '', hidden: true).copyWith(front: []),
+        _card('b', '', hidden: true).copyWith(front: [], back: []),
       ];
       await open(tester, 'Hidden cards');
-      expect(find.text('Audio · Image'), findsOneWidget);
-      expect(find.text('Video'), findsOneWidget);
+      expect(find.text('Image · Video'), findsOneWidget);
       expect(find.text('—'), findsOneWidget, reason: 'nothing was loaded');
     });
 
@@ -229,7 +229,10 @@ void main() {
         tester.getTopLeft(find.text('new')).dy,
         lessThan(tester.getTopLeft(find.text('old')).dy),
       );
-      expect(find.textContaining('next after 1 day'), findsNWidgets(2));
+      expect(find.text('2 hr ago'), findsOneWidget);
+      expect(find.textContaining(' min ago'), findsOneWidget);
+      expect(find.text('1 day'), findsNWidgets(2));
+      expect(find.textContaining('-back'), findsNothing);
 
       await tester.tap(find.text('new'));
       await tester.pumpAndSettle();
@@ -312,7 +315,7 @@ void main() {
           .onCommit(4 * 86400);
       await tester.pumpAndSettle(const Duration(seconds: 3));
 
-      expect(find.textContaining('next after 4 days'), findsOneWidget);
+      expect(find.text('4 days'), findsOneWidget);
       expect(find.textContaining('changed since'), findsNothing);
       expect((await log.load(deck.id)).map((r) => r.interval), [
         86400,
@@ -351,7 +354,17 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(IntervalScale), findsNothing);
-      expect(find.textContaining('next after 4 days'), findsOneWidget);
+      expect(find.text('4 days'), findsOneWidget);
+    });
+
+    testWidgets('a front without text is followed by the back', (tester) async {
+      await log.add(deck.id, review('a'));
+      study([DeckStudyLoadResult(cardDetail: sampleCardDetail())]);
+      harness.repository.cards = () async => [
+        reviewed('a').copyWith(front: [_slot('audio', 'a1')]),
+      ];
+      await open(tester, 'Recent reviews');
+      expect(find.text('Audio · a-back'), findsOneWidget);
     });
 
     testWidgets('a card changed since cannot be opened', (tester) async {

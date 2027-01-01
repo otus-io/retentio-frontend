@@ -796,6 +796,7 @@
   "recentReviews": "最近の復習",
   "recentReviewsHint": "カードをタップすると回答を変更できます。",
   "recentReviewsEmpty": "この端末での最近の復習はありません",
+  "recentReviewAgo": "{ago}前",
   "recentReviewSummary": "{ago}前 · 次は{interval}後",
   "recentReviewChanged": "{ago}前 · その後変更あり",
   "cardListLoadFailed": "カードを読み込めませんでした",
