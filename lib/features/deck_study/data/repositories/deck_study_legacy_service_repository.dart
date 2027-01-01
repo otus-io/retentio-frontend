@@ -44,7 +44,7 @@ class DeckStudyLegacyServiceRepository implements DeckStudyRepository {
        _getDeckDetailFn = getDeckDetailFn,
        _getCardsStatsFn = getCardsStatsFn ?? CardService.getCardsStats,
        _listCardsFn = listCardsFn ?? CardService.listCards,
-       _getFactFn = getFactFn ?? CardService.getFact;
+       _getFactFn = getFactFn ?? CardService.readFact;
 
   final DeckService _deckService;
   final LoadNextDueCardFn _loadNextDueCardFn;
@@ -200,8 +200,7 @@ class DeckStudyLegacyServiceRepository implements DeckStudyRepository {
         if (fact != null) facts[fact.id] = fact;
       }
     }
-    if (cards.isNotEmpty && facts.isEmpty) throw StateError('no fact loaded');
-    // A card stays listed without its content, so that it can still be unhidden.
+    // A card whose fact is gone stays listed, so that it can still be unhidden.
     return [
       for (final c in cards)
         if (facts[c.factId] case final fact?) _withContent(c, fact) else c,

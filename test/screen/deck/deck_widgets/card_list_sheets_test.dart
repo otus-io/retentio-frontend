@@ -173,6 +173,24 @@ void main() {
       expect(find.text('—'), findsOneWidget, reason: 'nothing was loaded');
     });
 
+    testWidgets('the back tells cards with the same front apart', (
+      tester,
+    ) async {
+      study([const DeckStudyLoadResult(cardDetail: null)]);
+      Card bank(String id, String back) =>
+          _card(id, 'bank', hidden: true).copyWith(back: [_slot('text', back)]);
+      harness.repository.cards = () async => [
+        bank('a', 'money'),
+        bank('b', 'river'),
+        _card('c', 'abandon', hidden: true),
+      ];
+      await open(tester, 'Hidden cards');
+      expect(find.text('bank'), findsNWidgets(2));
+      expect(find.text('money'), findsOneWidget);
+      expect(find.text('river'), findsOneWidget);
+      expect(find.text('abandon-back'), findsNothing);
+    });
+
     testWidgets('furigana markup is shown as text', (tester) async {
       study([const DeckStudyLoadResult(cardDetail: null)]);
       harness.repository.cards = () async => [

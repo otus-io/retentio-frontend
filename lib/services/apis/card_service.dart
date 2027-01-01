@@ -205,6 +205,23 @@ class CardService {
     return detail?.fact;
   }
 
+  /// Null when the fact is gone. Unlike [getFact], throws when it cannot be
+  /// read.
+  static Future<Fact?> readFact(String deckId, String factId) async {
+    final res = await ApiService.get(
+      Api.fact,
+      pathParams: {'id': deckId, 'factId': factId},
+    );
+    final error = res?.exception;
+    if (error?.response?.statusCode == 404) return null;
+    if (error != null) throw error;
+    final data = res?.data;
+    if (data is! Map || data['fact'] is! Map) {
+      throw StateError('fact response has no fact');
+    }
+    return Fact.fromJson(Map<String, dynamic>.from(data['fact'] as Map));
+  }
+
   /// Fact plus optional snapshot `media_versions` (import decks).
   static Future<({Fact fact, Map<String, int> mediaVersions})?> getFactDetail(
     String deckId,

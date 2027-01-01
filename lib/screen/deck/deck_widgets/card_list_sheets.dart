@@ -90,6 +90,9 @@ class _HiddenCardsSheetState extends State<HiddenCardsSheet> {
   /// Cards being unhidden or unhidden already.
   final Set<String> _unhidden = {};
 
+  /// Fronts that several cards have, so that their backs are shown too.
+  final Set<String> _sharedFronts = {};
+
   Future<List<Card>> _load() async {
     final cards = await widget.repository.loadCards(
       widget.deckId,
@@ -97,6 +100,12 @@ class _HiddenCardsSheetState extends State<HiddenCardsSheet> {
     );
     // Cards without text on the front come last.
     String key(Card card) => _textOf(card.front) ?? '\uffff';
+    final fronts = <String>{};
+    for (final card in cards) {
+      if (_textOf(card.front) case final front? when !fronts.add(front)) {
+        _sharedFronts.add(front);
+      }
+    }
     return cards..sort((a, b) => key(a).compareTo(key(b)));
   }
 
@@ -122,6 +131,9 @@ class _HiddenCardsSheetState extends State<HiddenCardsSheet> {
       isShown: (card) => !_unhidden.contains(card.id),
       itemBuilder: (card) => _CardRow(
         card: card,
+        note: _sharedFronts.contains(_textOf(card.front))
+            ? _labelOf(loc, card.back)
+            : null,
         trailing: AppButton(
           label: loc.unhideCard,
           onPressed: () => _unhide(card),

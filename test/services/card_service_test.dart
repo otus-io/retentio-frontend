@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:retentio/core/network/network.dart';
+import 'package:retentio/features/deck_study/data/repositories/deck_study_legacy_service_repository.dart';
 import 'package:retentio/services/apis/api_service.dart';
 import 'package:retentio/services/apis/card_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -31,6 +32,32 @@ class _FakeCardHttpClientAdapter implements HttpClientAdapter {
       }, 200);
     }
     if (options.path.endsWith('/d2/cards')) {
+      return _jsonResponse({'data': <String, dynamic>{}}, 200);
+    }
+    // Decks whose second card has a fact that is gone, unreadable or empty.
+    for (final second in ['gone', 'broken', 'empty']) {
+      if (options.path.endsWith('/$second-deck/cards')) {
+        return _jsonResponse({
+          'data': {
+            'cards': [
+              for (final factId in ['readable', second])
+                {'id': 'c-$factId', 'fact_id': factId, 'hidden': true},
+            ],
+          },
+        }, 200);
+      }
+    }
+    if (options.path.endsWith('/readable')) {
+      return _jsonResponse({
+        'data': {
+          'fact': {'id': 'readable', 'entries': <dynamic>[]},
+        },
+      }, 200);
+    }
+    if (options.path.endsWith('/broken')) {
+      return _jsonResponse({'msg': 'Error retrieving fact'}, 500);
+    }
+    if (options.path.endsWith('/empty')) {
       return _jsonResponse({'data': <String, dynamic>{}}, 200);
     }
     if (!isCardPatch) {
@@ -273,6 +300,21 @@ void main() {
       await expectLater(
         CardService.listCards('missing'),
         throwsA(isA<DioException>()),
+      );
+    });
+
+    test('cards are listed without a fact only when it is gone', () async {
+      final repository = DeckStudyLegacyServiceRepository();
+      final cards = await repository.loadCards('gone-deck', (c) => c.hidden);
+      expect(cards.map((c) => c.id), ['c-readable', 'c-gone']);
+
+      await expectLater(
+        repository.loadCards('broken-deck', (c) => c.hidden),
+        throwsA(isA<DioException>()),
+      );
+      await expectLater(
+        repository.loadCards('empty-deck', (c) => c.hidden),
+        throwsStateError,
       );
     });
 

@@ -75,10 +75,18 @@ void main() {
       );
     });
 
-    test('fails when no fact can be read', () {
+    test('lists the only card although its fact is missing', () async {
       final repository = DeckStudyLegacyServiceRepository(
         listCardsFn: (_) async => [card],
         getFactFn: (_, _) async => null,
+      );
+      expect(await repository.loadCards('d1', (_) => true), hasLength(1));
+    });
+
+    test('fails when a fact cannot be read', () {
+      final repository = DeckStudyLegacyServiceRepository(
+        listCardsFn: (_) async => [card],
+        getFactFn: (_, _) async => throw StateError('offline'),
       );
       expect(repository.loadCards('d1', (_) => true), throwsStateError);
     });
